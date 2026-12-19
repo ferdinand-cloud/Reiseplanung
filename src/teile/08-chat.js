@@ -333,7 +333,7 @@ function chPhOpen(key, full){
    o: {n, trip, th = Vorschaubild als Platzhalter, thPh = Foto, zu dem das Vorschaubild gehört} */
 var CHGAL = null;
 function chGal(list, i, o){
-  var el = $("chPhView"); if(!el){ el = document.createElement("div"); el.id = "chPhView"; el.className = "chphview"; document.body.appendChild(el); var shut = function(){ if(window.pvZoomReset) window.pvZoomReset(); el.hidden = true; el.innerHTML = ""; el.style.transform = ""; el.style.opacity = ""; el.classList.remove("fv", "fvaus"); document.body.classList.remove("chfv-on"); CHGAL = null; };
+  var el = $("chPhView"); if(!el){ el = document.createElement("div"); el.id = "chPhView"; el.className = "chphview"; document.body.appendChild(el); var shut = function(){ if(CHGAL && CHGAL.o.fv) chFvSprung(); if(window.pvZoomReset) window.pvZoomReset(); el.hidden = true; el.innerHTML = ""; el.style.transform = ""; el.style.opacity = ""; el.classList.remove("fv", "fvaus"); document.body.classList.remove("chfv-on"); CHGAL = null; };
     // Antippen schließt – aber erst nach kurzer Pause, damit Doppeltippen zoomen kann; im Zoom schließt Antippen nicht
     var zoomed = function(){ var r = el.querySelector(".chpv-row"); return !!(r && r.classList.contains("zoomed")); };
     el.addEventListener("click", function(e){ if(e.target.closest && e.target.closest(".chfv-bar")){ chFvKlick(e); return; } var nb = e.target.closest && e.target.closest(".chpv-nav"); if(nb){ chGalGo(+nb.getAttribute("data-d")); return; } if(Date.now() - (el._sw||0) < 400) return;
@@ -445,7 +445,7 @@ function chMsgsHTML(){
     var one = !(m.poll || m.photo || m.place || m.eta || m.day || m.trip || m.ct || m.doc || m.sr), tm = chBt(m), txt = m.t ? esc(m.t).replace(/\n/g, "<br>") : "";
     // „Für alle gelöscht“ (08m-chat-auswahl.js): nur noch der Hinweis in der Blase, wie WhatsApp
     var body = m.del ? chDelBub(m, mine, tm) : one ? chOneBub(m, txt, tm) :
-      chReQuote(m, true)+(m.sr ? chStoryRef(m) : "")+(m.al ? chAlHTML(m) : "")+(m.poll ? chPollHTML(m) : "")+(m.photo ? chPhotoCard(m.photo, esc(m.id)) : "")+(m.place ? chPlaceCard(m.place, esc(m.id)) : "")+(m.eta ? chEtaCard(m.eta) : "")+(m.day ? (m.day.gn ? chGrpCard : chDayCard)(m.day, esc(m.id)) : "")+(m.trip ? chTripCard(m.trip, esc(m.id)) : "")+(m.ct ? chCtCard(m.ct, esc(m.id)) : "")+(m.doc ? chDocCard(m.doc, esc(m.id)) : "")+(m.vo ? chVoHTML(m, tm) : "")+(txt ? "<div class=\"ch-bub\">"+txt+tm+"</div>" : (m.vo ? "" : "<small class=\"ch-tm ch-tmk\">"+chTime(m.at, true)+"</small>"));
+      chReQuote(m, true)+(m.sr ? chStoryRef(m) : "")+(m.al ? chAlHTML(m) : "")+(m.poll ? chPollHTML(m) : "")+(m.photo ? chPhotoCard(m.photo, esc(m.id)) : "")+(m.place ? chPlaceCard(m.place, esc(m.id)) : "")+(m.eta ? chEtaCard(m.eta) : "")+(m.day ? (m.day.gn ? chGrpCard : chDayCard)(m.day, esc(m.id)) : "")+(m.trip ? chTripCard(m.trip, esc(m.id)) : "")+(m.ct ? chCtCard(m.ct, esc(m.id)) : "")+(m.doc ? chDocCard(m.doc, esc(m.id)) : "")+(m.vo ? chVoHTML(m, tm) : "")+(txt ? "<div class=\"ch-bub\">"+txt+tm+"</div>" : (m.vo ? "" : "<small class=\"ch-tm ch-tmk\">"+chPinMk(m)+chTime(m.at, true)+"</small>"));
     var row = "<div class=\"ch-msg"+(mine?" me":"")+(tail?" tail":"")+(m.fail?" fail":"")+(m.pend?" pend":"")+(m.del?" gone":"")+"\" data-mid=\""+esc(m.id)+"\">"+body+(m.del ? "" : chLinkCard(m)+
       chRxHTML(m))+(m.fail ? "<button type=\"button\" class=\"ch-fail\" data-act=\"chretry\" data-v=\""+esc(m.fail)+"\" aria-label=\"Nicht gesendet – antippen sendet erneut\">!</button><small class=\"ch-tm ch-failt\">Nicht gesendet</small>" :
         tail && mine && !m.pend && !m.del ? "<small class=\"ch-tm\">"+rdTickHTML(m)+"</small>" : "")+"</div>";
@@ -1143,7 +1143,9 @@ function chReQuote(m, solo){ var r = m.re; if(!r || !r.id) return ""; var me = a
   var lb = mine ? "Du hast "+chReWho(r.from, true)+" geantwortet" : chName(m.from)+" hat "+(r.from===m.from ? "sich selbst" : chReWho(r.from))+" geantwortet";
   return "<div class=\"ch-rq"+(solo ? " solo" : "")+"\" data-act=\"chrejump\" data-v=\""+esc(r.id)+"\" role=\"button\" tabindex=\"0\" aria-label=\""+esc(lb)+"\"><span class=\"ch-rqt\"><b>"+esc(nm)+"</b><span class=\"ch-rqs\">"+(th && /^(Foto|\d+ Fotos)$/.test(r.t||"") ? ic("camera", "ii")+" " : "")+esc(r.t||"")+"</span></span>"+(th ? "<img class=\"ch-rqi\" src=\""+th+"\" alt=\"\">" : "")+"</div>"; }
 // Uhrzeit in der Blase (unten rechts am Textende)
-function chBt(m){ return "<span class=\"ch-bt\">"+(m.pend ? ic("clock", "ii") : esc(new Date(m.at||0).toLocaleTimeString("de-DE", {hour:"2-digit", minute:"2-digit"})))+"</span>"; }
+// Fixierte Nachricht im Verlauf erkennbar (Ferdinand 19.12.2026, wie WhatsApp): feine Stecknadel vor der Uhrzeit
+function chPinMk(m){ var c = chOpen && CH.byId[chOpen]; return c && c.pin && c.pin.id===m.id ? "<i class=\"ch-btpin\" aria-label=\"Fixiert\">"+ic("fix")+"</i>" : ""; }
+function chBt(m){ return "<span class=\"ch-bt\">"+chPinMk(m)+(m.pend ? ic("clock", "ii") : esc(new Date(m.at||0).toLocaleTimeString("de-DE", {hour:"2-digit", minute:"2-digit"})))+"</span>"; }
 // Eine Blase: Zitat · Fotos · Sprachnachricht · Text
 function chOneBub(m, txt, tm){ var q = chReQuote(m), box = q || m.al || m.vo;
   if(!box) return txt ? "<div class=\"ch-bub\">"+txt+tm+"</div>" : "";
@@ -1154,9 +1156,13 @@ function chOneBub(m, txt, tm){ var q = chReQuote(m), box = q || m.al || m.vo;
     (m.vo ? chVoHTML(m, txt ? "" : tm, true) : "")+(txt ? "<div class=\"ch-cap\">"+txt+tm+"</div>" : "")+"</div>"; }
 function chReJump(id){ var box = $("chMsgs"), e = box && box.querySelector(".ch-msg[data-mid=\""+id+"\"]");
   if(!e){ toast("Die Nachricht ist nicht mehr im Verlauf", false); return; }
-  var br = box.getBoundingClientRect(), r = e.getBoundingClientRect();
-  var pt = parseFloat(getComputedStyle(box).paddingTop) || 0, vis = box.clientHeight - pt;   // Bereich unter dem Kopf
-  box.scrollTo({top:Math.max(0, box.scrollTop + r.top - br.top - pt - (vis - Math.min(r.height, vis)) / 2), behavior:"smooth"});
+  // iOS: während Schwung-Scrollen verwirft Safari gesetzte Stellen (WebKit-Bug 187449, wie „Nach unten“ 08h) → Schwung erst
+  // anhalten (overflow kurz aus), dann im nächsten Bild hingleiten – sonst wirkte der Tipp auf „Fixiert“ erst im Stillstand (19.12.2026)
+  cancelAnimationFrame(CHDN.raf); box.style.overflowY = "hidden"; void box.offsetHeight;
+  requestAnimationFrame(function(){ box.style.overflowY = "";
+    var br = box.getBoundingClientRect(), r = e.getBoundingClientRect();
+    var pt = parseFloat(getComputedStyle(box).paddingTop) || 0, vis = box.clientHeight - pt;   // Bereich unter dem Kopf
+    box.scrollTo({top:Math.max(0, box.scrollTop + r.top - br.top - pt - (vis - Math.min(r.height, vis)) / 2), behavior:"smooth"}); });
   e.classList.remove("rhl"); void e.offsetWidth; e.classList.add("rhl"); setTimeout(function(){ e.classList.remove("rhl"); }, 1500); }
 /* ---------- Gedrückt halten auf einer Nachricht: Reaktionen (rx = {uid: Emoji}, für beide sichtbar) und Menü
    (Antworten, Kopieren, Weiterleiten, Fixieren, Für dich löschen). Fixiert und Ausgeblendet stehen im Chat-Dokument (pin, hide.uid.id). ---------- */
@@ -1668,6 +1674,10 @@ setInterval(function(){ if(!CHKB.on || CHKB.anim) return; var vv = window.visual
   var k = Math.round(vv.height)+"/"+Math.round(vv.offsetTop); if(k===CHKB.lv) return; CHKB.lv = k; chVV(); }, 200);
 document.addEventListener("focusin", function(e){ if(chPage && (chOpen || chNewOn) && e.target && isTypeField(e.target) && $("chView").contains(e.target)) chVV(); });
 document.addEventListener("focusout", function(){ if(CHKB.on) setTimeout(chVV, 0); });
+/* Tipp in den Verlauf schließt die Tastatur wie bei WhatsApp (Ferdinand 19.12.2026, BEWEGUNG.md Block 5 Nr. 9); die Blase reagiert trotzdem (Foto, Link …) */
+/* in der Einfangphase und mit sofortigem chVV: das Schließen setzt seine Endlage, BEVOR die Blase reagiert – sonst stellte es den */
+/* Verlauf danach ans Ende und hob z. B. den Sprung zur zitierten Nachricht wieder auf (Test „Zitat springt zur Originalnachricht“) */
+document.addEventListener("click", function(e){ var i = $("chIn"); if(!i || document.activeElement!==i || !e.target || !e.target.closest || !e.target.closest("#chMsgs")) return; try { i.blur(); } catch(x){} chVV(); }, true);
 // Senden-Knopf nimmt dem Feld den Fokus nicht – die Tastatur bleibt offen wie in Nachrichten-Apps
 document.addEventListener("mousedown", function(e){ if(e.target && e.target.closest && e.target.closest("#chView .ch-send, #chView .ch-dn, #chView .ch-vrec, #chView .ch-vp, #chView .ch-vw, #chView .ch-rex, #chView .ch-rq, #chNewRes [data-act=chnew]") && chTyping()) e.preventDefault(); }, true);
 document.addEventListener("change", function(e){ if(e.target && (e.target.id==="syCi" || e.target.id==="syCo") && STAY){ stayKeep(); STAY.err = ""; renderStayPop(); return; }

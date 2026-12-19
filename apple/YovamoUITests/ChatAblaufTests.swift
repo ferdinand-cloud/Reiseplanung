@@ -378,6 +378,22 @@ final class ChatAblaufTests: XCTestCase {
         XCTAssertLessThanOrEqual(eingabe.frame.maxY, app.keyboards.firstMatch.frame.minY + 1, "Tastatur verdeckt das Eingabefeld")
     }
 
+    /// Tipp in den Verlauf oberhalb der Tastatur schließt sie wie bei WhatsApp (Ferdinand 19.12.2026)
+    @MainActor func testTippInVerlaufSchliesstTastatur() {
+        starten()
+        oeffne("Lissabon 2027")
+        let blase = app.staticTexts["Ich bin dabei!"].firstMatch   // einfache Textblase (keine Abstimmung, kein Foto)
+        XCTAssertTrue(blase.waitForExistence(timeout: 3))
+        eingabe.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 4), "Tastatur erscheint nicht")
+        sleep(1)
+        blase.tap()
+        let weg = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: app.keyboards.firstMatch)
+        wait(for: [weg], timeout: 4)
+        XCTAssertTrue(eingabe.exists, "Chat ist nach dem Tipp nicht mehr offen")
+        bild("tastatur-tipp-verlauf-zu")
+    }
+
     /// Nachricht halten und schließen: der Verlauf steht danach wieder genau da, wo er war (kein Springen)
     @MainActor func testNachrichtHaltenOhneSprung() {
         starten()

@@ -38,6 +38,15 @@ struct FixierterKreis: View {
     var body: some View {
         VStack(spacing: 6) {
             ChatBild(chat: chat, ich: modell.ich, personen: modell.personen, groesse: 68)
+                // Online-Punkt unten rechts wie in der Zeile (Ferdinand 19.12.2026, Web .chf-av .ch-ondot)
+                .overlay(alignment: .bottomTrailing) {
+                    if !chat.gruppe, Online.shared.istOnline(chat.partner(ich: modell.ich)) {
+                        Circle().fill(Color.green.opacity(0.85)).frame(width: 16, height: 16)
+                            .overlay(Circle().stroke(Color(uiColor: .systemBackground), lineWidth: 3))
+                            .offset(x: -2, y: -2)
+                            .accessibilityLabel("online")
+                    }
+                }
                 // Kreis mit Anzahl oben links (unten rechts bleibt für Online/Stumm frei, Ferdinand 19.12.2026, Web .chf-dot)
                 .overlay(alignment: .topLeading) {
                     if modell.ungelesen(chat) {
