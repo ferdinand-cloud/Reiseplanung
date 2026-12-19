@@ -487,7 +487,12 @@ await test("Tagesleiste (Punkte 4+5, 09.12.): schwebende Karte folgt dem Finger 
   await T("touchStart", a[0], a[1]); await page.waitForTimeout(650);
   ok(await rp(`!!KVRD && KVRD.id==="${id}"`), "Gedrückt halten hebt den Ort nicht an");
   ok(await rp(`getComputedStyle(document.querySelector("#kvPlan .kvp-t b")).webkitUserSelect==="none" && getComputedStyle(document.body).webkitUserSelect==="none"`), "Halten/Ziehen in der Tagesleiste kann Text markieren");
-  for(let k = 1; k <= 10; k++){ await T("touchMove", a[0], a[1] + (top[1] - 14 + 52 - a[1])*k/10); await page.waitForTimeout(20); }
+  // Ferdinand 19.12.2026 (IMG_3531): Karte hebt genau an der Zeile ab, nichts rückt, der eigene Platz bleibt leer
+  await T("touchMove", a[0], a[1] + 1); await page.waitForTimeout(80);
+  const lf = await rp(`(function(){ var c = $("kvLift"), r = document.querySelector("#kvPlan .kvp-r[data-id=\\"${id}\\"]"); if(!c || !r) return null; var cb = c.getBoundingClientRect(), rb = r.getBoundingClientRect();
+    return {dy:Math.abs((cb.top + cb.height/2) - (rb.top + rb.height/2)), moved:document.querySelectorAll("#kvPlan [data-kvdy]").length, hole:r.classList.contains("kv-hole")}; })()`);
+  ok(lf && lf.dy < 8 && lf.moved===0 && lf.hole, "Gehaltener Ort hebt nicht an seiner Zeile ab: "+JSON.stringify(lf));
+  for(let k = 1; k <= 10; k++){ await T("touchMove", a[0], a[1] + (top[1] - 14 - a[1])*k/10); await page.waitForTimeout(20); }
   await page.waitForTimeout(150);
   ok(await rp(`$("kvPlan").classList.contains("kvdrop") && !!$("kvLift")`), "Beim Verschieben keine Ablage-Stelle/Karte");
   await T("touchEnd"); await page.waitForTimeout(400);
@@ -2308,7 +2313,7 @@ await test("Chat: Nachricht zur Mitte ziehen markiert sie zum Antworten, Zitat s
   await cdp.detach(); await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
 
-await test("Chat: Nachricht gedrückt halten – Reaktionen, Antworten, Fixieren, Weiterleiten, Für dich löschen", async () => {
+await test("Chat: Nachricht gedrückt halten – Reaktionen, Antworten, Fixieren, Weiterleiten, Löschen", async () => {
   await seed();
   await rp(`window.__sent = []; window.__upd = []; window.__M = []; for(var i = 0; i < 30; i++) __M.push({id:"m"+String(i).padStart(2,"0"), from:i % 3 ? "u1" : "u_me", t:"Nachricht "+i, at:Date.now() - (30 - i)*60000});
     var qs = function(L){ return {docs:(L || __M).map(function(m){ return {id:m.id, data:function(){ return JSON.parse(JSON.stringify(m)); }}; })}; };
@@ -2342,7 +2347,7 @@ await test("Chat: Nachricht gedrückt halten – Reaktionen, Antworten, Fixieren
       menu:a.querySelector(".cha-menu").textContent, hid:document.querySelector('#chMsgs .ch-msg[data-mid="m28"]').style.visibility, blur:getComputedStyle(a).backdropFilter, bg:getComputedStyle(a).backgroundColor}; });
   ok(L && L.on && L.n===7, "Reaktionsleiste fehlt: "+JSON.stringify(L));
   ok(L.rxB <= L.mT + 12 && L.mnT >= L.mB - 2 && L.mnB <= L.H, "Leiste/Menü nicht über/unter der Nachricht: "+JSON.stringify(L));
-  ok(["Antworten", "Kopieren", "Weiterleiten", "Fixieren", "Sticker hinzufügen", "Melden", "Für dich löschen"].every(w => L.menu.includes(w)), "Menüpunkte fehlen (Melden bei fremder Nachricht, Apple 1.2): "+L.menu);
+  ok(["Antworten", "Kopieren", "Weiterleiten", "Fixieren", "Sticker hinzufügen", "Melden", "Löschen"].every(w => L.menu.includes(w)), "Menüpunkte fehlen (Melden bei fremder Nachricht, Apple 1.2): "+L.menu);
   // Effekte R2-4 (09.12.2026): Rest nur abgedunkelt, keine Unschärfe; die Nachricht hebt sich an
   ok(L.hid==="hidden" && !/blur/.test(L.blur) && /rgba\(0, 0, 0/.test(L.bg), "Original nicht ausgeblendet oder Hintergrund nicht nur abgedunkelt: "+L.blur+" "+L.bg);
   ok(await rp(`FXLOG.indexOf("lift") > -1`), "Nachricht hebt sich beim langen Drücken nicht an");
@@ -2413,17 +2418,90 @@ await test("Chat: Nachricht gedrückt halten – Reaktionen, Antworten, Fixieren
   // Sticker: noch nicht verfügbar
   await hold("m27"); await cha("sticker"); await page.waitForTimeout(200);
   ok((await page.locator("#toast").innerText()).includes("noch nicht verfügbar"), "Sticker ohne Hinweis");
-  // Für dich löschen: mit Bestätigung, dann ausgeblendet
+  // Löschen (19.12.2026): Auswahl mit der Nachricht, Papierkorb, Bereich von unten „Für mich löschen“, dann ausgeblendet
   await page.touchscreen.tap(380, 150); await page.waitForTimeout(250);
   await hold("m27"); await cha("del"); await page.waitForTimeout(200);
-  ok(await visible("#cfPop"), "Löschen ohne Bestätigung");
-  await tp("#cfPop .cf-ok"); await page.waitForTimeout(250);
+  ok(await rp(`!$("chAct") && !!CHSEL && CHSEL.ids.m27 && $("catPop").hidden`), "Löschen startet keine Auswahl");
+  await tp("#chSelBar .csb-del"); await page.waitForTimeout(250);
+  ok(await visible("#catPop .chdl-card"), "Löschen ohne Rückfrage");
+  await tp("#catPop [data-act=chdlme]"); await page.waitForTimeout(250);
   ok(await rp(`!document.querySelector('#chMsgs .ch-msg[data-mid="m27"]') && __cfg[__cfg.length-1][1].hide.m27===true && !__upd.some(function(u){ return u[1]["hide.u_me.m27"]; })`), "Für dich löschen blendet nicht aus (privat in chcfg)");
   // Halten mit Bewegung (Scrollen) öffnet nichts
   const b1 = await box("m25"); await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:b1.x, y:b1.y}]});
   for(const d of [10, 25, 40]){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:b1.x, y:b1.y - d}]}); await page.waitForTimeout(20); }
   await page.waitForTimeout(600); await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(200);
   ok(!(await rp(`!!$("chAct")`)), "Scrollen öffnet das Menü");
+  await cdp.detach(); await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; FR.friends = []; true`);
+});
+
+await test("Chat: Löschen wie IMG_3528/3529 – Auswahl mit Kreisen, Glasleiste, Rückfrage von unten, Für alle/Für mich, nichts fliegt", async () => {
+  await seed();
+  await rp(`window.__set = []; window.__upd = []; window.__M = []; for(var i = 0; i < 30; i++) __M.push({id:"m"+String(i).padStart(2,"0"), from:i % 3 ? "u1" : "u_me", t:"Nachricht "+i, at:Date.now() - (30 - i)*60000});
+    var qs = function(){ return {docs:__M.map(function(m){ return {id:m.id, data:function(){ return JSON.parse(JSON.stringify(m)); }}; })}; };
+    fbDb = {runTransaction:function(){ return new Promise(function(){}); }, batch:function(){ return {set:function(){}, update:function(){}, commit:function(){ return Promise.resolve(); }}; },
+      collection:function(){ return {doc:function(cid){ return {get:function(){ return Promise.resolve({exists:false}); }, update:function(o){ __upd.push([cid, o]); return Promise.resolve(); },
+      collection:function(n){ var q = {orderBy:function(){ return q; }, limitToLast:function(){ return q; }, doc:function(id){ return {update:function(o){ __upd.push([id, o]); return Promise.resolve(); }, set:function(d){ if(n==="c") (window.__cfg = window.__cfg || []).push([id, d]); if(n==="msgs") __set.push([id, d]); return Promise.resolve(); }}; }, get:function(){ return Promise.resolve(qs()); },
+        onSnapshot:function(cb){ if(n!=="msgs" || cid!=="u1_u_me") return function(){}; window.__snap = function(){ cb(qs()); }; setTimeout(__snap, 0); return function(){}; }}; return q; }}; }}; }};
+    acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; acct.user.uid = "u_me"; FR.friends = [{uid:"u1", name:"Anna"}];
+    CH.byId = {u1_u_me:{id:"u1_u_me", members:["u1","u_me"], at:1000, names:{u1:"Anna"}, read:{u_me:Date.now()}, last:{t:"Nachricht 29", from:"u1", at:__M[29].at}}}; CH.list = [CH.byId.u1_u_me]; CH.got = true; CHPROF.u1 = {name:"Anna"};
+    delete CHMC.u1_u_me; openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && document.querySelectorAll("#chMsgs .ch-msg").length===30`), null, {timeout:4000});
+  await page.waitForTimeout(500);
+  const cdp = await page.context().newCDPSession(page);
+  const pos = (id) => page.evaluate(id => { const e = document.querySelector('#chMsgs .ch-msg[data-mid="'+id+'"] .ch-bub'); if(!e) return null; const b = e.getBoundingClientRect(); return {x:(b.left + b.right) / 2, y:(b.top + b.bottom) / 2, top:b.top, left:b.left}; }, id);
+  const tp = async (sel) => { try { await page.tap(sel, {timeout:3000}); } catch(e){ throw new Error("Antippen fehlgeschlagen: "+sel+" – "+e.message.split("\n")[0]); } };
+  // Nachricht weit unten halten: das Menü schiebt sie nach oben – beim Löschen darf sie nicht zurückfliegen
+  const a0 = await pos("m28"), H0 = await rp(`$("chMsgs").clientHeight`);
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:a0.x, y:a0.y}]}); await page.waitForTimeout(650); await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(400);
+  ok(await rp(`!!$("chAct") && $("chAct").querySelector(".cha-menu").textContent.indexOf("Löschen") > -1`), "Halten-Menü ohne Löschen");
+  await tp('#chAct [data-cha="del"]');
+  // sofort (ohne Wartezeit): Menü weg, Original sichtbar an seinem Platz, keine Kopie mehr unterwegs
+  const S0 = await page.evaluate(() => { const e = document.querySelector('#chMsgs .ch-msg[data-mid="m28"]'); return {act:!!document.getElementById("chAct"), vis:e && e.style.visibility, top:e && e.querySelector(".ch-bub").getBoundingClientRect().top}; });
+  ok(!S0.act && S0.vis==="" && Math.abs(S0.top - a0.top) < 1.5, "Nachricht fliegt beim Löschen oder Menü bleibt: "+JSON.stringify(S0)+" vorher "+a0.top);
+  await page.waitForTimeout(400);
+  const A = await page.evaluate(() => { const cv = document.querySelector("#chView .ch-conv"), bar = document.getElementById("chSelBar"), b = bar.getBoundingClientRect(), comp = document.querySelector("#chView .ch-comp").getBoundingClientRect();
+    const vis = (s) => { const e = document.querySelector(s); if(!e) return false; const r = e.getBoundingClientRect(); return r.width > 0 && getComputedStyle(e).display!=="none" && getComputedStyle(e).visibility!=="hidden"; };
+    const m = document.querySelector('#chMsgs .ch-msg[data-mid="m28"] .ch-bub').getBoundingClientRect(), ck = document.querySelector('#chMsgs .ch-selr[data-sel="m28"] .ch-sck').getBoundingClientRect();
+    const me = document.querySelector('#chMsgs .ch-selr[data-sel="m27"] .ch-sck').getBoundingClientRect(), mb = document.querySelector('#chMsgs .ch-msg[data-mid="m27"] .ch-bub').getBoundingClientRect();
+    return {sel:cv.classList.contains("sel"), rows:document.querySelectorAll("#chMsgs .ch-selr[data-sel]").length, on:document.querySelectorAll("#chMsgs .ch-selr.on").length, n:bar.textContent.trim(), barH:b.height, barB:b.bottom, compB:comp.bottom, H:innerHeight,
+      back:vis("#chView .ch-head .ch-back"), x:vis("#chView .ch-head .ch-selx"), xR:document.querySelector("#chView .ch-head .ch-selx").getBoundingClientRect().right, W:innerWidth, inp:vis("#chIn"), ckL:ck.left, meL:me.left, ckY:Math.abs((ck.top+ck.bottom)/2 - (m.top+m.bottom)/2), meY:Math.abs((me.top+me.bottom)/2 - (mb.top+mb.bottom)/2), mL:m.left, msgsH:document.getElementById("chMsgs").clientHeight}; });
+  ok(A.sel && A.rows===30 && A.on===1 && A.n==="1 ausgewählt", "Auswahl startet nicht mit der gehaltenen Nachricht: "+JSON.stringify(A));
+  ok(!A.back && A.x && A.xR > A.W - 30 && !A.inp, "Kopf/Eingabe in der Auswahl falsch (× rechts, Zurück und Eingabe weg): "+JSON.stringify(A));
+  ok(A.ckL < 30 && Math.abs(A.meL - A.ckL) < 1 && A.ckY < 3 && A.meY < 3 && A.mL > A.ckL + 26, "Kreise nicht links vor den Nachrichten: "+JSON.stringify(A));
+  ok(A.barH >= 44 && A.barB <= A.H && A.msgsH===H0, "Glasleiste unten fehlt oder Verlauf springt in der Höhe: "+JSON.stringify(A)+" vorher "+H0);
+  await shot("chat-loeschen-auswahl");
+  // Antippen wählt aus/ab, öffnet nichts
+  await tp('#chMsgs .ch-selr[data-sel="m29"]'); await tp('#chMsgs .ch-selr[data-sel="m27"]'); await page.waitForTimeout(150);
+  ok(await rp(`$("chSelBar").textContent.trim()==="3 ausgewählt" && !$("chAct")`), "Antippen wählt nicht aus: "+await rp(`$("chSelBar").textContent`));
+  await tp('#chMsgs .ch-selr[data-sel="m28"]'); await page.waitForTimeout(100);
+  ok(await rp(`$("chSelBar").textContent.trim()==="2 ausgewählt"`), "Erneutes Antippen wählt nicht ab");
+  // Halten in der Auswahl öffnet kein Menü
+  const a1 = await pos("m25"); await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:a1.x, y:a1.y}]}); await page.waitForTimeout(650); await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(300);
+  ok(!(await rp(`!!$("chAct")`)), "Halten in der Auswahl öffnet das Menü");
+  await rp(`CHSEL.ids.m25 = false; chSelBar(); true`);
+  // fremde Nachricht dabei: nur „Für mich löschen“; Rückfrage als Bereich von unten mit × rechts
+  await tp("#chSelBar .csb-del"); await page.waitForTimeout(450);
+  const Q = await page.evaluate(() => { const c = document.querySelector("#catPop .chdl-card"); if(!c) return null; const r = c.getBoundingClientRect(), x = c.querySelector(".pop-head .x").getBoundingClientRect(), h = c.querySelector("h4").getBoundingClientRect();
+    return {t:c.querySelector("h4").textContent, rows:[...c.querySelectorAll(".chdl-row")].map(b => b.textContent), red:getComputedStyle(c.querySelector(".chdl-row")).color, bot:r.bottom, H:innerHeight, xR:x.right, W:innerWidth, hC:Math.abs((h.left + h.right) / 2 - (r.left + r.right) / 2)}; });
+  ok(Q && Q.t==="2 Nachrichten löschen?" && Q.rows.join("|")==="Für mich löschen", "Rückfrage mit fremder Nachricht falsch: "+JSON.stringify(Q));
+  ok(Q.bot >= Q.H - 2 && Q.xR > Q.W - 40 && Q.hC < 30 && /rgb\((2[01]\d|19\d), (6|5|7)\d, (6|5|7)\d\)/.test(Q.red), "Rückfrage nicht als Bereich von unten (× rechts, Titel mittig, rot): "+JSON.stringify(Q));
+  await tp("#catPop .chdl-card .pop-head .x"); await page.waitForTimeout(400);
+  ok(await rp(`$("catPop").hidden && !!CHSEL && $("chSelBar").textContent.trim()==="2 ausgewählt"`), "× der Rückfrage beendet die Auswahl");
+  // nur eigene: „Für alle löschen“ ersetzt Inhalt durch Hinweis, Fotos weg, Übersicht zeigt „Nachricht gelöscht“
+  await tp('#chMsgs .ch-selr[data-sel="m29"]'); await tp('#chMsgs .ch-selr[data-sel="m24"]'); await page.waitForTimeout(100);
+  await tp("#chSelBar .csb-del"); await page.waitForTimeout(450);
+  ok(await rp(`[].map.call(document.querySelectorAll("#catPop .chdl-row"), function(b){ return b.textContent; }).join("|")==="Für alle löschen|Für mich löschen" && document.querySelector("#catPop h4").textContent==="2 Nachrichten löschen?"`), "Eigene Nachrichten ohne „Für alle löschen“");
+  await shot("chat-loeschen-rueckfrage");
+  await tp("#catPop [data-act=chdlall]"); await page.waitForTimeout(300);
+  ok(await rp(`var s = {}; __set.forEach(function(x){ s[x[0]] = x[1]; }); !!s.m27 && s.m27.del===true && s.m27.from==="u_me" && !("t" in s.m27) && !!s.m24 && s.m24.del===true && Object.keys(s).length===2`), "Für alle löschen speichert falsch: "+await rp(`JSON.stringify(__set)`));
+  ok(await rp(`!CHSEL && !document.querySelector("#chView .ch-conv").classList.contains("sel") && $("chSelBar").hidden && $("catPop").hidden`), "Auswahl endet nach dem Löschen nicht");
+  ok(await rp(`var e = document.querySelector('#chMsgs .ch-msg[data-mid="m27"]'); !!e && e.textContent.indexOf("Du hast diese Nachricht gelöscht.") > -1 && e.textContent.indexOf("Nachricht 27")===-1`), "Hinweis „gelöscht“ fehlt");
+  // beim Gegenüber: „Diese Nachricht wurde gelöscht.“ (Hinweis kommt über den Verlauf)
+  await rp(`__M[29] = {id:"m29", from:"u1", at:__M[29].at, del:true}; __snap(); true`); await page.waitForTimeout(200);
+  ok(await rp(`document.querySelector('#chMsgs .ch-msg[data-mid="m29"]').textContent.indexOf("Diese Nachricht wurde gelöscht.") > -1`), "Gelöschte Nachricht des anderen ohne Hinweis");
+  // Für mich löschen über Auswahl; × im Kopf beendet die Auswahl ohne Löschen
+  await rp(`chSelStart("m26"); true`); await page.waitForTimeout(350); await tp("#chView .ch-head .ch-selx"); await page.waitForTimeout(350);
+  ok(await rp(`!CHSEL && !!document.querySelector('#chMsgs .ch-msg[data-mid="m26"]') && !document.querySelector("#chMsgs .ch-selr")`), "× im Kopf beendet die Auswahl nicht");
   await cdp.detach(); await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; FR.friends = []; true`);
 });
 
@@ -12510,6 +12588,13 @@ await test("Chat-Fotoansicht wie WhatsApp (18.12.2026): alle Chat-Fotos, Leisten
   await rp(`chAlSend(""); true`); await page.waitForTimeout(150);
   ok(await rp(`var s = __sent[__sent.length-1]; s.al[0].la===52.52001 && s.al[0].lo===13.40495 && !s.place && __sent.length===2`), "Ort am Foto nicht mitgeschickt: "+await rp(`JSON.stringify(__sent.map(function(s){ return s.al; }))`));
   await rp(`chDraft = {al:[{d:"${TH}", th:"${TH}", w:10, h:10}]}; renderChDraft(); var k = !$("chAlOrt"); chDraft = null; renderChDraft(); k`).then(v => ok(v, "Ort-Knopf ohne Ortsdaten sichtbar"));
+  // Löschen (19.12.2026): gleiche Rückfrage wie im Chat, als Bereich von unten über der Fotoansicht; fremdes Foto nur „Für mich löschen“
+  await page.tap('#chMsgs .ch-msg[data-mid="m1"] .ch-alc >> nth=0'); await page.waitForTimeout(350);
+  await page.tap("#chPhView [data-fv=weg]"); await page.waitForTimeout(400);
+  const D = JSON.parse(await rp(`var c = $("catPop"), k = c.querySelector(".chdl-card"); JSON.stringify({open:!c.hidden && !!k, z:+getComputedStyle(c).zIndex, t:k && k.querySelector("h4").textContent, rows:k ? [].map.call(k.querySelectorAll(".chdl-row"), function(b){ return b.textContent; }).join("|") : ""})`));
+  ok(D.open && D.z > 96 && D.t==="Nachricht löschen?" && D.rows==="Für mich löschen", "Löschen in der Fotoansicht ohne neue Rückfrage: "+JSON.stringify(D));
+  await page.tap("#catPop [data-act=chdlme]"); await page.waitForTimeout(350);
+  ok(await rp(`$("chPhView").hidden && !document.querySelector('#chMsgs .ch-msg[data-mid="m1"]')`), "Löschen in der Fotoansicht blendet nicht aus oder Ansicht bleibt offen");
   await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
 await test("Chat: Abstimmung – Plus-Menü, Frage und nummerierte Antworten getrennt (Orte erkannt), abstimmen, Ergebnis, Einplanen nur von Hand, beenden", async () => {

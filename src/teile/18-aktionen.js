@@ -411,6 +411,10 @@ document.addEventListener("click", function(e){
     case "chminfo": chInfoFor(t.getAttribute("data-v")); break;
     case "chmpin": var cp1 = t.getAttribute("data-v"); closeCatPop(); chFixSet(cp1, !chPinAt(CH.byId[cp1] || {})); break;
     case "chmclr": var cc = t.getAttribute("data-v"); closeCatPop(); chClrDel(cc, false); break;
+    case "chselx": chSelEnd(); break;
+    case "chseldel": chDelAsk(chSelIds()); break;
+    case "chdlall": chDelGo(true); break;
+    case "chdlme": chDelGo(false); break;
     case "chmdel": var cd0 = t.getAttribute("data-v"); closeCatPop(); chClrDel(cd0, true); break;
     case "chpvgo": var cg = t.getAttribute("data-v"); chPvClose(); chOpenConv(cg); break;
     case "chpvunr": var cpu = t.getAttribute("data-v"); chPvClose(); chUnrSet(cpu, !chUnread(CH.byId[cpu] || {})); break;
