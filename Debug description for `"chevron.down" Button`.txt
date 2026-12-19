@@ -1,0 +1,26 @@
+Attributes: Button, 0x10a4e8780, {{193.7, 755.7}, {15.0, 9.0}}, identifier: 'chevron.down', label: 'Nach unten'
+Element subtree:
+ →Button, 0x10a4e8780, {{193.7, 755.7}, {15.0, 9.0}}, identifier: 'chevron.down', label: 'Nach unten'
+Path to element:
+ →Button, 0x10a4e8780, {{193.7, 755.7}, {15.0, 9.0}}, identifier: 'chevron.down', label: 'Nach unten'
+Query chain:
+ →Find: Target Application 'com.yovamo.app'
+  Output: {
+    Application, 0x10a5661c0, pid: 67929, label: 'Yovamo'
+  }
+  ↪︎Find: Descendants matching type Button
+    Output: {
+      Button, 0x10a52e800, {{16.0, 62.0}, {44.0, 44.0}}, identifier: 'BackButton', label: 'Chats'
+      Button, 0x10a52ebc0, {{76.0, 68.0}, {92.0, 32.0}}, label: 'Ludwig'
+      Button, 0x10a5652c0, {{193.7, 755.7}, {15.0, 9.0}}, identifier: 'chevron.down', label: 'Nach unten'
+      Button, 0x10a565540, {{10.0, 792.0}, {42.0, 42.0}}, identifier: 'plus', label: 'Anhängen'
+      Button, 0x10a565a40, {{350.0, 792.0}, {42.0, 42.0}}, identifier: 'mic', label: 'Sprachnachricht aufnehmen'
+    }
+    ↪︎Find: Elements matching predicate 'label BEGINSWITH "Nach unten"'
+      Output: {
+        Button, 0x10a52c780, {{193.7, 755.7}, {15.0, 9.0}}, identifier: 'chevron.down', label: 'Nach unten'
+      }
+      ↪︎Find: First Match
+        Output: {
+          Button, 0x10a50bc00, {{193.7, 755.7}, {15.0, 9.0}}, identifier: 'chevron.down', label: 'Nach unten'
+        }
