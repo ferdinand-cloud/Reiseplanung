@@ -88,6 +88,8 @@ struct GespraechAnsicht: View {
     @State private var untenRest = UntenRest()
     /// Scroll-Phase ohne Neuzeichnen (für „über das Ende hinaus“ nach abgebrochenem Zurückwischen)
     @State private var rollPhase = RollPhase()
+    /// laufendes „Nach unten“ (wiederholt, bis der Verlauf am Ende steht)
+    @State private var untenAufgabe: Task<Void, Never>?
     /// schon einmal erschienen: zweites onAppear = abgebrochenes Zurückwischen
     @State private var erschienen = false
     @State private var gesehenBis: Int64 = 0
@@ -500,22 +502,34 @@ struct GespraechAnsicht: View {
         eingabe(c)
     }
 
-    /// Ans Ende: erst zur letzten Nachricht (LazyVStack kennt sie sicher), dann ganz ans Ende (wartende Fotos darunter)
-    /// Auch während der Verlauf noch rollt (Ferdinand 19.12.2026: „geht nur wenn der Chat still ist“): ein animiertes
-    /// scrollTo verliert gegen den laufenden Schwung. Rollt er, erst ohne Animation hinspringen (stoppt den Schwung).
+    /// Ans Ende: erst zur letzten Nachricht (LazyVStack kennt sie sicher), dann ganz ans Ende (wartende Fotos darunter).
+    /// Auch während der Verlauf noch rollt (Ferdinand 19.12.2026: „geht nur wenn der Chat still ist“): ein einzelnes scrollTo –
+    /// animiert wie unbewegt – verliert gegen den laufenden Schwung (Sammelläufe 19.12.: Tipp direkt nach schnellem Wischen
+    /// blieb ohne Wirkung). Darum in kurzen Schritten wiederholen, bis der Verlauf wirklich am Ende steht: solange er rollt,
+    /// ohne Animation ans Ende setzen; steht er, einmal weich hin. Fasst der Finger wieder an, sofort aufhören.
     private func ganzNachUnten() {
-        if let l = g.nachrichten.last {
-            if rollPhase.wert != .idle {
-                var t = Transaction()
-                t.disablesAnimations = true
-                withTransaction(t) { position.scrollTo(id: l.id, anchor: .bottom) }
-            } else {
-                withAnimation(.smooth(duration: 0.35)) { position.scrollTo(id: l.id, anchor: .bottom) }
+        untenAufgabe?.cancel()
+        untenAufgabe = Task { @MainActor in
+            for _ in 0..<14 {
+                if rollPhase.wert == .interacting { return }
+                if rollPhase.wert == .idle {
+                    if let l = g.nachrichten.last {
+                        withAnimation(.smooth(duration: 0.35)) { position.scrollTo(id: l.id, anchor: .bottom) }
+                        try? await Task.sleep(for: .milliseconds(380))
+                        if Task.isCancelled || rollPhase.wert == .interacting { return }
+                    }
+                    withAnimation(.smooth(duration: 0.2)) { position.scrollTo(edge: .bottom) }
+                    try? await Task.sleep(for: .milliseconds(260))
+                } else {
+                    var t = Transaction()
+                    t.disablesAnimations = true
+                    withTransaction(t) { position.scrollTo(edge: .bottom) }
+                    try? await Task.sleep(for: .milliseconds(120))
+                }
+                if Task.isCancelled { return }
+                // angekommen: Verlauf steht und es fehlt nichts mehr bis zum Ende
+                if rollPhase.wert == .idle && untenRest.wert <= 2 { return }
             }
-        }
-        Task {
-            try? await Task.sleep(for: .milliseconds(380))
-            withAnimation(.smooth(duration: 0.2)) { position.scrollTo(edge: .bottom) }
         }
     }
 

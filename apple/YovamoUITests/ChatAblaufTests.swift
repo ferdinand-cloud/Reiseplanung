@@ -423,9 +423,15 @@ final class ChatAblaufTests: XCTestCase {
         XCTAssertEqual(knopf.frame.midX, app.frame.midX, accuracy: 3, "„Nach unten“ steht nicht in der Mitte")
         XCTAssertLessThan(knopf.frame.maxY, eingabe.frame.minY, "„Nach unten“ liegt auf der Eingabe")
         knopf.tap()
-        sleep(2)
+        // auf den Zustand warten statt fest 2 s: nach schnellem Wischen rollt der Verlauf im Simulator noch nach,
+        // die App setzt dann wiederholt ans Ende, bis er dort steht
+        let weg = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: knopf)
+        let erg = XCTWaiter().wait(for: [weg], timeout: 6)
         bild("nach-unten-2-unten")
-        XCTAssertFalse(knopf.exists, "Tipp auf „Nach unten“ bringt den Verlauf nicht ans Ende")
+        XCTAssertEqual(erg, .completed, "Tipp auf „Nach unten“ bringt den Verlauf nicht ans Ende")
+        // und er bleibt unten: die letzte Nachricht ist zu sehen, der Knopf kommt nicht zurück
+        sleep(1)
+        XCTAssertFalse(knopf.exists, "Verlauf bleibt nach „Nach unten“ nicht am Ende")
     }
 
     /// Hochscrollen bis an den Anfang lädt ältere Nachrichten: was man gerade liest, bleibt stehen (kein Sprung)
