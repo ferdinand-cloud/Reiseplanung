@@ -183,6 +183,15 @@ public enum ChatLogik {
         zeiten.filter { $0 >= at }.min()
     }
 
+    /// Lesezeit einer Nachricht für eine Person: genau, wenn ein Eintrag in `zeiten` (`rd/{uid}.h`) dazu passt. Fehlt er (vor dem 19.12.2026
+    /// gelesen oder alte App-Version beim Gegenüber), die späteste mögliche Zeit: die nächste eigene Nachricht dieser Person danach (wer
+    /// antwortet, hat gelesen) bzw. ihre Lesestelle. Immer der früheste dieser Zeitpunkte ab der Sendezeit – so bekommt eine alte Nachricht
+    /// nie die Zeit eines viel späteren Lesens (Ferdinand 19.12.2026: neben den Haken steht immer eine Uhrzeit).
+    public static func lesezeit(ab at: Int64, von uid: String, zeiten: [Int64], stelle: Int64, nachrichten: [ChatNachricht]) -> Int64? {
+        let antwort = nachrichten.lazy.filter { $0.von == uid && $0.system == nil && $0.at > at }.map(\.at).min()
+        return [zeitpunkt(ab: at, in: zeiten), antwort, stelle >= at && stelle > 0 ? stelle : nil].compactMap { $0 }.min()
+    }
+
     /// Was beim Wischen nach links neben einer Nachricht im Zweier-Chat steht
     public struct Lesemarke: Sendable, Equatable {
         /// .gelesen = zwei blaue Haken, .zugestellt = zwei graue, .keiner = ohne Haken
@@ -193,16 +202,19 @@ public enum ChatLogik {
     }
 
     /// Eigene Nachricht: gelesen (blau) mit Lesezeit des Gegenübers, sonst zugestellt (grau) mit Zustellzeit, sonst nichts.
-    /// Fremde Nachricht: die eigene Lesezeit ohne Haken. `lesezeiten` = `rd/{uid}.h` je Person (auch die eigene).
+    /// Fremde Nachricht: die eigene Lesezeit ohne Haken. `lesezeiten` = `rd/{uid}.h` je Person (auch die eigene),
+    /// `nachrichten` = geladener Verlauf (für die späteste mögliche Lesezeit, siehe `lesezeit`).
     public static func lesemarke(_ m: ChatNachricht, chat: Chat, ich: String, gelesenVon: [String: Int64],
-                                 lesezeiten: [String: [Int64]], lesebestaetigungAn: Bool) -> Lesemarke {
+                                 lesezeiten: [String: [Int64]], lesebestaetigungAn: Bool, nachrichten: [ChatNachricht] = []) -> Lesemarke {
         guard m.system == nil else { return Lesemarke(haken: .keiner, zeit: nil) }
-        guard m.von == ich else { return Lesemarke(haken: .keiner, zeit: zeitpunkt(ab: m.at, in: lesezeiten[ich] ?? [])) }
+        guard m.von == ich else { 
+            return Lesemarke(haken: .keiner, zeit: lesezeit(ab: m.at, von: ich, zeiten: lesezeiten[ich] ?? [], stelle: 0, nachrichten: nachrichten))
+        }
         let p = chat.partner(ich: ich)
         guard !p.isEmpty else { return Lesemarke(haken: .keiner, zeit: nil) }
         let r = gelesenVon[p] ?? 0
         if lesebestaetigungAn && r >= m.at {
-            return Lesemarke(haken: .gelesen, zeit: zeitpunkt(ab: m.at, in: lesezeiten[p] ?? []))
+            return Lesemarke(haken: .gelesen, zeit: lesezeit(ab: m.at, von: p, zeiten: lesezeiten[p] ?? [], stelle: r, nachrichten: nachrichten))
         }
         if (chat.zugestellt[p] ?? 0) >= m.at || r >= m.at {
             return Lesemarke(haken: .zugestellt, zeit: zeitpunkt(ab: m.at, in: chat.zustellzeiten[p] ?? []))
@@ -230,7 +242,7 @@ public enum ChatLogik {
     /// Nachrichteninfo mit Zeiten (Entwurf A, Ferdinand 19.12.2026): gelesen von (mit Lesezeit), zugestellt an (mit Zustellzeit), offen.
     /// Sortiert nach Zeit, Unbekannte hinten.
     public static func infoMitZeiten(_ m: ChatNachricht, chat: Chat, ich: String, gelesenVon: [String: Int64],
-                                     lesezeiten: [String: [Int64]], lesebestaetigungAn: Bool)
+                                     lesezeiten: [String: [Int64]], lesebestaetigungAn: Bool, nachrichten: [ChatNachricht] = [])
         -> (gelesen: [InfoEintrag], zugestellt: [InfoEintrag], offen: [InfoEintrag]) {
         let i = info(m, chat: chat, ich: ich, gelesenVon: gelesenVon, lesebestaetigungAn: lesebestaetigungAn)
         func sortiert(_ l: [InfoEintrag]) -> [InfoEintrag] {
@@ -243,7 +255,8 @@ public enum ChatLogik {
                 }
             }.map(\.element)
         }
-        let g = i.gelesen.map { InfoEintrag(uid: $0, zeit: zeitpunkt(ab: m.at, in: lesezeiten[$0] ?? [])) }
+        let g = i.gelesen.map { InfoEintrag(uid: $0, zeit: lesezeit(ab: m.at, von: $0, zeiten: lesezeiten[$0] ?? [], stelle: gelesenVon[$0] ?? 0,
+                                                 nachrichten: nachrichten)) }
         let z = i.zugestellt.map { InfoEintrag(uid: $0, zeit: zeitpunkt(ab: m.at, in: chat.zustellzeiten[$0] ?? [])) }
         return (sortiert(g), sortiert(z), i.offen.map { InfoEintrag(uid: $0, zeit: nil) })
     }
