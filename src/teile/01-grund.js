@@ -38,6 +38,7 @@ window.addEventListener("unhandledrejection", function(ev){ var r = ev && ev.rea
 
 /* ---------- Bedien-Symbole: eine Funktion = ein Symbol, überall gleich (Linien, 20er-Raster) ---------- */
 var IC = {
+  wallet:"<path d=\"M3.5 6.5A2 2 0 0 1 5.5 4.5h9v2\"/><rect x=\"3.5\" y=\"6.5\" width=\"13\" height=\"9.5\" rx=\"2\"/><path d=\"M16.5 9.5h-3a1.75 1.75 0 0 0 0 3.5h3\"/>", // Abrechnung (19.12.2026)
   ruler:"<rect x=\"2\" y=\"6.5\" width=\"16\" height=\"7\" rx=\"1.5\"/><path d=\"M5.5 6.5v2.5M9 6.5v3.5M12.5 6.5v2.5M16 6.5v3.5\"/>", // Einheiten
   bell:"<path d=\"M5 13.5V9a5 5 0 0 1 10 0v4.5l1.5 1.5h-13z\"/><path d=\"M8.5 17.5h3\"/>", // Mitteilungen
   mute:"<path d=\"M5 13.5V9a5 5 0 0 1 7.5-4.3M15 9v4.5l1.5 1.5H7\"/><path d=\"M3 3l14 14\"/>", // Stummgeschaltet

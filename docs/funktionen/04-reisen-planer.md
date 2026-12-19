@@ -25,6 +25,7 @@ Nachgetragene Reise (eigene): Checkliste statt Status (Ort nachtragen, Fotos zuo
 | Orte & Gemerkt | Listen-Seite Orte/Fotos (07 Besucht-Logik) | `09g` · rspls places · C | ⚠️ iPhone öffnet die Gemerkt-Liste der Reise (vorläufig entschieden 16.12., Frage in apple/OFFENE-FRAGEN.md) |
 | Unterkünfte | Unterkünfte im Planer (4.5) | `09g` · rspgo stay · C | ✅ |
 | Offline-Karte | Offline-Paket laden (4.9) | `09g` · rspoff · C | ✅ `Karte/OfflineKarten.swift` (16.12.): MapLibre-Offline-Paket (Kacheln, Schriften, Symbole) für das Gebiet wie offBox/offPlan (Kern `OfflineGebiet`), Stand in der Zeile, Menü Aktualisieren/Löschen bzw. Abbrechen; ÖPNV ✅ 16.12. (Ferdinand): Länder-Dateien der Linienkarte im Gebiet (Linien + Haltestellen) aufs Gerät, Bezirke der Ziele gespeichert, Zeile „ÖPNV Land · MB“ |
+| Abrechnung | Abrechnung der Reise (4.10), Zeile in der Insel „Reise“ mit Saldo („Du bekommst 52,44 €“); nicht für Beobachter, Ziel-Kacheln, Papierkorb | `09p` · kstopen · T („Abrechnung (Entwurf A, 19.12.2026) …“) | ❌ folgt (Zweig iphone/abrechnung) |
 | Fotos | Fotos der Reise (Raster) | `09g` · rspls photos · C | ✅ (+ Mediathek-Import als iPhone-Zusatz) |
 | Rückblick | Reise-Rückblick (4.8) | `19` · openTripRecap · C | ✅ `Rueckblick/ReiseRueckblickSeite` |
 | Aktivitäten-Zeile | öffnet Foto/Ort | `09h` · aktgo/aktall · C | ✅ `AktivitaetenInsel` |
@@ -143,6 +144,22 @@ Danach auf der Reiseseite: Ort nachtragen (Suche oder **Datei**: Google Takeout,
 | Offline-Paket | Karte + ÖPNV des Reisegebiets (~300 Kacheln, ~15 MB) laden, Fortschritt, Abbrechen, Löschen; Hinweis, was ohne Netz geht | `05` · offStart/offHTML · G | ⚠️ Karte ✅ (MapLibre-Offline-Paket, bis 1500 Kacheln, Zoom 10–16 wie Web); ÖPNV-Linien + Haltestellen ✅ 16.12. (ganze Länder-Datei der Linienkarte, `pmtiles://file://`), Bezirke ✅; Stadtpakete/Offline-Routing ❌ |
 
 ---
+
+## 4.10 Abrechnung (Bereich von unten, Ferdinand 19.12.2026, Entwurf A „Ruhige Inseln“)
+
+Wie Splitwise/Tricount: Ausgaben erfassen, aufteilen, Salden, wer wem zahlt. Die App bewegt kein Geld. Daten: `trips/{g}/kosten` (Datenmodell › Abrechnung), Belege in Storage `trips/{g}/belege/`. Sehen und eintragen: alle Mitreisenden und Gäste-Namen; Beobachter nie. Ändern/Löschen: Ersteller, Admins, Besitzer.
+
+| Element / Geste | Wirkung | Web | iPhone |
+| --- | --- | --- | --- |
+| Übersicht `#kstPop` | Insel Gesamtkosten (dein Anteil) · „Du bekommst / Du schuldest / Ausgeglichen“; Salden je Person; „Begleichen ›“; Ausgaben nach Tag (Pastellkreis, Tagessumme), Zeile: Titel, „Anna hat bezahlt · gleich/ungleich“, Betrag in Originalwährung + Reisewährung, dein Anteil; Bezahlt-Liste; Einstellungen; Hinweis „App bewegt kein Geld“; „+ Ausgabe hinzufügen“ unten | `09p` · kstRender · T | ❌ |
+| Ausgabe hinzufügen/bearbeiten `#kstEd` | Betragsfeld mit Rechnen („62+22“), Währung, Titel, Bezahlt von, Datum (→ Reisetag), Kategorie, Beleg (Foto, optional, bis 5); Aufteilung Gleich · Beträge · Prozent · Anteile; je Person Feld + Kreis (nimmt teil) | `09p` · kstEdRender · T | ❌ |
+| Eintippen bei Beträge/Prozent | fixiert die Person (Schloss, blauer Rand), der Rest verteilt sich automatisch auf die übrigen (Platzhalter); Feld leeren = wieder automatisch; Fußzeile „Verteilt … ✓“ oder „Noch X offen · Rest verteilen“, Speichern erst bei 0 offen | `09p` · kstEdPaint · T | ❌ |
+| Speichern mit fremder Währung ohne Kurs | fragt den festen Kurs für die ganze Reise ab (`kosten/_cfg.ku`) | `09p` · kstAskRate · T | ❌ |
+| Löschen (im Bearbeiten) | Rückfrage, löscht Ausgabe + Belege | `09p` · kstEdDel · C | ❌ |
+| Begleichen `#kstBg` | wenige Zahlungen (vereinfacht), Kreis je Zahlung, PayPal.me-Link bei eigener Zahlung, eigener PayPal.me-Name; „Als bezahlt markieren“ legt Zahlungen an; ausgeglichen → Admin „Abrechnung abschließen“ (Rückfrage) / „wieder öffnen“ | `09p` · kstBgRender · T | ❌ |
+| Einstellungen `#kstSet` | Reisewährung (fest, sobald Einträge da sind), feste Kurse je Währung, Gäste mit Namen hinzufügen, eigener PayPal.me-Name | `09p` · kstSetRender · C | ❌ |
+| Abgeschlossen | Hinweis „Abgeschlossen“, kein Hinzufügen/Ändern, nur Admin öffnet wieder | `09p` · T | ❌ |
+| × / Wegwischen | schließt (Bereich auf Bereich bei Bearbeiten/Begleichen/Einstellungen) | `01` buPop · WEG · C | ❌ |
 
 ## Fehlliste iPhone (Reisen/Planer) → Thread „Planer und Tagesplan“ bzw. „Wunschliste und Rückblick“
 

@@ -38,7 +38,7 @@ Tempo und Gesten = Apple**. Eine Web-Geste (z. B. eigenes Wegwischen) gilt am iP
 | [funktionen/01-grundgeruest.md](funktionen/01-grundgeruest.md) | Start, Anmeldung, Leiste unten, Seitenwechsel, Zurück/Verlauf, Wegwischen, Zurückwischen, Meldungen, Rückfragen |
 | [funktionen/02-karte.md](funktionen/02-karte.md) | Kartenseite, Kartenknöpfe, Reise-Menü, Ebenen, Kartenpunkte, Ortskarte, Ort-Detail, Etappen, ÖPNV, Navigation |
 | [funktionen/03-tagesplan.md](funktionen/03-tagesplan.md) | Tagesplan-Bereich, Tag wählen, Stopps (Halten + Verschieben), Gemerkt, Unterkünfte, Platzhalter, Gruppen, Tagebuch, Einplanen |
-| [funktionen/04-reisen-planer.md](funktionen/04-reisen-planer.md) | Reisen-Liste, Reiseseite, Planer, Reise anlegen/bearbeiten, Einstellungen/Rollen, Flüge, Nachtragen, Rückblick, PDF |
+| [funktionen/04-reisen-planer.md](funktionen/04-reisen-planer.md) | Reisen-Liste, Reiseseite, Planer, Reise anlegen/bearbeiten, Einstellungen/Rollen, Flüge, Nachtragen, Rückblick, PDF, Abrechnung |
 | [funktionen/05-chat.md](funktionen/05-chat.md) | Chat-Übersicht, Gespräch, Plus-Menü, Chat-Info, Gruppen, Reisechat, Abstimmungen, Hinweise |
 | [funktionen/06-profil-konto.md](funktionen/06-profil-konto.md) | Eigenes/fremdes Profil, Freunde/Follower, Mitteilungen, Konto-Seite, Highlights, Stories, Ankündigen, Markieren, Melden |
 | [funktionen/07-entdecken-suche-besucht.md](funktionen/07-entdecken-suche-besucht.md) | Entdecken, Suche (Leiste), Besucht-Liste, Fotos, Kommentare, Veröffentlichen |

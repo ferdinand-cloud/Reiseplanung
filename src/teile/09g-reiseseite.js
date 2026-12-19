@@ -75,7 +75,8 @@ function rspHTML(){
   var np = Object.keys(t.places||{}).filter(function(k){ return t.places[k] && t.places[k].k!=="hotel"; }).length, nh = (t.hotels||[]).length;
   if(!vw && !NP){ h += "<div class=\"rsp-hd\"><span>Reise</span></div><div class=\"rsp-isl\">"+row("rspls", ic("pin"), "Orte & Gemerkt", np ? np+(np===1 ? " Ort" : " Orte") : "Noch keine Orte", "", " data-v=\"places\"")+
       (st!=="done" ? row("rspgo", ic("hotel"), "Unterkünfte", nh ? nh+(nh===1 ? " Unterkunft" : " Unterkünfte") : "Noch keine Unterkunft", "", " data-v=\"stay\"") : "")+
-      (st!=="done" ? row("rspoff", ic("download"), "Offline-Karte", "Karte und Orte ohne Netz", "") : "")+"</div>"; }
+      (st!=="done" ? row("rspoff", ic("download"), "Offline-Karte", "Karte und Orte ohne Netz", "") : "")+
+      (acct.user && kstOkTrip(id) ? row("kstopen", ic("wallet"), "Abrechnung", esc(kstRowSub(id)), "") : "")+"</div>"; }
   // Erinnerungen
   var phs = tripPhotos(id), rec = started ? row("pfrecap", I(RSPSPARK), "Rückblick", st==="done" ? "Zahlen, Tage, Lieblingsorte" : "Bisher: Tag 1"+(di && di.n > 1 ? "–"+di.n : "")) : "";
   if(phs.length || (rec && !recB)){ h += "<div class=\"rsp-hd\"><span>Erinnerungen</span></div>";

@@ -18803,6 +18803,66 @@ await test("Mail-Link öffnet eigene Seite: neues Passwort zweimal (muss gleich 
     await rp(`AKT = null; window.firebase = window.__fbAlt; delete window.__fbAlt; renderGate(true); true`);
   }
 });
+await test("Abrechnung (Entwurf A, 19.12.2026): Ausgabe in USD mit festem Betrag für eine Person, Rest automatisch, fester Kurs, Salden, Begleichen, Abschließen; Beobachter ohne Zugang", async () => {
+  await seed();
+  // Rechnen (gleich in der iPhone-App): Cent-Rest, Prozent, Anteile, offen
+  const R = await rp(`(function(){ KST = {id:"t_test", g:"t_test", L:{}, cfg:{kw:"EUR"}, ok:true};
+    var a = kstShares(1000, ["u_me","u_anna","u_ludwig"], "g", {}, "u_me").s, b = kstShares(8400, ["u_me","u_anna","u_ludwig"], "b", {u_anna:3000}, "u_me"),
+      c = kstShares(1000, ["u_me","u_anna","u_ludwig"], "p", {u_me:3333, u_anna:3333, u_ludwig:3334}, "u_me"), d = kstShares(1000, ["u_me","u_anna"], "a", {u_me:2, u_anna:1}, "u_me"),
+      e = kstShares(1000, ["u_me","u_anna"], "b", {u_me:300, u_anna:300}, "u_me");
+    KST = null; return JSON.stringify([a, b.s, b.offen, c.s, c.offen, d.s, e.offen, kstParse("62+22"), kstParse("1.234,5"), kstParse("12,3,4")]); })()`);
+  ok(R === JSON.stringify([{u_me:334, u_anna:333, u_ludwig:333}, {u_anna:3000, u_me:2700, u_ludwig:2700}, 0, {u_me:334, u_anna:333, u_ludwig:333}, 0, {u_me:667, u_anna:333}, 400, 8400, 123450, null]), "Rechnen falsch: "+R);
+  await rp(`(function(){ KSTMEM = {}; META.t_test = {owner:"u_me", members:["u_me","u_anna","u_ludwig","u_clara"], viewers:["u_clara"], admins:[]}; rspOpen("t_test"); })()`);
+  await page.waitForTimeout(600);
+  await click("#rspView [data-act=kstopen]"); await page.waitForTimeout(700);
+  ok(await visible("#kstPop .kst-card"), "Abrechnung öffnet nicht");
+  ok(/Noch keine Ausgaben/.test(await page.locator("#kstPop").innerText()), "Leerer Zustand fehlt");
+  ok(await page.locator("#kstPop .kst-row .kst-av").count() === 2, "Salden: nur Mitreisende ohne Beobachter erwartet");
+  await click("#kstPop [data-act=kstadd]"); await page.waitForTimeout(700);
+  ok(await visible("#kstEd .kst-card"), "Ausgabe hinzufügen öffnet nicht");
+  ok(await rp(`$("kstSave").disabled`), "Speichern ohne Betrag aktiv");
+  await page.fill("#kstAmt", "62+22"); await page.fill("#kstT", "Abendessen Katz's Deli");
+  await page.selectOption("#kstW", "USD"); await page.waitForTimeout(200);
+  ok(/gerechnet aus 62\+22/.test(await page.locator("#kstConv").innerText()), "Rechnen im Betragsfeld nicht angezeigt");
+  await click("#kstEd [data-act=kstmode][data-v=b]"); await page.waitForTimeout(150);
+  await page.fill("#kstEd input[data-p=u_anna]", "30"); await page.waitForTimeout(150);
+  ok(await page.locator("#kstEd .kst-p.fx[data-p=u_anna]").count() === 1, "Getippter Betrag wird nicht fixiert");
+  ok(await rp(`document.querySelector('#kstEd input[data-p=u_me]').placeholder`) === "27,00", "Rest verteilt sich nicht automatisch: "+await rp(`document.querySelector('#kstEd input[data-p=u_me]').placeholder`));
+  ok(/Verteilt/.test(await page.locator("#kstSt").innerText()) && !(await rp(`$("kstSave").disabled`)), "Aufteilung geht nicht auf");
+  // alle fixiert, Summe zu klein → offen, Speichern gesperrt, „Rest verteilen“ löst es
+  await page.fill("#kstEd input[data-p=u_me]", "20"); await page.fill("#kstEd input[data-p=u_ludwig]", "11,60"); await page.waitForTimeout(150);
+  ok(/Noch 22,40/.test(await page.locator("#kstSt").innerText()) && await rp(`$("kstSave").disabled`), "Fehlbetrag nicht gemeldet");
+  await click("#kstSt [data-act=kstrest]"); await page.waitForTimeout(200);
+  ok(/Verteilt/.test(await page.locator("#kstSt").innerText()), "Rest verteilen löst den Fehlbetrag nicht");
+  await page.fill("#kstEd input[data-p=u_me]", ""); await page.fill("#kstEd input[data-p=u_ludwig]", ""); await page.waitForTimeout(150);
+  ok(/automatisch/.test(await page.locator("#kstEd .kst-p[data-p=u_me] small").innerText()), "Geleertes Feld bleibt fixiert");
+  await shot("abrechnung-ausgabe");
+  await click("#kstSave"); await page.waitForTimeout(400);
+  ok(await visible("#cfPop .kst-rate"), "Fester Kurs wird nicht abgefragt");
+  await page.fill("#cfPop .kst-rate", "0,92"); await click("#cfPop .cf-ok"); await page.waitForTimeout(600);
+  const E = await rp(`JSON.stringify(Object.keys(KSTMEM.t_test).filter(function(k){ return k!=="_cfg"; }).map(function(k){ return KSTMEM.t_test[k]; }))`);
+  const e0 = JSON.parse(E)[0]; ok(e0 && e0.b === 8400 && e0.w === "USD" && e0.s.u_anna === 3000 && e0.s.u_me === 2700 && e0.s.u_ludwig === 2700 && e0.m === "b" && e0.cr === "u_me" && e0.tag, "Ausgabe falsch gespeichert: "+E);
+  ok(await rp(`KSTMEM.t_test._cfg.ku.USD`) === 0.92, "Kurs nicht in kosten/_cfg");
+  ok(!(await visible("#kstEd .kst-card")), "Ausgabe bleibt nach Speichern offen");
+  ok(/Du bekommst/.test(await page.locator("#kstPop .kst-sum").innerText()) && /52,44/.test(await page.locator("#kstPop .kst-sum").innerText()), "Saldo falsch: "+await page.locator("#kstPop .kst-sum").innerText());
+  await shot("abrechnung-uebersicht");
+  // Begleichen: zwei Zahlungen, alle abhaken → ausgeglichen → abschließen
+  await click("#kstPop [data-act=kstbg]"); await page.waitForTimeout(600);
+  ok(await page.locator("#kstBg .kst-z").count() === 2, "Begleichen zeigt nicht zwei Zahlungen");
+  for(const i of [0, 1]){ if(!(await rp(`!!KSTBG.sel[${i}]`))){ await click(`#kstBg .kst-z[data-i="${i}"]`); await page.waitForTimeout(120); } }
+  await shot("abrechnung-begleichen");
+  await click("#kstBg [data-act=kstpaid]"); await page.waitForTimeout(400);
+  ok(/Alles ausgeglichen/.test(await page.locator("#kstBg").innerText()), "Nach dem Abhaken nicht ausgeglichen");
+  await click("#kstBg [data-act=kstclose]"); await page.waitForTimeout(300); await click("#cfPop .cf-ok"); await page.waitForTimeout(400);
+  ok(await rp(`KSTMEM.t_test._cfg.zu === true`), "Abschließen setzt zu nicht");
+  await click("#kstBg [data-act=kstbgx]"); await page.waitForTimeout(300);
+  ok(await page.locator("#kstPop [data-act=kstadd]").count() === 0 && /Abgeschlossen/.test(await page.locator("#kstPop").innerText()), "Abgeschlossene Abrechnung nicht gesperrt");
+  await click("#kstPop [data-act=kstx]"); await page.waitForTimeout(300);
+  ok(await rp(`KST === null`), "× schließt nicht");
+  ok(await rp(`document.documentElement.scrollWidth <= innerWidth`), "Seite lässt sich seitlich verschieben");
+  // Beobachter: kein Zugang
+  ok(await rp(`(function(){ META.t_test.viewers = ["u_me"]; var r = kstOkTrip("t_test"); META.t_test.viewers = ["u_clara"]; return r; })()`) === false, "Beobachter kommt in die Abrechnung");
+});
 srv.close();
 if(SHARD){ console.log("@@"+JSON.stringify(results)); process.exit(0); }
 report(results);

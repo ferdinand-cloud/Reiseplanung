@@ -705,6 +705,8 @@ document.addEventListener("click", function(e){
     case "wmopen": wmOpen(t.getAttribute("data-trip"), +t.getAttribute("data-la"), +t.getAttribute("data-lo"), +t.getAttribute("data-z")); break;
     case "rspclose": rspClose(); break;
     case "rspmap": case "rspday": case "rspgo": case "rspls": case "rspchat": case "rspoff": rspAct(act, t); break;
+    case "kstopen": case "kstx": case "kstadd": case "kstedit": case "kstedx": case "kstmode": case "kstpon": case "kstrest": case "kstsave": case "kstedel": case "kstbelx":
+    case "kstbg": case "kstbgx": case "kstbgsel": case "kstpaid": case "kstzdel": case "kstsetopen": case "kstsetx": case "kstclose": case "kstreopen": kstAct(act, t); break;   // Abrechnung (09p-abrechnung.js)
     case "pffin": closeJpMore(); var pft = S.trips[t.getAttribute("data-trip")]; if(!pft || !canManage(t.getAttribute("data-trip"))) break;
       var pfDone = tripStatus(pft)==="done"; delete pft.fin; delete pft.reo;
       if(!pfDone) pft.fin = 1; else if(tripStatus(pft)==="done") pft.reo = 1; // Enddatum vorbei: Wieder öffnen merkt sich das als reo
