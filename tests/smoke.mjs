@@ -11641,6 +11641,35 @@ await test("Live: geändertes Profilbild/Name anderer, neue Stories, Highlights 
   await rp(`document.getElementById("__avt").remove(); fbDb = null; true`);
 });
 
+await test("Story-Plus wie Instagram: runder Knopf unten rechts am eigenen Bild, Tipp aufs Bild öffnet Neue Story (ohne eigene Story) bzw. die Story", async () => {
+  await seed();
+  await rp(`(function(){ fbDb = null; FR.friends = [{uid:"u1", name:"Anna"}]; CHPROF.u1 = {name:"Anna"}; PROF = {name:"tester"};
+    var PX = "data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==", now = Date.now();
+    ST.by = {u1:[{id:"s1", by:"u1", lv:"f", to:[], at:now-3600000, exp:now+3600000*40, th:PX, pl:null, tr:"", name:"Anna"}]}; ST.at = now; ST.own = []; openDcPage(); })(); true`);
+  await page.waitForTimeout(300);
+  await shot("story-plus");
+  // Plus: Kreis (keine Kapsel), unten rechts, ragt nicht über das Bild hinaus, eigener Rand in Hintergrundfarbe
+  const g = await rp(`(function(){ var r = document.querySelector("#stRowBox .st-me .st-ring").getBoundingClientRect(), p = document.querySelector("#stRowBox .st-me .st-plus"), b = p.getBoundingClientRect(), cs = getComputedStyle(p);
+    return {w:b.width, h:b.height, rad:cs.borderRadius, dr:Math.round(r.right - b.right), db:Math.round(r.bottom - b.bottom), cx:b.left + b.width/2 - (r.left + r.width/2), cy:b.top + b.height/2 - (r.top + r.height/2), sh:cs.boxShadow, bg:cs.backgroundColor}; })()`);
+  ok(Math.abs(g.w - g.h) < 0.5 && g.w >= 20 && g.w <= 26 && g.rad === "50%", "Plus ist kein runder Knopf: "+JSON.stringify(g));
+  ok(g.dr >= -1 && g.dr <= 3 && g.db >= -1 && g.db <= 3 && g.cx > 15 && g.cy > 15, "Plus nicht unten rechts am Bild: "+JSON.stringify(g));
+  ok(/0px 0px 0px 3px/.test(g.sh), "Plus ohne Rand: "+g.sh);
+  // ohne eigene Story: Tipp aufs Bild öffnet „Neue Story“
+  await page.tap("#stRowBox .st-me .st-ring"); await page.waitForTimeout(650);
+  ok(await rp(`!$("stPop").hidden && !!STED`), "Tipp aufs Bild öffnet „Neue Story“ nicht");
+  await rp(`stAct("stclose"); true`); await page.waitForTimeout(650);
+  // mit eigener Story: Tipp aufs Bild öffnet die Story, Plus weiter „Neue Story“
+  await rp(`(function(){ var PX = "data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==", now = Date.now();
+    var mk = function(){ return {doc:function(){ return {get:function(){ return Promise.resolve({exists:false, data:function(){ return null; }}); }, set:function(){ return Promise.resolve(); }, collection:mk}; },
+      orderBy:function(){ return this; }, limit:function(){ return this; }, where:function(){ return this; }, get:function(){ return Promise.resolve({docs:[]}); }, onSnapshot:function(){ return function(){}; }}; };
+    fbDb = {collection:mk};
+    ST.own = [{id:"so1", by:"u_me", lv:"f", to:[], at:now-60000, exp:now+3600000*40, th:PX, pl:null, tr:"", name:"tester"}]; stRowRender(); })(); true`);
+  await page.waitForTimeout(150);
+  await page.tap("#stRowBox .st-me .st-ring"); await page.waitForTimeout(400);
+  ok(await rp(`!$("stV").hidden && $("stPop").hidden`), "Tipp aufs Bild öffnet die eigene Story nicht");
+  await rp(`stClose(true); ST.own = []; true`);
+});
+
 await test("Stories: Leiste im Entdecken (Freunde/Abos, neu zuerst), ansehen im Vollbild ohne Rand mit Ort/Text/Antwort/Herz, erstellen als Vollbildseite (Text, Zurückwischen) aus Mediathek, eigene Story mit Gesehen/Highlight, Dauer 24/48 h", async () => {
   await seed();
   await rp(`(function(){ window.__sets = []; window.__sent = [];
