@@ -1144,7 +1144,9 @@ function chBt(m){ return "<span class=\"ch-bt\">"+(m.pend ? ic("clock", "ii") : 
 function chOneBub(m, txt, tm){ var q = chReQuote(m), box = q || m.al || m.vo;
   if(!box) return txt ? "<div class=\"ch-bub\">"+txt+tm+"</div>" : "";
   if(m.vo && !q && !txt) return chVoHTML(m, tm);
-  return "<div class=\"ch-bub ch-box"+(m.al ? " ch-bal" : "")+"\">"+q+(m.al ? chAlHTML(m, txt ? "" : "<span class=\"ch-bt ch-bto\">"+tm.replace(/^<span class="ch-bt">|<\/span>$/g, "")+"</span>") : "")+
+  // Fotos ohne Rahmen wie WhatsApp (Ferdinand 19.12.2026): nur Foto = ohne Blase (ch-fo), Foto + Text = Foto bündig oben (ch-fb)
+  var fo = m.al && !q && !m.vo ? (txt ? " ch-fb" : " ch-fo") : "";
+  return "<div class=\"ch-bub ch-box"+(m.al ? " ch-bal" : "")+fo+"\">"+q+(m.al ? chAlHTML(m, txt ? "" : "<span class=\"ch-bt ch-bto\">"+tm.replace(/^<span class="ch-bt">|<\/span>$/g, "")+"</span>") : "")+
     (m.vo ? chVoHTML(m, txt ? "" : tm, true) : "")+(txt ? "<div class=\"ch-cap\">"+txt+tm+"</div>" : "")+"</div>"; }
 function chReJump(id){ var box = $("chMsgs"), e = box && box.querySelector(".ch-msg[data-mid=\""+id+"\"]");
   if(!e){ toast("Die Nachricht ist nicht mehr im Verlauf", false); return; }

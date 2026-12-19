@@ -9645,6 +9645,14 @@ img.st-x{opacity:0}
 .ch-box>.ch-al{width:100%;border-radius:14px}
 .ch-box>.ch-rq+.ch-al{margin-top:0}
 .ch-cap{padding:5px 8px 3px}
+/* Fotos ohne Rahmen wie WhatsApp (Ferdinand 19.12.2026, IMG_3507/3508): nur Foto = keine Blase, kein Zipfel;
+   Foto mit Bildunterschrift = Foto bündig oben und an den Seiten, Text darunter. Rahmen 4 px nur noch mit Zitat/Sprache */
+.ch-msg>.ch-bub.ch-fo{padding:0;background:none!important;box-shadow:none}
+.ch-msg.tail>.ch-bub.ch-fo::after{display:none}
+.ch-msg>.ch-bub.ch-fo>.ch-al{border-radius:18px}
+.ch-msg>.ch-bub.ch-fb{padding:0}
+.ch-msg>.ch-bub.ch-fb>.ch-al{border-radius:18px 18px 0 0}
+.ch-msg>.ch-bub.ch-fb>.ch-cap{padding:6px 12px 8px}
 .ch-al{position:relative}
 .ch-bto{position:absolute;right:9px;bottom:7px;top:auto;float:none;margin:0;color:#fff;opacity:1;text-shadow:0 1px 3px rgba(0,0,0,.55);z-index:1;pointer-events:none}
 .ch-up{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.18);pointer-events:none;z-index:2}
@@ -15623,7 +15631,9 @@ function chBt(m){ return "<span class=\"ch-bt\">"+(m.pend ? ic("clock", "ii") : 
 function chOneBub(m, txt, tm){ var q = chReQuote(m), box = q || m.al || m.vo;
   if(!box) return txt ? "<div class=\"ch-bub\">"+txt+tm+"</div>" : "";
   if(m.vo && !q && !txt) return chVoHTML(m, tm);
-  return "<div class=\"ch-bub ch-box"+(m.al ? " ch-bal" : "")+"\">"+q+(m.al ? chAlHTML(m, txt ? "" : "<span class=\"ch-bt ch-bto\">"+tm.replace(/^<span class="ch-bt">|<\/span>$/g, "")+"</span>") : "")+
+  // Fotos ohne Rahmen wie WhatsApp (Ferdinand 19.12.2026): nur Foto = ohne Blase (ch-fo), Foto + Text = Foto bündig oben (ch-fb)
+  var fo = m.al && !q && !m.vo ? (txt ? " ch-fb" : " ch-fo") : "";
+  return "<div class=\"ch-bub ch-box"+(m.al ? " ch-bal" : "")+fo+"\">"+q+(m.al ? chAlHTML(m, txt ? "" : "<span class=\"ch-bt ch-bto\">"+tm.replace(/^<span class="ch-bt">|<\/span>$/g, "")+"</span>") : "")+
     (m.vo ? chVoHTML(m, txt ? "" : tm, true) : "")+(txt ? "<div class=\"ch-cap\">"+txt+tm+"</div>" : "")+"</div>"; }
 function chReJump(id){ var box = $("chMsgs"), e = box && box.querySelector(".ch-msg[data-mid=\""+id+"\"]");
   if(!e){ toast("Die Nachricht ist nicht mehr im Verlauf", false); return; }

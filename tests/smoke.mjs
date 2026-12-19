@@ -12164,7 +12164,7 @@ await test("Chat: Entwurf bleibt je Chat erhalten – Text und Antwort-Bezug nac
   ok(await rp(`!chDrGet("u1_u_me") && $("chIn").value===""`), "Entwurf nach Senden nicht gelöscht");
   await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; localStorage.removeItem("rp-chdr"); true`);
 });
-await test("Chat: Fotos vom Gerät als Album – Auswahl, Entwurf, Senden (Fotos einzeln ohne at), Raster, Galerie", async () => {
+await test("Chat: Fotos vom Gerät als Album – Auswahl, Entwurf, Senden (Fotos einzeln ohne at), Raster ohne Rahmen, Galerie", async () => {
   await seed();
   await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-60000}]; ${CHMOCK} openChPage("u1_u_me"); true`);
   await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && document.querySelectorAll("#chMsgs .ch-msg").length===1`), null, {timeout:4000});
@@ -12187,6 +12187,10 @@ await test("Chat: Fotos vom Gerät als Album – Auswahl, Entwurf, Senden (Fotos
   // WhatsApp-Darstellung (17.12.2026): Fotos und Text in EINER Blase, Uhrzeit in der Blase bzw. im Foto unten rechts
   ok(await rp(`var b = document.querySelector('#chMsgs .ch-msg[data-mid="m2"] .ch-bub.ch-box.ch-bal'), c = document.querySelector('#chMsgs .ch-msg[data-mid="m3"] .ch-al .ch-bto');
     !!b && !!b.querySelector(".ch-al") && /^\\d\\d:\\d\\d$/.test(b.querySelector(".ch-cap .ch-bt").textContent) && b.querySelector(".ch-cap").textContent.indexOf("Unser Tag")===0 && !!c && /^\\d\\d:\\d\\d$/.test(c.textContent) && !document.querySelector('#chMsgs .ch-msg[data-mid="m3"] > .ch-tm')`), "Fotos/Text/Uhrzeit nicht in einer Blase");
+  // Ohne Rahmen wie WhatsApp (19.12.2026): nur Foto ohne Blase, Foto mit Text bündig oben und an den Seiten
+  const FR = JSON.parse(await rp(`var o = document.querySelector('#chMsgs .ch-msg[data-mid="m3"] > .ch-bub'), t = document.querySelector('#chMsgs .ch-msg[data-mid="m2"] > .ch-bub'), cs = getComputedStyle(o), ta = t.querySelector(".ch-al").getBoundingClientRect(), tb = t.getBoundingClientRect();
+    JSON.stringify({fo:o.classList.contains("ch-fo"), bg:cs.backgroundColor, pad:cs.paddingTop, fb:t.classList.contains("ch-fb"), dt:Math.round(ta.top - tb.top), dl:Math.round(ta.left - tb.left), dw:Math.round(tb.width - ta.width), zipfel:getComputedStyle(o, "::after").display})`));
+  ok(FR.fo && FR.bg==="rgba(0, 0, 0, 0)" && FR.pad==="0px" && FR.fb && FR.dt===0 && FR.dl===0 && FR.dw===0 && (FR.zipfel==="none" || !document.querySelector('#chMsgs .ch-msg.tail[data-mid="m3"]')), "Foto hat noch einen Rahmen: "+JSON.stringify(FR));
   // Fotos sofort (Ferdinand 17.12.2026): gleich nach dem Senden steht die Blase mit Ladekreis im Verlauf, nach dem Speichern verschwindet sie
   const P = JSON.parse(await rp(`chDraft = {al:[{d:__sent[0] && "", th:__sent[__sent.length-1].al[0].th, w:900, h:1600}]}; chDraft.al[0].d = chDraft.al[0].th; chAlSend("");
     var e = document.querySelector("#chMsgs .ch-msg.pend.me"); JSON.stringify({ok:!!e && !!e.querySelector(".ch-al .ch-up") && !!e.querySelector(".ch-bto svg"), last:e===[].slice.call(document.querySelectorAll("#chMsgs .ch-msg")).pop(), h:e && e.querySelector(".ch-alc").getBoundingClientRect().height, w:e && e.querySelector(".ch-alc").getBoundingClientRect().width, bh:e && e.querySelector(".ch-box").getBoundingClientRect().height})`));
