@@ -71,6 +71,12 @@ targets:
         INFOPLIST_KEY_NSPhotoLibraryUsageDescription: "Yovamo liest Aufnahmeort und -zeit deiner Fotos, um sie den richtigen Orten und Tagen deiner Reise zuzuordnen. Hochgeladen werden nur die Fotos, die du auswählst."
         INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: "Yovamo sichert Fotos aus deinen Reisen in deiner Mediathek."
         INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "Um Fotos und Orte deiner Reise an deinem Standort einzuordnen und – wenn du willst – deinen Standort mit Freunden zu teilen."
+      # App Attest für App Check NUR im Release-Bau (TestFlight/App Store, docs/TESTFLIGHT.md). Firebase nimmt nur
+      # production an (docs/APP-CHECK.md). Debug bleibt ohne, damit Xcode-Bauten aufs iPhone auch ohne/vor der
+      # bezahlten Mitgliedschaft signieren (App Attest gibt es nur mit Apple Developer Program).
+      configs:
+        Release:
+          CODE_SIGN_ENTITLEMENTS: Yovamo/App/Yovamo.entitlements
   YovamoTests:
     type: bundle.unit-test
     platform: iOS
