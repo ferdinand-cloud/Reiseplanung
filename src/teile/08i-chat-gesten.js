@@ -44,7 +44,7 @@ function chAvBig(c, cls){ return c.grp ? chGrpAv(c, cls) : chAv(chOther(c), cls)
 function chPinsHTML(){ var P = chPinned(); if(!P.length) return "";
   return "<div class=\"chf-row\" style=\"--n:"+P.length+"\">"+P.map(function(c){ var un = chUnread(c);
     return "<button type=\"button\" class=\"chf-it"+(un ? " un" : "")+"\" data-act=\"chopen\" data-v=\""+esc(c.id)+"\" data-chg=\""+esc(c.id)+"\">"+
-      "<span class=\"chf-av\">"+chAvBig(c, "ch-av")+(un ? chUnHTML(c, "chf-dot") : "")+(chMuted(c) ? "<i class=\"chf-mu\" aria-label=\"Stumm\">"+ic("mute")+"</i>" : "")+"</span>"+
+      "<span class=\"chf-av\">"+chAvBig(c, "ch-av")+(un ? chUnHTML(c, "chf-dot") : "")+(c.grp ? "" : presDotHTML(chOther(c)))+(chMuted(c) ? "<i class=\"chf-mu\" aria-label=\"Stumm\">"+ic("mute")+"</i>" : "")+"</span>"+
       "<small>"+esc(chNm(c))+"</small></button>"; }).join("")+"</div>"; }
 function chArcRowHTML(){ var A = chArcList(); if(!A.length) return ""; var un = A.filter(chUnread).length;
   return "<button type=\"button\" class=\"ch-arcrow\" data-act=\"charc\"><i>"+ic("arch")+"</i><b>Archiviert</b><small"+(un ? " class=\"un\"" : "")+">"+(un || A.length)+"</small></button>"; }

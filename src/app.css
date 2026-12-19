@@ -8226,6 +8226,9 @@ body.dcfull #dcView .dc-end{padding-bottom:calc(var(--sab) + 20px)}
 .chf-dot{position:absolute;top:-3px;left:-3px;box-sizing:border-box;min-width:24px;height:24px;padding:0 5px;border-radius:12px;background:var(--acglas),var(--accent);color:var(--onac,#fff);border:2.5px solid var(--sheet);font:600 12px/19px var(--f-body);font-style:normal;text-align:center;letter-spacing:0;font-variant-numeric:tabular-nums}
 .chf-mu{position:absolute;right:-2px;bottom:-2px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--sheet);color:var(--muted,#8e8e93)}
 .chf-mu svg{width:13px;height:13px}
+/* Online-Punkt am fixierten Chat unten rechts (19.12.2026); stumm weicht dann nach unten links aus */
+.chf-av .ch-ondot{right:2px;bottom:2px;width:16px;height:16px;box-shadow:0 0 0 3px var(--sheet)}
+.chf-av:has(.ch-ondot) .chf-mu{right:auto;left:-2px}
 /* Fixierte umsortieren (08i chFd*, BEWEGUNG 9 Nr. 14): Kreis hängt angehoben am Finger, Lücke bleibt leer */
 .chf-lift{position:fixed;margin:0;z-index:95;pointer-events:none;will-change:transform}
 .chf-lift .chf-av{will-change:transform}

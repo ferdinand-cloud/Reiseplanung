@@ -18977,6 +18977,12 @@ await test("Chat-Übersicht: Anzahl ungelesener Nachrichten im Kreis wie WhatsAp
   await rp(`window.__gets = []; CHMC.u3_u_me = __M.slice(0, 6); CHOLD.u3_u_me = false; renderCh(); true`);
   ok(await rp(`document.querySelector('#chView .chf-it[data-v="u3_u_me"] .chf-dot').textContent==="3" && !window.__gets.some(function(g){ return g[0]==="msgs"; })`), "geladener Verlauf wird nicht genutzt");
   ok(await rp(`RDME.u1_u_me = Date.now() + 1e6; renderCh(); !document.querySelector('#chView .ch-list .ls-row[data-v="u1_u_me"] .ch-dot')`), "gelesen: Kreis bleibt");
+  // Online-Punkt auch am fixierten Chat, unten rechts, Zahl bleibt oben links (Ferdinand 19.12.2026); stumm weicht nach unten links aus
+  const on = await rp(`PRL.u3 = {d:{v:true, t:Date.now()}, un:null}; CFG.u3_u_me.mute = true; presListRedraw(); var it = document.querySelector('#chView .chf-it[data-v="u3_u_me"]'), d = it.querySelector(".ch-ondot"), av = it.querySelector(".chf-av").getBoundingClientRect(), n = it.querySelector(".chf-dot");
+    var b = d && d.getBoundingClientRect(), nb = n.getBoundingClientRect(); JSON.stringify({dot:!!d, br:!!b && b.left > av.left + av.width/2 && b.top > av.top + av.height/2 && b.right <= av.right + 1, tl:nb.left < av.left + 10, bg:d && getComputedStyle(d).backgroundColor})`);
+  ok(/"dot":true,"br":true,"tl":true/.test(on), "Online-Punkt am fixierten Chat fehlt oder falsch: "+on);
+  await shot("chat-fixiert-online");
+  ok(await rp(`delete PRL.u3; presListRedraw(); !document.querySelector('#chView .chf-it[data-v="u3_u_me"] .ch-ondot')`), "Online-Punkt am fixierten Chat geht nicht weg");
 });
 
 await test("Fixierte Chats umsortieren wie Apple Nachrichten (Entwurf A, 10.12.): Halten = Vorschau, danach Finger bewegen = Kreis am Finger, andere gleiten beiseite, Loslassen speichert Reihenfolge", async () => {
