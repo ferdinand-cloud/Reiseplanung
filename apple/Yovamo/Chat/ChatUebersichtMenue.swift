@@ -39,7 +39,8 @@ final class UebersichtLesen {
 
 // MARK: - ⋯-Menü oben links
 
-/// Glas-Knopf ⋯ oben links: Auswählen · Alle als gelesen markieren · Archivierte Chats · Neue Gruppe · Chat-Einstellungen
+/// Glas-Knopf ⋯ oben links: Auswählen · Alle als gelesen markieren · Archivierte Chats · Chat-Einstellungen
+/// („Neue Gruppe“ entfernt, Ferdinand 19.12.2026: neue Gruppen nur über „+“)
 struct ChatUebersichtMenue: View {
     let modell: ChatModell
     let auswaehlen: () -> Void
@@ -58,7 +59,6 @@ struct ChatUebersichtMenue: View {
             Button { oeffnen(.archiv) } label: {
                 Label(l.archiviert.isEmpty ? "Archivierte Chats" : "Archivierte Chats (\(l.archiviert.count))", systemImage: "archivebox")
             }
-            Button("Neue Gruppe", systemImage: "person.2") { oeffnen(.neu) }
             Divider()
             Button("Chat-Einstellungen", systemImage: "slider.horizontal.3") { oeffnen(.einstellungen) }
         } label: {

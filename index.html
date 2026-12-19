@@ -8247,6 +8247,9 @@ body.dcfull #dcView .dc-end{padding-bottom:calc(var(--sab) + 20px)}
 .chf-dot{position:absolute;top:-3px;left:-3px;box-sizing:border-box;min-width:24px;height:24px;padding:0 5px;border-radius:12px;background:var(--acglas),var(--accent);color:var(--onac,#fff);border:2.5px solid var(--sheet);font:600 12px/19px var(--f-body);font-style:normal;text-align:center;letter-spacing:0;font-variant-numeric:tabular-nums}
 .chf-mu{position:absolute;right:-2px;bottom:-2px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--sheet);color:var(--muted,#8e8e93)}
 .chf-mu svg{width:13px;height:13px}
+/* Online-Punkt am fixierten Chat unten rechts (19.12.2026); stumm weicht dann nach unten links aus */
+.chf-av .ch-ondot{right:2px;bottom:2px;width:16px;height:16px;box-shadow:0 0 0 3px var(--sheet)}
+.chf-av:has(.ch-ondot) .chf-mu{right:auto;left:-2px}
 /* Fixierte umsortieren (08i chFd*, BEWEGUNG 9 Nr. 14): Kreis hängt angehoben am Finger, Lücke bleibt leer */
 .chf-lift{position:fixed;margin:0;z-index:95;pointer-events:none;will-change:transform}
 .chf-lift .chf-av{will-change:transform}
@@ -10048,6 +10051,70 @@ input.kst-rate{display:block;width:100%;height:46px;margin:0 0 10px;padding:0 16
 :root[data-theme="dark"]{--acsh:0 3px 10px rgba(0,0,0,.35)}
 body.k2e .lyk-b[aria-pressed="true"] .lyk-c,#body .dkb.on .dkc,body.k2e #body .k2seg .dkb.on,body.k2e .lt-k[aria-checked="true"] .lt-c,body.k2e .ltools .lt-k[aria-checked="true"] .lt-c,
 .sh-foot .sh-go,.sh-card .sh-foot .sh-go,.pop-foot .pf-go,.sn-go,.loc-card .locform .btn,.an-main,.plh-go,.kst-go,.tgp-go{box-shadow:var(--acsh)}
+/* ---------- Neuer Chat wie WhatsApp (Ferdinand 19.12.2026, 08o-neuer-chat.js): #ncPop Bereich von unten fast im Vollbild,
+   #ncPop2/#ncPop3 Seiten von rechts in derselben Form; deckend (bewegte Flächen ohne Weichzeichner), Kopf und Suche kleben oben ---------- */
+.pop > .pop-card.nc-card{height:calc(100dvh - env(safe-area-inset-top,0px) - 56px);background:var(--sheet) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;padding-bottom:calc(18px + var(--shsab,var(--sab)) + var(--shkb,0px)) !important}
+.pop.nc-over:has(> .pop-card > .pop-head){background:transparent !important}
+.nc-card > .pop-head{background:var(--sheet) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;margin-bottom:0 !important}
+.nc-card > .pop-head::after{display:none}
+.nc-top{position:sticky;top:var(--nctop,64px);z-index:3;margin:0 -16px;padding:4px 16px 10px;background:var(--sheet)}
+.nc-sf{display:flex;align-items:center;gap:8px;height:42px;padding:0 14px;border-radius:21px;background:var(--fill,rgba(118,118,128,.12));color:var(--muted)}
+.nc-sf svg{flex:none;width:17px;height:17px;stroke-width:1.25}
+.nc-sf input{flex:1;min-width:0;height:100%;border:0;background:none;padding:0;color:var(--ink);font:400 16px/1 var(--f-body);outline:none;-webkit-appearance:none;appearance:none}
+.nc-sf input::-webkit-search-cancel-button{-webkit-appearance:none}
+.nc-res{padding:6px 0 0}
+.nc-lbl{margin:18px 8px 7px;font:600 12.5px/1.2 var(--f-body);color:var(--muted);letter-spacing:0}
+.nc-res > .nc-lbl:first-child{margin-top:6px}
+.nc-isl{background:var(--pg-isl,rgba(255,255,255,.78));border-radius:16px;overflow:hidden;margin:0}
+.nc-idxw:not([hidden]) ~ .nc-res .nc-isl{margin-right:18px}
+.nc-res > .nc-isl:first-child{margin-top:4px}
+.nc-row{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;margin:0;padding:8px 14px;border:0;border-radius:0;background:none !important;color:var(--ink);font:inherit;text-align:left;cursor:pointer;box-sizing:border-box}
+.nc-isl > .nc-row + .nc-row{box-shadow:inset 0 .5px 0 var(--hair,rgba(60,60,67,.14))}
+.nc-row:active{background:color-mix(in srgb,var(--ink) 6%,transparent) !important}
+.nc-av{flex:0 0 40px;width:40px;height:40px;border-radius:50%;object-fit:cover;display:grid;place-items:center;color:#fff;font:600 16px/1 var(--f-body)}
+.nc-av.init{background:linear-gradient(155deg,hsl(var(--avh,212) 28% 66%),hsl(var(--avh,212) 25% 50%))}
+.nc-row .ch-av.sm.nc-gpav{flex:0 0 40px;width:40px;height:40px}
+.nc-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.nc-t b{font:500 15.5px/1.25 var(--f-body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nc-t small{font:400 13.5px/1.25 var(--f-body);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nc-ic{flex:0 0 40px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--fill,rgba(118,118,128,.12));color:var(--accent)}
+.nc-ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.25;stroke-linecap:round;stroke-linejoin:round}
+.nc-ck{flex:0 0 24px;width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--muted) 70%,transparent);display:grid;place-items:center;color:var(--onac,#fff)}
+.nc-row.on .nc-ck{background:var(--acglas),var(--accent);box-shadow:none}
+.nc-ck svg{width:14px;height:14px}
+.nc-stk{position:relative;flex:0 0 40px;width:40px;height:40px}
+.nc-stk .nc-sav{position:absolute;width:28px;height:28px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px var(--pg-isl,#fff);display:grid;place-items:center;color:#fff;font:600 12px/1 var(--f-body)}
+.nc-stk .nc-sav.init{background:linear-gradient(155deg,hsl(var(--avh,212) 28% 66%),hsl(var(--avh,212) 25% 50%))}
+.nc-stk .nc-sav:first-child{left:0;top:0}.nc-stk .nc-sav + .nc-sav{right:0;bottom:0}
+.nc-note{margin:22px 12px;text-align:center;font:400 14px/1.4 var(--f-body);color:var(--muted)}
+/* Buchstaben-Index rechts wie WhatsApp (klebt unter Kopf + Suche, zieht mit dem Bereich mit) */
+.nc-idxw{position:sticky;top:var(--ncoff,120px);z-index:4;height:0}
+.nc-idxw[hidden]{display:none}
+.nc-idx{position:absolute;right:-14px;top:8px;width:22px;height:calc(100dvh - env(safe-area-inset-top,0px) - 56px - var(--ncoff,120px) - 40px - var(--sab,0px));max-height:560px;display:flex;flex-direction:column;justify-content:center;align-items:center;touch-action:none;-webkit-user-select:none;user-select:none}
+.nc-idx span{display:block;flex:0 1 18px;min-height:10px;width:22px;font:600 11px/1 var(--f-body);color:var(--accent);text-align:center;display:grid;place-items:center;cursor:pointer}
+/* Kopf der Seiten von rechts: × (bzw. ‹) links, Titel mit Zähler, „Weiter“/„Erstellen“ rechts (Ferdinand 19.12.2026, Apple HIG Sheets: mehrere Schritte) */
+.pop > .pop-card > .pop-head.nc-h2{grid-template-columns:auto minmax(0,1fr) auto}
+.pop > .pop-card > .pop-head.nc-h2 .x.nc-l{grid-column:1}
+.pop > .pop-card > .pop-head.nc-h2 .x.nc-l svg{width:18px;height:18px}
+.pop > .pop-card > .pop-head.nc-h2 h4{grid-column:2}
+.pop > .pop-card > .pop-head.nc-h2 h4 small{display:block;margin-top:2px;font:400 12.5px/1.2 var(--f-body);color:var(--muted)}
+.nc-go{grid-column:3;grid-row:1;height:36px;padding:0 16px;border:0;border-radius:18px;background:var(--acglas),var(--accent);color:var(--onac,#fff);box-shadow:var(--acsh);font:600 15px/1 var(--f-body);cursor:pointer}
+.nc-go:disabled{background:var(--fill,rgba(118,118,128,.12));color:var(--muted);box-shadow:none;cursor:default}
+.nc-chw:empty{display:none}
+.nc-chips{display:flex;gap:10px;margin:10px -16px 0;padding:2px 16px 0;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity}
+.nc-chips::-webkit-scrollbar{display:none}
+.nc-chip{position:relative;flex:none;width:58px;border:0;background:none;padding:0;text-align:center;color:var(--ink);font:inherit;cursor:pointer;scroll-snap-align:start}
+.nc-cav{width:44px;height:44px;border-radius:50%;margin:0 auto;display:grid;place-items:center;object-fit:cover;color:#fff;font:600 17px/1 var(--f-body)}
+.nc-cav.init,.nc-gav.init{background:linear-gradient(155deg,hsl(var(--avh,212) 28% 66%),hsl(var(--avh,212) 25% 50%))}
+.nc-chip i{position:absolute;top:-2px;right:3px;width:20px;height:20px;border-radius:50%;background:#fff;color:#5E6068;box-shadow:0 0 0 .5px rgba(60,60,67,.2),0 1px 3px rgba(0,0,0,.12);display:grid;place-items:center}
+.nc-chip i svg{width:9px;height:9px}
+.nc-chip em{display:block;margin-top:5px;font:500 12px/1.2 var(--f-body);font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nc-name{margin:12px 0 0}
+.nc-name input{display:block;width:100%;height:50px;padding:0 14px;border:0;background:none;color:var(--ink);font:400 16px/1 var(--f-body);outline:none;box-sizing:border-box}
+.nc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:14px 8px;padding:4px 4px 0}
+.nc-gm{text-align:center;min-width:0}
+.nc-gav{width:52px;height:52px;border-radius:50%;margin:0 auto;display:grid;place-items:center;object-fit:cover;color:#fff;font:600 19px/1 var(--f-body)}
+.nc-gm em{display:block;margin-top:5px;font:500 12.5px/1.2 var(--f-body);font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /*@@ ende @@*/
 </style>
 </head>
@@ -10315,6 +10382,7 @@ var FX = (function(){
   function off(){ return RM.matches || hold > 0; }
   function kind(el){ var c = el.classList; if(!c) return "";
     if(c.contains("acpg-gh") || c.contains("swb-gh")) return "";   // Kopie für Seitenübergänge (Konto): nie selbst einblenden, sonst blitzt der Hintergrund durch
+    if(c.contains("nc-over")) return "";   // Neuer Chat: Seiten von rechts schieben sich selbst herein (08o-neuer-chat.js), nicht von unten
     if(c.contains("pop") || c.contains("acctpop") || c.contains("supop") || c.contains("cfpop")) return "ov";
     if(c.contains("tripmenu") || c.contains("addmenu") || c.contains("layers")) return "menu";
     if(PAGES[el.id]) return "page";
@@ -16473,7 +16541,9 @@ setInterval(function(){ if(!CHKB.on || CHKB.anim) return; var vv = window.visual
 document.addEventListener("focusin", function(e){ if(chPage && (chOpen || chNewOn) && e.target && isTypeField(e.target) && $("chView").contains(e.target)) chVV(); });
 document.addEventListener("focusout", function(){ if(CHKB.on) setTimeout(chVV, 0); });
 /* Tipp in den Verlauf schließt die Tastatur wie bei WhatsApp (Ferdinand 19.12.2026, BEWEGUNG.md Block 5 Nr. 9); die Blase reagiert trotzdem (Foto, Link …) */
-document.addEventListener("click", function(e){ var i = $("chIn"); if(!i || document.activeElement!==i || !e.target || !e.target.closest || !e.target.closest("#chMsgs")) return; try { i.blur(); } catch(x){} });
+/* in der Einfangphase und mit sofortigem chVV: das Schließen setzt seine Endlage, BEVOR die Blase reagiert – sonst stellte es den */
+/* Verlauf danach ans Ende und hob z. B. den Sprung zur zitierten Nachricht wieder auf (Test „Zitat springt zur Originalnachricht“) */
+document.addEventListener("click", function(e){ var i = $("chIn"); if(!i || document.activeElement!==i || !e.target || !e.target.closest || !e.target.closest("#chMsgs")) return; try { i.blur(); } catch(x){} chVV(); }, true);
 // Senden-Knopf nimmt dem Feld den Fokus nicht – die Tastatur bleibt offen wie in Nachrichten-Apps
 document.addEventListener("mousedown", function(e){ if(e.target && e.target.closest && e.target.closest("#chView .ch-send, #chView .ch-dn, #chView .ch-vrec, #chView .ch-vp, #chView .ch-vw, #chView .ch-rex, #chView .ch-rq, #chNewRes [data-act=chnew]") && chTyping()) e.preventDefault(); }, true);
 document.addEventListener("change", function(e){ if(e.target && (e.target.id==="syCi" || e.target.id==="syCo") && STAY){ stayKeep(); STAY.err = ""; renderStayPop(); return; }
@@ -17329,8 +17399,9 @@ function presListSync(){
 }
 // nur die Punkte tauschen, die Liste nicht neu aufbauen (kein Zucken)
 function presListRedraw(){
-  document.querySelectorAll("#chView .ls-row[data-v], #chSide .ls-row[data-v]").forEach(function(r){ var c = CH.byId[r.getAttribute("data-v")]; if(!c || c.grp) return;
-    var w = r.querySelector(".ch-avw"); if(!w) return; var on = presOnline(chOther(c)), d = w.querySelector(".ch-ondot");
+  // Zeilen und fixierte Kreise oben (Ferdinand 19.12.2026: Online-Punkt auch bei fixierten Chats, unten rechts)
+  document.querySelectorAll("#chView .ls-row[data-v], #chSide .ls-row[data-v], #chView .chf-it[data-v], #chSide .chf-it[data-v]").forEach(function(r){ var c = CH.byId[r.getAttribute("data-v")]; if(!c || c.grp) return;
+    var w = r.querySelector(".ch-avw, .chf-av"); if(!w) return; var on = presOnline(chOther(c)), d = w.querySelector(".ch-ondot");
     if(on && !d) w.insertAdjacentHTML("beforeend", presDotHTML(chOther(c))); else if(!on && d) d.remove(); });
 }
 /*@@ src/teile/08e-profil-live.js @@*/
@@ -17785,7 +17856,7 @@ function chAvBig(c, cls){ return c.grp ? chGrpAv(c, cls) : chAv(chOther(c), cls)
 function chPinsHTML(){ var P = chPinned(); if(!P.length) return "";
   return "<div class=\"chf-row\" style=\"--n:"+P.length+"\">"+P.map(function(c){ var un = chUnread(c);
     return "<button type=\"button\" class=\"chf-it"+(un ? " un" : "")+"\" data-act=\"chopen\" data-v=\""+esc(c.id)+"\" data-chg=\""+esc(c.id)+"\">"+
-      "<span class=\"chf-av\">"+chAvBig(c, "ch-av")+(un ? chUnHTML(c, "chf-dot") : "")+(chMuted(c) ? "<i class=\"chf-mu\" aria-label=\"Stumm\">"+ic("mute")+"</i>" : "")+"</span>"+
+      "<span class=\"chf-av\">"+chAvBig(c, "ch-av")+(un ? chUnHTML(c, "chf-dot") : "")+(c.grp ? "" : presDotHTML(chOther(c)))+(chMuted(c) ? "<i class=\"chf-mu\" aria-label=\"Stumm\">"+ic("mute")+"</i>" : "")+"</span>"+
       "<small>"+esc(chNm(c))+"</small></button>"; }).join("")+"</div>"; }
 function chArcRowHTML(){ var A = chArcList(); if(!A.length) return ""; var un = A.filter(chUnread).length;
   return "<button type=\"button\" class=\"ch-arcrow\" data-act=\"charc\"><i>"+ic("arch")+"</i><b>Archiviert</b><small"+(un ? " class=\"un\"" : "")+">"+(un || A.length)+"</small></button>"; }
@@ -18657,6 +18728,147 @@ function chUnHTML(c, cls){ var n = chUnN(c), t = chUnTxt(n);
 function chUnDraw(cid){ var c = CH.byId[cid]; if(!c) return; var n = chUnN(c), t = chUnTxt(n);
   document.querySelectorAll("#chView [data-v=\""+cid+"\"], #chSide [data-v=\""+cid+"\"]").forEach(function(r){
     r.querySelectorAll(".ch-dot, .chf-dot").forEach(function(d){ if(d.textContent===t) return; d.textContent = t; d.classList.toggle("n", !!t); d.classList.toggle("w", t.length > 1); d.setAttribute("aria-label", chUnLbl(n)); }); }); }
+/*@@ src/teile/08o-neuer-chat.js @@*/
+/* ---------- Neuer Chat wie WhatsApp (Ferdinand 19.12.2026, IMG_3542/IMG_3543) ----------
+   „+“ in der Chat-Übersicht öffnet „Neuer Chat“ als Bereich von unten fast im Vollbild (× rechts): Suche über die volle Breite
+   (Freunde, abonnierte Creator, Gruppen-Chats, bisherige Chatpartner), Insel „Neue Gruppe“, „Neue Freunde“ (die 5 zuletzt
+   hinzugefügten) und „Meine Freunde“ alphabetisch mit Buchstaben-Index rechts.
+   „Neue Gruppe“ schiebt sich von rechts über den Bereich (gleiche Form und Höhe): × links (zurück), „Mitglieder hinzufügen“,
+   „Weiter“ rechts; Suche, Gewählte als Bilder, „Zuletzt kontaktiert“, Freundesgruppen, alle Freunde von A bis Z mit Auswahlkreis.
+   „Weiter“ → „Neue Gruppe“ (Name, Mitglieder, „Erstellen“), ebenfalls von rechts. Anlegen über chGrpCreate (08-chat.js).
+   Flächen: #ncPop (Bereich von unten über buPop), #ncPop2/#ncPop3 (Seiten von rechts, deckend, Seite darunter weicht 30 % aus). */
+var NC = null, NCX = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M5.5 5.5l9 9M14.5 5.5l-9 9\"/></svg>",
+  NCBK = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12.5 4.5L7 10l5.5 5.5\"/></svg>",
+  NCABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZ#".split(""), NCNEU = 5, NCZUL = 8;
+function ncFriends(){ var me = acct.user && acct.user.uid, seen = {};
+  return FR.friends.filter(function(f){ if(!f.uid || f.uid===me || seen[f.uid] || isBlocked(f.uid)) return false; seen[f.uid] = 1; return true; }); }
+function ncSort(us){ return us.slice().sort(function(a, b){ return norm(chName(a)).localeCompare(norm(chName(b)), "de"); }); }
+function ncLetter(u){ var c = norm(chName(u)).replace(/^@/, "").charAt(0).toUpperCase(); return /[A-Z]/.test(c) ? c : "#"; }
+function ncHit(u, q){ return norm(chName(u)).replace(/^@/, "").indexOf(q) > -1; }
+function ncQ(s){ return norm(String(s||"").trim().replace(/^@/, "")); }
+function ncSeit(at){ return at ? "Freund seit "+new Date(at).toLocaleDateString("de-DE", {day:"numeric", month:"short"}) : ""; }
+function ncSearchHTML(id, val, ph){ return "<label class=\"nc-sf\" data-noclr>"+FRSICO+"<input type=\"search\" id=\""+id+"\" value=\""+esc(val)+"\" placeholder=\""+ph+"\" autocomplete=\"off\" autocapitalize=\"off\" autocorrect=\"off\" spellcheck=\"false\" enterkeyhint=\"search\"></label>"; }
+function ncRow(u, sub, mode, on){ var a = mode==="pick" ? "data-nc=\"pick\"" : "data-nc=\"go\"";
+  return "<button type=\"button\" class=\"nc-row"+(on ? " on" : "")+"\" "+a+" data-uid=\""+esc(u)+"\""+(mode==="pick" ? " aria-pressed=\""+!!on+"\"" : "")+">"+chAv(u, "nc-av")+
+    "<span class=\"nc-t\"><b>"+esc(chName(u))+"</b>"+(sub ? "<small>"+esc(sub)+"</small>" : "")+"</span>"+(mode==="pick" ? "<span class=\"nc-ck\">"+(on ? CHGCK : "")+"</span>" : "")+"</button>"; }
+function ncIsl(rows){ return "<div class=\"nc-isl\">"+rows.join("")+"</div>"; }
+function ncLbl(t, id){ return "<h5 class=\"nc-lbl\""+(id ? " data-ncl=\""+id+"\"" : "")+">"+t+"</h5>"; }
+// alle Freunde nach Buchstaben, je Buchstabe Überschrift + Insel (wie WhatsApp); Index rechts springt hin
+function ncAbc(us, mode){ var by = {}; ncSort(us).forEach(function(u){ var l = ncLetter(u); (by[l] = by[l] || []).push(u); });
+  return NCABC.filter(function(l){ return by[l]; }).map(function(l){ return ncLbl(l, l)+ncIsl(by[l].map(function(u){ return mode==="pick" ? ncRow(u, "", "pick", NC && NC.sel[u]) : ncRow(u, "", "go"); })); }).join(""); }
+function ncIdx(){ return "<div class=\"nc-idxw\" data-nowisch><nav class=\"nc-idx\" aria-label=\"Alphabet\">"+NCABC.map(function(l){ return "<span data-ncj=\""+l+"\">"+l+"</span>"; }).join("")+"</nav></div>"; }
+/* Seite 1: Neuer Chat */
+function ncRes1(){ var q = ncQ(NC.q), fr = ncFriends(), me = acct.user && acct.user.uid, fu = fr.map(function(f){ return f.uid; });
+  if(!fr.length && !q) return "<p class=\"nc-note\">Du hast noch keine Freunde. Chatten kannst du mit Freunden und mit Creatorn, die Nachrichten von allen erlauben.</p><div class=\"pf-acts\"><button type=\"button\" class=\"btn g\" data-act=\"openfriends\">Leute finden</button></div>";
+  var gb = "<div class=\"nc-isl\"><button type=\"button\" class=\"nc-row nc-act\" data-nc=\"grp\"><span class=\"nc-ic\">"+ic("friends")+"</span><span class=\"nc-t\"><b>Neue Gruppe</b></span></button></div>";
+  if(!q){ var neu = fr.slice().sort(function(a, b){ return (b.at||0) - (a.at||0); }).slice(0, NCNEU);
+    return gb+ncLbl("Neue Freunde")+ncIsl(neu.map(function(f){ return ncRow(f.uid, ncSeit(f.at), "go"); }))+ncLbl("Meine Freunde")+ncAbc(fu, "go"); }
+  var isF = {}; fu.forEach(function(u){ isF[u] = 1; });
+  var hf = ncSort(fu.filter(function(u){ return ncHit(u, q); }));
+  var ab = (typeof aboCreators==="function" ? aboCreators() : []).filter(function(u){ return u!==me && !isF[u] && !isBlocked(u) && ncHit(u, q); });
+  var seen = {}; ab.forEach(function(u){ seen[u] = 1; });
+  var ot = []; CH.list.forEach(function(c){ if(c.grp) return; var u = chOther(c); if(u && !isF[u] && !seen[u] && !isBlocked(u) && ncHit(u, q)){ seen[u] = 1; ot.push(u); } });
+  var gs = CH.list.filter(function(c){ return c.grp && (norm(chGrpName(c)).indexOf(q) > -1 || (c.members||[]).some(function(u){ return u!==me && ncHit(u, q); })); }).slice(0, 20);
+  var h = (hf.length ? ncLbl("Freunde")+ncIsl(hf.map(function(u){ return ncRow(u, "", "go"); })) : "")+
+    (ab.length ? ncLbl("Abonniert")+ncIsl(ab.map(function(u){ return ncRow(u, "Creator", "go"); })) : "")+
+    (gs.length ? ncLbl("Gruppen")+ncIsl(gs.map(function(c){ return "<button type=\"button\" class=\"nc-row\" data-nc=\"chat\" data-cid=\""+esc(c.id)+"\">"+chGrpAv(c, "ch-av sm nc-gpav")+"<span class=\"nc-t\"><b>"+esc(chGrpName(c))+"</b><small>"+esc((c.members||[]).filter(function(u){ return u!==me; }).map(function(u){ return chName(u); }).join(", "))+"</small></span></button>"; })) : "")+
+    (ot.length ? ncLbl("Weitere Chats")+ncIsl(ot.map(function(u){ return ncRow(u, "", "go"); })) : "");
+  return h || "<p class=\"nc-note\">Niemand mit diesem Namen gefunden.</p>"; }
+function ncOpen(){ if(!acct.user) return; NC = {q:"", gq:"", sel:{}, n:""}; var el = buPop("ncPop", ncCloseAll);
+  buShow(el, "<div class=\"pop-card nc-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Neuer Chat\">"+buHead("Neuer Chat", "data-nc=\"x\"")+
+    "<div class=\"nc-top\">"+ncSearchHTML("ncQ", "", "Name oder @Benutzername")+"</div>"+ncIdx()+"<div class=\"nc-res\" id=\"ncRes\">"+ncRes1()+"</div></div>");
+  ncIdxSync(el); }
+/* Seite 2: Mitglieder hinzufügen */
+function ncZuletzt(){ var isF = {}; ncFriends().forEach(function(f){ isF[f.uid] = 1; });
+  return CH.list.filter(function(c){ return !c.grp && isF[chOther(c)]; }).sort(function(a, b){ return ((b.last||{}).at || b.at || 0) - ((a.last||{}).at || a.at || 0); }).slice(0, NCZUL).map(chOther); }
+function ncGroups(){ return typeof chGrpGroups==="function" ? chGrpGroups() : []; }
+function ncRes2(){ var q = ncQ(NC.gq), fu = ncFriends().map(function(f){ return f.uid; });
+  if(q){ var h = ncSort(fu.filter(function(u){ return ncHit(u, q); })); return h.length ? ncIsl(h.map(function(u){ return ncRow(u, "", "pick", NC.sel[u]); })) : "<p class=\"nc-note\">Kein Freund mit diesem Namen.</p>"; }
+  var zl = ncZuletzt(), gs = ncGroups();
+  return (zl.length ? ncLbl("Zuletzt kontaktiert")+ncIsl(zl.map(function(u){ return ncRow(u, "", "pick", NC.sel[u]); })) : "")+
+    (gs.length ? ncLbl("Freundesgruppen")+"<div class=\"nc-isl\">"+gs.map(function(x){ var on = x.u.every(function(u){ return NC.sel[u]; });
+      return "<button type=\"button\" class=\"nc-row"+(on ? " on" : "")+"\" data-nc=\"fg\" data-g=\""+esc(x.g.id)+"\" aria-pressed=\""+on+"\"><span class=\"nc-stk\">"+chAv(x.u[0], "nc-sav")+(x.u.length > 1 ? chAv(x.u[1], "nc-sav") : "")+"</span><span class=\"nc-t\"><b>"+esc(x.g.n)+"</b><small>"+esc(x.u.map(function(u){ return chName(u); }).join(", "))+"</small></span><span class=\"nc-ck\">"+(on ? CHGCK : "")+"</span></button>"; }).join("")+"</div>" : "")+
+    ncAbc(fu, "pick"); }
+function ncChips(){ var us = Object.keys(NC.sel); return us.length ? "<div class=\"nc-chips\">"+us.map(function(u){ return "<button type=\"button\" class=\"nc-chip\" data-nc=\"pick\" data-uid=\""+esc(u)+"\" aria-label=\""+esc(chName(u))+" entfernen\">"+chAv(u, "nc-cav")+"<i>"+CHGX+"</i><em>"+esc(chName(u))+"</em></button>"; }).join("")+"</div>" : ""; }
+function ncHead2(){ var n = Object.keys(NC.sel).length, ok = n >= 2 && n < CHGMAX;
+  return "<div class=\"pop-head nc-h2\"><button type=\"button\" class=\"x nc-l\" data-nc=\"back2\" aria-label=\"Schließen\">×</button><h4>Mitglieder hinzufügen<small>"+n+"/"+(CHGMAX - 1)+"</small></h4><button type=\"button\" class=\"nc-go\" data-nc=\"weiter\""+(ok ? "" : " disabled")+">Weiter</button></div>"; }
+function ncGrp(){ if(!NC) return; if(ncFriends().length < 2){ toast("Für eine Gruppe brauchst du mindestens zwei Freunde", false); return; }
+  NC.sel = {}; NC.gq = ""; var el = buPop("ncPop2", ncCloseAll); el.classList.add("nc-over");
+  el.innerHTML = "<div class=\"pop-card nc-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Mitglieder hinzufügen\">"+ncHead2()+
+    "<div class=\"nc-top\">"+ncSearchHTML("ncQ2", "", "Name oder @Benutzername")+"<div class=\"nc-chw\">"+ncChips()+"</div></div>"+ncIdx()+"<div class=\"nc-res\" id=\"ncRes2\">"+ncRes2()+"</div></div>";
+  ncPush(el, $("ncPop")); ncIdxSync(el); }
+function ncUpd2(){ var el = $("ncPop2"); if(!el || el.hidden) return; var c = el.querySelector(".nc-card");
+  var hd = c.querySelector(".nc-h2"), n = Object.keys(NC.sel).length; hd.querySelector("small").textContent = n+"/"+(CHGMAX - 1); hd.querySelector(".nc-go").disabled = !(n >= 2 && n < CHGMAX);
+  var cw = c.querySelector(".nc-chw"), y0 = cw.offsetHeight; cw.innerHTML = ncChips(); var dy = y0 - cw.offsetHeight;
+  var r = $("ncRes2"), st = c.scrollTop; r.innerHTML = ncRes2(); c.scrollTop = st; ncIdxSync(el);
+  var nw = cw.querySelector(".nc-chips"); if(nw && nw.lastElementChild) nw.scrollLeft = nw.scrollWidth;
+  // Gewählte kommen dazu/gehen weg: Liste gleitet an die neue Stelle (0,3 s, Kurve Ruhig, nur transform) statt zu springen
+  if(Math.abs(dy) > 1 && !reduceMotion) [r, c.querySelector(".nc-idxw")].forEach(function(x){ if(x) x.animate([{transform:"translate3d(0,"+dy+"px,0)"}, {transform:"none"}], {duration:300, easing:EASE.std}); }); }
+function ncPick(u){ if(!NC || !u) return; if(NC.sel[u]) delete NC.sel[u]; else { if(Object.keys(NC.sel).length >= CHGMAX - 1){ toast("Höchstens "+(CHGMAX - 1)+" Mitglieder", false); return; } NC.sel[u] = 1; } ncUpd2(); }
+/* Seite 3: Neue Gruppe (Name + Mitglieder) */
+function ncWeiter(){ if(!NC) return; var us = Object.keys(NC.sel); if(us.length < 2) return; var el = buPop("ncPop3", ncCloseAll); el.classList.add("nc-over");
+  el.innerHTML = "<div class=\"pop-card nc-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Neue Gruppe\"><div class=\"pop-head nc-h2\"><button type=\"button\" class=\"x nc-l\" data-nc=\"back3\" aria-label=\"Zurück\">"+NCBK+"</button><h4>Neue Gruppe</h4><button type=\"button\" class=\"nc-go\" data-nc=\"mk\">Erstellen</button></div>"+
+    "<div class=\"nc-isl nc-name\"><input type=\"text\" id=\"grpN\" maxlength=\"60\" placeholder=\"Gruppenname (optional)\" value=\""+esc(NC.n)+"\" autocomplete=\"off\" enterkeyhint=\"done\"></div>"+
+    ncLbl("Mitglieder: "+us.length)+"<div class=\"nc-grid\">"+us.map(function(u){ return "<span class=\"nc-gm\">"+chAv(u, "nc-gav")+"<em>"+esc(chName(u))+"</em></span>"; }).join("")+"</div></div>";
+  ncPush(el, $("ncPop2")); }
+function ncMake(){ var i = $("grpN"); if(i) NC.n = i.value; var us = Object.keys(NC.sel); if(us.length < 2) return;
+  CHGN = {n:NC.n, sel:Object.assign({}, NC.sel), tab:"f"}; ncCloseAll(); chGrpCreate(); }
+/* Seite von rechts hinein/hinaus (Block 3 Nr. 1: 0,5 s Apple-Kurve, darunter 30 % nach links und 12 % dunkler) */
+function ncPush(el, under){ var c = el.querySelector(".nc-card"); el.hidden = false; if(reduceMotion) return;
+  c.animate([{transform:"translate3d(100%,0,0)"}, {transform:"none"}], {duration:500, easing:EASE.sheet});
+  var uc = under && under.querySelector(".nc-card"); if(uc) underAnim(uc, false, 500); }
+function ncPop(id, dx){ var el = $(id); if(!el || el.hidden) return; var c = el.querySelector(".nc-card"), under = $(id==="ncPop3" ? "ncPop2" : "ncPop"), uc = under && under.querySelector(".nc-card");
+  var done = function(){ el.hidden = true; el.innerHTML = ""; }; if(reduceMotion || !c){ done(); return; }
+  var w = c.offsetWidth || 1, f = dx ? Math.min(1, dx / w) : 0, ms = Math.max(160, Math.round(500 * (1 - f)));
+  c.style.transform = ""; var a = c.animate([{transform:"translate3d("+(f * 100).toFixed(2)+"%,0,0)"}, {transform:"translate3d(100%,0,0)"}], {duration:ms, easing:EASE.sheet, fill:"forwards"}); a.onfinish = done;
+  if(uc){ if(dx) uc.animate([{translate:(-UNDER_X * 100 * (1 - f)).toFixed(2)+"% 0"}, {translate:"0 0"}], {duration:ms, easing:EASE.sheet}); else underAnim(uc, true, 500); } }
+function ncCloseAll(){ ["ncPop3", "ncPop2", "ncPop"].forEach(function(id){ var el = $(id); if(el){ el.hidden = true; if(id!=="ncPop") el.innerHTML = ""; } }); NC = null; }
+/* Personen, Gruppen: Chat öffnen (Freunde sofort; andere nur, wenn sie Nachrichten von allen erlauben – Server prüft dasselbe) */
+function ncGo(u){ if(!u) return; var cid = chWith(u); if(!cid) return;
+  var go = function(){ ncCloseAll(); openChPage(cid); };
+  if(isFriendU(u) || CH.byId[cid]) { go(); return; }
+  fbDb.collection("profiles").doc(u).get().then(function(d){ if(canMsg(u, d.exists ? d.data() : null)) go(); else toast("Chatten könnt ihr, sobald ihr befreundet seid.", false); }, function(){ toast("Profil nicht erreichbar", false); }); }
+/* Buchstaben-Index: Tippen oder Ziehen springt zum Buchstaben (oder zum nächsten vorhandenen) */
+function ncIdxSync(el){ var c = el && el.querySelector(".nc-card"); if(!c) return; var top = c.querySelector(".nc-top"), hd = c.querySelector(".pop-head");
+  var off = (hd ? hd.offsetHeight + parseFloat(getComputedStyle(hd).marginBottom || 0) : 0) + (top ? top.offsetHeight : 0);
+  c.style.setProperty("--nctop", (hd ? hd.offsetHeight : 0)+"px"); c.style.setProperty("--ncoff", off+"px");
+  var w = c.querySelector(".nc-idxw"), q = c.querySelector("input[type=search]"); if(w) w.hidden = !c.querySelector(".nc-lbl[data-ncl]") || !!(q && q.value.trim()); }
+function ncJump(c, l){ var hs = [].slice.call(c.querySelectorAll(".nc-lbl[data-ncl]")); if(!hs.length) return; var i = NCABC.indexOf(l), h = null;
+  for(var k = i; k < NCABC.length && !h; k++) h = hs.filter(function(x){ return x.getAttribute("data-ncl")===NCABC[k]; })[0];
+  if(!h) h = hs[hs.length - 1]; var off = parseFloat(c.style.getPropertyValue("--ncoff")) || 0;
+  c.scrollTop = Math.max(0, h.getBoundingClientRect().top - c.getBoundingClientRect().top + c.scrollTop - off + 2); }
+(function(){ var on = null, last = "";
+  function at(x, y){ var e = document.elementFromPoint(x, y); return e && e.closest && e.closest("[data-ncj]"); }
+  document.addEventListener("touchstart", function(e){ var n = e.target.closest && e.target.closest(".nc-idx"); if(!n) return; on = n.closest(".nc-card"); last = ""; var t = e.touches[0], s = at(t.clientX, t.clientY); if(s){ last = s.getAttribute("data-ncj"); ncJump(on, last); } e.preventDefault(); }, {passive:false});
+  document.addEventListener("touchmove", function(e){ if(!on) return; var t = e.touches[0], s = at(on.querySelector(".nc-idx").getBoundingClientRect().left + 8, t.clientY); if(s && s.getAttribute("data-ncj")!==last){ last = s.getAttribute("data-ncj"); ncJump(on, last); } e.preventDefault(); }, {passive:false});
+  document.addEventListener("touchend", function(){ on = null; }, true);
+  document.addEventListener("touchcancel", function(){ on = null; }, true);
+  document.addEventListener("click", function(e){ var s = e.target.closest && e.target.closest("[data-ncj]"); if(s){ ncJump(s.closest(".nc-card"), s.getAttribute("data-ncj")); return; }
+    var b = e.target.closest && e.target.closest("[data-nc]"); if(!b || !NC) return; var a = b.getAttribute("data-nc");
+    if(a==="x") ncCloseAll(); else if(a==="go") ncGo(b.getAttribute("data-uid")); else if(a==="chat"){ var cid = b.getAttribute("data-cid"); ncCloseAll(); openChPage(cid); }
+    else if(a==="grp") ncGrp(); else if(a==="pick") ncPick(b.getAttribute("data-uid")); else if(a==="back2") ncPop("ncPop2"); else if(a==="back3"){ var i = $("grpN"); if(i) NC.n = i.value; ncPop("ncPop3"); }
+    else if(a==="weiter") ncWeiter(); else if(a==="mk") ncMake();
+    else if(a==="fg"){ var g = ncGroups().filter(function(x){ return x.g.id===b.getAttribute("data-g"); })[0]; if(g){ var all = g.u.every(function(u){ return NC.sel[u]; }); g.u.forEach(function(u){ if(all) delete NC.sel[u]; else NC.sel[u] = 1; }); ncUpd2(); } } });
+  // Tippen ins Suchfeld zeichnet nur die Treffer neu (Feld behält Fokus und Tastatur)
+  document.addEventListener("input", function(e){ var t = e.target; if(!NC || !t || (t.id!=="ncQ" && t.id!=="ncQ2")) return;
+    if(t.id==="ncQ"){ NC.q = t.value; var r = $("ncRes"); kbHold(t, function(){ r.innerHTML = ncRes1(); }); var c = r.closest(".nc-card"); c.scrollTop = 0; ncIdxSync($("ncPop")); }
+    else { NC.gq = t.value; var r2 = $("ncRes2"); kbHold(t, function(){ r2.innerHTML = ncRes2(); }); r2.closest(".nc-card").scrollTop = 0; ncIdxSync($("ncPop2")); } });
+  // Auswahl antippen lässt die Tastatur offen (wie Neue Gruppe bisher)
+  document.addEventListener("mousedown", function(e){ var b = e.target.closest && e.target.closest("#ncPop2 [data-nc=pick], #ncPop2 [data-nc=fg]"), ae = document.activeElement; if(b && ae && ae.id==="ncQ2") e.preventDefault(); }, true);
+  // Zurückwischen auf den Seiten von rechts (Block 3 Nr. 2): obere Seite folgt dem Finger, die darunter kommt mit
+  var G = null;
+  document.addEventListener("touchstart", function(e){ var c = e.target.closest && e.target.closest("#ncPop2 > .nc-card, #ncPop3 > .nc-card"); G = null; if(!c || e.touches.length!==1 || e.target.closest("input,.nc-idx,.nc-chips")) return;
+    var t = e.touches[0]; G = {c:c, id:c.parentNode.id, x0:t.clientX, y0:t.clientY, dx:0, on:false, pts:[[performance.now(), t.clientX]]}; }, {passive:true});
+  document.addEventListener("touchmove", function(e){ if(!G) return; var t = e.touches[0], dx = t.clientX - G.x0, dy = t.clientY - G.y0;
+    if(!G.on){ if(Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)){ G = null; return; } if(dx > 10 && dx > Math.abs(dy) * 1.5){ G.on = true; G.u = $(G.id==="ncPop3" ? "ncPop2" : "ncPop").querySelector(".nc-card"); } else return; }
+    e.preventDefault(); G.dx = Math.max(0, dx); G.pts.push([performance.now(), t.clientX]); if(G.pts.length > 5) G.pts.shift();
+    var w = G.c.offsetWidth; G.c.style.transform = "translate3d("+G.dx+"px,0,0)"; if(G.u) G.u.style.translate = (-UNDER_X * 100 * (1 - G.dx / w)).toFixed(2)+"% 0"; }, {passive:false});
+  function end(){ if(!G || !G.on){ G = null; return; } var g = G; G = null; var p = g.pts, v = p.length > 1 ? (p[p.length-1][1] - p[0][1]) / Math.max(1, p[p.length-1][0] - p[0][0]) : 0, w = g.c.offsetWidth;
+    if(g.u) g.u.style.translate = "";
+    if(wischGo(g.dx, w, v)){ if(g.id==="ncPop3"){ var i = $("grpN"); if(i && NC) NC.n = i.value; } ncPop(g.id, g.dx); }
+    else { var a = g.c.animate([{transform:"translate3d("+g.dx+"px,0,0)"}, {transform:"none"}], {duration:350, easing:EASE.sheet}); g.c.style.transform = ""; if(g.u) g.u.animate([{translate:(-UNDER_X * 100 * (1 - g.dx / w)).toFixed(2)+"% 0"}, {translate:(-UNDER_X * 100)+"% 0"}], {duration:350, easing:EASE.sheet}); } }
+  document.addEventListener("touchend", end, true); document.addEventListener("touchcancel", end, true);
+})();
 /*@@ src/teile/09-profil.js @@*/
 /* ---------- Bewertungen an einem Ort: Freunde (Empfehlungen) und öffentlich (vorgesehen) ---------- */
 var rvTab = "friends";
@@ -31676,6 +31888,7 @@ var WEG = [
   {m:"#catPop > .dp-sh", close:function(){ closeCatPop(); }},
   {m:"#cfPop > .cfc", close:function(el){ var b = el.querySelector(".cf-no"); if(b) b.click(); }},   // Rückfrage (Entwurf C, 11.12.): Wegwischen = Abbrechen
   {m:"#aiPop > .ai-chat", close:function(){ var a = $("aiPop"); if(a && !a.hidden) a.click(); }},   // Klick auf die Fläche selbst schließt die KI
+  {m:"#ncPop2 > .nc-card, #ncPop3 > .nc-card", close:function(){ ncCloseAll(); }},   // Neuer Chat: Seiten von rechts – Wegwischen schließt alles (19.12.2026)
   {m:".pop > .pop-card:has(> .pop-head)", close:function(el){ var x = el.querySelector(".pop-head .x"); if(x) x.click(); else closeCatPop(); }},
   {m:"#card", ok:function(){ return !desktop.matches; }, close:function(el){ wegAct(el, "close"); }, mini:cardMiniH, isMini:function(el){ return el.classList.contains("cmini"); }, setMini:cardMini}
 ];
@@ -36107,7 +36320,7 @@ document.addEventListener("click", function(e){
     case "chopenm": chOpenAt(t.getAttribute("data-v"), t.getAttribute("data-m")); break;
     case "chlsx": var chsi = document.activeElement; if(chsi && chsi.classList.contains("ch-sin")) chsi.blur(); chLsSet(""); break;
     case "chnew": chNewPick(t.getAttribute("data-uid")); break;
-    case "chnewtog": chNewStart(); break;
+    case "chnewtog": ncOpen(); break;   // Neuer Chat als Bereich von unten (19.12.2026, 08o-neuer-chat.js); alte Seite „An:“ (chNewStart) nur noch intern
     case "chback": chBackToList(); break;
     case "chsend": chSend(); break;
     case "chdown": chDnGo(); break;

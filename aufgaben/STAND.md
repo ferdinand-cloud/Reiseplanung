@@ -1,15 +1,16 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1169** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1174** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
-## Wartet auf deine Entscheidung (4)
+## Wartet auf deine Entscheidung (5)
 
 - [App Check für Web- und iPhone-App vorbereiten](wartet-auf-dich/2026-12-13-app-check.md) – Debug-Token eintragen und App-Check-Metriken (Firestore/Storage) als Screenshot schicken, danach Freigabe zum Erzwingen · Anleitung in docs/APP-CHECK.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2jZfa23fvbFrVSDS5vC6m3)
 - [Repo privat stellen und Mac als Prüfrechner](wartet-auf-dich/2026-12-17-repo-privat-mac-runner.md) – Gesamtplan (Strato entschieden 17.12.) – offen: ÖPNV/Transitous, Freigabe-Weg, Madrid/Chicago · Vorschläge in Projektdatei repo-privat/gesamtplan-2026-12-17.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2UcBiCM9xSu2YEUBwPb6Bi))
+- [Chat-Übersicht nach Favoriten, Engen Freunden und Freundesgruppen filtern](wartet-auf-dich/2026-12-19-chat-filter-favoriten.md) – Entwurf für den Chat-Filter (A Chip-Leiste / B Filterknopf / C Titel als Umschalter) · Vorschläge in Projektdateien chat-filter/ · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF4P4SJgZekrS4ujBPrU9ufA)
 - [Codequalität und Leistung analysieren](wartet-auf-dich/2026-12-19-code-analyse.md) – welche Funde zuerst angegangen werden (Vorschlag Paket 1 „Schnell und billig“) · Vorschläge in docs/analyse-2026-12-19/0-gesamtbericht.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFT6ZuJYVTKvYfo753C5qVV8))
 - [iPhone-App in TestFlight bringen](wartet-auf-dich/2026-12-19-testflight.md) – erst Apple-Mitgliedschaft abschließen (Stand 19.12. 02:21: „Kauf abschließen … bis 48 h“), dann Schritte 2–7 · Anleitung in docs/TESTFLIGHT.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF4sK4LsW6a4MGZ9uouXbrac))
 
-## Zu testen am iPhone (97)
+## Zu testen am iPhone (100)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
@@ -93,28 +94,30 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Menü beim Abstimmung beenden richtig platzieren](zu-testen/2026-12-19-abstimmung-beenden-menue.md) – iPhone-App, Chat mit zwei Abstimmungen – bei der unteren „Beenden“ tippen, die Rückfrage erscheint direkt an diesem Knopf · iphone/chat (nach Sammellauf in main)
 - [Neuen Akzent in die iPhone-App einbauen](zu-testen/2026-12-19-akzent-iphone.md) – gewählte Knöpfe, Zähler, Punkte und Hauptaktion im neuen Blau #467B95 mit Glas-Tiefe (hell und dunkel) · iPhone-App nach Sammellauf (Zweig iphone/akzent)
 - [Neuen Akzent in die Web-App einbauen](zu-testen/2026-12-19-akzent-web.md) – Akzent „Logo dunkel“ #467B95 mit Glas-Verlauf überall (Karten-Menü, Tagebuch, Suche, Haken, Zähler, Hauptaktionen), hell und dunkel · v1168
+- [Hänger beim ersten Tippen im Chat beheben](zu-testen/2026-12-19-chat-erstes-tippen-haenger.md) – Nach `git pull` + `xcodegen generate` aus Xcode starten, Chat öffnen, erstes Tippen flüssig; mit offener Tastatur in den Verlauf tippen → Tastatur geht zu (iPhone-App und Web v1170)
 - [Chat-Fotos ohne Rahmen wie WhatsApp](zu-testen/2026-12-19-chat-fotos-ohne-rahmen.md) – Chat mit gesendeten Fotos – nur Foto ohne blauen Rahmen/Blase, Foto mit Text bündig oben, Text darunter · Web v1151, iPhone iphone/chat
 - [Chat-Fotos im Verlauf scharf](zu-testen/2026-12-19-chat-fotos-scharf.md) – iPhone-App › Chat mit älteren/empfangenen Fotos – im Verlauf scharf (kurz unscharf beim ersten Laden ist ok) · iphone/chat
 - [Löschen im Chat wie auf dem Screenshot](zu-testen/2026-12-19-chat-loeschen-auswahl.md) – Löschen im Chat (Halten › Löschen, Kreise, Glasleiste, Für alle/Für mich, Fotoansicht) · v1163 + iPhone 5038fad (nach dem Mac-Prüflauf)
 - [Anzahl ungelesener Nachrichten in Chats zeigen](zu-testen/2026-12-19-chat-ungelesen-zahl.md) – Chats-Übersicht – Zahl im Kreis bei ungelesenen Chats, fixierte Chats mit Zahl oben links am Profilbild · Web v1165 (iPhone-App nach dem Sammellauf)
+- [Fixierte Nachricht auch beim Scrollen antippbar](zu-testen/2026-12-19-fixiert-beim-scrollen.md) – Web sofort (v1171) – im Chat schnell scrollen und dabei oben auf „Fixiert“ tippen, springt sofort; fixierte Nachricht hat feine Stecknadel vor der Uhrzeit · iPhone-App nach der Mac-Prüfung (Zweig iphone/chat-fixiert) · v1171
 - [Fotoauswahl im Chat wie WhatsApp](zu-testen/2026-12-19-fotoauswahl-chat-whatsapp.md) – iPhone-App › Chat › Plus: Fotos unten antippen (Nummer erscheint), Bildunterschrift, Senden mit Anzahl; Stift öffnet Bearbeiten (Drehen, Zeichnen, Entfernen) · iphone/chat 6e5214d
 - [Leiste nach Schließen der Kartenmenüs flüssig zeigen](zu-testen/2026-12-19-leiste-nach-kartenmenue.md) – Karte › Tagesplan (auch Suchen, Gemerkt) öffnen und schließen – Leiste unten bleibt stehen, kein spätes Nachrutschen · iPhone-App 192d6ab
 - [Leiste unten mit Umriss-Symbolen](zu-testen/2026-12-19-leiste-umriss-symbole.md) – iPhone-App, Leiste unten – Symbole als Umriss, gewählter Reiter schwarz gefüllt (Dunkelmodus hell), Lupe nur Linie · Zweig iphone/leiste c13b41f, kommt nach dem Prüflauf auf dem MacBook in main (Web hatte das schon)
 - [Lesezeit beim Wischen im Chat zeigen](zu-testen/2026-12-19-lesezeit-wischen.md) – Zweier-Chat nach links wischen zeigt zwei Haken + Uhrzeit (blau gelesen, grau zugestellt, sonst nichts); Gruppenchat eigene Nachricht nach links ziehen öffnet die Nachrichteninfo von rechts mit Lese- und Zustellzeiten; Antworten im Web jetzt bei allen Nachrichten nach rechts · v1158 (Web), iPhone über iphone/chat. Neben blauen Haken steht immer eine Uhrzeit (ältere Nachrichten: späteste mögliche Zeit). Genaue Lesezeiten erst nach Veröffentlichung der Regeln (25) und nur für neu Gelesenes.
 - [Menüs von unten wieder flüssig ziehen](zu-testen/2026-12-19-menues-ziehen-hakelig.md) – Ortskarte (Karte, mehrere Stopps, und aus dem Tagesplan) sowie Suche/Gemerkt/Plan und Reise-Menü hoch- und runterziehen, flüssig ohne Ruckeln · iPhone-App aus main nach dem Sammellauf
 - [Knopf „Neue Reise“ im Reise-Menü zurückhaltender](zu-testen/2026-12-19-neue-reise-knopf.md) – Reise-Menü: „Neue Reise“ ist ein heller, flacherer Knopf statt blau · Web v1155, iPhone nach Prüflauf (Zweig iphone/tage-menue)
+- [Neuer Chat von unten wie WhatsApp](zu-testen/2026-12-19-neuer-chat-von-unten.md) – Chats › „+“ öffnet „Neuer Chat“ von unten (Suche, Neue Freunde, A–Z-Index), „Neue Gruppe“ kommt von rechts (× links, Weiter, Freundesgruppen), Gruppe erstellen · Web v1173; iPhone nach Mac-Prüfung (Zweig iphone/neuer-chat, a21f79b)
 - [Neue Story mit Fotoraster in der iPhone-App bauen](zu-testen/2026-12-19-story-neu-iphone.md) – iPhone › Neue Story: Raster mit Kamera-Kachel, Sortierung Zuletzt/Tage/Tage und Orte, „Aus meinen Reisen“ mit Tageskapseln, Foto antippen → Seite mit Unterschrift unter dem Ort, Vollbild-Knopf → Text, Sticker, Ausschnitt, Licht, Filter, Zeichnen, Gesichter unscharf · iPhone-App nach dem Sammellauf (Zweig iphone/story-neu)
 - [Neue Story mit Fotoraster in der Web-App bauen](zu-testen/2026-12-19-story-neu-web.md) – Entdecken › „Deine Story“ + → Raster (Kamera, Mediathek, Sortierung Zuletzt ⌄), Reiter „Aus meinen Reisen“ mit Tageskapseln, Foto antippen → groß mit Unterschrift unter dem Ort, Vorschau antippen → Vollbild (Text, Sticker, Ausschnitt, Licht, Zeichnen, Unscharf, Rückgängig), Fertig, Teilen · v1166
 - [Story-Plus wie bei Instagram gestalten](zu-testen/2026-12-19-story-plus-instagram.md) – Entdecken › „Deine Story“: Plus als dunkler Kreis unten rechts am Bild; ohne eigene Story öffnet Tipp aufs Bild „Neue Story“, mit Story die Story · Web v1160, iPhone-App nach dem nächsten Sammellauf (Zweig iphone/story-plus)
 - [Symbole im Tage-Menü verbessern](zu-testen/2026-12-19-tage-menue-symbole.md) – Tage-Menü der Karte: „Teilen“ mit Apple-Teilen-Symbol, „Alle Tage“ mit vier Tageskreisen; Reise-Menü der iPhone-App: „Erlebt“ mit Listen-Symbol · Web v1154, iPhone nach Prüflauf (Zweig iphone/tage-menue)
 - [Tagesleiste auf der iPhone-Karte reparieren](zu-testen/2026-12-19-tagesleiste-iphone-karte.md) – iPhone-App › Karte › Tageslinie antippen: Leiste scrollen (nichts wird blau), Stopp 0,3 s halten und ziehen (Karte schwebt über dem Finger, andere rücken beiseite), herausziehen = Entfernen-Menü, nach links wischen = rot „Entfernen“ · iphone/tagesleiste
 
-## In Arbeit (4)
+## In Arbeit (3)
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
 - [iPhone-App auf dem Mac bauen und prüfen](in-arbeit/2026-12-13-mac-bauen-pruefen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVW2DNBzX3sB3UjQH5BpQPa))
 - [Native iPhone-App aufbauen](in-arbeit/2026-12-13-native-iphone-app.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF989DzAEc1ZsqAXmiKKZXvd))
-- [Hänger beim ersten Tippen im Chat beheben](in-arbeit/2026-12-19-chat-erstes-tippen-haenger.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF5zpRCJq6GvwzdbLmGCdCsp)
 
 ## Als Nächstes (0, in dieser Reihenfolge)
 

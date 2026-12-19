@@ -157,6 +157,21 @@ nonisolated struct ChatEntwurf: Codable, Equatable, Sendable {
         return o[ich] ?? [:]
     }
 
+    /// `e` mit gesetztem bzw. (leer, ohne Antwort) entferntem Entwurf für `cid`; nil, wenn sich nichts ändert
+    static func mit(_ e: [String: ChatEntwurf], cid: String, text: String, antwort: String?) -> [String: ChatEntwurf]? {
+        var n = e
+        let leer = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && antwort == nil
+        let alt = e[cid]
+        if leer {
+            guard alt != nil else { return nil }
+            n[cid] = nil
+        } else {
+            if alt?.t == text && alt?.re == antwort { return nil }
+            n[cid] = ChatEntwurf(t: String(text.prefix(4000)), re: antwort, at: ChatLogik.jetztMs())
+        }
+        return n
+    }
+
     static func speichern(_ e: [String: ChatEntwurf], ich: String) {
         var o: [String: [String: ChatEntwurf]] = [:]
         if let d = UserDefaults.standard.data(forKey: schluessel),
@@ -169,17 +184,20 @@ nonisolated struct ChatEntwurf: Codable, Equatable, Sendable {
 extension ChatModell {
     /// Entwurf setzen oder (leer, ohne Antwort) entfernen
     func entwurf(_ cid: String, text: String, antwort: String?) {
+        guard !ich.isEmpty, let neu = ChatEntwurf.mit(entwuerfe, cid: cid, text: text, antwort: antwort) else { return }
+        entwuerfe = neu
+        ChatEntwurf.speichern(neu, ich: ich)
+    }
+
+    /// Entwurf während des Tippens nur auf dem Gerät sichern, ohne den beobachteten Wert `entwuerfe` zu ändern.
+    /// Sonst baute jede Tipp-Pause die ganze Chat-Übersicht (liegt im Navigationsstapel hinter dem Chat, jede Zeile liest
+    /// „Entwurf: …“) mitten im Tippen neu auf (Fehlerprotokoll 19.12.2026 „Hänger beim ersten Tippen“). Die Übersicht
+    /// bekommt den Entwurf beim Verlassen des Chats (`entwurf` in onDisappear); nach einem Neustart kommt er aus dem Speicher.
+    func entwurfSichern(_ cid: String, text: String, antwort: String?) {
         guard !ich.isEmpty else { return }
-        let leer = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && antwort == nil
-        let alt = entwuerfe[cid]
-        if leer {
-            guard alt != nil else { return }
-            entwuerfe[cid] = nil
-        } else {
-            if alt?.t == text && alt?.re == antwort { return }
-            entwuerfe[cid] = ChatEntwurf(t: String(text.prefix(4000)), re: antwort, at: ChatLogik.jetztMs())
-        }
-        ChatEntwurf.speichern(entwuerfe, ich: ich)
+        let gespeichert = ChatEntwurf.alle(ich: ich)
+        guard let neu = ChatEntwurf.mit(gespeichert, cid: cid, text: text, antwort: antwort) else { return }
+        ChatEntwurf.speichern(neu, ich: ich)
     }
 
     /// Text für die Übersicht („Entwurf: …“), nur wenn Text da ist

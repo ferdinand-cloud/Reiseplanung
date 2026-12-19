@@ -186,6 +186,10 @@ struct GespraechAnsicht: View {
         }, ende: { _ in
             withAnimation(.spring(duration: 0.35, bounce: 0.15)) { zeitZug = 0 }
         }))
+        // Tipp in den Verlauf schließt die Tastatur wie bei WhatsApp (Ferdinand 19.12.2026). Gleichzeitig mit den Gesten der
+        // Blasen (Foto öffnen, Halten …), die weiter wirken. `fokus` wird hier nur gesetzt, nie im body gelesen: sonst baute
+        // jeder Fokuswechsel den ganzen Chat neu auf – genau beim ersten Tippen (Fehlerprotokoll 19.12.2026)
+        .simultaneousGesture(TapGesture().onEnded { fokus = false })
         .scrollPosition($position)
         .onScrollGeometryChange(for: CGFloat.self) { geo in
             // kurzer Verlauf (passt ganz ins Bild): kein Abstand nach unten
@@ -703,12 +707,13 @@ struct GespraechAnsicht: View {
     /// Tastendruck (aus der Eingabezeile, nicht über body): „schreibt …“ melden, Entwurf nach kurzer Pause sichern
     private func textGeaendert(_ c: Chat?) {
         if kannSchreiben(c) { g.tippen(text, ich: modell.ich) }
-        // Entwurf erst nach kurzer Tipp-Pause sichern (vorher: UserDefaults + Liste neu bei jedem Buchstaben)
+        // Entwurf erst nach kurzer Tipp-Pause sichern (vorher: UserDefaults + Liste neu bei jedem Buchstaben), und nur auf dem
+        // Gerät: die Übersicht hinter dem Chat bekommt ihn erst beim Verlassen (sonst baute sie sich mitten im Tippen neu auf)
         entwurfAufgabe?.cancel()
         let t = text, re = antwort?.id ?? entwurfAntwort
         entwurfAufgabe = Task {
             try? await Task.sleep(for: .milliseconds(600))
-            if !Task.isCancelled { modell.entwurf(cid, text: t, antwort: re) }
+            if !Task.isCancelled { modell.entwurfSichern(cid, text: t, antwort: re) }
         }
     }
 
