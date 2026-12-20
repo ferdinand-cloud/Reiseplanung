@@ -1,6 +1,6 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1194** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1195** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
 ## Wartet auf deine Entscheidung (4)
 
@@ -116,7 +116,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Chat-Plus: Fotos hochwischen wie WhatsApp](zu-testen/2026-12-20-chat-plus-fotos-hochwischen.md) – Chat › Plus, im Fotoraster nach oben wischen – Raster steigt schneller als die Oberkante, legt sich über die Kacheln, Kopf × · Fotos|Alben · HD blendet ein; Kachel „Fotos“, Reiter Alben, × · iPhone-App nach Mac-Prüflauf (Zweig iphone/chat-plus-fotos)
 - [Chatkopf wie WhatsApp mit ⋯-Menü](zu-testen/2026-12-20-chatkopf-whatsapp.md) – ⋯-Tafel unter dem Kopf (Kreise mit Text), Suche im Chat wie WhatsApp (Feld oben, ↑/↓ + Kalender unten), weiche Kante sofort beim Öffnen · Web v1191 und iPhone-App (main)
 - [Entdecken mit Demo-Beispielen füllen](zu-testen/2026-12-20-entdecken-demo.md) – Entdecken › Alle/Inspiration zeigt 18 Orte von 4 Beispielkonten (gelbes Schild „Beispielkonto“, Foto-Nachweis unten), Profil einer Demo-Person zeigt „Beispielkonto“ · Web v1180, iPhone nach dem Sammellauf (Zweig iphone/entdecken-demo)
-- [Entdecken-Vollbild durchscrollbar machen](zu-testen/2026-12-20-entdecken-vollbild-scrollen.md) – Entdecken › Tipp aufs Foto öffnet das Vollbild, darin nach unten weiterscrollen, Knopf mit zwei diagonalen Pfeilen, × oben rechts größer · Web v1194, iPhone nach Sammellauf (iphone/entdecken-vollbild 9541e4c)
+- [Entdecken-Vollbild durchscrollbar machen](zu-testen/2026-12-20-entdecken-vollbild-scrollen.md) – Entdecken › Tipp aufs Foto öffnet das Vollbild seitenfüllend (× oben), darin nach unten weiterscrollen, × schließt und die Karte sitzt wieder bündig · Web v1194, iPhone nach Sammellauf (iphone/entdecken-vollbild 791e58ee, Fix IMG_3577/3578)
 - [Fenster von unten im ÖPNV-Stil vereinheitlichen](zu-testen/2026-12-20-fenster-von-unten-oepnv-stil.md) – iPhone-App – alle Fenster von unten (auch über der Karte, Ortskarte, Chat-Plus, Tavi) mit festem grauem Grund und weißen Blöcken statt Glas; alle Suchfelder als graues Apple-Suchfeld (z. B. „In Gemerkt suchen“) · iphone/blatt-stil
 - [Geteiltes Profil im Chat öffnen](zu-testen/2026-12-20-geteiltes-profil-im-chat-oeffnen.md)
 - [Gewählten Tag auf der Karte behalten](zu-testen/2026-12-20-gewaehlten-tag-auf-der-karte-behalten.md) – Tag auf der Karte wählen, aufs Profil (oder Chats/Entdecken) und über die Leiste zurück – Tag bleibt · iPhone-App (nach Sammellauf in main)
