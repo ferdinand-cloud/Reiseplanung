@@ -520,45 +520,27 @@ struct VorschlagKarte: View {
         let schnitt = Bewertung.durchschnitt(([b] + v.auch).map(\.bewertung))
         let auch = v.auch.isEmpty ? "" : "\(v.auch.count + 1) empfehlen das · auch \(v.auch.map { "@" + ProfilLader.shared.name($0.von) }.joined(separator: ", "))"
         return VStack(alignment: .leading, spacing: 7) {
-            NavigationLink(value: ProfilZiel(uid: b.von)) {
-                HStack(spacing: 7) {
-                    ProfilBild(uid: b.von, groesse: 26)
-                    Text("@\(name.isEmpty ? "Freund" : name)").font(.system(size: 14.5, weight: .semibold))
-                    Text([v.oeffentlich ? "öffentlich" : "Freund", b.reise, Self.monat(b.um)].filter { !$0.isEmpty }.joined(separator: " · "))
-                        .font(.system(size: 12)).opacity(0.85).lineLimit(1)
-                    if b.highlight { Image(systemName: "star.fill").font(.system(size: 11)) }
-                }
-            }
-            // Beispielkonto (Web .dc-demo): gelbes Schild über dem Ortsnamen
-            if b.demo {
-                Text("Beispielkonto").font(.system(size: 11, weight: .semibold)).foregroundStyle(Color(hex: 0x1C1C1E))
-                    .padding(.horizontal, 8).padding(.vertical, 2)
-                    .background(Color(hex: 0xFFCC00).opacity(0.9), in: .rect(cornerRadius: 6))
-            }
+            // „Nur Schrift“ (Ferdinand 20.12.2026, Entwurf 1, wie Web v1188): auf dem Foto liegt nur Schrift – keine Kapseln,
+            // Schilder oder Symbolkästchen. Großer Ortsname, eine Zeile Bewertung · Art · Adresse, Text, Person klein darunter.
             NavigationLink(value: b) {
-                HStack(spacing: 9) {
-                    Image(systemName: Kategorie.symbol(b.kategorie)).font(.system(size: 15))
-                        .frame(width: 30, height: 30)
-                        .background(.white.opacity(0.2), in: .rect(cornerRadius: 8))
-                    Text(b.name.isEmpty ? "Ort" : b.name).font(.system(size: 24, weight: .bold)).lineLimit(2)
-                }
+                Text(b.name.isEmpty ? "Ort" : b.name).font(.system(size: 26, weight: .semibold)).lineLimit(2)
+                    .multilineTextAlignment(.leading)
             }
             let sub = [Kategorie.name(b.kategorie), b.adresse ?? "", Self.abstandText(b, mitte: mitte)].filter { !$0.isEmpty }.joined(separator: " · ")
-            if !sub.isEmpty { Text(sub).font(.system(size: 13)).opacity(0.85).lineLimit(1) }
-            if let a = schnitt, let r = Bewertung.name(a.code) {
-                Button { bewertungen = true } label: {
-                    HStack(spacing: 6) {
-                        Text("Ø").font(.system(size: 13, weight: .bold))
-                        // Web .dc-rt: Bewertungsfarbe zu 55 % mit Weiß gemischt, auf hellem Glas (.dc-avg rgba(255,255,255,.18))
-                        Text(r).font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(Color(hex: Bewertung.farbe(a.code) ?? 0xFFFFFF).mix(with: .white, by: 0.45))
-                        if a.anzahl > 1 { Text("\(a.anzahl) Bewertungen").font(.system(size: 11.5)).opacity(0.85) }
+            HStack(spacing: 0) {
+                if let a = schnitt, let r = Bewertung.name(a.code) {
+                    Button { bewertungen = true } label: {
+                        (Text(r).fontWeight(.semibold) + Text(a.anzahl > 1 ? " (\(a.anzahl))" : "").foregroundStyle(.white.opacity(0.85)))
+                            .fixedSize()
+                            .padding(.vertical, 6).contentShape(.rect)
                     }
-                    .frame(height: 28)
-                    .padding(.horizontal, 10)
-                    .glassEffect(.regular.tint(.white.opacity(0.18)), in: .capsule)
+                    .accessibilityLabel("Bewertung \(r)" + (a.anzahl > 1 ? ", \(a.anzahl) Bewertungen" : ""))
+                    if !sub.isEmpty { Text(" · ") }
                 }
+                if !sub.isEmpty { Text(sub).lineLimit(1) }
             }
+            .font(.system(size: 14))
+            .padding(.vertical, schnitt == nil ? 0 : -6)   // Tippfläche der Bewertung größer als die Zeile
             // Text wie dcTxtHTML: eingeklappt Notiz + „empfehlen das“ in höchstens 2 Zeilen; aufgeklappt zusätzlich Kommentare
             // und Notizen der anderen. „mehr anzeigen“/„weniger anzeigen“ wie .dc-more (sichtbar, wenn es mehr gibt).
             if b.notiz != nil || !auch.isEmpty {
@@ -592,6 +574,17 @@ struct VorschlagKarte: View {
                     .font(.system(size: 13, weight: .semibold))
                     .opacity(0.9)
             }
+            NavigationLink(value: ProfilZiel(uid: b.von)) {
+                HStack(spacing: 7) {
+                    ProfilBild(uid: b.von, groesse: 22)
+                    Text("@\(name.isEmpty ? "Freund" : name)").font(.system(size: 13.5, weight: .semibold)).fixedSize()
+                    // „Beispielkonto“ als Text statt gelbem Schild
+                    Text(([b.demo ? "Beispielkonto" : "", v.oeffentlich ? "öffentlich" : "Freund", b.reise, Self.monat(b.um)].filter { !$0.isEmpty }
+                          + (b.highlight ? ["★"] : [])).joined(separator: " · "))
+                        .font(.system(size: 12.5)).opacity(0.85).lineLimit(1)
+                }
+            }
+            .padding(.top, 4)
             // Urheber · Lizenz der Fotos (Web .dc-cr, Demo-Konten mit Wikimedia-Fotos)
             if !b.fotoNachweis.isEmpty {
                 Text(b.fotoNachweis.joined(separator: " / ")).font(.system(size: 10.5)).opacity(0.72).lineLimit(2)
