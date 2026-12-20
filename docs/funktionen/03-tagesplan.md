@@ -145,7 +145,7 @@ Begriffe: **Planen** = Bearbeiten (`tripmode edit`, `!isRO()`), **Unterwegs/Ansi
 | Abstimmen im Reisechat | `17b` · slotvotestart/slotvote · T | ✅ `PlatzhalterStimmen` |
 | Ohne Abstimmung wählen, tauschen, zurück | `17b` · slottake/slotswapopen/slotback · T | ✅ `PlatzhalterBlatt` (Wählen, Tauschen, Zurück zum Platzhalter) |
 | Ort auf Platzhalter **ziehen** (Linie) | `24` · kvDropAt · T | ✅ `Karte/KarteSeite.alsAlternative` (gemerkter Ort, Rückgängig; ohne Hervorheben des Platzhalters beim Ziehen) |
-| Wischen rechts → links = Löschen | `17b` · slotdelsw · T | ✅ Wischaktion „Löschen“ mit Rückfrage (`TagesplanSeite` Wischen) |
+| Wischen rechts → links = Löschen | `17b` · slotdelsw · T | ✅ Wischaktion „Löschen“ sofort, Meldung mit Rückgängig (`TagesplanSeite.sofortLoeschen`, 20.12.) |
 | Beobachter sehen keine Platzhalter | `17b` · slotHidden · T | ✅ prüfen |
 
 ## 3.6 Tag wählen (Bereich von unten „Zeitleiste“)
