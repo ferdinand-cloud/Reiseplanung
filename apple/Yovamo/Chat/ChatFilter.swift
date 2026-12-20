@@ -8,9 +8,11 @@ import YovamoKern
 
 extension ChatModell {
     func favorit(_ c: Chat) -> Bool { einstellung(c).favorit }
-    func favorisieren(_ c: Chat, _ an: Bool) {
+    /// `hinweisen: false` im geöffneten Chat (Chat-Info-Kreis, ⋯-Tafel): der Hinweis erscheint nur in der Übersicht
+    /// (Alert in ChatSeite) – aus dem Chat gesetzt, kam er erst beim Zurück (Ferdinand 20.12.2026). Dort zeigt der Kreis den Zustand.
+    func favorisieren(_ c: Chat, _ an: Bool, hinweisen: Bool = true) {
         einstellen(c.id, ChatEinstellen.favorit(an), fehlerText: "Favorit nicht gespeichert")
-        hinweis = an ? "Zu Favoriten hinzugefügt" : "Aus Favoriten entfernt"
+        if hinweisen { hinweis = an ? "Zu Favoriten hinzugefügt" : "Aus Favoriten entfernt" }
     }
     /// Passt der Chat zur Liste aus dem Filterknopf? Freundesgruppen: nur Zweier-Chats mit Mitgliedern
     func passt(_ c: Chat, liste: ChatFilterListe) -> Bool {

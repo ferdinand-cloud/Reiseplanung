@@ -361,7 +361,7 @@ struct GespraechAnsicht: View {
                           profil: { if c.gruppe { infoOffen = true } else { profilUid = c.partner(ich: modell.ich) } },
                           zuReise: { reiseEinladen = true; reiseTeilen = true },
                           tavi: { taviOffen = true },
-                          favorisieren: { modell.favorisieren(c, !modell.favorit(c)) },
+                          favorisieren: { modell.favorisieren(c, !modell.favorit(c), hinweisen: false) },
                           auswaehlen: { withAnimation(.smooth(duration: 0.25)) { loeschAuswahl = [] } })
         }
     }

@@ -235,7 +235,7 @@ struct ChatInfo: View {
                 if !c.istReisechat {
                     // Favorit an/aus statt Orte-Karte (Ferdinand 20.12.2026, IMG_3573; Orte mit Karte unter „Geteilt“ › Orte)
                     let fav = modell.favorit(c)
-                    Button { modell.favorisieren(c, !fav) } label: { kreisBild(fav ? "star.fill" : "star", "Favorit", aktiv: fav) }
+                    Button { modell.favorisieren(c, !fav, hinweisen: false) } label: { kreisBild(fav ? "star.fill" : "star", "Favorit", aktiv: fav) }
                         .buttonStyle(.borderless)
                         .accessibilityIdentifier("chat-info-favorit")
                         .accessibilityValue(fav ? "an" : "aus")

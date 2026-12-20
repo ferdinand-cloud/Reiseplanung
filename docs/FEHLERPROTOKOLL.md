@@ -1722,3 +1722,9 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Ursache: Die Kartenseite startet die Reise in `.task(id: kopf?.id) { reiseStarten() }`. SwiftUI bricht `.task` beim Verschwinden ab und startet sie bei jedem Erscheinen neu – auch im `TabView`, wenn man nur den Reiter wechselt, und beim Zurückkehren aus einer Seite im eigenen Stapel. `reiseStarten` setzte dabei `tag = nil` und danach `tag = startTag(k)`, also den heutigen Tag. Die Web-App war nicht betroffen (Tag `cur` bleibt beim Seitenwechsel stehen, jetzt per Test belegt).
 - Lösung (iphone/karte-tag-behalten): `reiseStarten` merkt sich die Reise (`gestartetFuer`) und läuft bei erneutem Erscheinen derselben Reise nicht noch einmal; Tag, Auswahl und Modell bleiben. Eine andere Reise startet wie bisher.
 - Test: Oberflächentest `KarteAblaufTests.testGewaehlterTagBleibtNachReiterwechsel` (Alle Tage wählen, Profil/Chats/Entdecken und zurück), Web „Kartenansicht: gewählter Tag bleibt nach Wechsel über die Leiste“.
+
+## 20.12.2026 – iPhone: „Zu Favoriten hinzugefügt“ erst nach dem Verlassen des Chats
+- Symptom (Ferdinand): Im Chat Favorit setzen (Chat-Info-Kreis oder ⋯), beim Zurück zur Übersicht erscheint dort das Pop-up „Zu Favoriten hinzugefügt“.
+- Ursache: `ChatModell.favorisieren` setzt immer `modell.hinweis`; angezeigt wird der nur als Alert in `ChatSeite` (Übersicht). Im geöffneten Chat sieht man ihn nicht, er wartet bis zum Zurück.
+- Lösung (iphone/chat-kopf): `favorisieren(_:_:hinweisen:)`, aus dem Chat mit `hinweisen: false` – dort zeigt der Kreis (blau/Stern) den Zustand. Halten-Menü in der Übersicht meldet weiter.
+- Test: Mac-Prüfer (Chat-Info › Favorit, zurück zur Übersicht, kein Alert).
