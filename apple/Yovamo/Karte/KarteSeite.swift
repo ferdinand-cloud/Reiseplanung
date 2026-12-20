@@ -2004,16 +2004,15 @@ private struct KartenWegpunkte: ViewModifier {
             .animation(Bewegung.bereich, value: wahl.etappe)
             .onChange(of: wahl.etappe) { _, e in if let e { seite.wegpunkteStarten(e) } }
             .overlay {
-                // Mülleimer/× rechts neben dem angetippten Wegpunkt, am rechten Rand links davon (Web viaAskOpen)
+                // Mülleimer links vom angetippten Wegpunkt, × rechts davon, Punkt in der Mitte (Web viaAskOpen, IMG_3570)
                 if let f = wahl.loeschFrage, let p = seite.steuerung.fensterPunkt(f.1) {
                     GeometryReader { g in
                         let o = g.frame(in: .global).origin
-                        let x = p.x - o.x, y = p.y - o.y, breite: CGFloat = 96, abstand: CGFloat = 14
-                        let rechts = x + abstand + breite <= g.size.width - 10
+                        let x = p.x - o.x, y = p.y - o.y, halb = WegpunktKnoepfe.breite / 2
                         WegpunktKnoepfe(loeschen: { wegpunktLoeschen() },
                                         schliessen: { withAnimation(Bewegung.ruhig) { wahl.loeschFrage = nil } })
-                            .transition(.scale(scale: 0.4, anchor: rechts ? .leading : .trailing).combined(with: .opacity))
-                            .position(x: rechts ? x + abstand + breite / 2 : x - abstand - breite / 2,
+                            .transition(.scale(scale: 0.4, anchor: .center).combined(with: .opacity))
+                            .position(x: min(max(x, halb + 10), g.size.width - halb - 10),
                                       y: min(max(y, 32), g.size.height - 32))
                     }
                 }
