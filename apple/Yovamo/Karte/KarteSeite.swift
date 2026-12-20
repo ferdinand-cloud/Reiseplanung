@@ -974,18 +974,25 @@ struct KarteSeite: View {
 
     /// Kartenpunkt auf die Tageslinie gezogen (Web kvDropAt): einplanen bzw. vom anderen Tag holen bzw. umsortieren,
     /// an der Stelle `i`; Meldung mit Rückgängig
+    /// Neue Reihenfolge nach dem Ablegen an Stelle `i` der Linie (Stelle in allen Stopps, der gezogene Ort zählt dort noch mit):
+    /// ohne den Ort, vor dem Stopp an Stelle i einfügen (sonst ans Ende der sichtbaren). Liegt der Ort schon vor der Stelle,
+    /// rückt sie um eins nach vorn (Mac-Prüfung 20.12.2026: „Pastelaria“ zwischen Igreja und Mercado landete hinter Mercado).
+    static func neueFolge(alt: [String], stopps: [String], id: String, an i: Int) -> [String] {
+        var ohne = alt.filter { $0 != id }
+        let vor = stopps.filter { $0 != id }
+        let k = i - (stopps.prefix(i).contains(id) ? 1 : 0)
+        let ziel = k < vor.count ? ohne.firstIndex(of: vor[k]) ?? ohne.count : (vor.last.flatMap { ohne.firstIndex(of: $0) }.map { $0 + 1 } ?? ohne.count)
+        ohne.insert(id, at: min(max(0, ziel), ohne.count))
+        return ohne
+    }
+
     private func inLinie(_ id: String, an i: Int) {
         guard let r = modell.reise, let t = tag, let o = r.orte[id] else { return }
         let stopps = r.stopps(t).map(\.id)
         let altFolge = r.roh["order"]?[t]?.textListe ?? []
         let vonTag = r.tag(von: id)
         let altVonFolge = vonTag.map { r.roh["order"]?[$0]?.textListe ?? [] }
-        // neue Folge: ohne den Ort, vor dem Stopp an Stelle i einfügen (sonst ans Ende der sichtbaren)
-        var ohne = altFolge.filter { $0 != id }
-        let vor = stopps.filter { $0 != id }
-        let ziel = i < vor.count ? ohne.firstIndex(of: vor[i]) ?? ohne.count : (vor.last.flatMap { ohne.firstIndex(of: $0) }.map { $0 + 1 } ?? ohne.count)
-        ohne.insert(id, at: min(ziel, ohne.count))
-        let neu = ohne
+        let neu = Self.neueFolge(alt: altFolge, stopps: stopps, id: id, an: i)
         let name = o.name
         let tagNr = r.tage.first { $0.schluessel == t }?.nummer ?? 0
         Task {
