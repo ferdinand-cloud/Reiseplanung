@@ -63,7 +63,13 @@ final class LeisteGroesse: NSObject, UIGestureRecognizerDelegate {
                   let v = w.hitTest(g.location(in: w), with: nil) else { return }
             var s: UIView? = v
             while let x = s {
-                if let sv = x as? UIScrollView, sv.contentSize.height > sv.bounds.height + 1 { liste = sv; break }
+                // nur ganze Seiten (Listen fast so breit wie das Fenster), keine Fenster in der Seite: Tagesleiste (40 pt) und
+                // kompakter Plan (300 pt) auf der Karte ließen die Leiste beim Rollen klein werden (Ferdinand 20.12.2026,
+                // Web BEWEGUNG 6 Nr. 7). Ein schmales Fenster bricht die Suche ab, statt die Seite dahinter zu nehmen.
+                if let sv = x as? UIScrollView, sv.contentSize.height > sv.bounds.height + 1 {
+                    if Self.ganzeSeite(sv, in: w) { liste = sv }
+                    break
+                }
                 s = x.superview
             }
         case .changed:
@@ -101,6 +107,11 @@ final class LeisteGroesse: NSObject, UIGestureRecognizerDelegate {
         a.duration = a.settlingDuration
         schicht.sublayerTransform = ziel
         schicht.add(a, forKey: "yv-klein")
+    }
+
+    /// Scrollbereich so breit wie die Seite (mindestens 85 % des Fensters), nicht ein Fenster in der Seite
+    static func ganzeSeite(_ sv: UIScrollView, in w: UIWindow) -> Bool {
+        sv.convert(sv.bounds, to: w).width >= w.bounds.width * 0.85
     }
 
     private static func hauptfenster() -> UIWindow? {

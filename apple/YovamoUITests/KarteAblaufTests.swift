@@ -310,6 +310,27 @@ final class KarteAblaufTests: XCTestCase {
         XCTAssertTrue(app.staticTexts.matching(identifier: "kplan-name").firstMatch.waitForExistence(timeout: 3), "Stapel öffnet den Plan nicht")
     }
 
+    /// Rollen in der Tagesleiste auf der Karte lässt die Leiste unten groß – klein wird sie nur beim Scrollen ganzer Seiten
+    /// (Ferdinand 20.12.2026, Web BEWEGUNG 6 Nr. 7)
+    @MainActor func testTagesleisteRollenLaesstLeisteGross() {
+        app = XCUIApplication()
+        app.launchArguments = ["-vorschau", "leiste-erledigt"]
+        app.launch()
+        XCTAssertTrue(app.buttons["Kartenebenen"].waitForExistence(timeout: 15), "Kartenseite erscheint nicht")
+        sleep(2)
+        let stapel = app.buttons["tageslinie-erledigt"]
+        XCTAssertTrue(stapel.waitForExistence(timeout: 5), "Tagesleiste fehlt")
+        let leiste = app.tabBars.firstMatch
+        XCTAssertTrue(leiste.waitForExistence(timeout: 3), "Leiste unten fehlt")
+        let x = stapel.frame.midX, mitte = app.frame.height * 0.5
+        let a = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: mitte + 90))
+        // Finger nach oben = Inhalt nach unten (würde auf einer Seite klein machen), zweimal
+        for _ in 0..<2 { a.press(forDuration: 0.05, thenDragTo: a.withOffset(CGVector(dx: 0, dy: -160))); usleep(400_000) }
+        sleep(1)
+        bild("tagesleiste-rollen-leiste")
+        XCTAssertNotEqual(leiste.value as? String, "klein", "Rollen in der Tagesleiste verkleinert die Leiste unten")
+    }
+
     /// Etappe aufklappen › Stern öffnet „Vorschläge auf dem Weg“ mit den Reitern wie Web (Gemerkt · Ziele · Freunde · Öffentlich)
     @MainActor func testVorschlaegeAufDemWegReiter() {
         starten()
