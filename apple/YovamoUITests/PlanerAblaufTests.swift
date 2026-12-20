@@ -65,6 +65,7 @@ final class PlanerAblaufTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Reiseablauf"].exists, "Überschrift „Reiseablauf“ fehlt")
         XCTAssertTrue(app.staticTexts["Hinreise"].exists, "Eingetragener Flug steht nicht als Hinreise")
         XCTAssertFalse(app.buttons["Flug"].exists, "Runder Knopf „Flug“ ist noch da")
+        XCTAssertFalse(app.buttons["Reise-Einstellungen"].exists, "Zahnrad steht noch im Planer-Kopf (entfällt seit 20.12.2026)")
         bild("planer-reisefaden-1")
 
         // Beispielreise: heute in Lissabon (offen), Porto zugeklappt → Tipp auf die Angaben klappt Porto auf
