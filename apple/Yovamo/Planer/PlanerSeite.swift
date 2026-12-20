@@ -24,6 +24,8 @@ struct PlanerSeite: View {
     @State private var entfernen: PlanZiel?
     @State private var flugOffen: FlugWahl?
     @State private var zeitraumOffen = false
+    /// Bereich „Unterkunft in <Ziel>“ (Nacht für Nacht, 20.12.2026)
+    @State private var unterkunftZiel: UnterkunftZielWahl?
     /// wohin das gesuchte Reiseziel kommt (Web `pladd` mit data-i: Ende oder zwischen zwei Zielen)
     @State private var zielIndex = 0
     @Environment(\.reiseAufKarte) private var aufKarte
@@ -76,6 +78,9 @@ struct PlanerSeite: View {
             Text("Die Nächte werden wieder frei. Tagespläne dieses Ziels kommen zurück zu Gemerkt.")
         }
         .sensoryFeedback(.selection, trigger: reise.naechteJeZiel)
+        .sheet(item: $unterkunftZiel) { w in
+            UnterkunftZielBlatt(reise: modell?.reise ?? reise, zielIndex: w.index, modell: modell, beobachter: beobachter, vorwahl: (w.von, w.bis))
+        }
         .sheet(isPresented: $zeitraumOffen) {
             ZeitraumBlatt(start: reise.start, ende: reise.ende,
                           terminOffen: reise.istOption ? nil : { reiseAendern(.terminOffen, modell, frage: $frage, meldung: $meldung) }) { s, e in
@@ -206,8 +211,8 @@ struct PlanerSeite: View {
     /// Ziel als Karte am Faden: Knoten mit Nummer, Kopf (Name, Zeitraum, Nächte), Angaben-Zeile, aufgeklappt Unterkunft und Tage
     private func zielKarte(_ z: PlanZiel, fluege: [Flug]) -> some View {
         let tage = reise.istOption ? [] : reise.tage(von: z)
-        let alleNaechte = reise.nachtAbschnitte(z)
-        let nachts = beobachter ? alleNaechte.filter { $0.unterkunft != nil } : alleNaechte
+        let alleNaechte = reise.zielNachtAbschnitte(z)
+        let nachts = beobachter ? alleNaechte.filter { $0.abschnitt.unterkunft != nil } : alleNaechte
         let gemerkt = beobachter ? [] : reise.gemerkt(bei: z)
         let inhalt = !tage.isEmpty || !nachts.isEmpty || !gemerkt.isEmpty || !fluege.isEmpty
         let auf = inhalt && (zielOffen[z.id] ?? standardOffen(z))
@@ -229,7 +234,7 @@ struct PlanerSeite: View {
                         InselLinie()
                         abschnittTitel("Unterkunft")
                         ForEach(nachts) { s in
-                            nachtZeile(s)
+                            nachtZeile(s, z)
                             if s.id != nachts.last?.id { InselLinie() }
                         }
                     }
@@ -274,10 +279,11 @@ struct PlanerSeite: View {
     }
 
     /// Angaben-Zeile des Ziels (Web `.pl-zsum`): „Unterkunft offen“ bzw. Name der Unterkunft · Tage · Stopps; Tipp klappt auf/zu
-    private func angabenZeile(_ z: PlanZiel, tage: [Tag], nachts: [NachtAbschnitt], auf: Bool) -> some View {
-        let fehlt = !beobachter && nachts.contains { $0.unterkunft == nil }
+    private func angabenZeile(_ z: PlanZiel, tage: [Tag], nachts: [ZielNachtAbschnitt], auf: Bool) -> some View {
+        // „Unterwegs“ (Nachtflug oder von Hand) zählt nicht als offen
+        let fehlt = !beobachter && nachts.contains { $0.offen }
         var namen: [String] = []
-        for s in nachts { if let h = s.unterkunft, !namen.contains(h.name) { namen.append(h.name) } }
+        for s in nachts { if let h = s.abschnitt.unterkunft, !namen.contains(h.name) { namen.append(h.name) } }
         let stopps = tage.reduce(0) { n, t in n + reise.stopps(t.schluessel).filter { $0.art != "hotel" && $0.kategorie != "hotel" }.count }
         var rest: [String] = []
         if !fehlt && !namen.isEmpty { rest.append(namen.joined(separator: ", ")) }
@@ -643,26 +649,40 @@ struct PlanerSeite: View {
 
     // MARK: Ziele
 
-    private func nachtZeile(_ s: NachtAbschnitt) -> some View {
-        Group {
-            if let h = s.unterkunft {
-                NavigationLink(value: ReiseWeg.unterkuenfte) {
-                    InselZeile(titel: h.name, unter: Datum.naechteText(s.naechte) + " gebucht") { SymbolKreis(symbol: "bed.double") }
+    /// Unterkunft-Zeile eines Ziels: gebucht, unterwegs oder noch offen. Tipp öffnet den Bereich „Unterkunft in <Ziel>“
+    /// (Nacht für Nacht, Web `plstay` → `stayZOpen`); Beobachter sehen nur Gebuchtes und kommen zur Unterkünfte-Seite.
+    private func nachtZeile(_ a: ZielNachtAbschnitt, _ z: PlanZiel) -> some View {
+        let s = a.abschnitt
+        return Group {
+            if beobachter {
+                if let h = s.unterkunft {
+                    NavigationLink(value: ReiseWeg.unterkuenfte) {
+                        InselZeile(titel: h.name, unter: Datum.naechteText(s.naechte) + " gebucht") { SymbolKreis(symbol: "bed.double") }
+                    }
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
-            } else if beobachter {
-                EmptyView()
             } else {
-                NavigationLink(value: ReiseWeg.unterkuenfte) {
-                    InselZeile(titel: s.nachtText, unter: "noch keine Unterkunft", wert: "Suchen", wertFarbe: Farbe.akzent, pfeil: false) {
-                        Image(systemName: "bed.double")
-                            .font(.system(size: 13))
-                            .foregroundStyle(Farbe.leise)
-                            .frame(width: 32, height: 32)
-                            .overlay(Circle().strokeBorder(Farbe.leise.opacity(0.5), lineWidth: 1))
+                Button {
+                    unterkunftZiel = UnterkunftZielWahl(index: z.index, von: s.von, bis: s.bis)
+                } label: {
+                    if let h = s.unterkunft {
+                        InselZeile(titel: h.name, unter: Datum.naechteText(s.naechte) + " gebucht") { SymbolKreis(symbol: "bed.double") }
+                    } else if a.unterwegs {
+                        InselZeile(titel: "Unterwegs", unter: "\(s.nachtText) · keine Unterkunft nötig") {
+                            SymbolKreis(symbol: "point.topleft.down.to.point.bottomright.curvepath")
+                        }
+                    } else {
+                        InselZeile(titel: s.nachtText, unter: "noch keine Unterkunft", wert: "Suchen", wertFarbe: Farbe.akzent, pfeil: false) {
+                            Image(systemName: "bed.double")
+                                .font(.system(size: 13))
+                                .foregroundStyle(Farbe.leise)
+                                .frame(width: 32, height: 32)
+                                .overlay(Circle().strokeBorder(Farbe.leise.opacity(0.5), lineWidth: 1))
+                        }
                     }
                 }
                 .buttonStyle(.plain)
+                .accessibilityIdentifier("planer-unterkunft-\(z.index)-\(s.von)")
             }
         }
     }
@@ -771,4 +791,12 @@ struct PlanerSeite: View {
 struct FlugWahl: Identifiable {
     let id = UUID()
     let flug: Flug?
+}
+
+/// Welches Ziel der Bereich „Unterkunft in <Ziel>“ zeigt; `von`/`bis` = Nächte der angetippten Zeile
+struct UnterkunftZielWahl: Identifiable {
+    let id = UUID()
+    let index: Int
+    let von: String
+    let bis: String
 }
