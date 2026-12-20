@@ -15256,6 +15256,7 @@ await test("Entdecken Übergang oben (Entwurf B, 20.12.): Foto als Karte mit run
   ok(R.inf <= R.nbTop - 4 && R.sd <= R.nbTop - 4, "Infos/Aktionen liegen unter der Leiste: "+JSON.stringify(R));
   await shot("entdecken-uebergang-karte");
   await page.tap("#dcView .dc-reel .dc-fs"); await page.waitForTimeout(400);
+  await page.waitForFunction(() => Math.round(document.getElementById("dcFeed").getBoundingClientRect().top)===0, null, {timeout:3000}).catch(() => {});   // Gleiten 0,35 s, unter Last länger
   const V = await mess();
   ok(V.l===0 && V.rr===0 && V.rad==="0px" && V.sh==="none" && V.top===0, "Vollbild nicht randlos: "+JSON.stringify(V));
   await page.tap("#dcView .dc-reel .dc-fs"); await page.waitForTimeout(300);
