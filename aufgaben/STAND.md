@@ -2,15 +2,14 @@
 
 _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1179** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
-## Wartet auf deine Entscheidung (5)
+## Wartet auf deine Entscheidung (4)
 
 - [App Check für Web- und iPhone-App vorbereiten](wartet-auf-dich/2026-12-13-app-check.md) – Debug-Token eintragen und App-Check-Metriken (Firestore/Storage) als Screenshot schicken, danach Freigabe zum Erzwingen · Anleitung in docs/APP-CHECK.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2jZfa23fvbFrVSDS5vC6m3)
 - [Repo privat stellen und Mac als Prüfrechner](wartet-auf-dich/2026-12-17-repo-privat-mac-runner.md) – Gesamtplan (Strato entschieden 17.12.) – offen: ÖPNV/Transitous, Freigabe-Weg, Madrid/Chicago · Vorschläge in Projektdatei repo-privat/gesamtplan-2026-12-17.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2UcBiCM9xSu2YEUBwPb6Bi))
 - [Codequalität und Leistung analysieren](wartet-auf-dich/2026-12-19-code-analyse.md) – welche Funde zuerst angegangen werden (Vorschlag Paket 1 „Schnell und billig“) · Vorschläge in docs/analyse-2026-12-19/0-gesamtbericht.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFT6ZuJYVTKvYfo753C5qVV8))
 - [iPhone-App in TestFlight bringen](wartet-auf-dich/2026-12-19-testflight.md) – erst Apple-Mitgliedschaft abschließen (Stand 19.12. 02:21: „Kauf abschließen … bis 48 h“), dann Schritte 2–7 · Anleitung in docs/TESTFLIGHT.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF4sK4LsW6a4MGZ9uouXbrac))
-- [Chatkopf wie WhatsApp mit ⋯-Menü](wartet-auf-dich/2026-12-20-chatkopf-whatsapp.md) – ⋯-Menü C1 Schlank oder C2 Mehr Reise (Kreise aus B + Reise-Funktionen) · Vorschläge in Projektdateien chatkopf-whatsapp/ (8-vergleich-c.png) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVzPrVxV2yC6QjKtfAPKSbu))
 
-## Zu testen am iPhone (104)
+## Zu testen am iPhone (105)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
@@ -115,6 +114,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Symbole im Tage-Menü verbessern](zu-testen/2026-12-19-tage-menue-symbole.md) – Tage-Menü der Karte: „Teilen“ mit Apple-Teilen-Symbol, „Alle Tage“ mit vier Tageskreisen; Reise-Menü der iPhone-App: „Erlebt“ mit Listen-Symbol · Web v1154, iPhone nach Prüflauf (Zweig iphone/tage-menue)
 - [Tagesleiste auf der iPhone-Karte reparieren](zu-testen/2026-12-19-tagesleiste-iphone-karte.md) – iPhone-App › Karte › Tageslinie antippen: Leiste scrollen (nichts wird blau), Stopp 0,3 s halten und ziehen (Karte schwebt über dem Finger, andere rücken beiseite), herausziehen = Entfernen-Menü, nach links wischen = rot „Entfernen“ · iphone/tagesleiste
 - [Chat-Plus: Fotos hochwischen wie WhatsApp](zu-testen/2026-12-20-chat-plus-fotos-hochwischen.md) – Chat › Plus, im Fotoraster nach oben wischen – Raster steigt schneller als die Oberkante, legt sich über die Kacheln, Kopf × · Fotos|Alben · HD blendet ein; Kachel „Fotos“, Reiter Alben, × · iPhone-App nach Mac-Prüflauf (Zweig iphone/chat-plus-fotos)
+- [Chatkopf wie WhatsApp mit ⋯-Menü](zu-testen/2026-12-20-chatkopf-whatsapp.md) – Chatkopf mit Glaskapseln, weicher Kante und ⋯-Menü (Suchen · Stumm · Profil, Zu Reise hinzufügen, Tavi fragen, Favoriten, Nachrichten auswählen) · Web v1179 und iPhone-App (main)
 - [„Nach unten“ im Chat flüssig wie in der Claude-App](zu-testen/2026-12-20-nach-unten-fluessig.md) – Chat weit hochscrollen, „Nach unten“ antippen – gleitet in einer weichen Bewegung ans Ende, ohne Sprung am Anfang und ohne Anhalten (iPhone-App nach Pull/xcodegen und Web) · v1177
 
 ## In Arbeit (4)
