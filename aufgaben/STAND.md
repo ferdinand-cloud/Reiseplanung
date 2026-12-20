@@ -1,16 +1,15 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1193** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1194** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
-## Wartet auf deine Entscheidung (5)
+## Wartet auf deine Entscheidung (4)
 
 - [App Check für Web- und iPhone-App vorbereiten](wartet-auf-dich/2026-12-13-app-check.md) – Debug-Token eintragen und App-Check-Metriken (Firestore/Storage) als Screenshot schicken, danach Freigabe zum Erzwingen · Anleitung in docs/APP-CHECK.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2jZfa23fvbFrVSDS5vC6m3)
 - [Repo privat stellen und Mac als Prüfrechner](wartet-auf-dich/2026-12-17-repo-privat-mac-runner.md) – Gesamtplan (Strato entschieden 17.12.) – offen: ÖPNV/Transitous, Freigabe-Weg, Madrid/Chicago · Vorschläge in Projektdatei repo-privat/gesamtplan-2026-12-17.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2UcBiCM9xSu2YEUBwPb6Bi))
 - [Codequalität und Leistung analysieren](wartet-auf-dich/2026-12-19-code-analyse.md) – welche Funde zuerst angegangen werden (Vorschlag Paket 1 „Schnell und billig“) · Vorschläge in docs/analyse-2026-12-19/0-gesamtbericht.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFT6ZuJYVTKvYfo753C5qVV8))
 - [iPhone-App in TestFlight bringen](wartet-auf-dich/2026-12-19-testflight.md) – erst Apple-Mitgliedschaft abschließen (Stand 19.12. 02:21: „Kauf abschließen … bis 48 h“), dann Schritte 2–7 · Anleitung in docs/TESTFLIGHT.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF4sK4LsW6a4MGZ9uouXbrac))
-- [Startpunkt der Route im Unterwegs-Menü klarmachen](wartet-auf-dich/2026-12-20-startpunkt-route-klar.md) – Entwurf A Von/Nach · B Beschrifteter Umschalter · C Satz-Zeile · Vorschläge in Projektdateien startpunkt-route/ · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF6RxeqNGN6UaZamodYYyWkR)
 
-## Zu testen am iPhone (115)
+## Zu testen am iPhone (117)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
@@ -117,24 +116,25 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Chat-Plus: Fotos hochwischen wie WhatsApp](zu-testen/2026-12-20-chat-plus-fotos-hochwischen.md) – Chat › Plus, im Fotoraster nach oben wischen – Raster steigt schneller als die Oberkante, legt sich über die Kacheln, Kopf × · Fotos|Alben · HD blendet ein; Kachel „Fotos“, Reiter Alben, × · iPhone-App nach Mac-Prüflauf (Zweig iphone/chat-plus-fotos)
 - [Chatkopf wie WhatsApp mit ⋯-Menü](zu-testen/2026-12-20-chatkopf-whatsapp.md) – ⋯-Tafel unter dem Kopf (Kreise mit Text), Suche im Chat wie WhatsApp (Feld oben, ↑/↓ + Kalender unten), weiche Kante sofort beim Öffnen · Web v1191 und iPhone-App (main)
 - [Entdecken mit Demo-Beispielen füllen](zu-testen/2026-12-20-entdecken-demo.md) – Entdecken › Alle/Inspiration zeigt 18 Orte von 4 Beispielkonten (gelbes Schild „Beispielkonto“, Foto-Nachweis unten), Profil einer Demo-Person zeigt „Beispielkonto“ · Web v1180, iPhone nach dem Sammellauf (Zweig iphone/entdecken-demo)
+- [Entdecken-Vollbild durchscrollbar machen](zu-testen/2026-12-20-entdecken-vollbild-scrollen.md) – Entdecken › Tipp aufs Foto öffnet das Vollbild, darin nach unten weiterscrollen, Knopf mit zwei diagonalen Pfeilen, × oben rechts größer · Web v1194, iPhone nach Sammellauf (iphone/entdecken-vollbild 9541e4c)
 - [Fenster von unten im ÖPNV-Stil vereinheitlichen](zu-testen/2026-12-20-fenster-von-unten-oepnv-stil.md) – iPhone-App – alle Fenster von unten (auch über der Karte, Ortskarte, Chat-Plus, Tavi) mit festem grauem Grund und weißen Blöcken statt Glas; alle Suchfelder als graues Apple-Suchfeld (z. B. „In Gemerkt suchen“) · iphone/blatt-stil
 - [Geteiltes Profil im Chat öffnen](zu-testen/2026-12-20-geteiltes-profil-im-chat-oeffnen.md)
 - [Gewählten Tag auf der Karte behalten](zu-testen/2026-12-20-gewaehlten-tag-auf-der-karte-behalten.md) – Tag auf der Karte wählen, aufs Profil (oder Chats/Entdecken) und über die Leiste zurück – Tag bleibt · iPhone-App (nach Sammellauf in main)
 - [Karte zoomt zum Ort aus der Tagesleiste](zu-testen/2026-12-20-karte-zoomt-zum-ort-aus-der-tagesleiste.md) – Karte › Tagesleiste links › Ort im Plan antippen – Ortskarte geht auf, Karte zoomt zum Ort, Punkt bleibt über der Ortskarte sichtbar (Web v1181; iPhone-App nach Zusammenführen von iphone/karte-tagesleiste-zoom) · v1181
 - [Löschen-Menü der Tagesleiste neu gestalten](zu-testen/2026-12-20-loeschen-menue-tagesleiste.md) – Tagesleiste auf der Karte – Ort nach links wischen löscht (Rückgängig in der Meldung), nach rechts wischen legt ihn zurück in Gemerkt, Herausziehen legt zurück in Gemerkt; kein Menü mehr · v1189 (Web); iPhone-App folgt über Zweig iphone/tagesleiste-wischen (dort ebenso, auch im Tagesplan: Löschen sofort mit Rückgängig)
 - [„Nach unten“ im Chat flüssig wie in der Claude-App](zu-testen/2026-12-20-nach-unten-fluessig.md) – Chat weit hochscrollen, „Nach unten“ antippen – gleitet in einer weichen Bewegung ans Ende, ohne Sprung am Anfang und ohne Anhalten (iPhone-App nach Pull/xcodegen und Web) · v1177
+- [Startpunkt der Route im Unterwegs-Menü klarmachen](zu-testen/2026-12-20-startpunkt-route-klar.md) – Tagesplan › Etappe antippen › „Unterwegs“ zeigt Von/Nach, „Ändern“ wechselt zwischen vorherigem Stopp und Mein Standort · Web v1194 · iPhone abdca2c7 (Zweig iphone/startpunkt-route, über den Sammellauf)
 - [Suchfeld auf der Suchseite oben fixieren](zu-testen/2026-12-20-suchfeld-oben-fixieren.md) – Suche (Reiter „Suchen“) – Feld bleibt beim Herunterziehen stehen; Treffer runterscrollen → Feld weg, ein Stück hoch → Feld wieder da · Web v1191 (live); iPhone-App sobald Zweig iphone/suche-feld im Sammellauf nach main kam
 - [Tagesleiste nach links einklappen](zu-testen/2026-12-20-tagesleiste-einklappen.md) – Auf der Karte die kleine Tagesleiste (Kreise links) nach links wischen → sie wird zur schmalen Punktlinie mit Pfeil; Punktlinie antippen oder nach rechts ziehen → Leiste klappt wieder aus · Web v1193 · iPhone-App folgt
 - [Übergang oben in Entdecken neu gestalten](zu-testen/2026-12-20-uebergang-oben-entdecken.md) – Entdecken – Foto als Karte mit runden oberen Ecken statt weißem Verlauf (Entwurf B) und Text auf dem Foto als „Nur Schrift“ ohne Kapseln (Entwurf 1), Web und iPhone-App · v1188
 - [Wegpunkt mit Rückfrage löschen](zu-testen/2026-12-20-wegpunkt-mit-rueckfrage-loeschen.md) – Beim „Weg lenken“ einen gesetzten Wegpunkt erneut antippen → daneben Mülleimer (rot) links vom Punkt, × rechts vom Punkt; × oder Tipp daneben behält ihn, Mülleimer löscht ihn · Web v1188 · iPhone nach dem Sammellauf (Zweig iphone/wegpunkt-loeschen)
 
-## In Arbeit (5)
+## In Arbeit (4)
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
 - [iPhone-App auf dem Mac bauen und prüfen](in-arbeit/2026-12-13-mac-bauen-pruefen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVW2DNBzX3sB3UjQH5BpQPa))
 - [Native iPhone-App aufbauen](in-arbeit/2026-12-13-native-iphone-app.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF989DzAEc1ZsqAXmiKKZXvd))
 - [Chat-Scrollen flüssig mit 120 Hz (iPhone-App)](in-arbeit/2026-12-20-chat-scrollen-120hz.md) – entschieden: 20.12.2026 – erst messen (Instruments am Mac), dann gezielt beheben · Thread: Chat-Scrollen flüssig mit 120 Hz
-- [Entdecken-Vollbild durchscrollbar machen](in-arbeit/2026-12-20-entdecken-vollbild-scrollen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFY1jhSEC9r7bmWEKxknVET8)
 
 ## Als Nächstes (0, in dieser Reihenfolge)
 
