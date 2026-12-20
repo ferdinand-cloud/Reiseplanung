@@ -125,7 +125,7 @@ struct TagesplanSeite: View {
             Text(o.istPlatzhalter ? "Der Platzhalter „\(o.name)“ wird mit seinen Alternativen-Verweisen entfernt."
                                   : "„\(o.name)“ wird aus der Reise entfernt.")
         }
-        .overlay(alignment: .bottom) { UntenSichtbar { rueckgaengigHinweis } }   // über der Karte: über der Unterkante des Bereichs
+        .overlay(alignment: .bottom) { rueckgaengigHinweis }
         .toolbar(imKartenBereich == nil ? .automatic : .hidden, for: .navigationBar)
         .onChange(of: startTag) { _, neu in tag = neu }
         .ohneLeiste()

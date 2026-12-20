@@ -6,14 +6,6 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
-## 20.12.2026 · iPhone-App: Suche · Gemerkt · Plan über der Karte gehen von oben nach unten noch etwas hakelig
-
-**Meldung:** Ferdinand 20.12. 02:04: „Das Fenster suchen, gemerkt und Plan gehen noch etwas hakelig von oben nach unten.“ (nach afe0ff3/66b55f0)
-**Ursache:** Ein Sheet mit mehreren Höhen ändert beim Ziehen in jedem Bild die Höhe seines Inhalts (UIKit, WWDC21 „Customize and resize sheets in UIKit“; Apple-Forum 816696: Inhalt wird beim Ziehen zwischen Stufen in jedem Bild neu aufgebaut). `KartenBereich` füllte die volle Höhe: Tagesplan (List im NavigationStack), Gemerkt (List mit Filterleisten) und Suche wurden bei jedem Bild neu ausgelegt. Die Ortskarte hatte das schon vorher nicht so stark, sie ist kürzer. Messung am Mac (Instruments) ist angefragt.
-**Lösung:** Inhalt behält die größte gemessene Höhe (= hohe Stufe), oben ausgerichtet, der Bereich schneidet nur ab. Halbhoch scrollt ohnehin nichts (BEWEGUNG 2 Nr. 21). Tastatur: normale Höhe. Hinweis „Rückgängig“ im Tagesplan hält sich über `UntenSichtbar` über der sichtbaren Unterkante.
-**Commit/Version:** Zweig `iphone/bereich-hochziehen`, siehe Git.
-**Test:** `KarteAblaufTests.testKartenBereichInhaltBehaeltHoeheBeimZiehen` (Gemerkt, Plan); Flüssigkeit am iPhone.
-
 ## 20.12.2026 · iPhone-App: Scrollen im Chat verkleinert die (ausgeblendete) Leiste unten
 
 **Meldung:** Ferdinand 20.12. 01:24: „Wenn man in einem Chat nach unten scrollt, wird im Hintergrund die Navigationsleiste kleiner … wenn man aus dem Chat herausgeht, ist sie in der reduzierten Größe. Das Scrollen im Chat darf die Navigationsleiste, die dort gar nicht angezeigt wird, nicht beeinflussen.“
