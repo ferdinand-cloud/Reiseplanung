@@ -10680,6 +10680,13 @@ await test("Reise-Rückblick: Profil › Reiseseite → Rückblick zeigt Titel, 
   ok(!(await visible("#trc")) && await rp(`!document.body.classList.contains("rc-on")`), "Reise-Rückblick schließt nicht sauber");
 });
 
+await test("Rundgang 21.12.: Reise-Story „In Zahlen“ ohne doppeltes „Ziel“, lange Etappen als Std. und Min.", async () => {
+  await seed();
+  const h = await rp(`(function(){ var t = T(); t.flights = []; var d = document.createElement("div"); d.innerHTML = trsHTML({k:"nums", du:6000}); return [].map.call(d.querySelectorAll(".rc-glass span"), function(s){ return s.textContent; }); })()`);
+  ok(h.length === 5 && h.filter(x => /^Ziele?$/.test(x)).length === 1, "Kacheln ohne Flug falsch: "+JSON.stringify(h));
+  ok(await rp(`legMin(12)`) === "12 Min." && await rp(`legMin(343)`) === "5 Std. 43 Min." && await rp(`legMin(120)`) === "2 Std.", "legMin falsch");
+});
+
 await test("Reise-Story: läuft von selbst weiter, Foto-Folien je Tag, tippen links/rechts, halten pausiert; Schluss veröffentlicht Lieblingsorte nur nach Auswahl", async () => {
   await seed();
   await rp(`var t = T(); t.rating = {p4:1, p5:2}; t.journal = t.journal || {}; t.journal[dayOf("p4")] = {text:"Brücke", hl:"Brooklyn Bridge"}; renderAll(); openTripRecap(); true`);
