@@ -285,45 +285,90 @@ extension OfflineKarten.Stand {
     }
 }
 
-/// Reise-Einstellungen › Offline (Web `offHTML` unter „Offline“): Stand, Laden/Aktualisieren, Abbrechen, Löschen
+/// Reise-Einstellungen › Offline (Web `offHTML`/`offToggle`): Zeile „Offline verfügbar“ mit Schalter (Ferdinand 20.12.2026, Entwurf A).
+/// Der Schalter steht an, solange ein Paket gespeichert ist oder lädt, und springt erst nach der Rückfrage um:
+/// Einschalten „Offline verfügbar machen?“ → „Jetzt laden“, Ausschalten „Offline-Daten entfernen?“ → „Entfernen“ (rot).
+/// Beim Laden Balken mit „Abbrechen“, gespeichert zweite Zeile „Aktualisieren“.
 struct OfflineKarteAbschnitt: View {
     let reise: Reise
-    @State private var loeschenFrage = false
+    @State private var einFrage = false
+    @State private var ausFrage = false
     private var karten: OfflineKarten { .shared }
 
     var body: some View {
         let g = reise.offlineGebiet, s = karten.stand(reise.id)
+        let laeuft = s?.laeuft == true, an = laeuft || s?.am != nil
         Section {
-            VStack(alignment: .leading, spacing: 3) {
-                Text("Offline verfügbar").font(.system(size: 15.5, weight: .semibold))
-                Text(s?.text(gebiet: g) ?? OfflineKarten.Stand.leer(g))
-                    .font(.system(size: 13.5)).foregroundStyle(Farbe.leise)
-                    .contentTransition(.numericText())
-                if let o = karten.oepnvText(reise.id) {
-                    Text(o).font(.system(size: 13.5)).foregroundStyle(Farbe.leise)
+            Toggle(isOn: Binding(get: { an }, set: { neu in
+                if neu { einFrage = true } else { ausFrage = true }
+            })) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Offline verfügbar")
+                    Text(unterzeile(s, g, laeuft: laeuft))
+                        .font(.system(size: 13.5)).foregroundStyle(Farbe.leise)
+                        .contentTransition(.numericText())
                 }
-                if s?.laeuft == true {
+            }
+            .tint(Farbe.akzent)
+            .disabled(!an && g == nil)
+            .accessibilityIdentifier("offlineSchalter")
+            if laeuft {
+                HStack(spacing: 12) {
                     ProgressView(value: Double(s?.fertig ?? 0), total: Double(max(s?.gesamt ?? 1, 1)))
-                        .padding(.top, 4)
+                        .tint(Farbe.akzent)
+                    Button("Abbrechen") { karten.abbrechen(reise.id) }
+                        .buttonStyle(.borderless)
+                        .font(.system(size: 13.5, weight: .medium))
+                        .foregroundStyle(Farbe.akzent)
                 }
-            }
-            if s?.laeuft == true {
-                Button("Abbrechen") { karten.abbrechen(reise.id) }
-            } else if g != nil {
-                Button(s?.am != nil ? "Aktualisieren" : "Laden") { karten.starten(reise) }
-            }
-            if s?.am != nil, s?.laeuft != true {
-                Button("Löschen", role: .destructive) { loeschenFrage = true }
-                    .foregroundStyle(Farbe.loeschen)
+            } else if let s, s.am != nil, g != nil {
+                Button { karten.starten(reise) } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Aktualisieren").foregroundStyle(Farbe.text)
+                        Text("\(s.kacheln) Kacheln" + (s.bisZoom > 0 ? " · bis Zoom \(s.bisZoom)" : "")
+                             + (karten.oepnvText(reise.id).map { " · " + $0 } ?? ""))
+                            .font(.system(size: 13.5)).foregroundStyle(Farbe.leise).lineLimit(1)
+                    }
+                }
             }
         } header: {
             Text("Offline")
         } footer: {
-            Text("Ohne Netz gehen Plan, GPS-Standort, Fotospots und Fotos weiter; Fotos werden hochgeladen, sobald wieder Internet da ist. ÖPNV-Linien, Haltestellen und Bezirke kommen mit; Verbindungen und Wege brauchen Internet. Die Karte lädt weiter, solange die App offen ist.")
+            Text("Plan, Orte und Fotos funktionieren immer ohne Netz. Mit dem Schalter kommen Karte und ÖPNV dazu (Linien, Haltestellen, Bezirke; Verbindungen und Wege brauchen Internet). Die Karte lädt weiter, solange die App offen ist.")
         }
-        .confirmationDialog("Offline-Karte löschen?", isPresented: $loeschenFrage, titleVisibility: .visible) {
-            Button("Löschen", role: .destructive) { karten.loeschen(reise.id) }
+        .confirmationDialog("Offline verfügbar machen?", isPresented: $einFrage, titleVisibility: .visible) {
+            Button("Jetzt laden") { karten.starten(reise) }
+            Button("Abbrechen", role: .cancel) {}
+        } message: {
+            Text("Karte und ÖPNV\(fuer) werden auf diesem Gerät gespeichert" + (g.map { ": ca. \($0.kacheln) Kacheln, etwa \($0.megabyte) MB" } ?? "") + ". WLAN empfohlen.")
         }
+        .confirmationDialog("Offline-Daten entfernen?", isPresented: $ausFrage, titleVisibility: .visible) {
+            Button("Entfernen", role: .destructive) { karten.loeschen(reise.id) }
+            Button("Abbrechen", role: .cancel) {}
+        } message: {
+            Text("Karte und ÖPNV\(fuer) werden von diesem Gerät gelöscht" + frei(s) + ". Plan, Orte und Fotos bleiben.")
+        }
+    }
+
+    private var fuer: String { reise.name.isEmpty ? "" : " für \(reise.name)" }
+
+    private func frei(_ s: OfflineKarten.Stand?) -> String {
+        guard let s, s.bytes > 0 else { return "" }
+        return ", " + String(format: "%.1f", Double(s.bytes) / 1e6).replacingOccurrences(of: ".", with: ",") + " MB werden frei"
+    }
+
+    private func unterzeile(_ s: OfflineKarten.Stand?, _ g: OfflineGebiet?, laeuft: Bool) -> String {
+        if let s, laeuft || s.am != nil {
+            if laeuft {
+                let p = Int((Double(s.fertig) * 100 / Double(max(s.gesamt, 1))).rounded())
+                return "Lädt Karte … \(p) % · \(s.fertig) von \(s.gesamt)"
+            }
+            let mb = Double(s.bytes) / 1e6
+            return "Gespeichert am \(s.am!.formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "de_DE"))))"
+                + (mb >= 0.1 ? " · " + String(format: "%.1f MB", mb).replacingOccurrences(of: ".", with: ",") : "")
+        }
+        guard let g else { return "Erst Orte mit Adresse anlegen" }
+        return "Karte und ÖPNV · ca. \(g.megabyte) MB"
     }
 }
 
