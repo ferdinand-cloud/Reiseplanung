@@ -309,7 +309,7 @@ function vmTap(x, y){
 }
 var viaPick = null;
 function viaBanner(){ var lp = viaPick && dayLegs(cur)[viaPick.li]; if(!lp) return; var n = legVia(lp[0], lp[1]).length, b = $("pick");
-  b.querySelector("span").innerHTML = "<b>Fußweg lenken</b> · "+esc(lp[0].n || "Start")+" → "+esc(lp[1].n || "Ziel")+"<br><small>Tippe auf die Karte, um einen Wegpunkt zu setzen"+(n ? ", auf einen Wegpunkt, um ihn zu entfernen" : "")+".</small>";
+  b.querySelector("span").innerHTML = "<b>Fußweg lenken</b> · "+esc(lp[0].n || "Start")+" → "+esc(lp[1].n || "Ziel")+"<br><small>Tippe auf die Karte, um einen Wegpunkt zu setzen"+(n ? ", auf einen Wegpunkt, um ihn zu löschen" : "")+".</small>";
   $("pickCancel").textContent = "Fertig"; b.hidden = false; }
 function startViaPick(li){
   var lp = dayLegs(cur)[li]; if(!lp) return;
