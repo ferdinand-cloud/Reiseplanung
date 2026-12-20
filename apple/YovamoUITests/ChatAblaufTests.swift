@@ -531,6 +531,31 @@ final class ChatAblaufTests: XCTestCase {
         XCTAssertTrue(app.buttons["chat-kopf-name"].firstMatch.waitForExistence(timeout: 3), "Tipp in den Chat beendet die Suche nicht")
     }
 
+    /// Favorit im Chat setzen (Chat-Info-Kreis) und zurück: in der Übersicht erscheint KEIN verspäteter Hinweis
+    /// „Zu Favoriten hinzugefügt“ (Fehlerprotokoll 20.12.2026); der Kreis zeigt den Zustand.
+    @MainActor func testFavoritImChatOhneSpaetenHinweis() throws {
+        starten()
+        oeffne("anna")
+        let name = app.buttons["chat-kopf-name"].firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 4))
+        name.tap()
+        let fav = app.buttons["chat-info-favorit"].firstMatch
+        XCTAssertTrue(fav.waitForExistence(timeout: 4), "Kreis „Favorit“ in der Chat-Info fehlt")
+        let vorher = fav.value as? String
+        fav.tap()
+        sleep(1)
+        XCTAssertNotEqual(fav.value as? String, vorher, "Kreis „Favorit“ schaltet nicht um")
+        XCTAssertFalse(app.alerts.firstMatch.exists, "Hinweis erscheint schon in der Chat-Info")
+        fav.tap()   // zurückstellen, damit andere Tests gleich bleiben
+        sleep(1)
+        app.navigationBars.buttons.element(boundBy: 0).tap()   // Chat-Info → Chat
+        XCTAssertTrue(name.waitForExistence(timeout: 3))
+        app.navigationBars.buttons.element(boundBy: 0).tap()   // Chat → Übersicht
+        pruefeZurueck(auf: "Chats", "Favorit im Chat, zurück")
+        sleep(1)
+        XCTAssertFalse(app.alerts.firstMatch.exists, "verspäteter Favoriten-Hinweis in der Übersicht: \(app.alerts.firstMatch.label)")
+    }
+
     /// Löschen wie IMG_3528/3529 (Ferdinand 19.12.2026): Halten › Löschen startet die Auswahl ohne Einfliegen (Nachricht bleibt
     /// auf ihrer Höhe), oben ×, unten „N ausgewählt“; Antippen wählt/abwählt; Papierkorb öffnet „Nachricht löschen?“ von unten
     /// mit „Für alle“ (eigene) und „Für mich“; × im Bereich lässt die Auswahl stehen; „Für mich löschen“ blendet aus und beendet sie.
