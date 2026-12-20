@@ -215,22 +215,11 @@ final class FixierteReiheAnsicht: UIView, UIContextMenuInteractionDelegate, UIDr
         return UITargetedPreview(view: v, parameters: p)
     }
 
+    /// Gleiche Punkte wie das Halten-Menü der Chat-Zeilen (ChatModell.haltenPunkte, Ferdinand 20.12.2026)
     private func menue(_ c: Chat, _ m: ChatModell) -> UIMenu {
-        let e = m.einstellung(c)
-        let un = m.ungelesen(c)
-        let stumm = e.stumm == true
-        var a: [UIMenuElement] = [
-            // Reihenfolge und Wörter wie die Web-App (chPvHTML)
-            UIAction(title: un ? "Als gelesen markieren" : "Als ungelesen markieren",
-                     image: UIImage(systemName: un ? "envelope.open" : "envelope.badge")) { _ in m.ungelesenMarkieren(c, !un) },
-            UIAction(title: "Lösen", image: UIImage(systemName: "pin.slash")) { _ in m.fixieren(c, false) },
-            UIAction(title: stumm ? "Stumm aus" : "Stumm", image: UIImage(systemName: stumm ? "bell" : "bell.slash")) { _ in m.stummSchalten(c) },
-            UIAction(title: "Archivieren", image: UIImage(systemName: "archivebox")) { _ in m.archivieren(c, true) },
-        ]
-        a.append(UIAction(title: "Chat löschen", image: UIImage(systemName: "trash"), attributes: .destructive) { [weak self] _ in
-            self?.loeschen(c)
+        UIMenu(children: m.haltenPunkte(c) { [weak self] in self?.loeschen(c) }.map { p in
+            UIAction(title: p.titel, image: UIImage(systemName: p.symbol), attributes: p.loeschen ? .destructive : []) { _ in p.tun() }
         })
-        return UIMenu(children: a)
     }
 
     // MARK: Halten + Ziehen: umsortieren (chFdStart/chFdMove/chFdEnd), Reihenfolge privat in chcfg pin (chFdSave)
