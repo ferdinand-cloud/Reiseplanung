@@ -1138,7 +1138,14 @@ struct KartenBereich: View {
         let _ = ZiehLog.aenderungen { Self._printChanges() }
         #endif
         VStack(spacing: 0) {
+            // Ferdinand 20.12.2026 (IMG_3556): × oben rechts neben dem Umschalter, gleich für Suche, Gemerkt und Plan –
+            // die Inhalte zeigen dann kein eigenes × mehr (`xImKopf`)
             auswahl
+                .frame(maxWidth: .infinity)
+                .overlay(alignment: .trailing) {
+                    SchliessenKnopf { seite.bereichBindung.wrappedValue = nil }
+                        .padding(.trailing, 16)
+                }
                 .padding(.top, 14)
                 .padding(.bottom, 4)
             Group {
@@ -1169,6 +1176,7 @@ struct KartenBereich: View {
                 }
             }
             .frame(maxHeight: .infinity, alignment: .top)
+            .environment(\.xImKopf, true)
             // Ferdinand 20.12.2026 (Ziehen hakelig, Mac-Messung: Gemerkt/Plan verlieren bei ~585 pt in jedem Zug 1–2 Bilder in
             // UICollectionView-Layout, Breite bleibt gleich): beim Wechsel zwischen schwebendem und randlosem Sheet ändert
             // sich der untere sichere Bereich, die Listen legen dann alle Zellen neu aus. Der Inhalt nimmt den unteren
