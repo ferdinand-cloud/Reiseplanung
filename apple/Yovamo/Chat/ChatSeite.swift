@@ -557,28 +557,42 @@ struct KreisStil: ButtonStyle {
 }
 
 /// Menü beim Gedrückthalten einer Chat-Zeile (chMoreOpen)
+/// Ein Punkt im Halten-Menü eines Chats – EINE Liste für Chat-Zeilen (SwiftUI) und fixierte Kreise (UIKit, FixierteReihe),
+/// damit beide Menüs immer gleich sind (Ferdinand 20.12.2026: „die Menüs sollen gleich sein“)
+struct ChatMenuePunkt {
+    let titel: String
+    let symbol: String
+    var loeschen = false
+    let tun: () -> Void
+}
+
+extension ChatModell {
+    /// Reihenfolge und Wörter wie die Web-App (chPvHTML): Favorit (19.12.2026), Gelesen, Fixieren/Lösen, Stumm/Stumm aus, Archiv, Löschen.
+    /// Nur der Chat wird Favorit – „Enger Freund“ setzt man im Profil (Ferdinand 19.12.2026)
+    func haltenPunkte(_ c: Chat, loeschen: @escaping () -> Void) -> [ChatMenuePunkt] {
+        let e = einstellung(c)
+        let un = ungelesen(c)
+        let stumm = e.stumm == true
+        return [
+            ChatMenuePunkt(titel: e.favorit ? "Aus Favoriten entfernen" : "Zu Favoriten", symbol: e.favorit ? "star.slash" : "star") { self.favorisieren(c, !e.favorit) },
+            ChatMenuePunkt(titel: un ? "Als gelesen markieren" : "Als ungelesen markieren", symbol: un ? "envelope.open" : "envelope.badge") { self.ungelesenMarkieren(c, !un) },
+            ChatMenuePunkt(titel: e.fixiertAt > 0 ? "Lösen" : "Fixieren", symbol: e.fixiertAt > 0 ? "pin.slash" : "pin") { self.fixieren(c, e.fixiertAt == 0) },
+            ChatMenuePunkt(titel: stumm ? "Stumm aus" : "Stumm", symbol: stumm ? "bell" : "bell.slash") { self.stummSchalten(c) },
+            ChatMenuePunkt(titel: e.archiviert ? "Aus dem Archiv holen" : "Archivieren", symbol: "archivebox") { self.archivieren(c, !e.archiviert) },
+            ChatMenuePunkt(titel: "Chat löschen", symbol: "trash", loeschen: true, tun: loeschen),
+        ]
+    }
+}
+
 struct ChatMenue: View {
     let chat: Chat
     let modell: ChatModell
     let loeschen: () -> Void
 
     var body: some View {
-        let e = modell.einstellung(chat)
-        let un = modell.ungelesen(chat)
-        // Reihenfolge und Wörter wie die Web-App (chPvHTML): Favorit (19.12.2026), Gelesen, Fixieren/Lösen, Stumm/Stumm aus, Archiv, Löschen
-        // Nur der Chat wird Favorit – „Enger Freund“ setzt man im Profil (Ferdinand 19.12.2026)
-        Button(e.favorit ? "Aus Favoriten entfernen" : "Zu Favoriten", systemImage: e.favorit ? "star.slash" : "star") {
-            modell.favorisieren(chat, !e.favorit)
+        ForEach(Array(modell.haltenPunkte(chat, loeschen: loeschen).enumerated()), id: \.offset) { _, p in
+            Button(p.titel, systemImage: p.symbol, role: p.loeschen ? .destructive : nil, action: p.tun)
         }
-        Button(un ? "Als gelesen markieren" : "Als ungelesen markieren", systemImage: un ? "envelope.open" : "envelope.badge") {
-            modell.ungelesenMarkieren(chat, !un)
-        }
-        Button(e.fixiertAt > 0 ? "Lösen" : "Fixieren", systemImage: e.fixiertAt > 0 ? "pin.slash" : "pin") {
-            modell.fixieren(chat, e.fixiertAt == 0)
-        }
-        Button(e.stumm == true ? "Stumm aus" : "Stumm", systemImage: e.stumm == true ? "bell" : "bell.slash") { modell.stummSchalten(chat) }
-        Button(e.archiviert ? "Aus dem Archiv holen" : "Archivieren", systemImage: "archivebox") { modell.archivieren(chat, !e.archiviert) }
-        Button("Chat löschen", systemImage: "trash", role: .destructive) { loeschen() }
     }
 }
 
