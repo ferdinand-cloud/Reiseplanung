@@ -15154,16 +15154,25 @@ await test("Filterbereich oben (Punkt 4): Liste und Entdecken eingeklappt nur fe
   await rp(`openLsPage(); true`); ok(await rp(`$("fbPanel").hidden && $("fbDim").hidden`), "Bereich bleibt beim Seitenwechsel offen");
   await rp(`closeLsPage(); true`);
 });
-await test("Entdecken randlos (Punkt 6): Kacheln bis an linken, rechten und unteren Rand, Stories oben auf hellem Grund mit weichem Übergang, Infos über der Leiste", async () => {
+await test("Entdecken Übergang oben (Entwurf B, 20.12.): Foto als Karte mit runden oberen Ecken und klarer Kante statt Verlauf, 8 px eingerückt, unten bis zum Rand, Infos über der Leiste, Vollbild randlos", async () => {
   await seed(); await rp(`lsSet("rp-dcdemo","1"); DCSIG=""; true`);
   await click("#tbDisc"); await page.waitForTimeout(900);
-  const R = await page.evaluate(() => { const c = document.querySelector("#dcView .dc-reel .dc-rc"), r = c.getBoundingClientRect(), st = document.getElementById("stRowBox"), sr = st.getBoundingClientRect(), af = getComputedStyle(st, "::after"),
-    nb = document.querySelector(".tabbar").getBoundingClientRect(), inf = c.querySelector(".dc-info").getBoundingClientRect(), sd = c.querySelector(".dc-side").getBoundingClientRect();
-    return {l:Math.round(r.left), rr:Math.round(innerWidth - r.right), b:Math.round(innerHeight - r.bottom), rad:getComputedStyle(c).borderTopLeftRadius, top:Math.round(r.top), stB:Math.round(sr.bottom), grad:af.backgroundImage, gh:parseFloat(af.height), nbTop:Math.round(nb.top), inf:Math.round(inf.bottom), sd:Math.round(sd.bottom)}; });
-  ok(R.l===0 && R.rr===0 && R.b<=0 && R.rad==="0px", "Kachel nicht randlos: "+JSON.stringify(R));
-  ok(R.top >= R.stB - 1 && /gradient/.test(R.grad) && R.gh >= 40, "Kein weicher Übergang unter den Stories: "+JSON.stringify(R));
+  const mess = () => page.evaluate(() => { const c = document.querySelector("#dcView .dc-reel .dc-rc"), r = c.getBoundingClientRect(), fd = document.getElementById("dcFeed"), fr = fd.getBoundingClientRect(), fs = getComputedStyle(fd), st = document.getElementById("stRowBox"), sr = st.getBoundingClientRect(), af = getComputedStyle(st, "::after"),
+    nb = document.querySelector(".tabbar").getBoundingClientRect(), inf = c.querySelector(".dc-info").getBoundingClientRect(), sd = c.querySelector(".dc-side").getBoundingClientRect(), pn = c.querySelector(".dc-fs").getBoundingClientRect();
+    // sichtbare Ecke: der Punkt 3 px neben der oberen linken Ecke der Karte gehört nicht mehr zum Feed (abgerundet)
+    const e = document.elementFromPoint(fr.left + 3, fr.top + 3);
+    return {l:Math.round(r.left), rr:Math.round(innerWidth - r.right), b:Math.round(innerHeight - r.bottom), rad:fs.borderTopLeftRadius, radB:fs.borderBottomLeftRadius, ecke:!!(e && fd.contains(e)), top:Math.round(fr.top), stB:Math.round(sr.bottom), grad:af.content, sh:fs.boxShadow, nbTop:Math.round(nb.top), inf:Math.round(inf.bottom), sd:Math.round(sd.bottom), fsTop:Math.round(pn.top - fr.top), fsR:Math.round(fr.right - pn.right)}; });
+  const R = await mess();
+  ok(R.l===8 && R.rr===8 && R.b<=0, "Karte nicht 8 px eingerückt bzw. nicht bis zum unteren Rand: "+JSON.stringify(R));
+  ok(R.rad==="28px" && R.radB==="0px" && !R.ecke, "Obere Ecken nicht rund (28 px): "+JSON.stringify(R));
+  ok(R.grad==="none" && R.top >= R.stB + 6 && R.top <= R.stB + 12 && R.sh!=="none", "Verlauf noch da oder keine klare Kante mit Abstand und Schatten: "+JSON.stringify(R));
+  ok(R.fsTop >= 10 && R.fsTop <= 20 && R.fsR >= 10, "Vollbild-Knopf sitzt nicht in der Kartenecke: "+JSON.stringify(R));
   ok(R.inf <= R.nbTop - 4 && R.sd <= R.nbTop - 4, "Infos/Aktionen liegen unter der Leiste: "+JSON.stringify(R));
-  await shot("entdecken-randlos");
+  await shot("entdecken-uebergang-karte");
+  await page.tap("#dcView .dc-reel .dc-fs"); await page.waitForTimeout(400);
+  const V = await mess();
+  ok(V.l===0 && V.rr===0 && V.rad==="0px" && V.sh==="none" && V.top===0, "Vollbild nicht randlos: "+JSON.stringify(V));
+  await page.tap("#dcView .dc-reel .dc-fs"); await page.waitForTimeout(300);
 });
 await test("Entdecken Vollbild (Punkt 7): dezenter Knopf oben rechts, Griff/Stories/Leiste weg, Foto und Aktionen bleiben, weiter scrollen, raus nur per Knopf an denselben Beitrag", async () => {
   await seed(); await rp(`lsSet("rp-dcdemo","1"); DCSIG=""; true`);
