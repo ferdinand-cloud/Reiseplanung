@@ -217,6 +217,26 @@ function lmTick(){
     var li = parseInt((M.getAttribute("data-id")||"").slice(2), 10); if(!isNaN(li)) openLegModes(li, null, "soft");
   }, 1200);
 }
+/* Start klar als Start (Ferdinand 20.12.2026, Entwurf A „Von / Nach wie Apple Karten“): Routenkarte mit „Von“ und „Nach“, verbunden durch eine
+   Punktlinie; „Ändern“ öffnet eine kleine Auswahl am Knopf (vorheriger Stopp | Mein Standort, Haken an der Wahl). Kopf: „Tag n · Etappe zu Stopp m“. */
+var LMUD = "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 6.2 8 3.4l3 2.8M5 9.8l3 2.8 3-2.8\"/></svg>";
+var LMCK = "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3.5 8.4 6.6 11.4 12.6 4.8\"/></svg>";
+function lmSub(a0, b){ var d = dayByKey(cur), n = b && b.id ? stopNo(b.id, cur) : 0;
+  return (d ? "Tag "+d.n+" · " : "")+(n ? "Etappe zu Stopp "+n : "Etappe nach "+(b && b.n || "Ziel")); }
+function lmRoute(li, a0, b, fromMe){ var n = b && b.id ? stopNo(b.id, cur) : 0;
+  var opt = function(k, ico, t, s){ var on = (k==="me")===fromMe; return "<button type=\"button\" role=\"menuitemradio\" class=\"fg-keep\" data-act=\"lmfrom\" data-leg=\""+li+"\" data-from=\""+k+"\" aria-checked=\""+on+"\"><span class=\"lm-fi\">"+ico+"</span><span class=\"cm-t\"><b>"+esc(t)+"</b><small>"+s+"</small></span><span class=\"lm-fck\">"+(on ? LMCK : "")+"</span></button>"; };
+  return "<div class=\"lm-route\" role=\"group\" aria-label=\"Route\">"+
+    "<div class=\"lm-rr lm-rfrom\"><span class=\"lm-rdot lm-rme\">"+(fromMe ? LMLOC : LMPREV)+"</span><span class=\"lm-rt\"><small>Von</small><b>"+esc(fromMe ? "Mein Standort" : (a0.n || "Vorheriger Stopp"))+"</b></span>"+
+    "<button type=\"button\" class=\"lm-chg fg-keep\" data-act=\"lmfromopen\" aria-haspopup=\"menu\" aria-expanded=\"false\" aria-label=\"Start der Route ändern\">Ändern"+LMUD+"</button></div>"+
+    "<div class=\"lm-rr lm-rto\"><span class=\"lm-rdot lm-rday\" style=\"background:"+dayColor(cur)+"\">"+(n || "")+"</span><span class=\"lm-rt\"><small>Nach</small><b>"+esc(b.n || "Ziel")+"</b></span></div>"+
+    "<div class=\"lm-fmenu\" role=\"menu\" aria-label=\"Start der Route\" hidden>"+opt("prev", LMPREV, a0.n || "Vorheriger Stopp", "Vorheriger Stopp")+opt("me", LMLOC, "Mein Standort", "Aktuelle Position")+"</div></div>"+
+    "<div class=\"lm-fveil fg-keep\" data-act=\"lmfromclose\" hidden></div>";
+}
+/* kleine Auswahl am Knopf: wächst leicht federnd aus „Ändern“ (BEWEGUNG 4 Nr. 1), Tipp daneben im Bereich schließt nur sie (Nr. 3) */
+function lmFromMenu(open){ var M = $("jpMenu"), m = M && M.querySelector(".lm-fmenu"), v = M && M.querySelector(".lm-fveil"), c = M && M.querySelector(".lm-chg"); if(!m) return;
+  open = open==null ? m.hidden : !!open; m.hidden = !open; if(v) v.hidden = !open; if(c) c.setAttribute("aria-expanded", String(open));
+  if(open && !reduceMotion && m.animate) m.animate([{transform:"scale(.6)", opacity:0}, {transform:"none", opacity:1}], {duration:300, easing:"cubic-bezier(.3,1.2,.5,1)"});
+}
 function openLegModes(li, btn, keep){
   var lp = dayLegs(cur)[li]; if(!lp) return; var a0 = lp[0], b = lp[1], m = legMode(a0, b), sg = lmSegOf(m);
   if(LMFROM==="me" && !me && watchId===null && "geolocation" in navigator) startLocate(true);
@@ -238,16 +258,14 @@ function openLegModes(li, btn, keep){
   }
   var seg = "<div class=\"lm-seg\" role=\"radiogroup\" aria-label=\"Routenart\">"+LMSEG.map(function(x){ var ico = {car:LMCAR, walk:LMWALK, oepnv:LMSUB, bike:LMBIKE}[x[0]];
     return "<button type=\"button\" role=\"radio\" class=\"fg-keep\" data-act=\"lmode\" data-seg=\"1\" data-leg=\""+li+"\" data-mode=\""+x[0]+"\" aria-checked=\""+(sg===x[0])+"\" aria-label=\""+x[1]+"\" title=\""+x[1]+"\">"+ico+"</button>"; }).join("")+"</div>";
-  var html = "<div class=\"lm-grab\" aria-hidden=\"true\"></div><div class=\"lm-hd\"><button type=\"button\" class=\"lm-x\" data-act=\"lmclose\" aria-label=\"Schließen\">×</button><div class=\"lm-tt\"><b>Unterwegs</b><small>"+(fromMe ? "Mein Standort" : esc(a0.n || "Start"))+" → "+esc(b.n || "Ziel")+"</small></div></div>"+
-    "<div class=\"lm-from\" role=\"radiogroup\" aria-label=\"Start\"><button type=\"button\" role=\"radio\" class=\"fg-keep\" data-act=\"lmfrom\" data-leg=\""+li+"\" data-from=\"prev\" aria-checked=\""+!fromMe+"\" title=\"Ab "+esc(a0.n || "vorherigem Ort")+"\">"+LMPREV+"<span>"+esc(a0.n || "Vorheriger Ort")+"</span></button>"+
-    "<button type=\"button\" role=\"radio\" class=\"fg-keep\" data-act=\"lmfrom\" data-leg=\""+li+"\" data-from=\"me\" aria-checked=\""+fromMe+"\" title=\"Ab meinem Standort\">"+LMLOC+"<span>Mein Standort</span></button></div>"+
-    seg+"<div class=\"lm-body\">"+body+"</div>";
+  var html = "<div class=\"lm-grab\" aria-hidden=\"true\"></div><div class=\"lm-hd\"><button type=\"button\" class=\"lm-x\" data-act=\"lmclose\" aria-label=\"Schließen\">×</button><div class=\"lm-tt\"><b>Unterwegs</b><small>"+esc(lmSub(a0, b))+"</small></div></div>"+
+    lmRoute(li, a0, b, fromMe)+seg+"<div class=\"lm-body\">"+body+"</div>";
   var M = $("jpMenu");
   if(keep==="soft"){
     // nur nachladen: Inhalt ersetzen, wenn er sich geändert hat (kein Flackern, gedrückte Knöpfe bleiben)
     var bd = M && M.querySelector(".lm-body"), nb = document.createElement("div"); nb.innerHTML = body;
     if(bd && bd.innerHTML!==nb.innerHTML) bd.innerHTML = body;
-    var tt = M && M.querySelector(".lm-tt small"); if(tt && tt.textContent!==(fromMe ? "Mein Standort" : (a0.n || "Start"))+" → "+(b.n || "Ziel")) tt.textContent = (fromMe ? "Mein Standort" : (a0.n || "Start"))+" → "+(b.n || "Ziel");
+    var fn = M && M.querySelector(".lm-rfrom .lm-rt b"), fv = fromMe ? "Mein Standort" : (a0.n || "Vorheriger Stopp"); if(fn && fn.textContent!==fv) fn.textContent = fv;
     return;
   }
   if(keep && M && M.getAttribute("data-kind")==="lmodes"){

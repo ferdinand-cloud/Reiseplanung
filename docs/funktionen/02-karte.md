@@ -134,7 +134,7 @@ Stand Code: main 13.12.2026. iPhone: `apple/Yovamo/Karte/` (MapLibre wie Web).
 ## 2.8 Etappen-Menü (Bereich von unten)
 
 **Herkunft:** Verkehrsmittel-Knopf einer Etappe (Plan-Bereich), Etappe im kompakten Plan (Unterwegs).
-**Aufbau:** Titel „Unterwegs → Ziel“, ×, Umschalter **Auto · Zu Fuß · ÖPNV · Rad** (+ Fähre) mit Dauer, Start „Ab vorigem Stopp / Mein Standort“ (`lmfrom/lmnone`), **Routenoptionen** als zweite Seite (Zeit Abfahrt/Ankunft `loptt`, bevorzugte Verkehrsmittel `loptp`, Auto-Optionen `loptav`, Zurücksetzen, ✓ Übernehmen).
+**Aufbau:** Titel „Unterwegs“, darunter „Tag n · Etappe zu Stopp m“, × rechts; **Routenkarte Von / Nach** (Ferdinand 20.12.2026, Entwurf A): „Von“ mit Start (vorheriger Stopp oder Mein Standort) und Knopf **Ändern ⌃⌄** (kleine Auswahl am Knopf: vorheriger Stopp | Mein Standort, Haken an der Wahl, Tipp daneben schließt nur die Auswahl; `lmfromopen/lmfrom/lmfromclose`), „Nach“ mit Tageskreis und Stoppnummer, verbunden durch eine Punktlinie; Umschalter **Auto · Zu Fuß · ÖPNV · Rad** (+ Fähre) mit Dauer, **Routenoptionen** als zweite Seite (Zeit Abfahrt/Ankunft `loptt`, bevorzugte Verkehrsmittel `loptp`, Auto-Optionen `loptav`, Zurücksetzen, ✓ Übernehmen).
 
 | Element | Web | iPhone |
 | --- | --- | --- |

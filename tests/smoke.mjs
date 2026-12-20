@@ -7219,34 +7219,48 @@ await test("Etappen-Menü: Umschalter Routenart, Optionen je Art, Menü bleibt o
   ok((await page.locator("#jpMenu .lm-body [data-act=loptopen]").innerText()).includes("Mautstraßen meiden"), "Zusammenfassung fehlt / nicht zurück zur Etappe");
 });
 
-await test("Etappen-Menü: Start wählbar – vorheriger Ort oder Mein Standort", async () => {
+await test("Etappen-Menü: Start wählbar – Von/Nach-Karte, „Ändern“ mit vorherigem Ort oder Mein Standort", async () => {
   await seed();
   const li = await rp(`(function(){ var L = dayLegs(cur); for(var i = 0; i < L.length; i++){ if(L[i][0] && L[i][0].id==="p2" && L[i][1] && L[i][1].id==="p3") return i; } return -1; })()`);
   ok(li > -1, "Etappe nicht gefunden");
   await rp(`lmSetFrom("prev"); var b = P("p3"); me = {la:b.la + 0.02, lo:b.lo + 0.01, acc:10}; LMME = null; setLegMode(dayLegs(cur)[${li}][0], b, "walk"); legsList = true; select(null); setSheet("full"); renderSheet(); true`);
   await page.waitForTimeout(150);
   await page.locator(`[data-act=lmpick][data-leg="${li}"]`).click(); await page.waitForTimeout(650);
-  ok(await page.locator("#jpMenu .lm-from [data-act=lmfrom]").count()===2, "Start-Umschalter fehlt");
-  const chk = async () => await page.locator('#jpMenu .lm-from [aria-checked="true"]').getAttribute("data-from");
-  ok(await chk()==="prev", "vorheriger Ort nicht vorausgewählt");
-  const prevName = await rp(`dayLegs(cur)[${li}][0].n`);
-  ok((await page.locator("#jpMenu .lm-from [data-from=prev]").innerText()).includes(prevName), "Name des vorherigen Orts fehlt im Umschalter");
+  // Ferdinand 20.12.2026 (Entwurf A): Start als „Von“ beschriftet, Ziel als „Nach“ mit Tageskreis und Stoppnummer, Kopf „Tag n · Etappe zu Stopp m“
+  const prevName = await rp(`dayLegs(cur)[${li}][0].n`), toName = await rp(`dayLegs(cur)[${li}][1].n`), sn = await rp(`stopNo("p3", cur)`);
+  ok((await page.locator("#jpMenu .lm-rfrom").innerText()).includes("Von") && (await page.locator("#jpMenu .lm-rfrom .lm-rt b").innerText())===prevName, "Von-Zeile zeigt den vorherigen Ort nicht");
+  ok((await page.locator("#jpMenu .lm-rto").innerText()).includes("Nach") && (await page.locator("#jpMenu .lm-rto .lm-rt b").innerText())===toName, "Nach-Zeile zeigt das Ziel nicht");
+  ok((await page.locator("#jpMenu .lm-rto .lm-rday").innerText()).trim()===String(sn), "Stoppnummer im Tageskreis fehlt");
+  ok(/^Tag \d+ · Etappe zu Stopp \d+$/.test(await page.locator("#jpMenu .lm-tt small").innerText()), "Kopf zeigt nicht Tag/Etappe: "+await page.locator("#jpMenu .lm-tt small").innerText());
+  ok(await page.locator("#jpMenu .lm-fmenu").isHidden(), "Auswahl ist schon offen");
   const t0 = await page.locator("#jpMenu .lm-body").innerText();
-  // erst messen, wenn der Bereich fertig eingefahren ist (Apple-Kurve läuft lange aus)
   await page.evaluate(() => Promise.all(document.getAnimations().filter(a => !(a.effect && a.effect.getTiming().iterations===Infinity)).map(a => a.finished.catch(() => {}))));
   const y0 = await page.evaluate(() => Math.round(document.querySelector("#jpMenu .lm-seg").getBoundingClientRect().top));
-  await page.locator("#jpMenu .lm-from [data-from=me]").click(); await page.waitForTimeout(200);
+  // „Ändern“: kleine Auswahl am Knopf, Haken am gewählten Start; Tipp daneben schließt nur die Auswahl
+  await page.locator("#jpMenu .lm-chg").click(); await page.waitForTimeout(350);
+  ok(await page.locator("#jpMenu .lm-fmenu").isVisible(), "„Ändern“ öffnet keine Auswahl");
+  ok(await page.locator('#jpMenu .lm-fmenu [aria-checked="true"]').getAttribute("data-from")==="prev", "vorheriger Ort nicht vorausgewählt");
+  ok((await page.locator("#jpMenu .lm-fmenu [data-from=prev]").innerText()).includes(prevName), "Name des vorherigen Orts fehlt in der Auswahl");
+  const mb = await page.locator("#jpMenu .lm-fmenu").boundingBox(), vh = page.viewportSize().height;
+  ok(mb && mb.y >= 0 && mb.y + mb.height <= vh, "Auswahl ragt aus dem Bildschirm");
+  await shot("etappen-menue-start-auswahl");
+  await page.mouse.click(30, (await page.locator("#jpMenu .lm-body").boundingBox()).y + 20); await page.waitForTimeout(200);
+  ok(await visible("#jpMenu"), "Tipp neben die Auswahl schließt den Bereich");
+  ok(await page.locator("#jpMenu .lm-fmenu").isHidden(), "Tipp daneben schließt die Auswahl nicht");
+  ok(await page.locator("#jpMenu .lm-body").innerText()===t0, "Tipp daneben hat etwas ausgelöst");
+  await page.locator("#jpMenu .lm-chg").click(); await page.waitForTimeout(350);
+  await page.locator("#jpMenu .lm-fmenu [data-from=me]").click(); await page.waitForTimeout(200);
   ok(await visible("#jpMenu"), "Menü schließt beim Wechsel des Starts");
-  ok(await chk()==="me", "Mein Standort nicht gewählt");
-  ok((await page.locator("#jpMenu .lm-tt small").innerText()).startsWith("Mein Standort →"), "Kopf zeigt nicht Mein Standort → Ziel");
+  ok(await page.locator("#jpMenu .lm-fmenu").isHidden(), "Auswahl bleibt nach der Wahl offen");
+  ok((await page.locator("#jpMenu .lm-rfrom .lm-rt b").innerText())==="Mein Standort", "Von-Zeile zeigt nicht Mein Standort");
   const t1 = await page.locator("#jpMenu .lm-body").innerText();
   ok(t1.includes("Min.") && t1!==t0, "Routeninfos nicht ab Standort: "+t0+" / "+t1);
   const y1 = await page.evaluate(() => Math.round(document.querySelector("#jpMenu .lm-seg").getBoundingClientRect().top));
-  ok(y1===y0, "Umschalter springt beim Wechsel des Starts: "+y0+" → "+y1+" "+await rp(`JSON.stringify({an:document.getAnimations().filter(function(a){ return a.playState==="running"; }).map(function(a){ return (a.animationName||a.transitionProperty||a.id||"waapi")+":"+(a.effect&&a.effect.target&&(a.effect.target.id||a.effect.target.className)); }).slice(0,8), log:FXLOG.slice(-8)})`));
+  ok(y1===y0, "Umschalter springt beim Wechsel des Starts: "+y0+" → "+y1);
   await shot("etappen-menue-ab-standort");
   // Routenart wechseln: Start bleibt Mein Standort
   await page.locator("#jpMenu .lm-seg [data-mode=car]").click(); await page.waitForTimeout(200);
-  ok(await chk()==="me", "Start springt beim Wechsel der Routenart zurück");
+  ok(await rp(`LMFROM`)==="me" && (await page.locator("#jpMenu .lm-rfrom .lm-rt b").innerText())==="Mein Standort", "Start springt beim Wechsel der Routenart zurück");
   // ohne Standort: Hinweis statt falscher Zeiten
   await rp(`me = null; LMME = null; watchId = 1; true`); await page.waitForTimeout(1500);
   ok((await page.locator("#jpMenu .lm-body").innerText()).includes("Standort wird bestimmt"), "kein Hinweis ohne Standort");
@@ -15242,6 +15256,7 @@ await test("Entdecken Übergang oben (Entwurf B, 20.12.): Foto als Karte mit run
   ok(R.inf <= R.nbTop - 4 && R.sd <= R.nbTop - 4, "Infos/Aktionen liegen unter der Leiste: "+JSON.stringify(R));
   await shot("entdecken-uebergang-karte");
   await page.tap("#dcView .dc-reel .dc-fs"); await page.waitForTimeout(400);
+  await page.waitForFunction(() => Math.round(document.getElementById("dcFeed").getBoundingClientRect().top)===0, null, {timeout:3000}).catch(() => {});   // Gleiten 0,35 s, unter Last länger
   const V = await mess();
   ok(V.l===0 && V.rr===0 && V.rad==="0px" && V.sh==="none" && V.top===0, "Vollbild nicht randlos: "+JSON.stringify(V));
   await page.tap("#dcView .dc-reel .dc-fs"); await page.waitForTimeout(300);
