@@ -114,9 +114,11 @@ function plHTML(t){
   // Hinreise / Abreise: eingetragene Flüge, sonst das gewählte Verkehrsmittel (oder „wählen“); Beobachter sehen nur, was eingetragen ist
   var ends = function(key, lbl, fl, m, tm){
     if(!n || (RO && !fl.length && !m)) return "";
-    var o = "<div class=\"pl-li pl-legw pl-end\" data-end=\""+key+"\">";
-    if(fl.length) o += "<span class=\"pl-endl\">"+lbl+"</span>"+fl.map(plFlRow).join("");
-    else o += "<button type=\"button\" class=\"pl-leg\" data-act=\"plleg\" data-i=\""+key+"\" aria-expanded=\""+(PL.leg===key)+"\" aria-label=\""+lbl+": "+(m ? plModeName(m) : "noch nicht gewählt")+"\""+(RO ? " disabled" : "")+"><span class=\"pl-mi"+(m ? "" : " pl-mi0")+"\">"+(m ? plModeIc(m) : "")+"</span><span><b>"+lbl+"</b> · "+(m ? esc(plModeName(m)) : "<u>wählen</u>")+(tm ? " · "+esc(tm) : "")+(RO ? "" : "<i class=\"pl-lch\" aria-hidden=\"true\">"+CHEV+"</i>")+"</span></button>";
+    // Hinreise/Abreise als eigene Karte am Faden mit zartem Akzentton (Ferdinand 20.12.2026, Vorschlag 1 · Hintergrund C): Knoten am Anfang/Ende
+    // der Linie, links die Beschriftung, daneben das Verkehrsmittel bzw. der eingetragene Flug; ohne Wahl gestrichelter Rahmen mit „wählen“.
+    var o = "<div class=\"pl-li pl-legw pl-end"+(fl.length || m ? "" : " pl-end0")+"\" data-end=\""+key+"\">";
+    if(fl.length) o += "<div class=\"pl-ecard\"><span class=\"pl-mi\">"+ic("plane")+"</span><small class=\"pl-el\">"+lbl+"</small><span class=\"pl-efl\">"+fl.map(plFlRow).join("")+"</span></div>";
+    else o += "<button type=\"button\" class=\"pl-leg pl-ecard\" data-act=\"plleg\" data-i=\""+key+"\" aria-expanded=\""+(PL.leg===key)+"\" aria-label=\""+lbl+": "+(m ? plModeName(m) : "noch nicht gewählt")+"\""+(RO ? " disabled" : "")+"><span class=\"pl-mi"+(m ? "" : " pl-mi0")+"\">"+(m ? plModeIc(m) : ic("plus"))+"</span><small class=\"pl-el\">"+lbl+"</small><span>"+(m ? "<b>"+esc(plModeName(m))+"</b>" : "<u>wählen</u>")+(tm ? "<em> · "+esc(tm)+"</em>" : "")+(RO ? "" : "<i class=\"pl-lch\" aria-hidden=\"true\">"+CHEV+"</i>")+"</span></button>";
     o += "</div>"; if(PL.leg===key && !RO && !fl.length) o += modes(key, m || "");
     return o; };
   var full = chain && used >= N;

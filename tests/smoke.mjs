@@ -9595,17 +9595,19 @@ await test("Planer: Hinreise und Abreise am Reisefaden (20.12.) – Verkehrsmitt
   await rp(`var t = T(); t.orte = [{id:"oA", n:"Manhattan", la:40.75, lo:-73.98, from:t.start, to:addD(t.start, 3)}, {id:"oB", n:"Boston", la:42.36, lo:-71.06, from:addD(t.start, 3), to:t.end}]; t.flights = []; delete t.hinv; delete t.abv; save(); renderAll(); plOpen("plan"); true`);
   await page.waitForTimeout(250);
   const hin = "#plView .pl-end[data-end=hin]", ab = "#plView .pl-end[data-end=ab]";
-  ok(/Hinreise\s*·\s*wählen/.test(await page.locator(hin).innerText()) && /Abreise\s*·\s*wählen/.test(await page.locator(ab).innerText()), "Hinreise/Abreise ohne Wahl nicht als „wählen“ gezeigt");
+  ok(/Hinreise\s*wählen/.test(await page.locator(hin).innerText()) && /Abreise\s*wählen/.test(await page.locator(ab).innerText()), "Hinreise/Abreise ohne Wahl nicht als „wählen“ gezeigt");
   ok(await page.locator("#plView .pl-adds [data-act=plfl]").count()===0, "Runder Flug-Knopf noch da");
   await click(hin+" [data-act=plleg]"); await page.waitForTimeout(120);
   ok(await page.locator("#plView .pl-modes [data-act=plmode][data-i=hin]").count()===5, "Hinreise öffnet keine Wahl des Verkehrsmittels");
   await click("#plView [data-act=plmode][data-i=hin][data-v=train]"); await page.waitForTimeout(150);
-  ok(await rp(`T().hinv`)==="train" && /Hinreise\s*·\s*Zug/.test(await page.locator(hin).innerText()) && await page.locator("#plView .pl-modes").count()===0, "Hinreise mit dem Zug nicht gespeichert");
+  ok(await rp(`T().hinv`)==="train" && /Hinreise\s*Zug/.test(await page.locator(hin).innerText()) && await page.locator("#plView .pl-modes").count()===0, "Hinreise mit dem Zug nicht gespeichert");
   ok(await rp(`T().orte[0].v===undefined && T().orte[1].v===undefined`), "Hinreise ändert das Verkehrsmittel eines Ziels");
   await click(ab+" [data-act=plleg]"); await page.waitForTimeout(120);
   await click("#plView [data-act=plmode][data-i=ab][data-v=plane]"); await page.waitForTimeout(150);
-  ok(await rp(`T().abv`)==="plane" && /Abreise\s*·\s*Flug/.test(await page.locator(ab).innerText()) && await visible("#plView .pl-flin"), "Abreise mit Flug zeigt „Flugdaten eintragen“ nicht");
+  ok(await rp(`T().abv`)==="plane" && /Abreise\s*Flug/.test(await page.locator(ab).innerText()) && await visible("#plView .pl-flin"), "Abreise mit Flug zeigt „Flugdaten eintragen“ nicht");
   await shot("planer-abreise-flug");
+  // Hinreise/Abreise als eigene Karte mit zartem Akzentton, abgesetzt vom Weiß der Ziele (20.12., Vorschlag 1 · C); ohne Wahl gestrichelt ohne Fläche
+  ok(await rp(`(function(){ var c = function(s){ return getComputedStyle(document.querySelector(s)); }, z = c("#plView .pl-zb").backgroundColor, e = c("#plView .pl-end[data-end=hin] .pl-ecard"); return e.backgroundColor!==z && e.backgroundColor!=="rgba(0, 0, 0, 0)" && parseFloat(e.borderTopLeftRadius)>=14 && document.querySelector("#plView .pl-end[data-end=hin] .pl-ecard").getBoundingClientRect().height>=50 && c("#plView .pl-end .pl-el").color!==c("#plView .pl-zh small, #plView .pl-zsum").color; })()`), "Hinreise ist keine eigene Karte mit Akzentton");
   // Knoten von Hinreise/Abreise sitzen auf der Linie
   ok(await rp(`(function(){ var tl = document.querySelector("#plView .pl-tl"), rl = getComputedStyle(tl, "::before"), rx = tl.getBoundingClientRect().left + parseFloat(rl.left) + 1; return [...tl.querySelectorAll(".pl-end .pl-mi")].every(function(e){ var r = e.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - rx) < 1.6; }); })()`), "Knoten von Hinreise/Abreise nicht auf der Linie");
   // eingetragener Flug am ersten Tag steht als Hinreise (statt der Wahl), am letzten Tag als Abreise
