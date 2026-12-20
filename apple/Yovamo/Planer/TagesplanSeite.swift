@@ -67,6 +67,9 @@ struct TagesplanSeite: View {
     private var aktuell: Tag? { reise.tage.first { $0.schluessel == tag } }
 
     var body: some View {
+        #if DEBUG
+        let _ = ZiehLog.aenderungen { Self._printChanges() }
+        #endif
         // Liste (statt ScrollView), damit Stopps die iOS-Wischaktionen haben (Web 3.3: links→rechts Gemerkt, rechts→links Löschen)
         List {
             if let t = aktuell {

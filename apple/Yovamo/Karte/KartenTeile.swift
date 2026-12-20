@@ -1134,6 +1134,9 @@ struct KartenBereich: View {
     @State var art: KartenBereichArt
 
     var body: some View {
+        #if DEBUG
+        let _ = ZiehLog.aenderungen { Self._printChanges() }
+        #endif
         VStack(spacing: 0) {
             auswahl
                 .padding(.top, 14)
@@ -1167,7 +1170,13 @@ struct KartenBereich: View {
             }
             .frame(maxHeight: .infinity, alignment: .top)
         }
-        .bereich(karteFrei: true, hoehe: seite.bereichHoeheBindung)
+        #if DEBUG
+        // Messung am Mac (Startargument -ziehlog): Größe des Bereichsinhalts je Bild beim Ziehen
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { g in
+            if ZiehLog.an { print(String(format: "ZIEHLOG %.3f groesse %.1f x %.1f", CACurrentMediaTime(), g.width, g.height)) }
+        }
+        #endif
+        .bereich(karteFrei: true, stufe: seite.bereichHoeheStufe)
     }
 
     private var auswahl: some View {

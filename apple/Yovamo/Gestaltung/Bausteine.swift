@@ -41,6 +41,9 @@ private struct BereichHoehen: ViewModifier {
     let klein: CGFloat?
     let hoehe: Binding<PresentationDetent>?
     let stufeMelden: Bool
+    /// gewählte Stufe von außen als feste Klasse (Kartenbereich): ein Stufenwechsel rechnet nur diesen Modifier neu,
+    /// nicht den Besitzer und nicht den Inhalt (Ferdinand 20.12.2026, Einrasten hakelig)
+    let stufe: BereichStufe?
     /// ohne Auswahl von außen öffnet der Bereich halbhoch (auch mit kleiner Raststufe, sonst nähme SwiftUI die kleinste)
     @State private var eigene = BereichStufe(.medium)
 
@@ -52,7 +55,12 @@ private struct BereichHoehen: ViewModifier {
 
     func body(content: Content) -> some View {
         let h = stufen
-        if let hoehe {
+        if let stufe {
+            let _ = stufe.wert   // Stufenwechsel von außen (Bereich kommt hoch zurück) erreicht so die Auswahl
+            content
+                .environment(\.imBereich, !nurHoch)
+                .presentationDetents(h, selection: Binding(get: { stufe.wert }, set: { stufe.wert = $0 }))
+        } else if let hoehe {
             content
                 .environment(\.imBereich, !nurHoch)
                 .presentationDetents(h, selection: hoehe)
@@ -117,11 +125,12 @@ extension View {
     /// sonst wird dahinter abgedunkelt (Web BEWEGUNG 2 Nr. 2).
     /// `hoehe`: gewählte Höhe von außen halten (Web RETW: nach einer Ortskarte kommt der Bereich in derselben Höhe zurück)
     /// `klein`: zusätzliche kleine Raststufe (Web Ortskarte `cardMini`: nur Kopf und Knopfleiste, weiter ziehen schließt)
+    /// `stufe`: wie `hoehe`, aber als feste Klasse (Stufenwechsel rechnet nur den Bereich, nicht den Besitzer neu)
     /// `stufeMelden`: gewählte Stufe an den Inhalt geben (nur Ortskarte, für `.scrolltErstHoch()`)
-    func bereich(karteFrei: Bool = false, nurHoch: Bool = false, klein: CGFloat? = nil, hoehe: Binding<PresentationDetent>? = nil, stufeMelden: Bool = false) -> some View {
+    func bereich(karteFrei: Bool = false, nurHoch: Bool = false, klein: CGFloat? = nil, hoehe: Binding<PresentationDetent>? = nil, stufeMelden: Bool = false, stufe: BereichStufe? = nil) -> some View {
         self
             .environment(\.imBlatt, true)
-            .modifier(BereichHoehen(nurHoch: nurHoch, klein: klein, hoehe: hoehe, stufeMelden: stufeMelden))
+            .modifier(BereichHoehen(nurHoch: nurHoch, klein: klein, hoehe: hoehe, stufeMelden: stufeMelden, stufe: stufe))
             .presentationDragIndicator(.visible)
             .presentationBackgroundInteraction(karteFrei ? .enabled(upThrough: .medium) : .disabled)
             // Wischen im Inhalt ändert erst die Höhe, gescrollt wird in der hohen Stufe (Apples Standard, wie Apple Karten;
@@ -404,3 +413,16 @@ private struct BlattObenMelden: ViewModifier {
         }
     }
 }
+
+#if DEBUG
+/// Messhilfe für den Mac (Startargument `-ziehlog`): welche Views beim Ziehen eines Bereichs neu rechnen und wie sich die
+/// Größe ändert (Ferdinand 20.12.2026, Suche · Gemerkt · Plan hakelig). Nur im Debug-Bau.
+enum ZiehLog {
+    nonisolated static let an = ProcessInfo.processInfo.arguments.contains("-ziehlog")
+    static func aenderungen(_ f: () -> Void) {
+        guard an else { return }
+        print(String(format: "ZIEHLOG %.3f body", CACurrentMediaTime()), terminator: " ")
+        f()
+    }
+}
+#endif
