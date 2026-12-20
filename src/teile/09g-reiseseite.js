@@ -94,10 +94,10 @@ function rspRender(){ var el = $("rspView"); if(!el || !RSP) return; if(!rspOk(R
 function rspAct(a, t){ var id = t.getAttribute("data-trip"), v = t.getAttribute("data-v"); if(!rspOk(id)) return;
   if(a==="rspmap" || a==="rspday"){ var dk = t.getAttribute("data-day"), rS0 = fxPageSnap(); rspClose(true); closeProfile(); closeSettings(); fxPageAway(rS0); grpSel = ""; S.cur = id; save(); closeMenus(); sel = null; tdraft = null; activeList = "open"; catFilter = {}; nbSel = {}; applyNb(); dirty(); pickDefaultDay();
     if(dk && dayByKey(dk)){ cur = dk; tab = "day"; } renderAll(); fitDay(); return; }
+  if(a==="rspgo" && v==="seti"){ tripSwitch(id); invpOpen(canManage(id) ? "member" : "viewer"); return; }
   if(a==="rspgo"){ tripSwitch(id); var pv = v==="plan" ? "plan" : v==="stay" ? "stay" : "set"; plOpen(pv); if(!PL.open) return;
     if(v==="stay"){ PL.from = "menu"; }
     if(v==="setm"){ PL.v = "setm"; PL.dir = "setm"; plRender(); }
-    if(v==="seti"){ var iv = canManage(id) ? "member" : "viewer"; invRole = iv; PL.ir = iv; PL.q = ""; PL.v = "seti"; PL.dir = "seti"; plRender(); }
     $("plView").scrollTop = 0; return; }
   if(a==="rspls"){ tripSwitch(id); rspClose(true); lsTab = v==="photos" ? "photos" : "places"; openLsPage(); pageTop("lsView"); return; }
   if(a==="rspchat"){ rcOpen(id); return; }

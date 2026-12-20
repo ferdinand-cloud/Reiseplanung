@@ -21,7 +21,7 @@ function renderAllDays(){
 function zielHint(){ var t = T(); if(isRO() || !t || (t.orte||[]).some(function(o){ return (o.n||"").trim(); })) return "";
   return "<button type=\"button\" class=\"zhint\" data-act=\"zieladd\">"+ic("pin", "ii")+"<span><b>Reiseziele eintragen</b><small>Städte mit Nächten, danach Flüge und Unterkünfte</small></span><em class=\"chev\">›</em></button>"; }
 /* ---------- Planer: eigene Seite als Zeitleiste (Zeitraum, Ziele mit Nächten, Etappen, Flüge, Unterkünfte, Tage) und Einstellungen ---------- */
-var PL = {open:false, v:"plan", leg:-1, from:"", days:{}, gm:{}, add:null, zc:{}};
+var PL = {open:false, v:"plan", leg:-1, from:"", days:{}, gm:{}, add:null, zo:{}};
 var PLGEAR = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z\"/></svg>";
 var LMTRAIN = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"6\" y=\"3\" width=\"12\" height=\"14\" rx=\"3\"/><path d=\"M6 10h12M9 20.5l1.5-3.5M15 20.5l-1.5-3.5\"/><circle cx=\"9.3\" cy=\"13.6\" r=\".7\" fill=\"currentColor\"/><circle cx=\"14.7\" cy=\"13.6\" r=\".7\" fill=\"currentColor\"/></svg>";
 var LMBUS = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"5\" y=\"3.5\" width=\"14\" height=\"14\" rx=\"2.5\"/><path d=\"M5 11h14M8 17.5V20M16 17.5V20M9 3.5v7.5\"/><circle cx=\"8.4\" cy=\"14.4\" r=\".7\" fill=\"currentColor\"/><circle cx=\"15.6\" cy=\"14.4\" r=\".7\" fill=\"currentColor\"/></svg>";
@@ -66,7 +66,7 @@ function plRender(){
   if(PLHM || (PLH && PLH.d)){ PLHDIRTY = true; return; }   // Menü/Ziehen am Ziel liegt in #plView: erst danach neu zeichnen
   var t = T(); if(!t || t.ziel || noTrip()){ closePl(); return; }
   var ae = document.activeElement, gp = ae && el.contains(ae) && ae.getAttribute && ae.getAttribute("data-geo"), gv = gp ? ae.value : "", gr = gp && $("geo-"+gp.replace(".","-")) ? $("geo-"+gp.replace(".","-")).innerHTML : "";
-  el.classList.toggle("plb", PL.v==="plan"); var st = el.scrollTop; el.innerHTML = "<div class=\"pf pl\">"+(/^set/.test(PL.v) ? plSetHTML(t) : PL.v==="stay" ? plStayHTML(t) : plHTML(t))+"</div>"; el.scrollTop = st; fillPhotos(el); if(PL.v==="seti") rsFilter();
+  el.classList.toggle("plb", PL.v==="plan"); var st = el.scrollTop; el.innerHTML = "<div class=\"pf pl\">"+(/^set/.test(PL.v) ? plSetHTML(t) : PL.v==="stay" ? plStayHTML(t) : plHTML(t))+"</div>"; el.scrollTop = st; fillPhotos(el);
   if(gp){ var g2 = el.querySelector("[data-geo='"+gp+"']"); if(g2){ g2.value = gv; var r2 = $("geo-"+gp.replace(".","-")); if(r2) r2.innerHTML = gr; try { g2.focus({preventScroll:true}); } catch(e){ g2.focus(); } } }
 }
 function plHead(t, title, sub, gear){
@@ -83,18 +83,23 @@ function plStaySegs(from, to){
 /* Unterkünfte als Unterseite des Planers (statt eigenem Reiter unten): Nächte-Leiste, Gebucht, Kandidaten */
 function plStayHTML(t){ return plHead(t, "Unterkünfte", t.name || "Reise", false)+renderStay(); }
 function plFlRow(f){ return "<div class=\"pl-fl\"><span class=\"pl-mi\">"+ic("plane")+"</span><span><b>"+esc(f.a.c+" → "+f.b.c)+(f.no ? " · "+esc(f.no) : "")+"</b><small>"+esc(dLbl(f.dd)+(f.dt ? " "+f.dt : "")+(f.at ? " → "+f.at : ""))+"</small></span></div>"; }
-/* Planer „Route und Tage“ (Ferdinand 11.12.2026, Entwurf B): oben die ganze Route als eine Insel (Ziele mit Griff und Nächten, Etappen
-   dazwischen), darunter runde Knöpfe (Reiseziel · Flug · Unterkünfte · Zeitraum), dann je Ziel ein Abschnitt mit Unterkunft, Gemerkt und Tagen.
-   Die Ziele bleiben .pl-zb unter .pl-tl (Ziehen am Griff: ODRAG in 17), die Tage .pl-dw (Stopps ziehen: SDRAG). */
+/* Planer „Reiseablauf zum Aufklappen“, Design „Reisefaden“ (Ferdinand 20.12.2026, Entwurf G · Variante 2; löst „Route und Tage“ vom 11.12. ab):
+   EINE Liste in Reihenfolge der Reise. Links läuft eine Linie durch die Reise; jedes Ziel steht nur einmal da, als Karte mit nummeriertem Knoten
+   (Name, Daten, Nächte − / +) und einer Zeile mit Angaben (Unterkunft offen / Name der Unterkunft · Tage · Stopps). Tipp auf die Angaben klappt
+   das Ziel auf: darin „Unterkunft“ und „Tage“ mit eigener Überschrift. Zwischen den Karten die Fahrt (Verkehrsmittel, + Ziel dazwischen),
+   vor dem ersten Ziel die Hinreise, nach dem letzten die Abreise (t.hinv / t.abv bzw. die eingetragenen Flüge). Kein runder Flug-Knopf mehr:
+   Flugdaten trägt man über das Verkehrsmittel „Flug“ ein. Die Ziele bleiben .pl-zb unter .pl-tl (Halten/Ziehen: PLH), die Tage .pl-dw (SDRAG). */
+function plZDef(t, o, n){ if(n < 2) return true; var k = todayKey(), f = o.from || t.start, e = o.to || t.end; return !t.opt && !!f && !!e && f <= k && k < e; }
+function plZOpen(zk, def){ return zk in PL.zo ? !!PL.zo[zk] : def; }
 function plHTML(t){
   var RO = isRO(), os = t.orte || [], n = os.length, chain = n > 1 && !t.opt && t.start && t.end, N = t.opt ? 0 : Math.max(0, nCount(t.start, t.end));
   var h = plHead(t, t.name || "Reise", "Planer", !isViewerOf(S.cur));
   var used = chain ? os.reduce(function(s, o){ return s + (o.from && o.to ? Math.max(0, nCount(o.from, o.to)) : 0); }, 0) : N;
   var ns = t.opt ? [] : stayNights(), nb = ns.filter(function(D){ return nightAny(D.key); }).length;
   var sub = t.opt ? "Termin noch offen" : [rangeLabel(t.start, t.end), nLbl(N)+(chain ? (used < N ? ", "+used+" von "+N+" verteilt" : ", alle verteilt") : "")].filter(Boolean).join(" · ");
-  h += "<div class=\"pl-rh\"><b>Route</b><span>"+esc(sub)+"</span></div>";
+  h += "<div class=\"pl-rh\"><b>Reiseablauf</b><span>"+esc(sub)+"</span></div>";
   if(!t.opt && N && chain && used < N) h += "<div class=\"pl-prog\" role=\"progressbar\" aria-valuemin=\"0\" aria-valuemax=\""+N+"\" aria-valuenow=\""+used+"\"><i style=\"width:"+Math.round(used/N*100)+"%\"></i></div>";
-  // Flüge einordnen: vor dem ersten Ziel, am Wechseltag (statt Etappe), im Ziel, nach dem letzten Ziel
+  // Flüge einordnen: vor dem ersten Ziel (Hinreise), am Wechseltag (statt Fahrt), im Ziel, nach dem letzten Ziel (Abreise)
   var fls = (t.flights||[]).slice().sort(flSort), top = [], bot = [], leg = {}, inZ = {};
   fls.forEach(function(f){
     if(!n){ top.push(f); return; }
@@ -104,57 +109,68 @@ function plHTML(t){
     else { var zi = 0; os.forEach(function(o, j){ if(o.from && o.from <= f.dd) zi = j; }); (inZ[zi] = inZ[zi] || []).push(f); }
   });
   var plus = function(i){ return RO ? "" : "<button type=\"button\" class=\"pl-plus\" data-act=\"pladd\" data-i=\""+i+"\" aria-label=\"Ziel dazwischen einfügen\">"+PLUSSVG+"</button>"; };
+  var modes = function(key, m){ return "<div class=\"pl-modes\" role=\"group\" aria-label=\"Verkehrsmittel\">"+PLMODES.map(function(x){ return "<button type=\"button\" data-act=\"plmode\" data-i=\""+key+"\" data-v=\""+x[0]+"\" aria-pressed=\""+(x[0]===m)+"\"><i>"+plModeIc(x[0])+"</i><span>"+x[1]+"</span></button>"; }).join("")+"</div>"+
+    (m==="plane" ? "<button type=\"button\" class=\"pl-flin\" data-act=\"plfl\">"+ic("plane", "ii")+"<span>Flugdaten eintragen</span><em class=\"chev\">›</em></button>" : ""); };
+  // Hinreise / Abreise: eingetragene Flüge, sonst das gewählte Verkehrsmittel (oder „wählen“); Beobachter sehen nur, was eingetragen ist
+  var ends = function(key, lbl, fl, m, tm){
+    if(!n || (RO && !fl.length && !m)) return "";
+    var o = "<div class=\"pl-li pl-legw pl-end\" data-end=\""+key+"\">";
+    if(fl.length) o += "<span class=\"pl-endl\">"+lbl+"</span>"+fl.map(plFlRow).join("");
+    else o += "<button type=\"button\" class=\"pl-leg\" data-act=\"plleg\" data-i=\""+key+"\" aria-expanded=\""+(PL.leg===key)+"\" aria-label=\""+lbl+": "+(m ? plModeName(m) : "noch nicht gewählt")+"\""+(RO ? " disabled" : "")+"><span class=\"pl-mi"+(m ? "" : " pl-mi0")+"\">"+(m ? plModeIc(m) : "")+"</span><span><b>"+lbl+"</b> · "+(m ? esc(plModeName(m)) : "<u>wählen</u>")+(tm ? " · "+esc(tm) : "")+(RO ? "" : "<i class=\"pl-lch\" aria-hidden=\"true\">"+CHEV+"</i>")+"</span></button>";
+    o += "</div>"; if(PL.leg===key && !RO && !fl.length) o += modes(key, m || "");
+    return o; };
   var full = chain && used >= N;
-  // ---- Route ----
-  h += "<div class=\"pl-tl\">";
-  top.forEach(function(f){ h += "<div class=\"pl-li\">"+plFlRow(f)+"</div>"; });
+  var own = (!t.opt && n) ? ortOwn(os.map(function(o){ return {id:o.id, from:o.from || t.start, to:o.to || t.end}; }), t.start, t.end) : {};
+  // ---- Reisefaden ----
+  h += "<div class=\"pl-tl pl-rf"+(n ? "" : " pl-rf0")+"\">";
+  if(!n) top.forEach(function(f){ h += "<div class=\"pl-li\">"+plFlRow(f)+"</div>"; });
   if(!n) h += RO ? "<p class=\"empty\">Noch keine Reiseziele.</p>" : PL.add===0 ? plAddIn(0) : "<button type=\"button\" class=\"pl-first\" data-act=\"pladd\" data-i=\"0\"><span class=\"pl-mi\">"+ic("pin", "ii")+"</span><span><b>Erstes Reiseziel eintragen</b><small>Stadt suchen, Nächte verteilen</small></span></button>";
+  h += ends("hin", "Hinreise", top, t.hinv, t.arr ? "Ankunft "+t.arr : "");
   os.forEach(function(o, i){
-    if(i > 0){ // Etappe zwischen zwei Zielen
+    if(i > 0){ // Fahrt zwischen zwei Zielen
       var a = os[i-1];
       if(leg[i]) h += "<div class=\"pl-li pl-legw\">"+leg[i].map(plFlRow).join("")+plus(i)+"</div>";
       else { var m = plLegMode(a, o), du = plDur(a, o, m);
         h += "<div class=\"pl-li pl-legw\"><button type=\"button\" class=\"pl-leg\" data-act=\"plleg\" data-i=\""+i+"\" aria-expanded=\""+(PL.leg===i)+"\" aria-label=\""+esc((a.n||"")+" → "+(o.n||"")+": "+plModeName(m)+(du ? ", ca. "+du : ""))+"\""+(RO ? " disabled" : "")+"><span class=\"pl-mi\">"+plModeIc(m)+"</span><span><b>"+esc(plModeName(m))+"</b>"+(du ? " · ca. "+esc(du) : "")+(RO ? "" : "<i class=\"pl-lch\" aria-hidden=\"true\">"+CHEV+"</i>")+"</span></button>"+plus(i)+"</div>";
-        if(PL.leg===i && !RO) h += "<div class=\"pl-modes\" role=\"group\" aria-label=\"Verkehrsmittel\">"+PLMODES.map(function(x){ return "<button type=\"button\" data-act=\"plmode\" data-i=\""+i+"\" data-v=\""+x[0]+"\" aria-pressed=\""+(x[0]===m)+"\"><i>"+plModeIc(x[0])+"</i><span>"+x[1]+"</span></button>"; }).join("")+"</div>"; }
+        if(PL.leg===i && !RO) h += modes(i, m); }
     }
     if(i > 0 && PL.add===i && !RO) h += plAddIn(i);
     var from = o.from || t.start, to = o.to || t.end, nn = t.opt ? 0 : Math.max(0, nCount(from, to));
-    h += "<div class=\"pl-zb\" data-i=\""+i+"\"><div class=\"pl-zh\""+(chain && !RO ? " data-plh=\"1\" title=\"Gedrückt halten: Menü, dann ziehen zum Verschieben\"" : "")+">"+
-      (chain ? "<span class=\"pl-zpin\" aria-hidden=\"true\">"+ic("pin", "ii")+"</span>" : "<span class=\"pl-mi\">"+ic("pin", "ii")+"</span>")+
+    // Inhalt des Ziels: Unterkunft, dann Tage (mit Flügen im Ziel und Gemerkt)
+    var zk = S.cur+":"+(o.id || o.n || i), zdays = days().filter(function(D){ return n===1 || own[D.key]===o.id; });
+    var segs = !t.opt && nn ? plStaySegs(from, to) : [], zmiss = segs.filter(function(s){ return !s.h; }).length, bu = "", bt = "";
+    segs.forEach(function(s){
+      var a1 = nCount(t.start, s.from) + 1, b1 = nCount(t.start, s.to);
+      if(s.h) bu += "<button type=\"button\" class=\"pl-zr\" data-act=\"plstay\" data-hid=\""+esc(s.h.id)+"\""+(RO ? " disabled" : "")+"><span class=\"pl-mi\">"+icon("hotel", "ii")+"</span><span><b>"+esc(s.h.n)+"</b><small>"+nLbl(nCount(s.from, s.to))+" gebucht</small></span>"+(RO ? "" : "<em class=\"chev\">›</em>")+"</button>";
+      else if(!RO) bu += "<button type=\"button\" class=\"pl-zr miss\" data-act=\"plstay\" data-f=\""+s.from+"\" data-t=\""+s.to+"\"><span class=\"pl-mi\">"+icon("hotel", "ii")+"</span><span><b>"+(a1===b1 ? "Nacht "+a1 : "Nacht "+a1+"–"+b1)+"</b><small>noch keine Unterkunft</small></span><em class=\"pl-such\">Suchen</em></button>";
+    });
+    (inZ[i]||[]).forEach(function(f){ bt += plFlRow(f); });
+    if(!RO) bt += plGmHTML(o, i, os);
+    zdays.forEach(function(D){ bt += plDayRow(t, D); });
+    var has = !!(bu || bt), op = has && plZOpen(zk, plZDef(t, o, n));
+    // Angaben am Ziel: Unterkunft (offen = Akzent, sonst Name) · Tage · Stopps
+    var hn = segs.filter(function(s){ return s.h; }).map(function(s){ return s.h.n; }).filter(function(x, j, arr){ return arr.indexOf(x)===j; });
+    var stops = zdays.reduce(function(sm, D){ return sm + (t.order[D.key]||[]).filter(function(id){ return P(id) && !isHStop(id); }).length; }, 0);
+    var sm = (zmiss && !RO ? "<b>Unterkunft offen</b>" : hn.length ? "<i>"+esc(hn[0])+(hn.length > 1 ? " +"+(hn.length - 1) : "")+"</i>" : "");
+    if(zdays.length) sm += (sm ? " · " : "")+zdays.length+(zdays.length===1 ? " Tag" : " Tage")+" · "+(stops ? stops+(stops===1 ? " Stopp" : " Stopps") : "noch leer");
+    h += "<div class=\"pl-zb pl-zs"+(op ? " open" : "")+"\" data-i=\""+i+"\"><span class=\"pl-kno\" aria-hidden=\"true\">"+(i + 1)+"</span><div class=\"pl-zh\""+(chain && !RO ? " data-plh=\"1\" title=\"Gedrückt halten: Menü, dann ziehen zum Verschieben\"" : "")+">"+
       "<span class=\"pl-rn\"><b>"+esc(o.n || "Ziel")+"</b><small>"+esc(t.opt ? "Termin offen" : !chain ? "ganze Reise · "+dLbl(from)+" – "+dLbl(to) : dLbl(from)+" – "+dLbl(to))+"</small></span>"+
-      (chain && !RO ? "<span class=\"nn-st\"><button type=\"button\" data-act=\"plnn\" data-i=\""+i+"\" data-d=\"-1\" aria-label=\"Eine Nacht weniger\""+(nn ? "" : " disabled")+">−</button><b aria-live=\"polite\">"+nn+"<small>"+(nn===1 ? "Nacht" : "Nächte")+"</small></b><button type=\"button\" data-act=\"plnn\" data-i=\""+i+"\" data-d=\"1\" aria-label=\"Eine Nacht mehr\""+(full ? " disabled" : "")+">+</button></span>" : (!t.opt ? "<span class=\"pl-nn\">"+nLbl(nn)+"</span>" : ""))+"</div></div>";
+      (chain && !RO ? "<span class=\"nn-st\"><button type=\"button\" data-act=\"plnn\" data-i=\""+i+"\" data-d=\"-1\" aria-label=\"Eine Nacht weniger\""+(nn ? "" : " disabled")+">−</button><b aria-live=\"polite\">"+nn+"<small>"+(nn===1 ? "Nacht" : "Nächte")+"</small></b><button type=\"button\" data-act=\"plnn\" data-i=\""+i+"\" data-d=\"1\" aria-label=\"Eine Nacht mehr\""+(full ? " disabled" : "")+">+</button></span>" : (!t.opt ? "<span class=\"pl-nn\">"+nLbl(nn)+"</span>" : ""))+"</div>"+
+      (has ? "<button type=\"button\" class=\"pl-zsum\" data-act=\"plzt\" data-k=\""+esc(zk)+"\" aria-expanded=\""+op+"\" title=\""+(op ? "Einklappen" : "Ausklappen")+"\"><span>"+sm+"</span><i class=\"pl-zch\" aria-hidden=\"true\">"+CHEV+"</i></button>" : "")+
+      (op ? "<div class=\"pl-zi\">"+(bu ? "<div class=\"pl-gl\">Unterkunft</div>"+bu : "")+(bt ? "<div class=\"pl-gl\">Tage</div>"+bt : "")+"</div>" : "")+"</div>";
   });
   if(n && !RO && PL.add===n) h += plAddIn(n);
-  bot.forEach(function(f){ h += "<div class=\"pl-li\">"+plFlRow(f)+"</div>"; });
+  h += ends("ab", "Abreise", bot, t.abv, t.dep ? "Abreise "+t.dep : "");
   h += "</div>";
-  // ---- runde Knöpfe mit Text darunter ----
+  // ---- runde Knöpfe mit Text darunter (ohne Flug: der steht als Hinreise/Abreise/Fahrt am Reisefaden) ----
   var rk = function(cls, attrs, icn, lbl, bdg){ return "<button type=\"button\" class=\"pl-addz"+cls+"\" "+attrs+"><i class=\"pl-rk\">"+icn+"</i><span>"+lbl+"</span>"+(bdg ? "<em class=\"pl-bdg\" aria-hidden=\"true\">"+bdg+"</em>" : "")+"</button>"; };
   var sc = !t.opt && N && !RO ? stayCands().length : 0, stTx = nb+" von "+N+" gebucht"+(sc ? " · "+(sc===1 ? "1 Kandidat" : sc+" Kandidaten") : "");
-  var ad = (RO ? "" : (n && PL.add!==n ? rk("", "data-act=\"pladd\" data-i=\""+n+"\" aria-label=\"Reiseziel hinzufügen\"", PLUSSVG, "Reiseziel") : "")+rk(" g", "data-act=\"plfl\" aria-label=\"Flug eintragen\"", ic("plane", "ii"), "Flug"))+
+  var ad = (RO ? "" : (n && PL.add!==n ? rk("", "data-act=\"pladd\" data-i=\""+n+"\" aria-label=\"Reiseziel hinzufügen\"", PLUSSVG, "Reiseziel") : "")+(n ? "" : rk(" g", "data-act=\"plfl\" aria-label=\"Flug eintragen\"", ic("plane", "ii"), "Flug")))+
     (!t.opt && N ? rk(" g", "data-act=\"plstays\" aria-label=\"Unterkünfte, "+esc(stTx)+"\" title=\""+esc(stTx)+"\"", icon("hotel", "ii"), "Unterkünfte", sc) : "")+
     (RO ? "" : rk(" g", "data-act=\"plrng\" aria-label=\""+(t.opt ? "Zeitraum wählen" : "Zeitraum ändern")+"\"", ic("cal", "ii"), "Zeitraum"));
   if(ad) h += "<div class=\"pl-adds\">"+ad+"</div>";
-  // ---- Tage je Ziel ----
-  var own = (!t.opt && n) ? ortOwn(os.map(function(o){ return {id:o.id, from:o.from || t.start, to:o.to || t.end}; }), t.start, t.end) : {};
-  os.forEach(function(o, i){
-    var from = o.from || t.start, to = o.to || t.end, nn = t.opt ? 0 : Math.max(0, nCount(from, to));
-    var zk = S.cur+":"+(o.id || o.n || i), zcl = !!PL.zc[zk], zdays = days().filter(function(D){ return n===1 || own[D.key]===o.id; });
-    var segs = !t.opt && nn ? plStaySegs(from, to) : [], zmiss = segs.filter(function(s){ return !s.h; }).length, b = "";
-    segs.forEach(function(s){
-      var a1 = nCount(t.start, s.from) + 1, b1 = nCount(t.start, s.to);
-      if(s.h) b += "<button type=\"button\" class=\"pl-zr\" data-act=\"plstay\" data-hid=\""+esc(s.h.id)+"\""+(RO ? " disabled" : "")+"><span class=\"pl-mi\">"+icon("hotel", "ii")+"</span><span><b>"+esc(s.h.n)+"</b><small>"+nLbl(nCount(s.from, s.to))+" gebucht</small></span>"+(RO ? "" : "<em class=\"chev\">›</em>")+"</button>";
-      else if(!RO) b += "<button type=\"button\" class=\"pl-zr miss\" data-act=\"plstay\" data-f=\""+s.from+"\" data-t=\""+s.to+"\"><span class=\"pl-mi\">"+icon("hotel", "ii")+"</span><span><b>"+(a1===b1 ? "Nacht "+a1 : "Nacht "+a1+"–"+b1)+"</b><small>noch keine Unterkunft</small></span><em class=\"pl-such\">Suchen</em></button>";
-    });
-    (inZ[i]||[]).forEach(function(f){ b += plFlRow(f); });
-    if(!RO) b += plGmHTML(o, i, os);
-    zdays.forEach(function(D){ b += plDayRow(t, D); });
-    if(!b) return;
-    var cnt = zdays.length ? " · "+zdays.length+(zdays.length===1 ? " Tag" : " Tage") : "";
-    h += "<div class=\"pl-zs"+(zcl ? " zcl" : "")+"\" data-i=\""+i+"\"><button type=\"button\" class=\"pl-zn\" data-act=\"plzt\" data-k=\""+esc(zk)+"\" aria-expanded=\""+!zcl+"\" title=\""+(zcl ? "Ausklappen" : "Einklappen")+"\"><b>"+esc((o.n || "Ziel")+cnt)+(zcl && zmiss && !RO ? " · Unterkunft fehlt" : "")+"<i class=\"pl-zch\" aria-hidden=\"true\">"+CHEV+"</i></b></button>"+
-      (zcl ? "" : "<div class=\"pl-zi\">"+b+"</div>")+"</div>";
-  });
   var rest = n > 1 ? days().filter(function(D){ return !own[D.key]; }) : [];
-  if(rest.length) h += "<div class=\"pl-zs pl-rest\"><div class=\"pl-zn\"><b>Noch ohne Ziel · Nächte mit + bei einem Ziel verteilen</b></div><div class=\"pl-zi\">"+rest.map(function(D){ return plDayRow(t, D); }).join("")+"</div></div>";
+  if(rest.length) h += "<div class=\"pl-rest\"><div class=\"pl-zn\"><b>Noch ohne Ziel · Nächte mit + bei einem Ziel verteilen</b></div><div class=\"pl-zi\">"+rest.map(function(D){ return plDayRow(t, D); }).join("")+"</div></div>";
   return h;
 }
 var PLUSSVG = "<svg viewBox=\"0 0 20 20\" aria-hidden=\"true\"><path d=\"M10 4v12M4 10h12\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\"/></svg>";
@@ -254,20 +270,6 @@ function plSetHTML(t){
     if(!mv && !RO) h += obsvHTML(t);
     return h;
   }
-  if(PL.v==="seti"){
-    var iv = PL.ir==="viewer", mm = META[id] || {};
-    var h2 = shHead(back, iv ? "Beobachter einladen" : t && t.nach ? "Wer war dabei?" : "Mitreisende einladen", sub, "");   // nachgetragene Reise: Frage „Warst du dabei?“ (B7, 11.12.)
-    h2 += "<form class=\"rs-fld\" id=\"rsForm\" autocomplete=\"off\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"8.5\" cy=\"8.5\" r=\"5.5\"/><path d=\"M13 13l4 4\"/></svg>"+"<input type=\"search\" id=\"rsQ\" inputmode=\"email\" placeholder=\"Name oder E-Mail\" value=\""+esc(PL.q||"")+"\" autocomplete=\"off\" enterkeyhint=\"send\" aria-label=\"Name oder E-Mail\"></form>";
-    var cand = FR.friends.filter(function(f){ return f.email; });
-    h2 += "<div class=\"ag-lbl rs-lbl rs-flbl\">Freunde</div><div class=\"rs-isl rs-list rs-fr\">"+cand.map(function(f){
-      var inT = (mm.members||[]).indexOf(f.uid) > -1, inv0 = (mm.invites||[]).indexOf(f.email) > -1;
-      return rsLi(inT || inv0 ? "" : "invfriend", inT || inv0 ? "" : " data-mail=\""+esc(f.email)+"\" data-name=\""+esc(f.name||"")+"\"", rsAv(atn(f.name||"?")), esc(atn(f.name||f.email)), inT ? "schon in der Reise" : inv0 ? "eingeladen" : "",
-        inT || inv0 ? "<span class=\"rs-ok\">"+ic("ok")+"</span>" : "<span class=\"rs-add\">"+ic("plus")+"</span>").replace("class=\"rs-li\"", "class=\"rs-li\" data-q=\""+esc((f.name||"")+" "+f.email).toLowerCase()+"\""); }).join("")+"</div>";
-    if(!cand.length) h2 += "<p class=\"note rs-nofr\">Noch keine Freunde – lade per E-Mail ein.</p>";
-    h2 += "<div class=\"ag-lbl rs-lbl\">Per E-Mail</div><div class=\"rs-isl\">"+rsLi("rsmail", "", rsIc("mail"), "An E-Mail einladen", "<span id=\"rsMailSub\">Tippe oben eine E-Mail-Adresse ein</span>", "")+"</div>";
-    h2 += "<p class=\"note\">Es wird keine E-Mail verschickt: Die Einladung erscheint in der App bei den Mitteilungen und oben im Profil.</p>";
-    return h2;
-  }
   if(PL.v==="setl"){ return shHead(back, "Link zum Mitverfolgen", sub, "")+(m && isOwnerOf(id) ? vlBlock(id, m) : ""); }
   // Übersicht
   var h3 = shHead(shBtn("plclose", PL.from==="plan"), "Reise-Einstellungen", sub, "");
@@ -276,6 +278,12 @@ function plSetHTML(t){
   h3 += "<div class=\"rs-hero"+(cvp ? "" : " lt")+"\" style=\"--cc:"+tripColor(id)+"\">"+(cvp ? "<img data-ph=\""+esc(cvp)+"\" alt=\"\">" : "<i>"+esc(tripInitials(t.name))+"</i>")+
     "<button type=\"button\" class=\"rs-cvchg\" data-act=\"pfcvopen\" data-trip=\""+esc(id)+"\" aria-label=\"Titelbild ändern\">"+ic("camera")+"<span>Ändern</span></button></div>";
   h3 += "<div class=\"ag-lbl rs-lbl\">Name</div><label class=\"nw-name pl-nm\"><input type=\"text\" data-plname=\"1\" value=\""+esc(t.name)+"\" maxlength=\"60\" autocomplete=\"off\" enterkeyhint=\"done\" aria-label=\"Name der Reise\""+(man ? "" : " disabled")+"></label>";
+  // Status direkt unter Bild und Name, als Statuszeile mit Knopf; Wechsel nur nach Rückfrage (Ferdinand 20.12.2026)
+  var stn = tripStatus(t), dn = stn==="done";
+  h3 += "<div class=\"ag-lbl rs-lbl\">Status</div><div class=\"rs-isl rs-st\"><div class=\"rs-li\"><span class=\"rs-ic rs-sti"+(dn ? "" : " on")+"\">"+ic(dn ? "ok" : "plane")+"</span>"+
+    "<span class=\"rs-tx\"><b>"+(dn ? "Abgeschlossen" : "Aktiv")+"</b><small>"+(dn ? "Bei den vergangenen Reisen" : stn==="now" ? "Läuft gerade" : TSTAT[stn] || "Aktuell")+"</small></span>"+
+    (man ? "<button type=\"button\" class=\"rs-stbtn\" data-act=\"pffin\" data-trip=\""+esc(id)+"\">"+(dn ? "Wieder öffnen" : "Abschließen")+"</button>" : "")+"</div></div>";
+  if(!man && !RO) h3 += "<p class=\"note\">Name und Status ändern nur Admins und der Besitzer.</p>";
   h3 += "<div class=\"ag-lbl rs-lbl\">Personen</div><div class=\"rs-isl\">"+
     rsLi("rsgo", " data-v=\"setm\"", rsIc("friends"), "Mitreisende", share ? rsCount(P.mates.length, P.invM.length) : "Melde dich an, um Reisen zu teilen", stack(P.mates)+RSCH)+
     rsLi("rsgo", " data-v=\"setv\"", rsIc("eye"), "Beobachter", share ? (P.obs.length || P.invV.length ? rsCount(P.obs.length, P.invV.length) : "Noch niemand") : "Sehen mit, ändern nichts", stack(P.obs)+RSCH)+"</div>";
@@ -283,23 +291,12 @@ function plSetHTML(t){
   if(RO) h3 += "<p class=\"note\">Du bist <b>Beobachter</b>: Du siehst Plan, Tagebuch und Fotos und kannst kommentieren, aber nichts ändern.</p>";
   if(share && isOwnerOf(id)){ var nrq = VL.req.filter(function(r){ return r.trip===id; }).length;
     h3 += "<div class=\"ag-lbl rs-lbl\">Teilen</div><div class=\"rs-isl\">"+rsLi("rsgo", " data-v=\"setl\"", rsIc("share"), "Link zum Mitverfolgen", m.vlink ? "An"+(nrq ? " · "+nrq+(nrq===1 ? " Anfrage" : " Anfragen") : "") : "Aus", RSCH)+"</div>"; }
-  var dn = tripStatus(t)==="done", sb = function(v, lbl){ var on = (v==="done")===dn;
-    return "<button type=\"button\" class=\"pl-stb\""+(on || !man ? "" : " data-act=\"pffin\" data-trip=\""+esc(id)+"\"")+" aria-pressed=\""+on+"\""+(man ? "" : " disabled")+"><b>"+lbl+"</b></button>"; };
-  h3 += "<div class=\"ag-lbl rs-lbl\">Status</div><div class=\"pl-stseg\" role=\"group\" aria-label=\"Status der Reise\">"+sb("act", "Aktiv")+sb("done", "Abgeschlossen")+"</div>";
-  if(!man && !RO) h3 += "<p class=\"note\">Name und Status ändern nur Admins und der Besitzer.</p>";
   // Offline-Paket (früher in der alten Reise-Detailkarte, die am 08.12.2026 entfiel)
   if(!RO && id===S.cur) h3 += "<div class=\"ag-lbl rs-lbl\">Offline</div>"+offHTML();
   if(canDelTrip(id)) h3 += "<div class=\"row tf-del pl-del\"><button type=\"button\" class=\"btn deltrip\" data-act=\"pfdel\" data-trip=\""+esc(id)+"\">"+ic("del")+"Reise löschen</button></div>";
   else if(share && m.owner && !isOwnerOf(id)) h3 += "<div class=\"row tf-del pl-del\"><button type=\"button\" class=\"btn deltrip\" data-act=\"mleave\" data-trip=\""+esc(id)+"\">Reise verlassen</button></div>";
   return h3;
 }
-/* Einladen: Freunde nach Name/E-Mail filtern, E-Mail-Zeile zeigt die getippte Adresse */
-function rsFilter(){ var q = $("rsQ"); if(!q) return; var v = (q.value||"").trim().toLowerCase(); PL.q = q.value;
-  document.querySelectorAll("#plView .rs-fr .rs-li").forEach(function(r){ r.hidden = !!v && (r.getAttribute("data-q")||"").indexOf(v) < 0; });
-  var fr = document.querySelector("#plView .rs-fr"), any = fr && fr.querySelector(".rs-li:not([hidden])"), fl = document.querySelector("#plView .rs-flbl"); if(fr) fr.hidden = !any; if(fl) fl.hidden = !any;
-  var ok = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v), sub = $("rsMailSub"); if(sub) sub.textContent = ok ? v : "Tippe oben eine E-Mail-Adresse ein";
-  var b = document.querySelector("#plView [data-act=rsmail]"); if(b) b.classList.toggle("rs-on", ok); }
-document.addEventListener("input", function(e){ if(e.target && e.target.id==="rsQ") rsFilter(); });
 /* Menü an einer Person: Rolle (nur Mitreisende) und Entfernen */
 function rsRoleMenu(u, btn){
   var id = S.cur, m = META[id] || {}, r = roleOf(id, u), it = function(act, lbl, on, x){ return "<button type=\"button\" role=\"menuitem\" data-act=\""+act+"\" data-uid=\""+esc(u)+"\""+(x||"")+"><span class=\"cm-t\"><b>"+lbl+"</b></span>"+(on ? "<b class=\"ck\">✓</b>" : "")+"</button>"; };
@@ -308,6 +305,63 @@ function rsRoleMenu(u, btn){
   jpPopover(id, btn, h, "rsrole");
 }
 function rsInvMenu(mail, btn){ jpPopover(S.cur, btn, "<button type=\"button\" role=\"menuitem\" data-act=\"minvdel\" data-mail=\""+esc(mail)+"\"><span class=\"cm-t\"><b>Einladung zurückziehen</b></span></button>", "rsinv"); }
+/* Einladen als Bereich von unten (Entwurf B, Ferdinand 20.12.2026): Umschalter Mitreisende/Beobachter, Suche nach Name oder E-Mail,
+   Personen antippen = auswählen (mehrere), Abschnitt „Ausgewählt“ bleibt auch beim Suchen oben, „Einladung senden“ lädt alle auf einmal ein.
+   Schon Beteiligte und Eingeladene erscheinen nicht. Normale Mitreisende laden nur Beobachter ein (F2, 07.12.). */
+var INVP = null, IVPMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+function invpOpen(role){ var id = S.cur; if(!META[id] || isViewerOf(id)) return; var t = T();
+  INVP = {id:id, role:role==="viewer" || !canManage(id) ? "viewer" : "member", sel:{}, ord:[], q:"", nach:!!(t && t.nach)}; if(INVP.nach) INVP.role = "member"; invpRender(true); }
+function invpClose(){ INVP = null; var el = $("invPop"); if(el) el.hidden = true; }
+function invpTaken(mail, uid){ var m = META[INVP.id] || {}; return mail===myMail() || (m.invites||[]).indexOf(mail) > -1 || !!uid && ((m.members||[]).indexOf(uid) > -1 || (m.viewers||[]).indexOf(uid) > -1 || m.owner===uid); }
+function invpCand(){ return FR.friends.filter(function(f){ return f.email && !invpTaken(f.email, f.uid); }).map(function(f){ return {mail:f.email, uid:f.uid||"", name:f.name||f.email}; })
+  .sort(function(a, b){ return a.name.localeCompare(b.name); }); }
+function invpRow(p){ var on = !!INVP.sel[p.mail];
+  return "<button type=\"button\" class=\"ivp-row"+(on ? " on" : "")+"\" data-act=\"invpsel\" data-mail=\""+esc(p.mail)+"\" data-name=\""+esc(p.name)+"\" data-uid=\""+esc(p.uid||"")+"\" aria-pressed=\""+on+"\">"+
+    (p.uid ? chAv(p.uid, "frs-av ivp-av") : "<span class=\"ivp-av ivp-mail\">"+ic("mail")+"</span>")+"<span class=\"ivp-tx\"><b>"+esc(p.name)+"</b>"+(p.sub ? "<small>"+p.sub+"</small>" : "")+"</span><span class=\"chg-ck\">"+(on ? CHGCK : "")+"</span></button>"; }
+function invpRes(){ if(!INVP) return ""; var q = INVP.q.trim().toLowerCase().replace(/^@/, ""), h = "";
+  if(INVP.ord.length) h += "<div class=\"ag-lbl ivp-lbl\"><span>Ausgewählt</span><span>"+INVP.ord.length+"</span></div><div class=\"ivp-isl ivp-sel\">"+INVP.ord.map(function(k){ return invpRow(INVP.sel[k]); }).join("")+"</div>";
+  var all = invpCand(), hit = all.filter(function(p){ return !INVP.sel[p.mail] && (!q || norm(p.name).indexOf(norm(q)) > -1 || p.mail.indexOf(q) > -1); });
+  if(IVPMAIL.test(q) && !INVP.sel[q] && !all.some(function(p){ return p.mail===q; })){
+    var tk = invpTaken(q, "");
+    h += "<div class=\"ag-lbl ivp-lbl\"><span>E-Mail-Adresse</span></div><div class=\"ivp-isl\">"+(tk ? "<div class=\"ivp-row ivp-off\"><span class=\"ivp-av ivp-mail\">"+ic("mail")+"</span><span class=\"ivp-tx\"><b>"+esc(q)+"</b><small>"+(q===myMail() ? "Das bist du selbst" : "Schon eingeladen")+"</small></span></div>"
+      : invpRow({mail:q, uid:"", name:q, sub:"Noch nicht in deinen Freunden"}))+"</div>"; }
+  if(hit.length) h += "<div class=\"ag-lbl ivp-lbl\"><span>Freunde</span>"+(q ? "<span>"+hit.length+(hit.length===1 ? " Treffer" : " Treffer")+"</span>" : "")+"</div><div class=\"ivp-isl ivp-fr\">"+hit.map(invpRow).join("")+"</div>";
+  else if(q && !IVPMAIL.test(q)) h += "<p class=\"note ivp-none\">Kein Freund passt zu dieser Eingabe. Du kannst auch eine E-Mail-Adresse eintippen.</p>";
+  else if(!q && !all.length) h += "<p class=\"note ivp-none\">"+(FR.friends.length ? "Alle deine Freunde sind schon dabei oder eingeladen." : "Noch keine Freunde.")+" Tippe oben eine E-Mail-Adresse ein.</p>";
+  return h+"<p class=\"note ivp-hint\">Wer schon dabei oder eingeladen ist, erscheint hier nicht. Es wird keine E-Mail verschickt: Die Einladung erscheint in der App bei den Mitteilungen und oben im Profil.</p>"; }
+function invpFoot(){ var n = INVP ? INVP.ord.length : 0, vw = INVP && INVP.role==="viewer";
+  return "<div class=\"pop-foot ivp-foot\"><small class=\"ivp-sum\">"+(n ? (n===1 ? "1 Person" : n+" Personen")+(INVP.nach ? "" : " als "+(vw ? "Beobachter" : "Mitreisende")) : "")+"</small>"+
+    "<button type=\"button\" class=\"pf-go\" data-act=\"invpsend\""+(n && !INVP.busy ? "" : " disabled")+">"+(INVP && INVP.nach ? "Fragen senden" : "Einladung senden")+"</button></div>"; }
+function invpRender(first){
+  if(!INVP) return; var el = buPop("invPop", invpClose), man = canManage(INVP.id), vw = INVP.role==="viewer", ttl = INVP.nach ? "Wer war dabei?" : "Einladen";
+  var sb = function(v, lbl){ var on = INVP.role===v, lk = v==="member" && !man;
+    return "<button type=\"button\" class=\"pl-stb"+(lk ? " ivp-lk" : "")+"\" data-act=\"invprole\" data-v=\""+v+"\" aria-pressed=\""+on+"\""+(lk ? " disabled" : "")+"><b>"+(lk ? ic("lock") : "")+lbl+"</b></button>"; };
+  var h = "<div class=\"pop-card ivp-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\""+ttl+"\">"+buHead(ttl, "data-act=\"invpx\"")+
+    (INVP.nach ? "" : "<div class=\"pl-stseg ivp-seg\" role=\"group\" aria-label=\"Einladen als\">"+sb("member", "Mitreisende")+sb("viewer", "Beobachter")+"</div>"+
+      (man ? "" : "<p class=\"note ivp-why\">Mitreisende können nur Admins einladen.</p>"))+
+    "<label class=\"frs-q ivp-q\">"+FRSICO+"<input type=\"search\" id=\"ivpQ\" value=\""+esc(INVP.q)+"\" placeholder=\"Name oder E-Mail-Adresse\" aria-label=\"Name oder E-Mail-Adresse\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\" enterkeyhint=\"search\"></label>"+
+    "<div class=\"ivp-res\">"+invpRes()+"</div>"+invpFoot()+"</div>";
+  if(first || el.hidden) buShow(el, h);
+  else { var r = el.querySelector(".ivp-res"), st = r ? r.scrollTop : 0; el.innerHTML = h; var r2 = el.querySelector(".ivp-res"); if(r2) r2.scrollTop = st; }
+}
+/* Nur Liste und Fuß neu (Suchfeld behält Fokus und Tastatur) */
+function invpUpd(){ var el = $("invPop"); if(!el || !INVP) return; var r = el.querySelector(".ivp-res"), f = el.querySelector(".ivp-foot"), q = $("ivpQ");
+  var go = function(){ if(r){ var st = r.scrollTop; r.innerHTML = invpRes(); r.scrollTop = st; } if(f) f.outerHTML = invpFoot(); };
+  if(q && document.activeElement===q) kbHold(q, go); else go(); }
+function invpTog(t){ if(!INVP) return; var k = t.getAttribute("data-mail"); if(!k) return;
+  if(INVP.sel[k]){ delete INVP.sel[k]; INVP.ord = INVP.ord.filter(function(x){ return x!==k; }); }
+  else { INVP.sel[k] = {mail:k, uid:t.getAttribute("data-uid")||"", name:t.getAttribute("data-name")||k, sub:t.getAttribute("data-uid") ? "" : "Noch nicht in deinen Freunden"}; INVP.ord.push(k);
+    if(!t.getAttribute("data-uid") && INVP.q.trim().toLowerCase()===k){ INVP.q = ""; var q = $("ivpQ"); if(q) q.value = ""; } }
+  invpUpd(); }
+function invpRole(v){ if(!INVP || INVP.nach) return; if(v==="member" && !canManage(INVP.id)) return; INVP.role = v==="viewer" ? "viewer" : "member";
+  var el = $("invPop"); if(!el) return; [].forEach.call(el.querySelectorAll("[data-act=invprole]"), function(b){ b.setAttribute("aria-pressed", b.getAttribute("data-v")===INVP.role); }); invpUpd(); }
+function invpSend(){ if(!INVP || INVP.busy || !INVP.ord.length) return; var P = INVP, ms = P.ord.slice(), FV = window.firebase.firestore.FieldValue;
+  var u = {invites:FV.arrayUnion.apply(FV, ms)}; u.viewInvites = P.role==="viewer" ? FV.arrayUnion.apply(FV, ms) : FV.arrayRemove.apply(FV, ms);
+  P.busy = 1; invpUpd();
+  tripRef(P.id).update(u).then(function(){ invRole = P.role; ms.forEach(invLocal); var n = ms.length;
+    toast(n===1 ? P.sel[ms[0]].name+(P.nach ? " gefragt" : " eingeladen") : n+" Personen "+(P.nach ? "gefragt" : "eingeladen"), false); invpClose(); shRefresh(); },
+    function(e2){ P.busy = 0; invpUpd(); toast("Einladen fehlgeschlagen"+(e2 && e2.message ? ": "+e2.message : ""), false); }); }
+document.addEventListener("input", function(e){ if(e.target && e.target.id==="ivpQ" && INVP){ INVP.q = e.target.value; invpUpd(); } });
 /* Änderung im Planer: Entwurf aus der Reise, ändern, wie „Speichern“ übernehmen (Tagespläne/Unterkünfte wandern mit, vorher Rückfrage) */
 function plEdit(fn){
   var t = T(); if(!t || isRO()) return; var d = tripToDraft(t, "edit"); ortInit(d);
@@ -1591,29 +1645,30 @@ function plhDo(k, i){ var t = T(), o = t && t.orte[i]; if(!o) return;
   else if(k==="del") askConfirm("„"+(o.n || "Ziel")+"“ entfernen?", "Die Nächte werden wieder frei. Tagespläne dieses Ziels kommen zurück zu Gemerkt.", "Entfernen", function(){ var snap = snapshot(), nm = o.n || "Ziel";
     plEdit(function(d){ d.orte.splice(i, 1); if(d.orte[i]) delete d.orte[i].v; if(d.orte.length < 2) d.orte.forEach(function(x){ delete x.nn; }); else ortChain(d); d.done = function(){ undoSnap = snap; toast("„"+nm+"“ entfernt", true); }; }); }); }
 // Ziehen nach dem Halten
-function plhDragStart(zb, x, y){ plhMenuClose(true); var rows = plhRows(), from = rows.indexOf(zb), sc = $("plView"); if(from < 0 || rows.length < 2) return false;
+function plhDragStart(zb, x, y){ plhMenuClose(true); var D0, rows = plhRows(), from = rows.indexOf(zb), sc = $("plView"); if(from < 0 || rows.length < 2) return false;
   var r = zb.getBoundingClientRect(), st = sc.scrollTop, lift = zb.cloneNode(true); lift.classList.add("plh-drag"); lift.setAttribute("aria-hidden", "true"); lift.removeAttribute("data-i");
   lift.style.left = r.left+"px"; lift.style.top = r.top+"px"; lift.style.width = r.width+"px"; $("plView").appendChild(lift);
   zb.classList.add("plh-gap"); document.body.classList.add("plhdrag");
   PLH.d = {zb:zb, rows:rows, from:from, to:from, lift:lift, r:r, h:r.height, sc:sc, st0:st,
-    tops:rows.map(function(e){ return e.getBoundingClientRect().top + st; }), y:y, raf:0};
+    tops:rows.map(function(e){ return e.getBoundingClientRect().top + st; }), hs:rows.map(function(e){ return e.getBoundingClientRect().height; }), y:y, raf:0};
+  // Karten sind verschieden hoch (aufgeklappte Ziele): am Finger hängt nur der Kopf der Karte; Platz des Ziels = seine Höhe samt Fahrt-Zeile
+  D0 = PLH.d; D0.lh = lift.getBoundingClientRect().height; D0.slot = from < rows.length - 1 ? D0.tops[from + 1] - D0.tops[from] : from > 0 ? D0.tops[from] - (D0.tops[from - 1] + D0.hs[from - 1]) + D0.hs[from] : D0.hs[from];
   var inn = lift.querySelector(".pl-zh"); if(inn && !reduceMotion) inn.animate([{transform:"scale(1)"}, {transform:"scale(1.03)"}], {duration:300, easing:EASE.spring, fill:"forwards"});
   plhDragMove(y); plhEdge(); return true; }
 function plhDragMove(y){ var D = PLH && PLH.d; if(!D) return; D.y = y; var ds = D.sc.scrollTop - D.st0, dy = y - PLH.y0;
   D.lift.style.transform = "translate3d(0,"+dy.toFixed(1)+"px,0)";
-  var cy = D.r.top + D.h / 2 + dy + ds + D.st0, best = D.to, bd = Math.abs(cy - (D.tops[D.to] + D.h / 2));   // in Inhalts-Koordinaten
-  D.tops.forEach(function(tp, j){ var dd = Math.abs(cy - (tp + D.h / 2)); if(dd < bd && dd < D.h * .45){ best = j; bd = dd; } });
+  var cy = y + D.sc.scrollTop, best = 0;   // Finger in Inhalts-Koordinaten; neuer Platz = Zahl der anderen Ziele, deren Mitte über dem Finger liegt
+  D.tops.forEach(function(tp, j){ if(j!==D.from && tp + D.hs[j] / 2 < cy) best++; });
   if(best!==D.to){ D.to = best; plhLay(); } }
 function plhLay(){ var D = PLH && PLH.d; if(!D) return;
-  D.rows.forEach(function(e, j){ if(j===D.from) return; var nj = j; if(D.from < D.to && j > D.from && j <= D.to) nj = j - 1; else if(D.from > D.to && j < D.from && j >= D.to) nj = j + 1;
-    var sh = D.tops[nj] - D.tops[j]; e.style.transition = reduceMotion ? "none" : "transform .3s "+EASE.sheet; e.style.transform = sh ? "translate3d(0,"+sh.toFixed(1)+"px,0)" : ""; }); }
+  D.rows.forEach(function(e, j){ if(j===D.from) return; var sh = D.from < D.to && j > D.from && j <= D.to ? -D.slot : D.from > D.to && j < D.from && j >= D.to ? D.slot : 0; e.style.transition = reduceMotion ? "none" : "transform .3s "+EASE.sheet; e.style.transform = sh ? "translate3d(0,"+sh.toFixed(1)+"px,0)" : ""; }); }
 // Rand: Seite scrollt mit (je Bild, schneller je näher am Rand)
 function plhEdge(){ var D = PLH && PLH.d; if(!D) return; var b = D.sc.getBoundingClientRect(), top = Math.max(b.top, 0) + 90, bot = Math.min(b.bottom, innerHeight) - 90, v = 0;
   if(D.y < top) v = -Math.min(14, (top - D.y) / 5); else if(D.y > bot) v = Math.min(14, (D.y - bot) / 5);
   if(v){ var s0 = D.sc.scrollTop; D.sc.scrollTop = s0 + v; if(D.sc.scrollTop!==s0) plhDragMove(D.y); }
   D.raf = requestAnimationFrame(plhEdge); }
 function plhDragEnd(cancel){ var D = PLH && PLH.d; if(!D){ PLH = null; return; } PLH = {d:D, mode:3};   // bis die Zeile eingeglitten ist, nicht neu zeichnen cancelAnimationFrame(D.raf); if(cancel) { D.to = D.from; plhLay(); }
-  var ds = D.sc.scrollTop - D.st0, ty = D.tops[D.to] - D.tops[D.from] - ds;
+  var ds = D.sc.scrollTop - D.st0, ty = (D.to > D.from ? D.tops[D.to] + D.hs[D.to] - D.hs[D.from] : D.tops[D.to]) - D.tops[D.from] - ds;
   var fin = function(){ if(PLH && PLH.d===D) PLH = null; D.lift.remove(); document.body.classList.remove("plhdrag"); D.zb.classList.remove("plh-gap");
     D.rows.forEach(function(e){ e.style.transition = ""; e.style.transform = ""; }); if(D.to!==D.from) plhMove(D.from, D.to); else plhFlush(); };
   if(reduceMotion){ fin(); return; }

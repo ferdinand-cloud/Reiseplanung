@@ -5052,14 +5052,6 @@ li.st .sub,.ag-row small,.ls-t small{font-size:13.5px;font-weight:400;color:var(
 .share .rseg button[aria-pressed="true"]{background:var(--acglas),var(--accent,#467B95);color:var(--onac,#fff);box-shadow:none}
 .share .sh-none{margin:0 4px 6px}
 .share .frs-wrap{margin-top:8px}
-.pl-stseg{display:flex;gap:4px;padding:3px;border-radius:16px;background:rgba(118,118,128,.12)}
-.pl-stb{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;border:0;border-radius:13px;background:none;padding:9px 6px;font:inherit;color:var(--ink);cursor:pointer}
-.pl-stb b{font-weight:600;font-size:15px}
-.pl-stb small{font-size:12px;color:var(--muted);text-align:center}
-.pl-stb[aria-pressed="true"]{background:var(--acglas),var(--accent,#467B95);color:var(--onac,#fff)}
-.pl-stb[aria-pressed="true"] small{color:inherit;opacity:.85}
-.pl-stb[disabled]{cursor:default;opacity:.75}
-.pl-stb[aria-pressed="true"][disabled]{opacity:.85}
 .pl-nm input[disabled]{opacity:.7}
 .cf-alt.del{color:var(--del)}
 #jpMenu [data-act="mleave"] :is(b,.ai){color:var(--del) !important}
@@ -5179,11 +5171,15 @@ button.rs-li{cursor:pointer}
 [data-act=rsmail]:not(.rs-on) b{color:var(--muted)}
 [data-act=rsmail].rs-on .rs-ic{background:var(--acglas),var(--accent,#467B95);color:var(--onac,#fff)}
 .rs-none{margin:6px 6px 0}
-.pl-stb b{font-size:15px}
 #jpMenu[data-kind="rsrole"] [data-act="mremove"] b,#jpMenu[data-kind="rsinv"] [data-act="minvdel"] b{color:var(--del)}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .rs-li + .rs-li{border-top-color:rgba(255,255,255,.1)} }
 :root[data-theme="dark"] .rs-li + .rs-li{border-top-color:rgba(255,255,255,.1)}
 .pl .rs-isl{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+/* Status der Reise (Reise-Einstellungen, 20.12.2026): Statuszeile mit Kapsel-Knopf, Wechsel nach Rückfrage */
+.rs-st .rs-li{min-height:62px}
+.rs-sti.on{background:color-mix(in srgb,var(--accent,#467B95) 15%,transparent);color:var(--accent,#467B95)}
+.rs-stbtn{flex:0 0 auto;border:0;border-radius:999px;padding:8px 14px;background:rgba(118,118,128,.12);color:var(--accent,#467B95);font:inherit;font-size:14.5px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rs-stbtn:active{opacity:.6}
 .rs-stack .rs-av{box-shadow:0 0 0 2px var(--sheet,#fff)}
 .rs-nofr{margin:10px 6px 0}
 /* Aufbau 2E: eigener Lupen-Knopf (Kartensuche) über Werkzeug und Standort; auf breiten Bildschirmen nicht */
@@ -9244,12 +9240,9 @@ body.k2e #tripMenu.tm-scr .tm-sf{background:#f2f2f5;box-shadow:0 .5px 0 var(--li
 #plView.plb .pl-rk,#plView.plb .pl-addz.g .pl-rk{background:var(--plis);color:var(--ink);box-shadow:0 0 0 .5px rgba(0,0,0,.05),0 1px 3px rgba(0,0,0,.07)}
 #plView.plb .pl-rk svg path{stroke-width:1.6}
 #plView.plb .pl-bdg{position:absolute;top:-3px;left:calc(50% + 10px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--acglas),var(--accent);color:var(--onac);font:600 11px/18px var(--f-body);font-style:normal;text-align:center}
-#plView.plb .pl-zs{margin-top:18px}
-#plView.plb .pl-zs > .pl-zn{display:block;width:100%;padding:0 6px 7px}
-#plView.plb .pl-zs > .pl-zn b{display:flex;align-items:center;gap:4px;font-size:12.5px;font-weight:600;color:var(--muted)}
-#plView.plb .pl-zs .pl-zch{width:14px;height:14px}#plView.plb .pl-zs .pl-zch svg{width:12px;height:12px}
-#plView.plb .pl-zs.zcl .pl-zch{transform:rotate(-90deg)}
-#plView.plb .pl-zs.pl-rest{opacity:1}
+#plView.plb .pl-rest{margin-top:18px}
+#plView.plb .pl-rest > .pl-zn{display:block;width:100%;padding:0 6px 7px}
+#plView.plb .pl-rest > .pl-zn b{display:flex;align-items:center;gap:4px;font-size:12.5px;font-weight:600;color:var(--muted)}
 #plView.plb .pl-zi{border-radius:16px;background:var(--plis);overflow:hidden}
 #plView.plb .pl-zi .pl-zr,#plView.plb .pl-zi .pl-day{min-height:56px;padding:10px 14px;border-top:0;font-size:15.5px}
 #plView.plb .pl-zi .pl-zr small,#plView.plb .pl-zi .pl-day small{font-size:13.5px}
@@ -9445,6 +9438,36 @@ button.gb-row{cursor:pointer}
 .gba-card .chg-ck svg{width:13px;height:13px}
 .gba-card .on .chg-ck{background:var(--acglas),var(--accent);box-shadow:none}
 .gba-card .gb-none{margin:6px 4px 4px;text-align:center}
+/* Einladen (Entwurf B, 20.12.2026): Umschalter Mitreisende/Beobachter, Suche, „Ausgewählt“ über den Freunden, Auswahlkreis rechts, „Einladung senden“ unten */
+.ivp-card .ivp-seg{margin:0 0 10px}
+.ivp-card .ivp-seg .pl-stb b{display:inline-flex;align-items:center;gap:5px}
+.ivp-card .ivp-seg .pl-stb svg{width:14px;height:14px;stroke-width:1.1}
+.ivp-card .ivp-why{margin:-4px 4px 10px;font-size:12.5px}
+.ivp-card .ivp-q{display:flex;align-items:center;gap:8px;min-height:46px;border-radius:23px;padding:0 16px;background:rgba(118,118,128,.12);margin:0 0 4px;color:var(--muted)}
+.ivp-card .ivp-q svg{width:18px;height:18px;flex:0 0 18px;stroke-width:1.25}
+.ivp-card .ivp-q input{flex:1;min-width:0;border:0;background:none;outline:0;font:inherit;font-size:16px;color:var(--ink);padding:0}
+.ivp-card .ivp-res{max-height:min(48vh,440px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+.ivp-card .ivp-lbl{display:flex;justify-content:space-between;margin:14px 4px 6px}
+.ivp-card .ivp-isl{border-radius:16px;background:var(--pg-isl,rgba(255,255,255,.78));box-shadow:0 0 0 .5px var(--hair,var(--line));overflow:hidden}
+.ivp-card .ivp-row{position:relative;display:flex;align-items:center;gap:12px;width:100%;height:56px;padding:0 14px;border:0;border-radius:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.ivp-card .ivp-row + .ivp-row::before{content:"";position:absolute;top:0;left:66px;right:0;height:.5px;background:var(--hair,var(--line))}
+.ivp-card .ivp-tx{flex:1;min-width:0;display:flex;flex-direction:column}
+.ivp-card .ivp-tx b{font-weight:500;font-size:15.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ivp-card .ivp-tx small{font-size:13.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ivp-card .ivp-av{width:40px;height:40px;flex:0 0 40px;font-size:16px;font-weight:600}
+.ivp-card .frs-av.init{background:hsl(var(--avh,212) 45% 92%);color:hsl(var(--avh,212) 32% 44%)}
+.ivp-card .ivp-mail{display:grid;place-items:center;border-radius:50%;background:rgba(118,118,128,.12);color:var(--muted)}
+.ivp-card .ivp-mail svg{width:19px;height:19px;stroke-width:1.1}
+.ivp-card .ivp-off{cursor:default;opacity:.6}
+.ivp-card .chg-ck{width:26px;height:26px;flex:none;border-radius:50%;box-shadow:inset 0 0 0 1.25px rgba(60,60,67,.3);display:grid;place-items:center;color:var(--onac,#fff)}
+.ivp-card .chg-ck svg{width:13px;height:13px}
+.ivp-card .on .chg-ck{background:var(--acglas),var(--accent);box-shadow:none}
+.ivp-card .ivp-none{margin:14px 6px 0;text-align:center}
+.ivp-card .ivp-hint{margin:12px 6px 4px;font-size:12.5px}
+.ivp-card .ivp-foot{display:flex;flex-direction:column;gap:6px}
+.ivp-card .ivp-sum{min-height:15px;text-align:center;font-size:12.5px;color:var(--muted)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .ivp-card .frs-av.init{background:hsl(var(--avh,212) 22% 26%);color:hsl(var(--avh,212) 40% 78%)} }
+:root[data-theme="dark"] .ivp-card .frs-av.init{background:hsl(var(--avh,212) 22% 26%);color:hsl(var(--avh,212) 40% 78%)}
 
 
 /* ===== Rückfrage „Schwebende Glasinseln“ (Entwurf C, Ferdinand 11.12.2026; BEWEGUNG.md Block 2 Nr. 16) – askConfirm/askChoice (cfShow).
@@ -10248,3 +10271,59 @@ body.k2e .lyk-b[aria-pressed="true"] .lyk-c,#body .dkb.on .dkc,body.k2e #body .k
 /* Trefferzahl in eigener Glaskapsel, über Fotos lesbar (20.12.2026) */
 .chs-bar>.chs-n{flex:0 1 auto;margin:0 auto;padding:0 12px;height:30px;line-height:30px;border-radius:15px;color:var(--ink);font-weight:500;background:var(--pg-btn,var(--fill));-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:0 0 0 .5px rgba(0,0,0,.06)}
 .chs-bar>.chs-n:empty{visibility:hidden}
+
+/* ===== Planer „Reiseablauf zum Aufklappen“, Design „Reisefaden“ (Ferdinand 20.12.2026, Entwurf G · Variante 2):
+   links eine Linie durch die ganze Reise, Ziele als weiße Karten mit nummeriertem Knoten, Fahrt/Hinreise/Abreise als kleiner Knoten mit Symbol.
+   Angaben am Ziel als ruhige Textzeile (Unterkunft offen = Akzent); Tipp klappt „Unterkunft“ und „Tage“ in der Karte auf. Nur Planer-Ansicht. */
+#plView.plb{--plrf:#CDCFD6}
+:root[data-theme="dark"] #plView.plb{--plrf:#3A3A3C}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #plView.plb{--plrf:#3A3A3C} }
+#plView.plb .pl-rf:not(.pl-rf0){position:relative;padding:0 0 0 30px;border-radius:0;background:none}
+#plView.plb .pl-rf:not(.pl-rf0)::before{display:block;left:12px;top:21px;bottom:21px;width:2px;border-radius:1px;background:var(--plrf)}
+#plView.plb .pl-rf:not(.pl-rf0) > .pl-zb{position:relative;margin:0;border-radius:16px;background:var(--plis)}
+#plView.plb .pl-rf:not(.pl-rf0) .pl-kno{position:absolute;left:-30px;top:15px;width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--plis);font:600 13px/26px var(--f-body);text-align:center;box-shadow:0 0 0 3px var(--plbg)}
+#plView.plb .pl-rf:not(.pl-rf0) .pl-zh{min-height:0;padding:12px 12px 0 14px}
+#plView.plb .pl-rf:not(.pl-rf0) .pl-zh:last-child{padding-bottom:12px}
+#plView .pl-zsum{display:flex;align-items:center;gap:6px;width:100%;border:0;background:none;padding:6px 12px 12px 14px;font:400 13.5px/1.3 var(--f-body);color:var(--muted);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#plView .pl-zsum > span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#plView .pl-zsum b{font-weight:500;color:var(--accent)}
+#plView .pl-zsum span i{font-style:normal;color:color-mix(in srgb,var(--ink) 78%,var(--muted))}
+#plView .pl-zsum .pl-zch{flex:none;display:grid;place-items:center;width:18px;height:18px;color:var(--muted)}
+#plView .pl-zsum .pl-zch svg{width:14px;height:14px}
+#plView .pl-zsum[aria-expanded=true] .pl-zch{transform:rotate(180deg)}
+#plView.plb .pl-rf:not(.pl-rf0) .pl-zi{border-radius:0 0 16px 16px;background:none}
+#plView .pl-gl{padding:13px 14px 3px;border-top:.5px solid var(--hair);font:600 12.5px/1 var(--f-body);color:var(--muted)}
+#plView.plb .pl-rf:not(.pl-rf0) .pl-zi > .pl-gl::before,#plView.plb .pl-rf:not(.pl-rf0) .pl-zi > .pl-gl + *::before{display:none}
+#plView.plb .pl-rf:not(.pl-rf0) > .pl-legw{min-height:42px;padding:0 0 0 4px;gap:4px}
+#plView.plb .pl-rf:not(.pl-rf0) > .pl-legw::before{display:none}
+#plView.plb .pl-rf:not(.pl-rf0) .pl-leg{gap:0;min-height:42px;padding:0;font-size:13.5px}
+#plView.plb .pl-rf:not(.pl-rf0) .pl-leg b{font-weight:500;color:color-mix(in srgb,var(--ink) 78%,var(--muted))}
+#plView.plb .pl-rf:not(.pl-rf0) .pl-leg u{text-decoration:none;font-weight:500;color:var(--accent)}
+#plView.plb .pl-rf:not(.pl-rf0) .pl-leg .pl-mi,#plView.plb .pl-rf:not(.pl-rf0) .pl-legw .pl-fl .pl-mi{position:absolute;left:-29px;top:50%;display:grid;place-items:center;flex:none;width:24px;height:24px;margin:-12px 0 0;border-radius:50%;background:var(--plis);box-shadow:inset 0 0 0 1.25px var(--plrf),0 0 0 3px var(--plbg);color:color-mix(in srgb,var(--ink) 78%,var(--muted))}
+#plView.plb .pl-rf:not(.pl-rf0) .pl-leg .pl-mi svg,#plView.plb .pl-rf:not(.pl-rf0) .pl-legw .pl-fl .pl-mi svg{width:15px;height:15px;stroke-width:1.5}
+#plView.plb .pl-rf:not(.pl-rf0) .pl-legw .pl-fl{position:static;flex:1 1 60%;min-width:0;padding:6px 0}
+#plView.plb .pl-rf:not(.pl-rf0) .pl-end{flex-wrap:wrap}
+#plView.plb .pl-rf:not(.pl-rf0) .pl-endl{flex:0 0 100%;padding:8px 0 0;font:600 12.5px/1 var(--f-body);color:var(--muted)}
+#plView.plb .pl-rf:not(.pl-rf0) .pl-plus{flex:0 0 40px;width:40px;height:42px}
+#plView.plb .pl-rf:not(.pl-rf0) .pl-plus svg{width:18px;height:18px}
+#plView.plb .pl-rf:not(.pl-rf0) .pl-addin{margin:6px 0 8px}
+#plView .pl-flin{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;margin:0 0 10px;padding:0 14px;border:0;border-radius:16px;background:var(--plis);font:500 15px/1.2 var(--f-body);color:var(--accent);text-align:left;cursor:pointer}
+#plView .pl-flin span{flex:1}
+#plView .pl-flin svg{width:18px;height:18px}
+#plView .pl-flin .chev{color:color-mix(in srgb,var(--muted) 60%,transparent)}
+#plView .pl-zb.plh-drag .pl-zi,#plView .pl-zb.plh-drag .pl-kno{display:none}
+#plView.plb .pl-rf:not(.pl-rf0) .pl-leg .pl-mi0{box-shadow:inset 0 0 0 1.25px var(--accent),0 0 0 3px var(--plbg)}
+#plView.plb .pl-rf:not(.pl-rf0) .pl-legw .pl-fl b{font-size:14.5px;font-weight:500}
+#plView.plb .pl-rf:not(.pl-rf0) .pl-legw .pl-fl small{font-size:13px}
+
+/* Reise-Einstellungen › Offline als Schalter mit Rückfrage (Entwurf A, Ferdinand 20.12.2026): Zeile mit Schalter, Fortschritt als dünner Balken, Aktualisieren als zweite Zeile */
+.offm .off-sw .rs-tx{flex:1 1 auto;min-width:0}
+.offm .off-sw:disabled{opacity:.55;cursor:default}
+.offm .off-sw .sw-mini{margin-left:8px}
+.offm .off-run{display:flex;align-items:center;gap:12px;padding:0 14px 10px 62px;margin-top:-4px}
+.offm .off-bar{flex:1 1 auto;height:3px;border-radius:2px;background:color-mix(in srgb,var(--ink) 10%,transparent);overflow:hidden}
+.offm .off-bar i{display:block;height:100%;border-radius:2px;background:var(--accent);transition:width .3s ease}
+.offm .off-stop{border:0;background:none;padding:4px 0;font:500 13.5px/1.2 var(--f-body,inherit);color:var(--accent);cursor:pointer}
+.offm .rs-li[data-act="offload"]{border-top:.5px solid rgba(60,60,67,.14)}
+.offm .rs-li[data-act="offload"] small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl .note.off-fn{margin:8px 6px 0}

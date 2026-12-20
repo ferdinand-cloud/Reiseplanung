@@ -18,7 +18,7 @@ Nachgetragene Reise (eigene): Checkliste statt Status (Ort nachtragen, Fotos zuo
 | Karte | Karte an der Reise (heute bzw. erster Tag) | `09g` · rspmap · G | ✅ |
 | Planer | Planer (4.2) | `09g` · rspgo plan · G | ✅ |
 | Reisechat | Reisechat (05) – nur bei mehr als einer Person | `09g` · rspchat · C | ✅ |
-| Einladen | Einstellungen › Personen einladen (Mitreisende bzw. Beobachter) | `09g` · rspgo seti · C | ✅ |
+| Einladen | Bereich von unten „Einladen“ (4.4, Mitreisende bzw. Beobachter) | `09g` · rspgo seti → invpOpen · C | ✅ |
 | Reise ankündigen / Tipps | Ankündigen-Bereich bzw. Tipps-Liste (06) | `09e` · C | ✅ `Teilen/AnkuendigenBlatt` |
 | Tageskreis | Karte an diesem Tag | `09g` · rspday · G | ✅ |
 | Heute › Tagesplan | Plan-Bereich des Tages | `09g` · C | ✅ |
@@ -36,7 +36,7 @@ Nachgetragene Reise (eigene): Checkliste statt Status (Ort nachtragen, Fotos zuo
 ## 4.2 Planer (Vollbild, „Testreise · Planer“)
 
 **Herkunft:** Reise-Menü › Planer · Reiseseite › Planer. **Zurück:** × oben rechts (bzw. ‹) → Herkunft. Laptop darf Karte zeigen, Telefon ohne Karte.
-**Aufbau (G, Bild):** Kopf: Zahnrad links (Einstellungen), Titel Reise + „Planer“, × rechts · „Route“ + „11.–16. Dez. · 5 Nächte“ · **Ziele** als Insel je Ziel (Name, „ganze Reise · Fr 11.12. – Mi 16.12.“, „5 Nächte“, mit − / + für Nächte), zwischen Zielen **Etappe** (Verkehrsmittel + Dauer, Tipp klappt Wahl auf) und **+ Ziel dazwischen** · runde Knöpfe **Reiseziel** · **Flug** · **Unterkünfte** (Zahl = Kandidaten) · **Zeitraum** · je Ziel aufklappbar („New York · 6 Tage ⌄“): Unterkunft („Hotel Test · 5 Nächte gebucht ›“), **Gemerkt · n** (aufklappbar), Tage („1 Fr 11.12. · noch leer ›“, „2 Stopps · Brooklyn Bridge …“).
+**Aufbau („Reiseablauf zum Aufklappen“, Design Reisefaden, Ferdinand 20.12.2026; Bilder Projektdateien `planer-route-trennen/`):** Kopf: Zahnrad links (Einstellungen), Titel Reise + „Planer“, × rechts · „Reiseablauf“ + „11.–16. Dez. · 5 Nächte, alle verteilt“ · **eine Liste in Reihenfolge der Reise** an einer Linie links: **Hinreise** (kleiner Knoten) · je Ziel eine weiße **Karte mit nummeriertem Knoten** (Name, „Fr 11.12. – Mo 14.12.“, Nächte − / +, darunter Angaben „Unterkunft offen · 3 Tage · 6 Stopps“ bzw. Name der Unterkunft, Pfeil ⌄) · zwischen den Karten die **Fahrt** (Knoten mit Symbol, „Zug · ca. 7,5 h ⌄“, rechts **+ Ziel dazwischen**) · **Abreise** · darunter runde Knöpfe **Reiseziel** · **Unterkünfte** (Zahl = Kandidaten) · **Zeitraum** (kein Flug-Knopf mehr). Jedes Ziel steht nur einmal da; aufgeklappt zeigt die Karte **„Unterkunft“** („Hotel Test · 5 Nächte gebucht ›“ bzw. „Nacht 1–2 · noch keine Unterkunft · Suchen“) und **„Tage“** (Gemerkt · n, „1 Fr 11.12. · noch leer ›“) mit eigener Überschrift. Laufendes Ziel und einziges Ziel sind von selbst offen.
 
 | Element / Geste | Wirkung | Web | iPhone |
 | --- | --- | --- | --- |
@@ -44,17 +44,18 @@ Nachgetragene Reise (eigene): Checkliste statt Status (Ort nachtragen, Fotos zuo
 | × | schließt | `18` · C | ✅ |
 | Nächte − / + am Ziel | Nacht weniger/mehr; reicht der Zeitraum nicht: Rückfrage „Woher soll die Nacht kommen?“ (anderes Ziel abgeben / Reise verlängern) | `16` · plnn/plEdit · C | ✅ |
 | + zwischen Zielen | Ziel dazwischen einfügen (Suche Stadt/Region/Land, Abbrechen) | `16` · pladd/pladdx · C | ✅ |
-| Etappe zwischen Zielen | Verkehrsmittel wählen (Flug, Zug, Auto, Bus, Fähre …), Dauer ca. | `16` · plleg/plmode · C | ✅ |
+| Fahrt zwischen Zielen | Verkehrsmittel wählen (Auto, Zug, Bus, Flug, Fähre), Dauer ca.; bei „Flug“ darunter **Flugdaten eintragen** (4.6) | `16` · plleg/plmode/plfl · C | ⚠️ Wahl ✅, „Flugdaten eintragen“ und Knoten am Faden fehlen (Zweig `iphone/planer`, in Arbeit 20.12.) |
+| Hinreise / Abreise (20.12.2026) | Zeile vor dem ersten bzw. nach dem letzten Ziel: Verkehrsmittel wählen („Hinreise · wählen ⌄“ → „Hinreise · Zug“), gespeichert an der Reise (`hinv`/`abv`); bei „Flug“ **Flugdaten eintragen**; ein eingetragener Flug am ersten/letzten Tag steht dort statt der Wahl; Beobachter sehen nur Eingetragenes | `16` · plleg/plmode (data-i hin/ab) · C | ❌ in Arbeit 20.12. |
 | Reiseziel | Reise bearbeiten mit neuem Ziel | `18` · zieladd · C | ✅ „Reiseziel hinzufügen“ |
-| Flug | Flug eintragen (4.6) | `16` · plfl · C | ✅ `FlugBlatt` |
+| Flug (runder Knopf) | entfällt seit 20.12.2026: Flug über Hinreise/Abreise/Fahrt › Flug › „Flugdaten eintragen“; nur ohne Reiseziele steht der Knopf noch da | `16` · plfl · C | ⚠️ Knopf noch da (in Arbeit 20.12.) |
 | Unterkünfte | Unterkünfte-Seite (4.5) | `16` · plstays · G | ✅ `UnterkuenfteSeite` |
 | Zeitraum | Kalender (An-/Abreise), Nächte verteilen | `16` · plrng → rngOpen · C | ✅ |
-| Ziel-Kopf ⌄ | Ziel ein-/ausklappen | `16` · plzt · C | ✅ `PlanerSeite` (Pfeil dreht, „· Unterkunft fehlt“ im eingeklappten Kopf) geprüft 16.12. |
+| Angaben-Zeile am Ziel ⌄ | Ziel auf-/zuklappen: zeigt „Unterkunft“ und „Tage“ in der Karte; zugeklappt „Unterkunft offen“ (Akzent) bzw. Name der Unterkunft · Tage · Stopps | `16` · plzt/plZOpen/plZDef · C | ⚠️ alter Aufbau (Route oben, Abschnitte je Ziel unten) – Umbau in Arbeit 20.12. |
 | Unterkunft-Zeile | Unterkunft öffnen (gebucht/Kandidat) | `16` · plstay · C | ✅ |
 | Gemerkt · n | aufklappen | `16` · plgm · C | ✅ `PlanerSeite` geprüft 16.12. |
 | Tag-Zeile | aufklappen: Stopps + **„Tag auf der Karte planen ›“** (Karte, Plan halbhoch) | `16` · pltog/plday · C | ✅ „Tag auf der Karte planen“ |
 | Ziel entfernen | aus Halten/Menü: Nächte frei, Tagespläne zurück zu Gemerkt | `16` · C | ✅ „Ziel entfernen“ + Rückfrage |
-| Ziel verschieben | Reihenfolge der Ziele | `16` · C | ✅ „Nach oben/Nach unten“ |
+| Ziel verschieben | Reihenfolge der Ziele (Halten, dann ziehen: am Finger der Kopf der Karte, Platz wechselt über der Mitte der anderen Karte; oder Menü Nach oben/unten) | `16` · PLH · C | ✅ „Nach oben/Nach unten“ |
 | Ziel auf der Karte zeigen | Halten-Menü „Auf der Karte zeigen“ (PLH) | `16` · plhMenu · C | ✅ Kontextmenü am Ziel → Karte an der Reise, erster Tag des Ziels (`PlanerSeite`) 14.12. |
 | Leer | Hinweis „Reiseziele eintragen“ | `16` · zielHint · C | ✅ „Noch keine Reiseziele.“ |
 | Beobachter/Ansicht | nur lesen | `16` · isRO · C | ✅ |
@@ -73,15 +74,15 @@ Nachgetragene Reise (eigene): Checkliste statt Status (Ort nachtragen, Fotos zuo
 
 ## 4.4 Reise-Einstellungen (Vollbild)
 
-**Aufbau (G):** „Reise-Einstellungen“ · Titelbild + Name mit **Ändern** · **Personen:** Mitreisende (Liste, „Einladen“, Admin/Mitreisend umschalten, Entfernen, Einladung zurückziehen; ohne Anmeldung „Melde dich an, um Reisen zu teilen“) · **Beobachter** („Sehen mit, ändern nichts“) · **Wer sieht die Reise** (Privat · Freunde · Alle, mit Erklärung; „Alle“ mit Rückfrage) · **Status:** Aktiv | Abgeschlossen · **Offline** (4.9) · **Reise löschen** (rot, Rückfrage; kommt unter „Gelöschte Reisen“) bzw. **Reise verlassen** (Rückfrage, mit „Inhalte löschen“-Wahl).
+**Aufbau (G):** „Reise-Einstellungen“ · Titelbild + Name mit **Ändern** · **Status** direkt darunter (seit 20.12.2026, Ferdinand): Insel mit Zeile „Aktiv · Läuft gerade/In Planung/Option“ bzw. „Abgeschlossen · Bei den vergangenen Reisen“ und Kapsel-Knopf **Abschließen** bzw. **Wieder öffnen** (nur Admin/Besitzer) · **Personen:** Mitreisende (Liste, „Einladen“, Admin/Mitreisend umschalten, Entfernen, Einladung zurückziehen; ohne Anmeldung „Melde dich an, um Reisen zu teilen“) · **Beobachter** („Sehen mit, ändern nichts“) · **Wer sieht die Reise** (Privat · Freunde · Alle, mit Erklärung; „Alle“ mit Rückfrage) · **Offline** (4.9) · **Reise löschen** (rot, Rückfrage; kommt unter „Gelöschte Reisen“) bzw. **Reise verlassen** (Rückfrage, mit „Inhalte löschen“-Wahl).
 
 | Funktion | Web | iPhone |
 | --- | --- | --- |
 | Name ändern | `16` · plSetHTML · G | ✅ |
-| Mitreisende/Beobachter einladen (E-Mail oder Freunde), Rolle, entfernen, zurückziehen | `16`/`05` · rsinv/madmin/mremove/minvdel · C | ✅ `PersonenVerwalten` |
+| Mitreisende/Beobachter einladen: **Bereich von unten „Einladen“** (Entwurf B, 20.12.2026) mit Umschalter Mitreisende | Beobachter (normale Mitreisende: „Mitreisende“ mit Schloss gesperrt, „nur Admins“), Suche nach Name oder E-Mail filtert live, Antippen wählt aus (mehrere, Kreis rechts), Abschnitt „Ausgewählt“ bleibt beim Suchen oben, eingetippte E-Mail als eigene wählbare Zeile, schon Beteiligte/Eingeladene erscheinen nicht, „Einladung senden“ unten lädt alle auf einmal ein; nachgetragene Reise: Titel „Wer war dabei?“ ohne Umschalter, „Fragen senden“. Rolle, entfernen, zurückziehen wie bisher | `16`/`05` · rsinv → invpOpen/invpsel/invprole/invpsend, madmin/mremove/minvdel · C | 🟡 `PersonenVerwalten` (iPhone noch altes Feld mit „Einladen“ je Zeile, Umbau folgt) |
 | Wer sieht die Reise | `09m` · rnfreiopen · C | ✅ |
-| Status Aktiv/Abgeschlossen | `18` · pffin · G | ✅ |
-| Offline | `05` · offload/offdel/offstop · G | ✅ `OfflineKarteAbschnitt` nach dem Status (nicht für Beobachter): „Offline verfügbar“, Stand/Fortschritt, Laden/Aktualisieren, Abbrechen, Löschen mit Rückfrage, Hinweis was ohne Netz geht |
+| Status Aktiv/Abgeschlossen (unter Name; Knopf Abschließen/Wieder öffnen, Wechsel nur nach Rückfrage „Reise abschließen?“ / „Reise wieder öffnen?“, Abbrechen ändert nichts) | `16` plSetHTML · `18` · pffin · G | ⚠ iPhone noch alte Darstellung/Lage ohne Rückfrage (Web geändert 20.12.2026) |
+| Offline: Zeile „Offline verfügbar“ mit Schalter (Ferdinand 20.12.2026, Entwurf A). Schalter springt erst nach Rückfrage um: Einschalten „Offline verfügbar machen?“ mit Kacheln/MB/WLAN-Hinweis → „Jetzt laden“; Ausschalten „Offline-Daten entfernen?“ mit freiwerdenden MB → rot „Entfernen“ (bricht auch ein laufendes Laden ab). Beim Laden dünner Balken + „Abbrechen“ in der Insel; gespeichert: zweite Zeile „Aktualisieren“ (Kacheln, Zoom, ÖPNV). Fußnote, was ohne Netz geht | `05` · offtgl (offToggle)/offload/offstop · G | ⚠ `OfflineKarteAbschnitt` noch mit Knöpfen Laden/Aktualisieren/Löschen; Schalter folgt im Zweig iphone/offline-schalter |
 | Reise löschen (Rückfrage) | `18` · pfdel · G | ✅ |
 | Reise verlassen (Rückfrage) | `18` · mleave → leaveAsk · C | ✅ |
 | **Teilen › Link zum Mitverfolgen** (nur Besitzer): Schalter an/aus, **Link teilen** (`?folgen=<Schlüssel>&von=<Name>&n=<Reise>`), **Neuer Link** (alter gilt nicht mehr), **Anfragen** mit ✓ Annehmen (wird Beobachter) / ✕ Ablehnen (Rückfrage); Zeile zeigt „Aus“ · „An“ · „An · 2 Anfragen“ | `04` · vlBlock/vltoggle/vlshare/vlnew/vlyes/vlno · T („Mitverfolgen per Link“) | ✅ `Planer/MitverfolgenSeite.swift` (Kern `Mitverfolgen`, `MitverfolgenAnfragen` live aus vreqs, 16.12.) |
