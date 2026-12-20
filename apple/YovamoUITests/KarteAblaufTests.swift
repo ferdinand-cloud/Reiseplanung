@@ -148,6 +148,34 @@ final class KarteAblaufTests: XCTestCase {
         XCTAssertEqual(n.dropFirst().first?.label, erster, "Früherer erster Stopp steht nicht an zweiter Stelle")
     }
 
+    /// Ferdinand 20.12.2026: Ort in der Tagesleiste antippen öffnet die Ortskarte, die Karte zoomt aber nicht hin.
+    /// Jetzt: mindestens Zoom 16 und der Punkt liegt frei über der Ortskarte (Mac-Prüfung: vorher y 437 unter Oberkante 415, Zoom 15,64)
+    @MainActor func testOrtAusTagesleisteZoomtUndBleibtSichtbar() {
+        starten()
+        let stopp = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '1. '")).firstMatch
+        XCTAssertTrue(stopp.waitForExistence(timeout: 5), "Tageslinie fehlt")
+        let namen = app.staticTexts.matching(identifier: "kplan-name")
+        XCTAssertTrue(tippen(stopp, bis: namen.firstMatch, name: "ort-zoom"), "Tagesleiste öffnet nicht")
+        namen.element(boundBy: min(1, namen.count - 1)).tap()
+        let lage = app.descendants(matching: .any)["karte-ort-lage"]
+        XCTAssertTrue(lage.waitForExistence(timeout: 5), "Messpunkt fehlt")
+        let ende = Date().addingTimeInterval(8)
+        var wert = ""
+        while Date() < ende {
+            wert = (lage.value as? String) ?? ""
+            if !wert.isEmpty { break }
+            usleep(300_000)
+        }
+        bild("ort-aus-tagesleiste")
+        let t = wert.split(separator: ";").compactMap { Double($0) }
+        XCTAssertEqual(t.count, 3, "Keine Lage gemessen: \(wert)")
+        guard t.count == 3 else { return }
+        XCTAssertGreaterThan(t[1], 0, "Ortskarte nicht offen: \(wert)")
+        XCTAssertLessThan(t[0], t[1] - 16, "Punkt liegt unter der Ortskarte: \(wert)")
+        XCTAssertGreaterThan(t[0], 100, "Punkt liegt unter der Kopfleiste: \(wert)")
+        XCTAssertGreaterThanOrEqual(t[2], 15.9, "Karte zoomt nicht hinein: \(wert)")
+    }
+
     /// Etappe aufklappen › Stern öffnet „Vorschläge auf dem Weg“ mit den Reitern wie Web (Gemerkt · Ziele · Freunde · Öffentlich)
     @MainActor func testVorschlaegeAufDemWegReiter() {
         starten()

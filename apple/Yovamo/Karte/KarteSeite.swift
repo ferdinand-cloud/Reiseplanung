@@ -93,6 +93,8 @@ struct KarteSeite: View {
     @State private var navAmWeg: String?
     /// Tageslinie im Fenster (Kartenpunkt hineinziehen) und Einfügestelle während des Ziehens
     @State private var linienRahmen: CGRect = .zero
+    /// nur Vorschau (Oberflächentest): „y Punkt;Oberkante Ortskarte;Zoom“ nach Ort aus der Tagesleiste
+    @State private var ortLageTest = ""
     @State private var einfuegeStelle: Int?
     /// Gemerkte Lage beim Start (rp-last): Ausschnitt gilt statt „alles zeigen“, bis die Reise geladen ist
     @State private var lageKamera: LetzteLage.Kamera?
@@ -175,6 +177,14 @@ struct KarteSeite: View {
                 .animation(Bewegung.ruhig, value: Netz.shared.online)
                 .overlay(alignment: .top) { kopfleiste }
                 .overlay(alignment: .leading) { tageslinie }
+                .overlay(alignment: .topLeading) {
+                    if vorschau != nil {
+                        Color.clear.frame(width: 1, height: 1)
+                            .accessibilityElement()
+                            .accessibilityIdentifier("karte-ort-lage")
+                            .accessibilityValue(ortLageTest)
+                    }
+                }
                 .overlay(alignment: .bottomTrailing) { kartenKnoepfe }
                 .safeAreaInset(edge: .bottom) { untenLeiste }
                 .toolbarVisibility(.hidden, for: .navigationBar)
@@ -1120,6 +1130,13 @@ struct KarteSeite: View {
             }
             guard auswahl == o.id, let y = BlattOben.shared.y else { return }
             steuerung.ortZeigen(k, zoom: 16, blattY: y)
+            // Vorschau/Oberflächentest: Lage des Punkts nach dem Flug ablesbar machen (y Punkt · Oberkante Ortskarte · Zoom)
+            if vorschau != nil {
+                try? await Task.sleep(for: .seconds(1.8))
+                if let l = steuerung.lageAufBild(k) {
+                    ortLageTest = String(format: "%.0f;%.0f;%.2f", l.punkt.y, BlattOben.shared.y ?? -1, l.zoom)
+                }
+            }
         }
     }
 
