@@ -7035,6 +7035,38 @@ await test("Regel VERLAUF allgemein: Reise-Menü › Planer/Einstellungen/Ankün
   ok(!(await visible("#tripMenu")), "Reise-Menü springt über die Profilseite auf");
 });
 
+await test("Reise-Menü sofort da: Zurück aus Planer/Einstellungen zeigt das Reise-Menü ohne Hochfahren (Ferdinand 20.12.2026, IMG_3586)", async () => {
+  await seed();
+  const settle = () => page.waitForTimeout(1300);
+  // drittens: Zurückwischen (stellt die Seite darunter still um, wie begin() in 21-zurueckwischen.js)
+  for(const [act, wisch] of [["plopen", 0], ["plsetopen", 0], ["plopen", 1]]){
+    await rp(`closeMenus(); select(null); tab = "day"; renderSheet(); setSheet("mid"); true`); await settle();
+    await tapS(await visible("#kvTrip") ? "#kvTrip" : "#sheet [data-act=k2trip]"); await settle();
+    ok(await visible("#tripMenu"), "Reise-Menü öffnet nicht");
+    const end = await page.evaluate(() => document.getElementById("tripMenu").getBoundingClientRect().top);
+    await page.locator("#tripMenu [data-act="+act+"]").first().tap(); await settle();
+    ok(await rp(`PL.open`), act+": Planer öffnet nicht");
+    // Lage des Menüs Bild für Bild ab dem Schließen mitschreiben
+    await rp(`window.__tmL = []; window.__tmOn = true; (function f(){ if(!window.__tmOn) return; var e = document.getElementById("tripMenu"), v = !!e && !e.hidden && getComputedStyle(e).display!=="none"; if(!PL.open) window.__tmL.push(v ? Math.round(e.getBoundingClientRect().top) : null); requestAnimationFrame(f); })(); true`);   // erst ab dem Schließen zählen
+    if(wisch) await rp(`swbQuiet(function(){ document.querySelector("#plView [data-act=plclose]").click(); }); true`);
+    else await page.locator("#plView [data-act=plclose]").first().tap();
+    await page.waitForTimeout(900);
+    const L = await rp(`window.__tmOn = false; window.__tmL`);
+    const erst = L.findIndex(v => v!==null);
+    ok(erst >= 0, act+(wisch ? " (Wischen)" : "")+": Reise-Menü kommt nicht zurück");
+    ok(erst <= 2, act+": Reise-Menü erscheint erst nach "+erst+" Bildern (Karte ohne Menü dazwischen; Lagen "+L.slice(0, 14).join(",")+" … Ende "+end+")");
+    const weg = L.filter(v => v!==null && Math.abs(v - end) > 2);
+    ok(!weg.length, act+": Reise-Menü fährt neu hoch statt dazustehen (Lagen "+L.slice(0, 12).join(",")+" … Ende "+end+")");
+  }
+  // Das nächste echte Öffnen fährt wieder von unten ein (die Ruhe gilt nur für die Rückkehr)
+  await rp(`closeMenus(); true`); await settle();
+  ok(await rp(`!document.getElementById("tripMenu").hasAttribute("data-fxstill")`), "Ruhe-Merker bleibt nach dem Schließen am Reise-Menü");
+  await rp(`window.__tmL = []; window.__tmOn = true; (function f(){ if(!window.__tmOn) return; var e = document.getElementById("tripMenu"); if(!e.hidden) window.__tmL.push(Math.round(e.getBoundingClientRect().top)); requestAnimationFrame(f); })(); true`);
+  await tapS(await visible("#kvTrip") ? "#kvTrip" : "#sheet [data-act=k2trip]"); await page.waitForTimeout(900);
+  const L2 = await rp(`window.__tmOn = false; window.__tmL`);
+  ok(L2.length > 3 && L2[0] > L2[L2.length - 1] + 100, "Reise-Menü fährt beim normalen Öffnen nicht mehr von unten ein ("+L2.slice(0, 8).join(",")+")");
+});
+
 await test("Karte bleibt stehen: Reise-Menü › Planer/Einstellungen öffnen und schließen zoomt nicht heraus und wieder hinein (Ferdinand 09.12.2026)", async () => {
   await seed();
   const settle = () => page.waitForTimeout(1300);
