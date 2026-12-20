@@ -275,8 +275,9 @@ final class KarteAblaufTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(t[2], 15.9, "Karte zoomt nicht hinein: \(wert)")
     }
 
-    /// Erledigte Stopps als blasser Stapel oben in der Tagesleiste, Antippen fächert sie rechts auf (Ferdinand 20.12.2026, Entwurf A)
-    @MainActor func testErledigteGestapeltUndAufgefaechert() {
+    /// Erledigte Stopps als blasser Stapel oben in der Tagesleiste (Ferdinand 20.12.2026, Entwurf A): Antippen öffnet den Plan
+    /// (kein Fächer, IMG_3574), der Stapel rollt mit der Linie weg (nicht oben fest)
+    @MainActor func testErledigteGestapeltRolltMit() {
         app = XCUIApplication()
         app.launchArguments = ["-vorschau", "karte-erledigt"]
         app.launch()
@@ -284,17 +285,29 @@ final class KarteAblaufTests: XCTestCase {
         sleep(2)
         let stapel = app.buttons["tageslinie-erledigt"]
         XCTAssertTrue(stapel.waitForExistence(timeout: 5), "Kein Stapel der erledigten Stopps")
-        XCTAssertEqual(stapel.label, "2 erledigte Stopps zeigen")
+        XCTAssertEqual(stapel.label, "2 erledigte Stopps")
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH '1. '")).firstMatch.exists, "Erledigter Stopp steht noch einzeln in der Linie")
+        XCTAssertFalse(app.buttons["Erledigte zuklappen"].exists, "Fächer gibt es nicht mehr")
+        // Rollen mit festen Wegen über die Linie (kurzes Wischen auf einem Kreis zählte als Tipp, Mac-Prüfung 20.12.2026).
+        // Die Leiste darf beim Öffnen schon zum nächsten Stopp gerollt sein: der Stapel ist der Anfang der Liste.
+        let x = stapel.frame.midX
+        func ziehen(_ dy: CGFloat) {
+            // in der Mitte der Linie (Bildschirmmitte), weg von Kopfleiste und Plus
+            let mitte = app.frame.height * 0.5
+            let a = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: dy > 0 ? mitte - 90 : mitte + 90))
+            a.press(forDuration: 0.05, thenDragTo: a.withOffset(CGVector(dx: 0, dy: dy)))
+            sleep(1)
+        }
+        ziehen(160)
+        XCTAssertTrue(stapel.isHittable, "Stapel nach dem Zurückrollen nicht da")
+        let y0 = stapel.frame.midY
+        ziehen(-160)
+        XCTAssertTrue(!stapel.isHittable || stapel.frame.midY < y0 - 20, "Stapel bleibt oben fest: \(y0) → \(stapel.frame.midY)")
+        bild("erledigt-gerollt")
+        ziehen(160)
+        XCTAssertTrue(stapel.isHittable, "Stapel nach dem Zurückrollen nicht da")
         stapel.tap()
-        let zu = app.buttons["Erledigte zuklappen"]
-        XCTAssertTrue(zu.waitForExistence(timeout: 3), "Fächer öffnet nicht")
-        let kreise = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Stopp ' AND label ENDSWITH '(erledigt)'"))
-        XCTAssertEqual(kreise.count, 2, "Fächer zeigt nicht beide erledigten Stopps")
-        XCTAssertGreaterThan(kreise.firstMatch.frame.minX, stapel.frame.maxX, "Fächer liegt nicht rechts neben dem Stapel")
-        bild("erledigt-faecher")
-        zu.tap()
-        XCTAssertTrue(zu.waitForNonExistence(timeout: 3), "‹ klappt nicht zu")
+        XCTAssertTrue(app.staticTexts.matching(identifier: "kplan-name").firstMatch.waitForExistence(timeout: 3), "Stapel öffnet den Plan nicht")
     }
 
     /// Etappe aufklappen › Stern öffnet „Vorschläge auf dem Weg“ mit den Reitern wie Web (Gemerkt · Ziele · Freunde · Öffentlich)
