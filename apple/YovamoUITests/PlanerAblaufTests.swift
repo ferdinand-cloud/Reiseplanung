@@ -132,19 +132,24 @@ final class PlanerAblaufTests: XCTestCase {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: y))
             .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: y)),
                    withVelocity: XCUIGestureVelocity(900), thenHoldForDuration: 0.1)
-        sleep(1); bild("planer-loeschen-0-gewischt")
-        let loeschen = app.buttons["Löschen"].firstMatch
-        if loeschen.waitForExistence(timeout: 3) { loeschen.tap() } else if derStopp.exists {
-            // Zeilen-Aktionen per Wischen löst XCUITest im Simulator nicht immer aus: dann überspringen statt zu blockieren
-            throw XCTSkip("Wischen nach links hat im Simulator keine Zeilen-Aktion geöffnet (Bild planer-loeschen-0-gewischt)")
-        }
-        XCTAssertTrue(derStopp.waitForNonExistence(timeout: 5), "Stopp ist nach „Löschen“ noch da")
-        XCTAssertFalse(app.staticTexts["Ort löschen?"].exists, "Es erscheint noch die Rückfrage „Ort löschen?“")
+        // Volles Durchwischen löscht sofort; die Meldung steht nur wenige Sekunden: gleich auf „Rückgängig“ warten (Mac-Prüfer 20.12.).
+        // Nur wenn sie fehlt, hat das Wischen die Zeilen-Aktion bloß geöffnet → „Löschen“ antippen.
         let rueck = app.buttons["Rückgängig"].firstMatch
-        warte(rueck, "Meldung ohne „Rückgängig“ nach dem Löschen", 4)
-        bild("planer-loeschen-1-meldung")
+        if !rueck.waitForExistence(timeout: 2) {
+            let loeschen = app.buttons["Löschen"].firstMatch
+            guard loeschen.waitForExistence(timeout: 2) else {
+                bild("planer-loeschen-0-gewischt")
+                // Zeilen-Aktionen per Wischen löst XCUITest im Simulator nicht immer aus: dann überspringen statt zu blockieren
+                throw XCTSkip("Wischen nach links hat im Simulator keine Zeilen-Aktion geöffnet (Bild planer-loeschen-0-gewischt)")
+            }
+            loeschen.tap()
+            warte(rueck, "Meldung ohne „Rückgängig“ nach dem Löschen", 3)
+        }
+        XCTAssertFalse(app.staticTexts["Ort löschen?"].exists, "Es erscheint noch die Rückfrage „Ort löschen?“")
+        XCTAssertFalse(derStopp.exists, "Stopp ist nach dem Löschen noch da")
         rueck.tap()
         warte(derStopp, "„Rückgängig“ holt den gelöschten Stopp nicht zurück")
+        bild("planer-loeschen-1-zurueck")
     }
 
     /// Tagesplan › Stopp › Ortskarte (Bereich von unten), nach unten wegziehen → wieder der Tagesplan, Liste unverändert
