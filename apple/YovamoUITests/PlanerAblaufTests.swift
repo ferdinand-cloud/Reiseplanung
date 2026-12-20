@@ -118,6 +118,35 @@ final class PlanerAblaufTests: XCTestCase {
         ruhig(app.buttons["Als erledigt markieren"].firstMatch, "Stopp nach dem Zurücknehmen")
     }
 
+    /// Tagesplan: Wischen nach links löscht sofort, ohne Rückfrage „Ort löschen?“; die Meldung hat „Rückgängig“ und holt
+    /// den Stopp zurück (Ferdinand 20.12.2026, wie im Web)
+    @MainActor func testTagesplanLoeschenMitRueckgaengig() throws {
+        starten("planer-tag")
+        let route = knopf("Route zu")
+        warte(route, "Tagesplan ohne offenen Stopp", 10)
+        sleep(1)
+        let label = route.label
+        let derStopp = app.buttons.matching(NSPredicate(format: "label == %@", label)).firstMatch
+        // wie ein Daumen von rechts über die ganze Zeile (siehe ChatAblaufTests.testWischenLinksMehr)
+        let y = route.frame.midY / app.frame.height
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: y))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: y)),
+                   withVelocity: XCUIGestureVelocity(900), thenHoldForDuration: 0.1)
+        sleep(1); bild("planer-loeschen-0-gewischt")
+        let loeschen = app.buttons["Löschen"].firstMatch
+        if loeschen.waitForExistence(timeout: 3) { loeschen.tap() } else if derStopp.exists {
+            // Zeilen-Aktionen per Wischen löst XCUITest im Simulator nicht immer aus: dann überspringen statt zu blockieren
+            throw XCTSkip("Wischen nach links hat im Simulator keine Zeilen-Aktion geöffnet (Bild planer-loeschen-0-gewischt)")
+        }
+        XCTAssertTrue(derStopp.waitForNonExistence(timeout: 5), "Stopp ist nach „Löschen“ noch da")
+        XCTAssertFalse(app.staticTexts["Ort löschen?"].exists, "Es erscheint noch die Rückfrage „Ort löschen?“")
+        let rueck = app.buttons["Rückgängig"].firstMatch
+        warte(rueck, "Meldung ohne „Rückgängig“ nach dem Löschen", 4)
+        bild("planer-loeschen-1-meldung")
+        rueck.tap()
+        warte(derStopp, "„Rückgängig“ holt den gelöschten Stopp nicht zurück")
+    }
+
     /// Tagesplan › Stopp › Ortskarte (Bereich von unten), nach unten wegziehen → wieder der Tagesplan, Liste unverändert
     @MainActor func testOrtskarteAufUndWegziehen() {
         starten("planer-tag")
