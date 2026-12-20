@@ -63,7 +63,10 @@ function tap(x, y){
   if(viaPick){
     var lp = dayLegs(cur)[viaPick.li]; if(!lp){ endViaPick(); return; }
     var hit = VIAMK.filter(function(m){ return m.li===viaPick.li && Math.hypot(m.x-x, m.y-y) < 16; })[0];
-    if(hit){ var vv0 = legVia(lp[0], lp[1]).slice(); vv0.splice(hit.vi, 1); setLegVia(lp[0], lp[1], vv0); toast("Wegpunkt entfernt", false); }
+    // erneuter Tipp auf einen gesetzten Wegpunkt: daneben zwei Kreise, Mülleimer (rot) links, × rechts (Ferdinand 20.12.2026);
+    // ein Tipp daneben schließt nur die Kreise
+    if($("viaAsk")){ viaAskClose(); return; }
+    if(hit){ viaAskOpen(hit, viaPick.li, legVia(lp[0], lp[1])[hit.vi]); return; }
     else { var ll = map.unproject([x, y]); addVia(lp[0], lp[1], {la:ll.lat, lo:ll.lng}); }
     viaBanner(); scheduleOverlay(); renderSheetSoon(); return;
   }
