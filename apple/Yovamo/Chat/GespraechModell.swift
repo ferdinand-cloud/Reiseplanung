@@ -72,7 +72,12 @@ final class GespraechModell {
         self.cid = cid
         if let v = Self.vorschau[cid] { nachrichten = v; laedt = false; aeltereMoeglich = Self.vorschauAeltere[cid] != nil }
         // Vorschau „gespeicherter langer Verlauf“ (Oberflächentest testLangerVerlaufOeffnet): wie die Ablage beim Start
-        if let v = Self.vorschauAblage[cid] { setzeBegrenzt(v); laedt = false; aeltereMoeglich = !reserve.isEmpty }
+        // ohne didSet (`_nachrichten`): init läuft bei jedem Neuaufbau der Chat-Ziel-Hülle, ein Schreiben in ChatModell.geladen
+        // machte den body ungültig → endloser Neuaufbau (Mac-Prüfung 20.12.2026)
+        if let v = Self.vorschauAblage[cid] {
+            let t = ChatLogik.beimOeffnen(v)
+            reserve = t.reserve; _nachrichten = t.zeigen; laedt = false; aeltereMoeglich = !reserve.isEmpty
+        }
     }
 
     var msgs: CollectionReference {
