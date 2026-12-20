@@ -9,7 +9,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Codequalität und Leistung analysieren](wartet-auf-dich/2026-12-19-code-analyse.md) – welche Funde zuerst angegangen werden (Vorschlag Paket 1 „Schnell und billig“) · Vorschläge in docs/analyse-2026-12-19/0-gesamtbericht.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFT6ZuJYVTKvYfo753C5qVV8))
 - [iPhone-App in TestFlight bringen](wartet-auf-dich/2026-12-19-testflight.md) – erst Apple-Mitgliedschaft abschließen (Stand 19.12. 02:21: „Kauf abschließen … bis 48 h“), dann Schritte 2–7 · Anleitung in docs/TESTFLIGHT.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF4sK4LsW6a4MGZ9uouXbrac))
 
-## Zu testen am iPhone (130)
+## Zu testen am iPhone (131)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
@@ -129,6 +129,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Nachrichten auswählen wie WhatsApp (Weiterleiten + Löschen)](zu-testen/2026-12-20-nachrichten-auswaehlen-whatsapp.md)
 - [Offline verfügbar als Schalter mit Rückfrage](zu-testen/2026-12-20-offline-schalter.md) – Reise-Einstellungen › Offline: Schalter an → Rückfrage „Jetzt laden“, Balken, Aktualisieren; Schalter aus → „Entfernen“ · Web v1202, iPhone nach Sammellauf (Zweig iphone/offline-schalter)
 - [Planer: Ziele und Verkehrsmittel, Unterkunft und Tage klar trennen](zu-testen/2026-12-20-planer-ziele-verkehrsmittel.md) – Planer als Reisefaden – Ziel antippen klappt Unterkunft und Tage auf, Fahrt zwischen den Zielen ändern, Hinreise und Abreise einstellen (Flug: „Flugdaten eintragen“), Ziel gedrückt halten und verschieben · v1200 (Web; iPhone-App folgt)
+- [Ausgabe hinzufügen im Plus-Menü der Karte](zu-testen/2026-12-20-plus-ausgabe-hinzufuegen.md) – Karte › Plus › „Ausgabe hinzufügen“ öffnet die Abrechnung mit neuer Ausgabe darüber (Web v1206; iPhone nach Sammellauf, Zweig iphone/plus-ausgabe)
 - [Reise-Menü in klare Bereiche teilen](zu-testen/2026-12-20-reise-menue-bereiche.md) – Reise-Menü als Karten mit Kopfzeile (Reise + Knöpfe eine Karte, Freunde/Ziele wischbare Kapseln, „Alle · n“ rechts bei Wechseln) · Web v1201; iPhone nach dem Sammellauf (Zweig iphone/reise-menue-karten, 8ee1d06) mit „beides neu holen“
 - [Reise-Menü: nur noch Planer, Übersicht, Reisechat](zu-testen/2026-12-20-reise-menue-drei-kreise.md) – Reise-Menü zeigt drei Kreise; „Übersicht“ öffnet die Reiseseite, Schließen führt zurück ins Menü · v1207 (iPhone: Zweig iphone/reise-menue-uebersicht)
 - [Reisestatus oben mit Bestätigung](zu-testen/2026-12-20-reisestatus-oben-bestaetigung.md) – Reise-Einstellungen › Status unter dem Namen, „Abschließen“/„Wieder öffnen“ fragt nach · v1197
@@ -148,7 +149,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [iPhone-App auf dem Mac bauen und prüfen](in-arbeit/2026-12-13-mac-bauen-pruefen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVW2DNBzX3sB3UjQH5BpQPa))
 - [Native iPhone-App aufbauen](in-arbeit/2026-12-13-native-iphone-app.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF989DzAEc1ZsqAXmiKKZXvd))
 - [Chat-Scrollen flüssig mit 120 Hz (iPhone-App)](in-arbeit/2026-12-20-chat-scrollen-120hz.md) – entschieden: 20.12.2026 – erst messen (Instruments am Mac), dann gezielt beheben · Thread: Chat-Scrollen flüssig mit 120 Hz
-- [Ausgabe hinzufügen im Plus-Menü der Karte](in-arbeit/2026-12-20-plus-ausgabe-hinzufuegen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF7PvW6mHnKibDWkUw1ZG7MQ))
+- [Aufhängen beim Öffnen fixierter Chats beheben (iPhone-App)](in-arbeit/2026-12-20-fixierte-chats-haengen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFL9GiBrZgRYVSUWXoztk4fX))
 
 ## Als Nächstes (0, in dieser Reihenfolge)
 
