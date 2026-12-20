@@ -2,7 +2,7 @@
    Nach CHDN.on px Hochscrollen erscheint unten rechts über der Eingabe ein runder Glas-Knopf mit Pfeil; Antippen springt ans Ende.
    Zähler (Akzent) = Nachrichten anderer, die unterhalb der sichtbaren Stelle liegen und noch nicht im Bild waren.
    iOS: Während Schwung-Scrollen ignoriert Safari gesetztes scrollTop (WebKit-Bug 187449) → Schwung erst anhalten (overflow kurz aus),
-   dann selbst gleiten (rAF), weite Strecken springen zuerst bis eine Bildschirmhöhe vor das Ende. Knopf nimmt der Eingabe den Fokus nicht (Tastatur bleibt). */
+   dann selbst gleiten (rAF) mit einer weichen Kurve (chDnStelle, wie iPhone-App). Knopf nimmt der Eingabe den Fokus nicht (Tastatur bleibt). */
 var CHDN = {on:320, off:120, vis:false, cid:null, seen:0, raf:0, q:false, ro:null, box:null};
 function chDnBtn(){ return document.querySelector("#chView .ch-dn"); }
 // sichtbare Nachrichten als gesehen merken (höchster Zeitstempel einer Nachricht, deren Oberkante im Bild ist)
@@ -24,12 +24,30 @@ function chDnUpd(){ var box = $("chMsgs"), b = chDnBtn(); if(!box || !b || !chOp
   b.tabIndex = CHDN.vis ? 0 : -1; }
 function chDnQ(){ if(CHDN.q) return; CHDN.q = true; requestAnimationFrame(function(){ CHDN.q = false; chDnUpd(); }); }
 document.addEventListener("scroll", function(e){ if(e.target && e.target.id==="chMsgs") chDnQ(); }, true);
-function chDnGo(){ var box = $("chMsgs"); if(!box) return; cancelAnimationFrame(CHDN.raf);
-  box.style.overflowY = "hidden"; void box.offsetHeight;   // Schwung anhalten (iOS)
-  requestAnimationFrame(function(){ box.style.overflowY = "";
-    var end = function(){ return box.scrollHeight - box.clientHeight; }, far = box.clientHeight * 1.5;
-    if(end() - box.scrollTop > far) box.scrollTop = end() - far;
-    var from = box.scrollTop, t0 = performance.now(), D = 320;
-    (function st(now){ var k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 3);
-      box.scrollTop = from + (end() - from) * e; if(k < 1) CHDN.raf = requestAnimationFrame(st); else { box.scrollTop = end(); chDnQ(); } })(t0); }); }
+/* Bewegung wie in der Claude-App (Ferdinand 20.12.2026: „noch nicht flüssig genug“): EINE weiche Kurve, gleich wie die iPhone-App
+   (Kern ChatNachUntenKurve). Apples Standardkurve (cubic-bezier .25,.1,.25,1), Dauer 0,26–0,5 s je nach Strecke. Lange Strecken
+   (über 3 Bildschirme) zeigen nur 3 Bildschirme Weg: das erste Drittel ab Start, der Rest endet am Ende, übersprungen wird mitten
+   in der schnellsten Phase (vorher: sichtbarer Sprung VOR dem Gleiten). Das Ende wird je Bild neu gelesen, kein Neuansatz. */
+var CHDNK = {w:3, sp:.33};
+function chDnKurve(t){ if(t <= 0) return 0; if(t >= 1) return 1;
+  var bx = function(s){ return 3*(1-s)*(1-s)*s*.25 + 3*(1-s)*s*s*.25 + s*s*s; }, by = function(s){ return 3*(1-s)*(1-s)*s*.1 + 3*(1-s)*s*s + s*s*s; },
+    lo = 0, hi = 1, m = t;
+  for(var i = 0; i < 30; i++){ m = (lo + hi) / 2; if(bx(m) < t) lo = m; else hi = m; }
+  return by((lo + hi) / 2); }
+function chDnDauer(weg, h){ return h > 0 ? Math.min(.5, Math.max(.26, .22 + .08 * Math.min(Math.abs(weg) / h, CHDNK.w))) : .3; }
+function chDnStelle(a, e, h, t){ var p = chDnKurve(t); if(p >= 1) return e;
+  var weg = e - a, d = weg < 0 ? -1 : 1, sicht = CHDNK.w * Math.max(h, 1);
+  if(Math.abs(weg) <= sicht) return a + weg * p;
+  var v = sicht * p; return v < sicht * CHDNK.sp ? a + d * v : e - d * (sicht - v); }
+function chDnStop(){ cancelAnimationFrame(CHDN.raf); CHDN.raf = 0; }
+function chDnGo(){ var box = $("chMsgs"); if(!box) return; chDnStop();
+  box.style.overflowY = "hidden"; void box.offsetHeight;   // Schwung anhalten (iOS, WebKit 187449)
+  CHDN.raf = requestAnimationFrame(function(t0){ box.style.overflowY = "";
+    var end = function(){ return box.scrollHeight - box.clientHeight; }, from = box.scrollTop, h = box.clientHeight,
+      D = chDnDauer(end() - from, h) * 1000;
+    // Finger oder Mausrad greift ein: Bewegung sofort beenden
+    if(!box.__dnStop){ box.__dnStop = true; ["touchstart", "wheel"].forEach(function(n){ box.addEventListener(n, chDnStop, {passive:true}); }); }
+    (function st(now){ var k = (now - t0) / D;
+      box.scrollTop = chDnStelle(from, end(), h, k);
+      if(k < 1) CHDN.raf = requestAnimationFrame(st); else { CHDN.raf = 0; box.scrollTop = end(); chDnQ(); } })(t0); }); }
 var CHDNHTML = "<button type=\"button\" class=\"ch-dn\" data-act=\"chdown\" aria-label=\"Nach unten\" tabindex=\"-1\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5.5 8l4.5 4.5L14.5 8\"/></svg><span class=\"ch-dnn\" hidden></span></button>";
