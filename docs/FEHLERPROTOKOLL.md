@@ -11,7 +11,7 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 **Meldung:** Ferdinand 20.12. 08:30 (iPhone-App, main 7b5211f): „Wenn ich in der Karte auf der Tagesleiste links mit den Orten auf einen Ort klicke, geht die Karte des Orts auf, aber die Weltkarte zoomt nicht zu dem Ort hin.“
 **Ursache:** iPhone: `TagesLinie`/`KompakterPlan` riefen `ortTippen` → `auswahl = o.id`; das öffnet nur die Ortskarte (`onChange(of: auswahl)` → `ortBlattOeffnen`), eine Kamerabewegung gab es auf diesem Weg nie (anders als „Erlebt“ → `zeigen(o)`). Web: `kvgo` (24-karte-v1.js) rief `map.easeTo({center})` ohne Zoom und ohne Versatz – bei weitem Ausschnitt kein Hineinzoomen, und der Punkt landete in der Bildmitte, die die Ortskarte (halbe Höhe) verdeckt. Alle anderen Einstiege (Suche, Chat, Tagesplan `stopopen`) nutzen `revealPoint(p, 16, true)`.
 **Lösung:** Web `kvgo` → `select(id); revealPoint(p, 16, true)`. iPhone neu `KartenSteuerung.ortZeigen` (mind. Zoom 16, näher bleibt; Kamera per `edgePadding` so, dass der Punkt mittig zwischen Kopfleiste und Oberkante der Ortskarte liegt) und `KarteSeite.ortAusLeiste`: sofort fliegen (halbe Höhe angenommen), nach dem Öffnen an der gemeldeten Oberkante (`BlattOben`) nachrichten.
-**Commit/Version:** v1180 (Web), Zweig `iphone/karte-tagesleiste-zoom`, siehe Git.
+**Commit/Version:** v1181 (Web), Zweig `iphone/karte-tagesleiste-zoom`, siehe Git.
 **Test:** „Tagesleiste › Ort antippen: Ortskarte öffnet, Karte zoomt hinein (mind. 16) und der Punkt liegt frei über der Ortskarte“.
 
 ## 20.12.2026 · iPhone-App: Suche · Gemerkt · Plan über der Karte gehen von oben nach unten noch etwas hakelig
