@@ -10116,5 +10116,8 @@ body.k2e .lyk-b[aria-pressed="true"] .lyk-c,#body .dkb.on .dkc,body.k2e #body .k
 .chf-menu .chf-ed{color:var(--muted)}
 .chf-star{display:inline-grid;vertical-align:1px;margin-left:5px;color:var(--muted)}
 .chf-star svg{width:12px;height:12px;stroke-width:1}
+/* Fixierter Kreis: Stern vor dem Namen (20.12.2026) */
+.chf-it small.chf-fv .chf-star{margin:0 3px 0 0;vertical-align:0}
+.chf-it small.chf-fv .chf-star svg{width:10px;height:10px}
 .chf-none{padding-top:40px}
 .ch-page.sq .chf-bar{display:none}

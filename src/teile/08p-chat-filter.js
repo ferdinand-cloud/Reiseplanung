@@ -48,6 +48,11 @@ function chFiltBody(){ var L = chFiltList();
   if(!me || !CH.list.length || (CHARC && !chLsQ)) return h; var i = h.lastIndexOf("</div>"); return h.slice(0, i)+chFiltBarHTML()+h.slice(i); }; })();
 // Liste: gefiltert statt Kreise/Archiv/Hauptliste
 (function(){ var b0 = chListBody; chListBody = function(){ if(chMe() && !chLsQ && !CHARC && CH.list.length && chFiltOn()) return chFiltBody(); return b0.apply(this, arguments); }; })();
+// Favorit an fixierten Kreisen (Ferdinand 20.12.2026): Stern klein vor dem Namen unter dem Kreis – nie am Kreis selbst
+// (oben links Ungelesen-Zahl, unten rechts Online/Stumm) und vor dem Namen, damit er bei langen Namen nicht abgeschnitten wird
+(function(){ var p0 = chPinsHTML; chPinsHTML = function(){ var h = p0.apply(this, arguments); if(!h) return h;
+  return h.replace(/(data-v="([^"]*)"[^>]*>[\s\S]*?)<small>/g, function(m, pre, id){ var c = CH.byId[id.replace(/&amp;/g, "&")];
+    return c && chFav(c) ? pre+"<small class=\"chf-fv\"><i class=\"chf-star\" aria-label=\"Favorit\">"+icf("star")+"</i>" : m; }); }; })();
 // Favorit in der Zeile: kleiner grauer Stern hinter dem Namen
 (function(){ var r0 = chListRow; chListRow = function(c){ var h = r0.apply(this, arguments); if(!c || !chFav(c)) return h;
   return h.replace("</b><small class=\"ch-when\">", "<i class=\"chf-star\" aria-label=\"Favorit\">"+icf("star")+"</i></b><small class=\"ch-when\">"); }; })();

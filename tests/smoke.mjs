@@ -19036,6 +19036,11 @@ await test("Chat-Filter (19.12.): Kapseln + Filterknopf rechts, Favoriten nur am
   ok(await rp(`chPvOpen("u2_u_me"); var r = $("chPv").querySelector(".chpv-menu .chm-row"); r && r.getAttribute("data-act")==="chpvfav" && /Zu Favoriten/.test(r.textContent) && !/Enger Freund/.test($("chPv").textContent)`), "Halten-Menü ohne „Zu Favoriten“ an erster Stelle");
   await rp(`chPvClose(true); cfgSet = function(cid, o){ CFG[cid] = Object.assign({}, CFG[cid]||{}, o); return Promise.resolve(); }; chFavSet("u2_u_me", true); renderCh(); true`);
   ok(await rp(`!!document.querySelector('#chView [data-v="u2_u_me"] .chf-star') && !document.querySelector('#chView [data-v="u1_u_me"] .chf-star')`), "Stern für Favorit fehlt in der Zeile");
+  // Fixiert + Favorit (Ferdinand 20.12.2026): Stern vor dem Namen unter dem Kreis, nicht am Kreis (Zahl oben links, Online unten rechts)
+  ok(await rp(`chFavSet("u1_u_me", true); CFG["u1_u_me"].pin = 1000; renderCh(); var it = document.querySelector('#chView .chf-it[data-v="u1_u_me"]'), s = it && it.querySelector("small .chf-star"), n = it && it.querySelector("small");
+    !!s && !it.querySelector(".chf-av .chf-star") && s.getBoundingClientRect().right <= n.getBoundingClientRect().right + 1 && s.getBoundingClientRect().width > 6`), "Stern am fixierten Favoriten fehlt oder sitzt am Kreis");
+  await shot("chat-filter-fixiert-favorit");
+  await rp(`delete CFG["u1_u_me"].fav; delete CFG["u1_u_me"].pin; renderCh(); true`);
   ok(await rp(`chFiltSet("alle", "fav"); [...document.querySelectorAll("#chView .chf-list .ls-row")].map(r => r.getAttribute("data-v")).join(",")==="u2_u_me"`), "Filter Favoriten falsch");
   // Chat-Info: Zeile „Zu Favoriten“ / „Aus Favoriten entfernen“
   ok(await rp(`CHI = {cid:"u2_u_me", v:"info"}; /Aus Favoriten entfernen/.test(chiInfoHTML()) && (CHI.cid = "u1_u_me", /Zu Favoriten/.test(chiInfoHTML()))`), "Chat-Info ohne Favoriten-Zeile");
