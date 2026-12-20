@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Privacy Manifest der iPhone-App Yovamo (Entwurf 13.12.2026, Thread „Store-Pflichten“).
+<!-- Stand 21.12.2026 (Thread „App-Store-Start vorbereiten“): ungefährer Standort + Produktinteraktion ergänzt;
+     „Andere Finanzinfos“ (Abrechnung) auskommentiert, bis Ferdinand entscheidet (Projektdateien app-store/3-app-datenschutz-angaben.md).
+     Required-Reason-APIs geprüft: nur UserDefaults (CA92.1). Dateigröße (.fileSizeKey/.totalFileAllocatedSizeKey) ist keine
+     Required-Reason-API; Dateidatum, freier Speicher, Systemstartzeit, Tastaturen werden nicht abgefragt.
+     Nach dem ersten Archiv-Bau: Xcode Organizer › Archiv › „Generate Privacy Report“ prüfen (zeigt auch Firebase/MapLibre).
+     Privacy Manifest der iPhone-App Yovamo (Entwurf 13.12.2026, Thread „Store-Pflichten“).
      Gehört nach apple/Yovamo/App/PrivacyInfo.xcprivacy (Ordner des Haupt-Threads, XcodeGen nimmt die Datei als Ressource auf).
      Beschreibt nur, was der EIGENE Code tut. Firebase bringt eigene Manifeste mit (Firebase iOS SDK ≥ 10.22).
      Pflege: neue gesammelte Datenart oder neue „Required Reason API“ (z. B. Dateidatum, freier Speicher) → hier ergänzen,
@@ -79,6 +84,28 @@
 			<key>NSPrivacyCollectedDataTypeTracking</key><false/>
 			<key>NSPrivacyCollectedDataTypePurposes</key><array><string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string></array>
 		</dict>
+		<!-- NEU 21.12.2026: Freunde-Standort „nur Stadt“ (fl/…, g:'c', auf 0,05° gerundet) -->
+		<dict>
+			<key>NSPrivacyCollectedDataType</key><string>NSPrivacyCollectedDataTypeCoarseLocation</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key><true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key><false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key><array><string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string></array>
+		</dict>
+		<!-- NEU 21.12.2026: Online-Status (pres/), Lesezeiten (chats/…/rd h), Story-Aufrufe, Gefällt mir/Merken (spots/) -->
+		<dict>
+			<key>NSPrivacyCollectedDataType</key><string>NSPrivacyCollectedDataTypeProductInteraction</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key><true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key><false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key><array><string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string></array>
+		</dict>
+		<!-- NEU 21.12.2026, ENTSCHEIDUNG FERDINAND (Empfehlung: aufnehmen): Abrechnung (trips/…/kosten, PayPal.me-Name)
+		<dict>
+			<key>NSPrivacyCollectedDataType</key><string>NSPrivacyCollectedDataTypeOtherFinancialInfo</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key><true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key><false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key><array><string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string></array>
+		</dict>
+		-->
 	</array>
 </dict>
 </plist>

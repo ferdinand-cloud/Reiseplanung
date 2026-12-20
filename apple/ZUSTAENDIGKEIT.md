@@ -52,6 +52,7 @@ Pausiert (Grundumfang fertig): Standort/Startseite, Wunschliste/Rückblick, Stor
 
 | Reisende als Gesichter-Stapel auf der Reiseseite (20.12.) | `Reisen/ReisendeStapel.swift` (neu); kleiner Eingriff `Reisen/ReiseSeite.swift` (`metaZeile`), Test `YovamoTests/ReisendeStapelTests` | Reisende auf der Übersicht neu zeigen | `iphone/reisende-stapel` |
 | Status der Reise in den Reise-Einstellungen oben mit Rückfrage (20.12.) | kleiner Eingriff `Planer/ReiseEinstellungen.swift` (Abschnitt „Status“ unter Name, Knopf Abschließen/Wieder öffnen, Alert) | Reisestatus oben mit Bestätigung | `iphone/reisestatus` |
+| Privacy Manifest: ungefährer Standort + Produktinteraktion (21.12.) | kleiner Eingriff `Yovamo/App/PrivacyInfo.xcprivacy` (nur Angaben, kein Code) | App-Store-Start vorbereiten | `iphone/store-angaben` |
 
 Regeln:
 - Nur in den eigenen Ordnern ändern. Neue Kern-Logik als **neue Datei** in `Kern/Sources/YovamoKern/` mit eigenem Namen (z. B. `Chat….swift`) plus Tests in `Kern/Tests/`; bestehende Kern-Dateien, `project.yml` (z. B. neue Firebase-Produkte) und `Yovamo/Haupt/` nur nach Absprache mit dem Haupt-Thread.
