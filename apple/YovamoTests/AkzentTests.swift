@@ -35,3 +35,16 @@ struct AkzentTests {
         if let ui { #expect(hex(Color(uiColor: ui), dunkel: false) == 0x467B95) }
     }
 }
+
+/// Schalter in Bereichen von unten in Akzentfarbe, nicht in der geerbten Textfarbe des öffnenden Knopfs
+/// (Ferdinand 20.12.2026, „Reise ankündigen“ aus dem Reise-Menü: Schalter schwarz)
+@Suite("Gestaltung: Akzent in Bereichen von unten")
+struct BlattAkzentTests {
+    @Test func blattSetztAkzentNeu() {
+        let ui = UIColor(BlattGrund.tint).resolvedColor(with: UITraitCollection(userInterfaceStyle: .light))
+        let text = UIColor(Farbe.text).resolvedColor(with: UITraitCollection(userInterfaceStyle: .light))
+        let akzent = UIColor(Farbe.akzent).resolvedColor(with: UITraitCollection(userInterfaceStyle: .light))
+        #expect(ui == akzent)
+        #expect(ui != text)
+    }
+}
