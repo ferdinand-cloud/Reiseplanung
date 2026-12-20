@@ -1102,6 +1102,27 @@ struct KarteSeite: View {
         }
     }
 
+    /// Ort aus der Tagesleiste bzw. dem kompakten Plan (Web kvgo): Ortskarte öffnen und hineinzoomen, Punkt bleibt über der
+    /// Ortskarte sichtbar. Erst fliegen (halbe Höhe angenommen), dann – sobald die Ortskarte steht – nachrichten, falls sie
+    /// anders hoch ist (Web revealPoint prüft nach dem Flug ebenso nach).
+    fileprivate func ortAusLeiste(_ o: Ort) {
+        auswahl = o.id
+        guard let la = o.breite, let lo = o.laenge else { return }
+        let k = CLLocationCoordinate2D(latitude: la, longitude: lo)
+        steuerung.ortZeigen(k, zoom: 16, blattY: nil)
+        Task { @MainActor in
+            var vorher: CGFloat?, gleich = 0
+            for _ in 0..<15 {
+                try? await Task.sleep(for: .milliseconds(100))
+                let y = BlattOben.shared.y
+                if let y, let v = vorher, abs(y - v) < 1 { gleich += 1; if gleich >= 2 { break } } else { gleich = 0 }
+                vorher = y
+            }
+            guard auswahl == o.id, let y = BlattOben.shared.y else { return }
+            steuerung.ortZeigen(k, zoom: 16, blattY: y)
+        }
+    }
+
     func zeigen(_ o: Ort) {
         guard let la = o.breite, let lo = o.laenge else { return }
         steuerung.fliegen(zu: CLLocationCoordinate2D(latitude: la, longitude: lo), meter: 900)
@@ -1152,7 +1173,7 @@ struct KarteSeite: View {
                     Color.clear.contentShape(Rectangle()).onTapGesture { planOffen = false }
                 }
                 TagesLinie(reise: r, tag: tg, unterwegs: unterwegs || beobachter, planOffen: $planOffen,
-                           hinzufuegen: { bereich = .suche }, ortTippen: { o in auswahl = o.id }, einfuegeStelle: einfuegeStelle,
+                           hinzufuegen: { bereich = .suche }, ortTippen: { o in ortAusLeiste(o) }, einfuegeStelle: einfuegeStelle,
                            versatz: $linienVersatz, dauer: wegeModell.sekunden)
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { linienRahmen = $0 }
                     .padding(.leading, 12)
@@ -1161,7 +1182,7 @@ struct KarteSeite: View {
                 if planOffen {
                     KompakterPlan(reise: r, tag: tg, beobachter: beobachter, unterwegs: unterwegs,
                                   ganzerPlan: { planOffen = false; bereich = .plan },
-                                  ortTippen: { o in planOffen = false; auswahl = o.id },
+                                  ortTippen: { o in planOffen = false; ortAusLeiste(o) },
                                   verbindungen: { von, nach in
                                       planOffen = false
                                       weg = nil
