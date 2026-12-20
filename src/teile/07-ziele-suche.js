@@ -919,6 +919,19 @@ function renderGs(full){
   $("gsRes").innerHTML = res; fillPhotos($("gsRes"));
 }
 document.addEventListener("input", function(e){ if(e.target && e.target.id==="gsIn"){ gsQ = e.target.value; gsPeopleSearch(gsQ.trim()); renderGs(); } });
+// Suchfeld der Suchseite (Ferdinand 20.12.2026, BEWEGUNG.md Block 6 Nr. 13): steht oben fest; beim Runterscrollen der Treffer
+// gleitet es weg, beim Hochscrollen sofort wieder herein (auch weit unten). Oben (innerhalb der Feldhöhe) und mit Tastatur bleibt es.
+// Umschalten erst nach 10 px in einer Richtung (Zittern); Zurückfedern am Ende zählt nicht (Lage auf das Ende begrenzt). Wie iPhone Kern SuchfeldScrollen.
+var GSF = {y:0, a:0};
+function gsfScroll(v){ var h = v.querySelector(".gs-page>.ls-head"); if(!h) return;
+  var weg = h.classList.contains("gs-weg"), y = Math.min(v.scrollTop, Math.max(0, v.scrollHeight - v.clientHeight));
+  if(document.activeElement===$("gsIn") || y <= h.offsetHeight){ if(weg) h.classList.remove("gs-weg"); GSF.a = GSF.y = y; return; }
+  var d = y - GSF.y; if(!d) return;
+  if((d > 0) !== (GSF.y > GSF.a) || GSF.y===GSF.a) GSF.a = GSF.y;
+  if(!weg && y - GSF.a > 10){ h.classList.add("gs-weg"); GSF.a = y; } else if(weg && GSF.a - y > 10){ h.classList.remove("gs-weg"); GSF.a = y; }
+  GSF.y = y; }
+document.addEventListener("scroll", function(e){ if(e.target && e.target.id==="gsView") gsfScroll(e.target); }, true);
+document.addEventListener("focusin", function(e){ if(e.target && e.target.id==="gsIn"){ var h = e.target.closest(".ls-head"); if(h) h.classList.remove("gs-weg"); } });
 /* ---------- Standort teilen: Mitreisende und Beobachter sehen, wo man gerade ist (außer im Privatsphäre-Modus) ---------- */
 var LOC = {tid:null, unsub:null, list:[]}, LOCMK = [], locLastW = 0, locLastP = null, locAutoTried = false;
 function ghostKey(){ return "rp-ghost-"+(acct.user ? acct.user.uid : ""); }

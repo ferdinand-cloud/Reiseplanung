@@ -2439,6 +2439,9 @@ body.chkb .top{transform:translateY(var(--chtop,0px))}
 .gsav{display:grid;place-items:center;border-radius:50%;background:var(--acglas),var(--accent);color:var(--onac,#fff);font:600 18px/1 var(--f-body);overflow:hidden}
 .gsav img{width:100%;height:100%;object-fit:cover}
 .gs-page .ls-list .ls-row .btn{flex:0 0 auto}
+/* Suchfeld der Suchseite: beim Runterscrollen weg, beim Hochscrollen wieder da (BEWEGUNG.md 6 Nr. 13), Kurve Ruhig, nur transform/opacity */
+.gs-page>.ls-head{transition:transform .3s cubic-bezier(.2,.8,.2,1),opacity .3s cubic-bezier(.2,.8,.2,1)}
+.gs-page>.ls-head.gs-weg{transform:translateY(calc(-100% - 12px));opacity:0;pointer-events:none}
 .dc-card{margin:14px 0;border-radius:18px;overflow:hidden;background:var(--fill)}
 .dc-av{width:34px;height:34px;border-radius:50%;background:var(--acglas),var(--accent);color:var(--onac,#fff);display:grid;place-items:center;font:600 14px/1 var(--f-body);flex:0 0 34px}
 .dc-who{flex:1;min-width:0;display:flex;flex-direction:column}
@@ -10230,6 +10233,9 @@ body.k2e .lyk-b[aria-pressed="true"] .lyk-c,#body .dkb.on .dkc,body.k2e #body .k
 .chs-cal svg{width:22px;height:22px;stroke-width:1.25}
 .chs-cal input{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;padding:0;margin:0;pointer-events:none}
 .ch-head.srch .chs-x{box-shadow:0 0 0 .5px rgba(0,0,0,.06),0 2px 10px rgba(0,0,0,.06)}
+/* Trefferzahl in eigener Glaskapsel, über Fotos lesbar (20.12.2026) */
+.chs-bar>.chs-n{flex:0 1 auto;margin:0 auto;padding:0 12px;height:30px;line-height:30px;border-radius:15px;color:var(--ink);font-weight:500;background:var(--pg-btn,var(--fill));-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:0 0 0 .5px rgba(0,0,0,.06)}
+.chs-bar>.chs-n:empty{visibility:hidden}
 /*@@ ende @@*/
 </style>
 </head>
@@ -14687,6 +14693,19 @@ function renderGs(full){
   $("gsRes").innerHTML = res; fillPhotos($("gsRes"));
 }
 document.addEventListener("input", function(e){ if(e.target && e.target.id==="gsIn"){ gsQ = e.target.value; gsPeopleSearch(gsQ.trim()); renderGs(); } });
+// Suchfeld der Suchseite (Ferdinand 20.12.2026, BEWEGUNG.md Block 6 Nr. 13): steht oben fest; beim Runterscrollen der Treffer
+// gleitet es weg, beim Hochscrollen sofort wieder herein (auch weit unten). Oben (innerhalb der Feldhöhe) und mit Tastatur bleibt es.
+// Umschalten erst nach 10 px in einer Richtung (Zittern); Zurückfedern am Ende zählt nicht (Lage auf das Ende begrenzt). Wie iPhone Kern SuchfeldScrollen.
+var GSF = {y:0, a:0};
+function gsfScroll(v){ var h = v.querySelector(".gs-page>.ls-head"); if(!h) return;
+  var weg = h.classList.contains("gs-weg"), y = Math.min(v.scrollTop, Math.max(0, v.scrollHeight - v.clientHeight));
+  if(document.activeElement===$("gsIn") || y <= h.offsetHeight){ if(weg) h.classList.remove("gs-weg"); GSF.a = GSF.y = y; return; }
+  var d = y - GSF.y; if(!d) return;
+  if((d > 0) !== (GSF.y > GSF.a) || GSF.y===GSF.a) GSF.a = GSF.y;
+  if(!weg && y - GSF.a > 10){ h.classList.add("gs-weg"); GSF.a = y; } else if(weg && GSF.a - y > 10){ h.classList.remove("gs-weg"); GSF.a = y; }
+  GSF.y = y; }
+document.addEventListener("scroll", function(e){ if(e.target && e.target.id==="gsView") gsfScroll(e.target); }, true);
+document.addEventListener("focusin", function(e){ if(e.target && e.target.id==="gsIn"){ var h = e.target.closest(".ls-head"); if(h) h.classList.remove("gs-weg"); } });
 /* ---------- Standort teilen: Mitreisende und Beobachter sehen, wo man gerade ist (außer im Privatsphäre-Modus) ---------- */
 var LOC = {tid:null, unsub:null, list:[]}, LOCMK = [], locLastW = 0, locLastP = null, locAutoTried = false;
 function ghostKey(){ return "rp-ghost-"+(acct.user ? acct.user.uid : ""); }
