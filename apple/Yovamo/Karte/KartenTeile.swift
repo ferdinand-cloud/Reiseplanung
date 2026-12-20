@@ -1121,6 +1121,8 @@ struct KartenUnten: View {
     let gemerkt: () -> Void
     let tagebuch: () -> Void
     var plusAktion: (PlusAktion) -> Void = { _ in }
+    /// „Ausgabe hinzufügen“ im Plus-Menü (nur Mitreisende einer echten Reise, nie Beobachter)
+    var ausgabeZeigen = false
     var tavi: () -> Void = {}
 
     var body: some View {
@@ -1185,6 +1187,10 @@ struct KartenUnten: View {
                 Button { plusAktion(.foto) } label: { Label("Foto aufnehmen", systemImage: "camera") }
                 Button { plusAktion(.mediathek) } label: { Label("Aus Mediathek", systemImage: "photo") }
                 Button { plusAktion(.standort) } label: { Label("Standort setzen", systemImage: "mappin.and.ellipse") }
+                // Ausgabe direkt von der Karte (Ferdinand 20.12.2026, IMG_3598; Web kstquick): gleiches Symbol wie die Zeile „Abrechnung“
+                if ausgabeZeigen {
+                    Button { plusAktion(.ausgabe) } label: { Label("Ausgabe hinzufügen", systemImage: "wallet.bifold") }
+                }
                 Button(action: suchen) { Label("Ort suchen", systemImage: "magnifyingglass") }
             } label: {
                 Image(systemName: "plus")
@@ -1196,12 +1202,12 @@ struct KartenUnten: View {
             .menuOrder(.fixed)
             .buttonStyle(.plain)   // sonst legt iOS den Standard-Knopfstil (Farbfläche) unter das Glas (FALLEN 11)
             .tint(Farbe.text)
-            .accessibilityLabel("Hinzufügen: Foto, Mediathek, Standort oder Ort")
+            .accessibilityLabel("Hinzufügen: Foto, Mediathek, Standort, Ausgabe oder Ort")
         }
     }
 }
 
-nonisolated enum PlusAktion: Equatable, Sendable { case foto, mediathek, standort }
+nonisolated enum PlusAktion: Equatable, Sendable { case foto, mediathek, standort, ausgabe }
 
 
 // MARK: Suche · Gemerkt · Plan (07–10)

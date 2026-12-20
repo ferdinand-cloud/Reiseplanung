@@ -10,6 +10,9 @@ struct AbrechnungBlatt: View {
     let reise: Reise
     let personen: ReiseModell.Personen
     let ich: String
+    /// Aus dem Plus der Karte (Ferdinand 20.12.2026): sobald geladen, gleich „Ausgabe hinzufügen“ darüber öffnen (Web kstQuick)
+    var neueAusgabe = false
+    @State private var neuGezeigt = false
     @State private var modell = AbrechnungModell()
     @State private var ausgabe: AusgabeWahl?
     @State private var begleichen = false
@@ -47,6 +50,12 @@ struct AbrechnungBlatt: View {
         .onChange(of: personen) { _, p in modell.personenDaten = p }
         .task(id: reise.id) { modell.starten(reise: reise.id, ich: ich) }
         .onDisappear { modell.stoppen() }
+        .onChange(of: modell.geladen, initial: true) { _, g in
+            guard neueAusgabe, g, !neuGezeigt, modell.fehler == nil, !modell.konfig.zu else { return }
+            neuGezeigt = true
+            // erst nach dem Hochfahren des Bereichs, sonst verwirft iOS das zweite Blatt („presentation in progress“)
+            Task { try? await Task.sleep(for: .milliseconds(450)); ausgabe = AusgabeWahl(eintrag: nil) }
+        }
         .sheet(item: $ausgabe) { w in
             AusgabeBlatt(reise: reise, eintrag: w.eintrag).environment(modell)
         }
