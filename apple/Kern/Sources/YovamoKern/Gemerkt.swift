@@ -208,17 +208,21 @@ public enum GemerktStand: String, Sendable, CaseIterable, Identifiable {
         case .zurueckgestellt: return "Zurückgestellt"
         }
     }
+    /// Kurz für den Umschalter (Ferdinand 20.12.2026)
+    public var kurz: String { self == .eingeplant ? "Eingeplant" : titel }
 }
 
-/// Ordnen nach (`GMV`); Bezirk braucht die Bezirksgrenzen der Karte (Web `nbOf`), sonst fällt er auf Kategorie zurück (`gmView0`)
+/// Ordnen nach (`GMV`); Bezirk braucht die Bezirksgrenzen der Karte (Web `nbOf`), sonst fällt er auf Kategorie zurück (`gmView0`).
+/// „Tag“ (Ferdinand 20.12.2026, nur iPhone): eingeplante Orte je Tag, offene beim nächstgelegenen Tag.
 public enum GemerktOrdnung: String, Sendable, CaseIterable, Identifiable {
-    case bezirk, gruppe, kategorie, entfernung, ziel, name
+    case bezirk, gruppe, kategorie, tag, entfernung, ziel, name
     public var id: String { rawValue }
     public var titel: String {
         switch self {
         case .bezirk: return "Bezirk"
         case .gruppe: return "Gruppe"
         case .kategorie: return "Kategorie"
+        case .tag: return "Tag"
         case .entfernung: return "Entfernung"
         case .ziel: return "Ziel"
         case .name: return "Name"
@@ -288,6 +292,45 @@ public extension Reise {
         return []
     }
 
+    /// Eigener Bezug eines Tages ohne Rückfall auf das erste Ziel: Stopps, sonst Unterkunft, sonst Ziel des Tages
+    private func gemerktTagBezug(_ k: String) -> [Lage] {
+        let a = stopps(k).compactMap { Lage.aus($0.roh) }
+        if !a.isEmpty { return a }
+        if let h = unterkunft(nacht: k)?.lage ?? unterkunftEnde(k)?.lage { return [h] }
+        if let zid = tagZiel[k], let z = planZiele.first(where: { $0.gespeicherteId == zid })?.lage { return [z] }
+        return []
+    }
+
+    /// Ordnen nach Tag (Ferdinand 20.12.2026): eingeplante Orte unter „Tag n“ in der Reihenfolge des Tages,
+    /// nicht eingeplante unter „Nah an Tag n“ (Tag mit dem kürzesten Abstand zu Stopps/Unterkunft/Ziel des Tages, nächster zuerst).
+    /// Ohne Lage oder ohne Tag mit Bezug: „Ohne Tag“ zuletzt. Abschnitt-IDs „t:“/„n:“ + Tagesschlüssel.
+    func gemerktNachTag(_ orte: [Ort]) -> [GemerktAbschnitt] {
+        let bezuege = tage.map { ($0, gemerktTagBezug($0.schluessel)) }.filter { !$0.1.isEmpty }
+        let tj = tagJeOrt
+        var plan: [String: [Ort]] = [:], nahe: [String: [(Ort, Double)]] = [:], ohne: [Ort] = []
+        for o in orte {
+            if let k = tj[o.id] { plan[k, default: []].append(o); continue }
+            var best: String?, bd = Double.infinity
+            for (t, b) in bezuege { if let d = Reise.gemerktEntfernung(o, b), d < bd { bd = d; best = t.schluessel } }
+            if let best { nahe[best, default: []].append((o, bd)) } else { ohne.append(o) }
+        }
+        var out: [GemerktAbschnitt] = []
+        for t in tage {
+            let k = t.schluessel
+            if let l = plan[k] {
+                let folge = roh["order"]?[k]?.textListe ?? []
+                let pos: (Ort) -> Int = { folge.firstIndex(of: $0.id) ?? Int.max }
+                out.append(GemerktAbschnitt(id: "t:" + k, titel: "Tag \(t.nummer)", orte: l.sorted { pos($0) < pos($1) }))
+            }
+            if let l = nahe[k] {
+                out.append(GemerktAbschnitt(id: "n:" + k, titel: "Nah an Tag \(t.nummer)",
+                                            orte: l.sorted { $0.1 != $1.1 ? $0.1 < $1.1 : Gemerkt.norm($0.0.name) < Gemerkt.norm($1.0.name) }.map { $0.0 }))
+            }
+        }
+        if !ohne.isEmpty { out.append(GemerktAbschnitt(id: "t:", titel: "Ohne Tag", orte: ohne.sorted { Gemerkt.norm($0.name) < Gemerkt.norm($1.name) })) }
+        return out
+    }
+
     /// Kürzeste Entfernung zum Bezug (`gmD`)
     static func gemerktEntfernung(_ o: Ort, _ bezug: [Lage]) -> Double? {
         guard let p = Lage.aus(o.roh), !bezug.isEmpty else { return nil }
@@ -321,6 +364,8 @@ public extension Reise {
                 let x = abst(g[a]!), y = abst(g[b]!)
                 return x != y ? x < y : a < b
             }.map { k in GemerktAbschnitt(id: "b:" + k, titel: k.isEmpty ? "Ohne Bezirk" : k, orte: g[k]!.sorted(by: nah)) }
+        case .tag:
+            return gemerktNachTag(orte)
         case .name:
             return orte.isEmpty ? [] : [GemerktAbschnitt(id: "alle", titel: "", orte: orte.sorted { Gemerkt.norm($0.name) < Gemerkt.norm($1.name) })]
         case .entfernung:

@@ -1407,7 +1407,8 @@ extension KarteSeite {
             if let k = kopf { return AnyView(ReiseWegZiel(weg: w, kopf: k, modell: modell, beobachter: beobachter)) }
             return AnyView(ProgressView())
         case .details(let k):
-            return AnyView(ReiseAnsicht(kopf: k, uid: uid))
+            // Vorschau/Oberflächentest ohne Firebase: Beispielreise mitgeben, sonst greift die Reiseseite auf Firestore zu (Absturz 20.12.2026)
+            return AnyView(ReiseAnsicht(kopf: k, uid: uid, vorschau: vorschau.flatMap { $0.id == k.id ? $0 : nil }))
         }
     }
     var reiseModell: ReiseModell { modell }

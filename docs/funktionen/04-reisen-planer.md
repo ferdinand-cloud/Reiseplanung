@@ -15,7 +15,7 @@ Nachgetragene Reise (eigene): Checkliste statt Status (Ort nachtragen, Fotos zuo
 | --- | --- | --- | --- |
 | ‹ / Wischen von links | zurück | `09g` · rspclose · swbAdd · C | ✅ NavigationStack |
 | Zahnrad | Reise-Einstellungen (4.4) | `09g` · rspgo set · G | ✅ |
-| Gesichter-Stapel / „Nur du“ | „Mitreisende & Beobachter“ (4.4) | `09g` · rspFaces · rspgo setm · T („Reiseseite: Reisende als Gesichter-Stapel“) | ⚠️ offen: iPhone zeigt noch Text |
+| Gesichter-Stapel / „Nur du“ | „Mitreisende & Beobachter“ (4.4) | `09g` · rspFaces · rspgo setm · T („Reiseseite: Reisende als Gesichter-Stapel“) | ✅ `Reisen/ReisendeStapel` (20.12.2026, gleiche Regel: du zuerst, höchstens vier, „+n“; Test `ReisendeStapelTests`) |
 | Karte | Karte an der Reise (heute bzw. erster Tag) | `09g` · rspmap · G | ✅ |
 | Planer | Planer (4.2) | `09g` · rspgo plan · G | ✅ |
 | Reisechat | Reisechat (05) – nur bei mehr als einer Person | `09g` · rspchat · C | ✅ |
