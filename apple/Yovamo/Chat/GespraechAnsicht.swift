@@ -189,6 +189,9 @@ struct GespraechAnsicht: View {
         // Apples Kante (.scrollEdgeEffectStyle(.soft)) hängt die Kopfleiste erst NACH dem Hereinschieben an (IMG_3566/3567:
         // erst scharf, dann weich) → eigene Kante `KopfSchleier`, Teil des Verlaufs, ab dem ersten Bild da; Apples ausgeblendet.
         .scrollEdgeEffectHidden(true, for: .top)
+        // unten immer weich (Mac-Prüfung 20.12.2026): mit der Trefferzahl der Suche (Text außerhalb von Glas) wählte iOS sonst
+        // von selbst die harte Kante – über Fotos eine harte waagerechte Linie
+        .scrollEdgeEffectStyle(.soft, for: .bottom)
         .overlay(alignment: .top) { KopfSchleier() }
         // Zweier-Chat: Wischen nach links zeigt neben jeder Nachricht, wann sie gelesen bzw. zugestellt wurde
         // (Haken + Uhrzeit, Ferdinand 19.12.2026; vorher die Sendezeit), Loslassen federt zurück.

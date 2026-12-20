@@ -3,7 +3,7 @@ import YovamoKern
 
 /// Wegpunkte einer Etappe setzen (Web startViaPick/viaBanner/addVia, Datenfeld `via`):
 /// Knopf an der Etappe im kompakten Plan → Karte im Wählmodus. Tipp auf die Karte setzt einen Punkt an der günstigsten Stelle,
-/// Tipp auf einen Wegpunkt zeigt daneben zwei Kreise: Mülleimer rot links (löscht), × rechts (Ferdinand 20.12.2026, Web viaAskOpen);
+/// Tipp auf einen Wegpunkt: zwei Kreise rahmen ihn ein, Mülleimer rot links vom Punkt (löscht), × rechts (Ferdinand 20.12.2026, Web viaAskOpen);
 /// oben die Glas-Kapsel „Fußweg lenken · A → B“ mit „Fertig“.
 /// Außerhalb des Wählmodus öffnet ein Tipp auf einen Wegpunkt das Menü „Wegpunkt“ (Web openViaPop).
 @MainActor @Observable
@@ -98,14 +98,17 @@ struct WegpunkteKapsel: View {
     }
 }
 
-/// Zwei runde Glas-Knöpfe neben einem angetippten Wegpunkt (Ferdinand 20.12.2026, BEWEGUNG 4 Nr. 10, Web `#viaAsk`):
-/// Mülleimer gedämpft rot links (löscht sofort), × rechts (schließt). Wachsen leicht federnd aus dem Punkt.
+/// Zwei runde Glas-Knöpfe, die einen angetippten Wegpunkt einrahmen (Ferdinand 20.12.2026, IMG_3570, BEWEGUNG 4 Nr. 10, Web `#viaAsk`):
+/// Mülleimer gedämpft rot links vom Punkt (löscht sofort), × rechts vom Punkt (schließt). Die Lücke über dem Punkt lässt Tipps durch.
 struct WegpunktKnoepfe: View {
+    /// Abstand der Kreise: der Punkt liegt mittig dazwischen frei
+    static let luecke: CGFloat = 28
+    static let breite: CGFloat = 44 + luecke + 44
     let loeschen: () -> Void
     let schliessen: () -> Void
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: WegpunktKnoepfe.luecke) {
             Button(action: loeschen) {
                 Image(systemName: "trash")
                     .font(.system(size: 18, weight: .regular))

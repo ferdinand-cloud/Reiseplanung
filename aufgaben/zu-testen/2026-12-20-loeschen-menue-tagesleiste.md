@@ -6,4 +6,4 @@ Das Menü von unten nach Linkswischen auf einen Ort („Zurück in Gemerkt“ / 
 
 Entschieden 20.12.: gar kein Menü, Wischen wie im Tagesplan.
 
-Prüfen: Tagesleiste auf der Karte – Ort nach links wischen löscht (Rückgängig in der Meldung), nach rechts wischen legt ihn zurück in Gemerkt, Herausziehen legt zurück in Gemerkt; kein Menü mehr · v1189 (Web); iPhone-App folgt über Zweig iphone/tagesleiste-wischen (dort beim Löschen kurze Rückfrage „Ort löschen?“)
+Prüfen: Tagesleiste auf der Karte – Ort nach links wischen löscht (Rückgängig in der Meldung), nach rechts wischen legt ihn zurück in Gemerkt, Herausziehen legt zurück in Gemerkt; kein Menü mehr · v1189 (Web); iPhone-App folgt über Zweig iphone/tagesleiste-wischen (dort ebenso, auch im Tagesplan: Löschen sofort mit Rückgängig)
