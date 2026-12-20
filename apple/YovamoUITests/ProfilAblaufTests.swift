@@ -219,6 +219,35 @@ final class ProfilAblaufTests: XCTestCase {
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Auswahl: Inspiration'")).firstMatch.exists, "Auswahl zeigt nicht „Inspiration“")
     }
 
+    /// Entdecken-Vollbild (Ferdinand 20.12.2026): Knopf = zwei diagonale Pfeile, ein Tipp aufs Foto öffnet das Vollbild,
+    /// darin von oben nach unten weiterscrollen (kein Einzelbeitrag mehr), × oben rechts (44 pt) schließt am selben Beitrag
+    @MainActor func testEntdeckenVollbildScrollen() {
+        app = XCUIApplication()
+        app.launchArguments = ["-vorschau", "entdecken"]
+        app.launch()
+        let auswahl = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Auswahl'")).firstMatch
+        XCTAssertTrue(auswahl.waitForExistence(timeout: 10), "Entdecken: Auswahl oben fehlt")
+        XCTAssertTrue(app.buttons["Vollbild"].firstMatch.waitForExistence(timeout: 6), "Entdecken: Vollbild-Knopf fehlt")
+        // Tipp aufs Foto (nicht auf einen Knopf) öffnet das Vollbild
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.42)).tap()
+        let zu = app.buttons["Vollbild schließen"].firstMatch
+        XCTAssertTrue(zu.waitForExistence(timeout: 4), "Tipp aufs Foto öffnet das Vollbild nicht")
+        XCTAssertFalse(auswahl.exists, "Vollbild: Auswahl oben noch zu sehen")
+        XCTAssertGreaterThanOrEqual(zu.frame.width, 43, "× im Vollbild kleiner als 44 pt")
+        XCTAssertGreaterThan(zu.frame.minX, app.frame.width * 0.7, "× nicht oben rechts")
+        bild("entdecken-vollbild")
+        let xPunkt = CGVector(dx: zu.frame.midX, dy: zu.frame.midY)
+        // weiterscrollen: nächster Beitrag, Vollbild bleibt
+        app.swipeUp()
+        XCTAssertTrue(app.buttons["Joe's Pizza"].firstMatch.waitForExistence(timeout: 4) || app.staticTexts["Joe's Pizza"].firstMatch.waitForExistence(timeout: 2),
+                      "Vollbild: nicht zum nächsten Beitrag gescrollt")
+        XCTAssertTrue(app.buttons["Vollbild schließen"].firstMatch.exists, "Vollbild nach dem Scrollen verlassen")
+        bild("entdecken-vollbild-2")
+        // × an derselben Stelle oben rechts (der vorige Beitrag liegt im Stapel noch außerhalb des Bildes)
+        app.coordinate(withNormalizedOffset: .zero).withOffset(xPunkt).tap()
+        XCTAssertTrue(auswahl.waitForExistence(timeout: 4), "× schließt das Vollbild nicht")
+    }
+
     /// Profil › Fotos › Foto: rechts Herz und Kommentare wie Web dcvMeta (Ferdinand 16.12. Variante B), × schließt
     @MainActor func testProfilFotoVollbildKnoepfe() {
         app = XCUIApplication()

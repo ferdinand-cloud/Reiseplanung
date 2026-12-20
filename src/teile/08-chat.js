@@ -1221,7 +1221,7 @@ function chActOpen(el){
   var mn = document.createElement("div"); mn.className = "cha-menu"; mn.setAttribute("role", "menu");
   var it = function(k, icn, t, cls, extra){ return "<button type=\"button\" role=\"menuitem\" data-cha=\""+k+"\""+(cls ? " class=\""+cls+"\"" : "")+">"+ic(icn)+"<span>"+t+"</span>"+(extra || "")+"</button>"; };
   mn.innerHTML = "<small>"+esc(new Date(m.at || 0).toLocaleString("de-DE", {weekday:"short", day:"numeric", month:"short", hour:"2-digit", minute:"2-digit"}))+"</small>"+
-    (m.del ? it("del", "del", "Löschen", "del") : (gone ? "" : it("reply", "reply", "Antworten"))+(m.t ? it("copy", "copy", "Kopieren") : "")+(m.vo || m.al || m.poll ? it("fwdna", "send", "Weiterleiten", "na", "<em>bald</em>") : it("fwd", "send", "Weiterleiten"))+(gone ? "" : it("pin", "fix", pinned ? "Fixierung lösen" : "Fixieren"))+
+    (m.del ? it("del", "del", "Löschen", "del") : (gone ? "" : it("reply", "reply", "Antworten"))+(m.t ? it("copy", "copy", "Kopieren") : "")+(m.vo || m.poll ? it("fwdna", "send", "Weiterleiten", "na", "<em>bald</em>") : it("fwd", "send", "Weiterleiten"))+(gone ? "" : it("pin", "fix", pinned ? "Fixierung lösen" : "Fixieren"))+
     (mine && !m.sys ? it("info", "info", "Info") : "")+it("sticker", "sticker", "Sticker hinzufügen", "na", "<em>bald</em>")+(!mine && !m.sys && m.from ? it("report", "flag", "Melden", "del") : "")+it("del", "del", "Löschen", "del"));
   a.appendChild(mm); if(!gone) a.appendChild(rx); a.appendChild(mn); document.body.appendChild(a);
   chActM = {id:id, a:a, el:el, kb:kbF, dy:0};
@@ -1267,34 +1267,20 @@ function chActDo(k, b){ var o = chActM; if(!o) return; var id = o.id, m = chMsgB
     var vg = window.visualViewport; rx.__y = parseFloat(rx.style.top) - (vg ? vg.offsetTop : 0);
     var mn = o.a.querySelector(".cha-menu"); if(mn) mn.style.opacity = "0"; return; }
   if(k==="sticker"){ toast("Sticker sind noch nicht verfügbar", false); return; }
-  if(k==="fwdna"){ toast((m && m.al ? "Alben" : m && m.poll ? "Abstimmungen" : "Sprachnachrichten")+" weiterleiten ist noch nicht verfügbar", false); return; }
+  if(k==="fwdna"){ toast((m && m.poll ? "Abstimmungen" : "Sprachnachrichten")+" weiterleiten ist noch nicht verfügbar", false); return; }
   if(k==="fwd" || k==="del" || k==="report") o.kb = null;   // dort folgt ein eigenes Fenster: Tastatur nicht wieder öffnen
   // Löschen (Ferdinand 19.12.2026, IMG_3528): Menü sofort weg, die Nachricht bleibt an ihrem Platz (kein Zurückfliegen der Kopie,
   // FALLEN 9) und die Auswahl beginnt mit ihr; die Rückfrage kommt erst über den Papierkorb unten
-  if(k==="del"){ chActClose(true); chSelStart(id); return; }
+  if(k==="del"){ chActClose(true); chSelStart(id, "del"); return; }
+  // Weiterleiten wie WhatsApp (Ferdinand 20.12.2026, IMG_3579): dieselbe Auswahl, die gehaltene Nachricht ist schon gewählt
+  if(k==="fwd"){ chActClose(true); chSelStart(id, "fwd"); return; }
   chActClose();
   if(k==="reply") chReSet(id);
   else if(k==="report") repMsg(chOpen, m);
   else if(k==="copy"){ var t = m && m.t || ""; try { navigator.clipboard.writeText(t).then(function(){ toast("Kopiert", false); }, function(){ toast("Kopieren nicht möglich", false); }); } catch(x){ toast("Kopieren nicht möglich", false); } }
-  else if(k==="fwd") chFwdOpen(id);
   else if(k==="pin") chPinSet(id);
   else if(k==="info") rdInfoOpen(id);
 }
-// Weiterleiten: Freund wählen (Suche), Nachricht samt Ort/Foto geht als neue Nachricht in dessen Chat
-var chFwd = null;
-function chFwdOpen(id){ var m = chMsgById(id); if(!m) return; if(!FR.friends.length){ toast("Werdet zuerst Freunde (Freundschaftsanfrage)", false); return; }
-  chFwd = {t:m.t || "", place:m.place || null, photo:m.photo || null, day:m.day || null};
-  var cp = $("catPop"); cp.innerHTML = "<div class=\"pop-card ask-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Weiterleiten\"><div class=\"pop-head\"><h4>Weiterleiten an</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>"+
-    frSearchHTML("fwd", FR.friends.filter(function(f){ return f.uid; }).map(function(f){ return {uid:f.uid, name:chName(f.uid), email:f.email}; }), "chfwdto", "", null, true)+"</div>";
-  cp.hidden = false; }
-function chFwdTo(u){ var f = chFwd; closeCatPop(); chFwd = null; if(!f || !u || !fbDb || !acct.user) return;
-  var me = acct.user.uid, cid = chId(me, u), now = Date.now(), names = {}, read = {}, isPh = !!f.photo, pl = f.photo || f.place;
-  names[me] = (PROF && PROF.name) || ""; names[u] = chName(u); read[me] = now;
-  var msg = {from:me, t:f.t, at:now, fwd:true}; if(f.photo) msg.photo = f.photo; if(f.place) msg.place = f.place; if(f.day){ msg.day = f.day; pl = f.day; }
-  var cref = fbDb.collection("chats").doc(cid), b = fbDb.batch();
-  b.set(cref, {members:[me, u].sort(), names:names, at:now, last:{t:f.t.slice(0, 140), from:me, at:now, place:pl ? chLastPl(pl) : "", ph:isPh}}, {merge:true});
-  b.set(cref.collection("msgs").doc(), msg);
-  b.commit().then(function(){ toast("An "+chName(u)+" weitergeleitet", false); }, function(){ toast("Weiterleiten fehlgeschlagen", false); }); }
 function chSend(){
   var me = acct.user && acct.user.uid, inp = $("chIn"), txt = inp ? inp.value.trim().slice(0, 4000) : "";
   // Diagnose auch in der Home-Bildschirm-App (dort geht ?kbdiag nicht): „/kbdiag“ senden schaltet das Tastatur-Protokoll ein/aus, wird nicht verschickt

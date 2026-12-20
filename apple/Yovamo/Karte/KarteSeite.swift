@@ -284,7 +284,7 @@ struct KarteSeite: View {
         return Reise(id: r.id, roh: .objekt(o))
     }
 
-    /// Test „Erledigte gestapelt“ (Ferdinand 20.12.2026): die ersten beiden Stopps des gezeigten Tages sind erledigt
+    /// Test „Erledigte gestapelt“ (Ferdinand 20.12.2026): zehn Stopps (Linie rollt), die ersten beiden erledigt
     static func ersteErledigt(_ r: Reise, tag: String?) -> Reise {
         guard let t = tag, case .objekt(var o) = r.roh else { return r }
         var dn = o["done"]?.objekt ?? [:]
@@ -1768,7 +1768,7 @@ extension KarteSeite {
                 tag = Self.startTag(k) ?? vorschau.tage.first?.schluessel
                 // Bildvergleich „Kompakter Plan bei vielen Stopps“ (LUECKEN): zehn Stopps am gezeigten Tag
                 modell.vorschauStarten(vorschauStart == "kompakt-viele" ? Self.vieleStopps(vorschau, tag: tag)
-                                       : vorschauStart == "erledigt" ? Self.ersteErledigt(vorschau, tag: tag) : vorschau, ich: uid)
+                                       : vorschauStart == "erledigt" ? Self.ersteErledigt(Self.vieleStopps(vorschau, tag: tag), tag: tag) : vorschau, ich: uid)
                 orteZeigen = vorschauStart == "orte"
                 try? await Task.sleep(for: .milliseconds(600))
                 switch vorschauStart {

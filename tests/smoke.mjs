@@ -2509,7 +2509,9 @@ await test("Chat: Nachricht gedrückt halten – Reaktionen, Antworten, Fixieren
   ok(await rp(`$("chPinBox").hidden && __upd[__upd.length-1][1].pin===null`), "Fixierung lösen geht nicht");
   ok(await rp(`!document.querySelector('#chMsgs .ch-btpin')`), "Stecknadel bleibt nach dem Lösen im Verlauf");
   // Weiterleiten an Freund
-  await hold("m27"); await cha("fwd"); await page.waitForTimeout(250);
+  await hold("m27"); await cha("fwd"); await page.waitForTimeout(350);
+  ok(await rp(`!!CHSEL && CHSEL.art==="fwd" && CHSEL.ids.m27===true && $("chSelBar").textContent.trim()==="1 ausgewählt"`), "Weiterleiten startet die Auswahl nicht mit der Nachricht");
+  await tp("#chSelBar .csb-fwd"); await page.waitForTimeout(250);
   ok(await visible("#catPop .frs"), "Weiterleiten zeigt keine Freunde-Auswahl");
   await tp('#catPop .frs-row[data-uid="u2"]'); await page.waitForTimeout(250);
   ok(await rp(`var s = __sent[__sent.length-1]; !!s && s.t==="Nachricht 27" && s.fwd===true && $("catPop").hidden`), "Weiterleiten sendet nicht: "+await rp(`JSON.stringify(__sent)`));
@@ -2601,6 +2603,56 @@ await test("Chat: Löschen wie IMG_3528/3529 – Auswahl mit Kreisen, Glasleiste
   await rp(`chSelStart("m26"); true`); await page.waitForTimeout(350); await tp("#chView .ch-head .ch-selx"); await page.waitForTimeout(350);
   ok(await rp(`!CHSEL && !!document.querySelector('#chMsgs .ch-msg[data-mid="m26"]') && !document.querySelector("#chMsgs .ch-selr")`), "× im Kopf beendet die Auswahl nicht");
   await cdp.detach(); await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; FR.friends = []; true`);
+});
+
+await test("Chat: Nachrichten auswählen wie WhatsApp (IMG_3579/3580) – Weiterleiten mit Kreisen, Leiste Weiterleiten · Zahl · Teilen, mehrere in Reihenfolge, Fotos mit, Hintergrund unscharf", async () => {
+  await seed();
+  await rp(`window.__bs = []; window.__ds = []; window.__M = []; for(var i = 0; i < 12; i++) __M.push({id:"m"+String(i).padStart(2,"0"), from:i % 3 ? "u1" : "u_me", t:"Nachricht "+i, at:Date.now() - (12 - i)*60000});
+    __M[10] = {id:"m10", from:"u1", t:"", at:__M[10].at, al:[{id:"a1", th:"data:image/jpeg;base64,AAAA", w:4, h:3}]}; __M[9].vo = {d:3, n:0};
+    var qs = function(){ return {docs:__M.map(function(m){ return {id:m.id, data:function(){ return JSON.parse(JSON.stringify(m)); }}; })}; };
+    fbDb = {runTransaction:function(){ return new Promise(function(){}); }, batch:function(){ return {set:function(r, d, o){ __bs.push([r && r.__p, d]); }, update:function(){}, commit:function(){ return Promise.resolve(); }}; },
+      collection:function(){ return {doc:function(cid){ return {__p:"chat:"+cid, get:function(){ return Promise.resolve({exists:false}); }, update:function(){ return Promise.resolve(); }, set:function(){ return Promise.resolve(); },
+      collection:function(n){ var q = {orderBy:function(){ return q; }, limitToLast:function(){ return q; }, doc:function(id){ return {__p:n+":"+cid+":"+(id || "neu"), update:function(){ return Promise.resolve(); }, set:function(d){ __ds.push([n+":"+cid+":"+id, d]); return Promise.resolve(); }}; }, get:function(){ return Promise.resolve(qs()); },
+        onSnapshot:function(cb){ if(n!=="msgs" || cid!=="u1_u_me") return function(){}; setTimeout(function(){ cb(qs()); }, 0); return function(){}; }}; return q; }}; }}; }};
+    acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; acct.user.uid = "u_me"; FR.friends = [{uid:"u1", name:"Anna"}, {uid:"u2", name:"Bert"}];
+    CH.byId = {u1_u_me:{id:"u1_u_me", members:["u1","u_me"], at:1000, names:{u1:"Anna"}, read:{u_me:Date.now()}, look:{u_me:{bg:"foto"}}, last:{t:"Nachricht 11", from:"u1", at:__M[11].at}}}; CH.list = [CH.byId.u1_u_me]; CH.got = true; CHPROF.u1 = {name:"Anna"}; CHPROF.u2 = {name:"Bert"};
+    lsSet("rp-chbg-u1_u_me", "data:image/gif;base64,R0lGODlhAQABAIAAAP8AAP///ywAAAAAAQABAAACAkQBADs="); CHALF["ca:u1_u_me:a1"] = "data:image/jpeg;base64,BBBB";
+    delete CHMC.u1_u_me; openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && document.querySelectorAll("#chMsgs .ch-msg").length===12`), null, {timeout:4000});
+  await page.waitForTimeout(450);
+  const tp = async (sel) => { try { await page.tap(sel, {timeout:3000}); } catch(e){ throw new Error("Antippen fehlgeschlagen: "+sel+" – "+e.message.split("\n")[0]); } };
+  const blur = () => page.evaluate(() => { const v = document.getElementById("chView"), c = getComputedStyle(v, "::before"); return {f:c.filter, o:+c.opacity, vis:c.visibility, bg:c.backgroundImage.slice(0, 40)}; });
+  const B0 = await blur(); ok(B0.o===0 && B0.vis==="hidden", "Hintergrund vor der Auswahl schon unscharf: "+JSON.stringify(B0));
+  // Halten › Weiterleiten: Auswahl mit der gehaltenen Nachricht (Menü sofort weg)
+  await rp(`chActOpen(document.querySelector('#chMsgs .ch-msg[data-mid="m07"]')); true`); await page.waitForTimeout(350);
+  await tp('#chAct [data-cha="fwd"]'); await page.waitForTimeout(400);
+  const A = await page.evaluate(() => { const bar = document.getElementById("chSelBar"), b = bar.getBoundingClientRect(), n = bar.querySelector(".csb-n").getBoundingClientRect(), f = bar.querySelector(".csb-fwd").getBoundingClientRect(), sh = bar.querySelector(".csb-sh").getBoundingClientRect();
+    return {act:!!document.getElementById("chAct"), on:[...document.querySelectorAll("#chMsgs .ch-selr.on")].map(e => e.getAttribute("data-sel")), n:bar.textContent.trim(), del:!!bar.querySelector(".csb-del"), fL:f.left - b.left, shR:b.right - sh.right, nC:Math.abs((n.left + n.right) / 2 - (b.left + b.right) / 2), vo:document.querySelector('#chMsgs .ch-selr[data-sel="m09"]') ? "wählbar" : "nicht"}; });
+  ok(!A.act && A.on.join()==="m07" && A.n==="1 ausgewählt", "Weiterleiten startet die Auswahl nicht mit der gehaltenen Nachricht: "+JSON.stringify(A));
+  ok(!A.del && A.fL < 20 && A.shR < 20 && A.nC < 6, "Leiste nicht wie IMG_3579 (Weiterleiten links, Zahl mittig, Teilen rechts): "+JSON.stringify(A));
+  ok(A.vo==="nicht", "Sprachnachricht lässt sich zum Weiterleiten wählen (noch nicht möglich)");
+  await page.waitForTimeout(300);
+  const B1 = await blur(); ok(B1.o===1 && B1.vis==="visible" && /blur/.test(B1.f) && /url|gradient/.test(B1.bg), "Hintergrund in der Auswahl nicht unscharf: "+JSON.stringify(B1));
+  await shot("chat-auswahl-weiterleiten");
+  // weitere wählen (auch vor der gehaltenen), Foto dabei → in Chat-Reihenfolge an Bert
+  await tp('#chMsgs .ch-selr[data-sel="m10"]'); await tp('#chMsgs .ch-selr[data-sel="m03"]'); await page.waitForTimeout(100);
+  ok(await rp(`$("chSelBar").textContent.trim()==="3 ausgewählt"`), "Zahl falsch");
+  await tp("#chSelBar .csb-fwd"); await page.waitForTimeout(300);
+  ok(await rp(`!$("catPop").hidden && /3 Nachrichten weiterleiten an/.test($("catPop").querySelector("h4").textContent)`), "Weiterleiten an … fehlt");
+  await tp('#catPop .frs-row[data-uid="u2"]'); await page.waitForTimeout(500);
+  const S = await rp(`JSON.stringify({bs:__bs, ds:__ds.map(function(x){ return x[0]; }), sel:!!CHSEL, pop:$("catPop").hidden})`), J = JSON.parse(S);
+  const msgs = J.bs.filter(x => /^msgs:u2_u_me/.test(x[0])).map(x => x[1]), chat = J.bs.filter(x => x[0]==="chat:u2_u_me")[0];
+  ok(msgs.length===3 && msgs[0].t==="Nachricht 3" && msgs[1].t==="Nachricht 7" && msgs[2].al && msgs[2].al.length===1 && msgs.every(m => m.fwd===true && m.from==="u_me") && msgs[0].at < msgs[1].at && msgs[1].at < msgs[2].at, "Weitergeleitete Nachrichten falsch/Reihenfolge: "+S);
+  ok(J.ds.some(p => p.indexOf("msgs:u2_u_me:"+msgs[2].al[0].id)===0) && chat && chat[1].last.ph===true, "Foto nicht mitkopiert / Übersicht falsch: "+S);
+  ok(!J.sel && J.pop, "Auswahl endet nach dem Weiterleiten nicht");
+  await page.waitForTimeout(350);
+  const B2 = await blur(); ok(B2.o===0, "Hintergrund bleibt nach der Auswahl unscharf: "+JSON.stringify(B2));
+  // ⋯ › Nachrichten auswählen: Papierkorb · Zahl · Weiterleiten; Löschen bleibt Papierkorb links, Zahl rechts (IMG_3580)
+  await rp(`chSelStart(null, "alle"); true`); await page.waitForTimeout(300);
+  ok(await rp(`var b = $("chSelBar"); !!b.querySelector(".csb-del") && !!b.querySelector(".csb-fwd") && b.querySelector(".csb-del").disabled && b.textContent.trim()==="0 ausgewählt"`), "Auswählen aus dem ⋯-Menü: Leiste falsch");
+  await rp(`chSelEnd(); chSelStart("m07", "del"); true`); await page.waitForTimeout(300);
+  ok(await rp(`var b = $("chSelBar"), r = b.getBoundingClientRect(), n = b.querySelector(".csb-n").getBoundingClientRect(); !b.querySelector(".csb-fwd") && !b.querySelector(".csb-sh") && r.right - n.right < 30 && b.textContent.trim()==="1 ausgewählt"`), "Löschen-Leiste nicht wie IMG_3580");
+  await rp(`chSelEnd(); closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; FR.friends = []; true`);
 });
 
 await test("Anmeldung: Reisen aus dem Gerätespeicher sofort, reine Server-Bestätigung (ohne Änderung) wird übernommen", async () => {
@@ -7219,34 +7271,48 @@ await test("Etappen-Menü: Umschalter Routenart, Optionen je Art, Menü bleibt o
   ok((await page.locator("#jpMenu .lm-body [data-act=loptopen]").innerText()).includes("Mautstraßen meiden"), "Zusammenfassung fehlt / nicht zurück zur Etappe");
 });
 
-await test("Etappen-Menü: Start wählbar – vorheriger Ort oder Mein Standort", async () => {
+await test("Etappen-Menü: Start wählbar – Von/Nach-Karte, „Ändern“ mit vorherigem Ort oder Mein Standort", async () => {
   await seed();
   const li = await rp(`(function(){ var L = dayLegs(cur); for(var i = 0; i < L.length; i++){ if(L[i][0] && L[i][0].id==="p2" && L[i][1] && L[i][1].id==="p3") return i; } return -1; })()`);
   ok(li > -1, "Etappe nicht gefunden");
   await rp(`lmSetFrom("prev"); var b = P("p3"); me = {la:b.la + 0.02, lo:b.lo + 0.01, acc:10}; LMME = null; setLegMode(dayLegs(cur)[${li}][0], b, "walk"); legsList = true; select(null); setSheet("full"); renderSheet(); true`);
   await page.waitForTimeout(150);
   await page.locator(`[data-act=lmpick][data-leg="${li}"]`).click(); await page.waitForTimeout(650);
-  ok(await page.locator("#jpMenu .lm-from [data-act=lmfrom]").count()===2, "Start-Umschalter fehlt");
-  const chk = async () => await page.locator('#jpMenu .lm-from [aria-checked="true"]').getAttribute("data-from");
-  ok(await chk()==="prev", "vorheriger Ort nicht vorausgewählt");
-  const prevName = await rp(`dayLegs(cur)[${li}][0].n`);
-  ok((await page.locator("#jpMenu .lm-from [data-from=prev]").innerText()).includes(prevName), "Name des vorherigen Orts fehlt im Umschalter");
+  // Ferdinand 20.12.2026 (Entwurf A): Start als „Von“ beschriftet, Ziel als „Nach“ mit Tageskreis und Stoppnummer, Kopf „Tag n · Etappe zu Stopp m“
+  const prevName = await rp(`dayLegs(cur)[${li}][0].n`), toName = await rp(`dayLegs(cur)[${li}][1].n`), sn = await rp(`stopNo("p3", cur)`);
+  ok((await page.locator("#jpMenu .lm-rfrom").innerText()).includes("Von") && (await page.locator("#jpMenu .lm-rfrom .lm-rt b").innerText())===prevName, "Von-Zeile zeigt den vorherigen Ort nicht");
+  ok((await page.locator("#jpMenu .lm-rto").innerText()).includes("Nach") && (await page.locator("#jpMenu .lm-rto .lm-rt b").innerText())===toName, "Nach-Zeile zeigt das Ziel nicht");
+  ok((await page.locator("#jpMenu .lm-rto .lm-rday").innerText()).trim()===String(sn), "Stoppnummer im Tageskreis fehlt");
+  ok(/^Tag \d+ · Etappe zu Stopp \d+$/.test(await page.locator("#jpMenu .lm-tt small").innerText()), "Kopf zeigt nicht Tag/Etappe: "+await page.locator("#jpMenu .lm-tt small").innerText());
+  ok(await page.locator("#jpMenu .lm-fmenu").isHidden(), "Auswahl ist schon offen");
   const t0 = await page.locator("#jpMenu .lm-body").innerText();
-  // erst messen, wenn der Bereich fertig eingefahren ist (Apple-Kurve läuft lange aus)
   await page.evaluate(() => Promise.all(document.getAnimations().filter(a => !(a.effect && a.effect.getTiming().iterations===Infinity)).map(a => a.finished.catch(() => {}))));
   const y0 = await page.evaluate(() => Math.round(document.querySelector("#jpMenu .lm-seg").getBoundingClientRect().top));
-  await page.locator("#jpMenu .lm-from [data-from=me]").click(); await page.waitForTimeout(200);
+  // „Ändern“: kleine Auswahl am Knopf, Haken am gewählten Start; Tipp daneben schließt nur die Auswahl
+  await page.locator("#jpMenu .lm-chg").click(); await page.waitForTimeout(350);
+  ok(await page.locator("#jpMenu .lm-fmenu").isVisible(), "„Ändern“ öffnet keine Auswahl");
+  ok(await page.locator('#jpMenu .lm-fmenu [aria-checked="true"]').getAttribute("data-from")==="prev", "vorheriger Ort nicht vorausgewählt");
+  ok((await page.locator("#jpMenu .lm-fmenu [data-from=prev]").innerText()).includes(prevName), "Name des vorherigen Orts fehlt in der Auswahl");
+  const mb = await page.locator("#jpMenu .lm-fmenu").boundingBox(), vh = page.viewportSize().height;
+  ok(mb && mb.y >= 0 && mb.y + mb.height <= vh, "Auswahl ragt aus dem Bildschirm");
+  await shot("etappen-menue-start-auswahl");
+  await page.mouse.click(30, (await page.locator("#jpMenu .lm-body").boundingBox()).y + 20); await page.waitForTimeout(200);
+  ok(await visible("#jpMenu"), "Tipp neben die Auswahl schließt den Bereich");
+  ok(await page.locator("#jpMenu .lm-fmenu").isHidden(), "Tipp daneben schließt die Auswahl nicht");
+  ok(await page.locator("#jpMenu .lm-body").innerText()===t0, "Tipp daneben hat etwas ausgelöst");
+  await page.locator("#jpMenu .lm-chg").click(); await page.waitForTimeout(350);
+  await page.locator("#jpMenu .lm-fmenu [data-from=me]").click(); await page.waitForTimeout(200);
   ok(await visible("#jpMenu"), "Menü schließt beim Wechsel des Starts");
-  ok(await chk()==="me", "Mein Standort nicht gewählt");
-  ok((await page.locator("#jpMenu .lm-tt small").innerText()).startsWith("Mein Standort →"), "Kopf zeigt nicht Mein Standort → Ziel");
+  ok(await page.locator("#jpMenu .lm-fmenu").isHidden(), "Auswahl bleibt nach der Wahl offen");
+  ok((await page.locator("#jpMenu .lm-rfrom .lm-rt b").innerText())==="Mein Standort", "Von-Zeile zeigt nicht Mein Standort");
   const t1 = await page.locator("#jpMenu .lm-body").innerText();
   ok(t1.includes("Min.") && t1!==t0, "Routeninfos nicht ab Standort: "+t0+" / "+t1);
   const y1 = await page.evaluate(() => Math.round(document.querySelector("#jpMenu .lm-seg").getBoundingClientRect().top));
-  ok(y1===y0, "Umschalter springt beim Wechsel des Starts: "+y0+" → "+y1+" "+await rp(`JSON.stringify({an:document.getAnimations().filter(function(a){ return a.playState==="running"; }).map(function(a){ return (a.animationName||a.transitionProperty||a.id||"waapi")+":"+(a.effect&&a.effect.target&&(a.effect.target.id||a.effect.target.className)); }).slice(0,8), log:FXLOG.slice(-8)})`));
+  ok(y1===y0, "Umschalter springt beim Wechsel des Starts: "+y0+" → "+y1);
   await shot("etappen-menue-ab-standort");
   // Routenart wechseln: Start bleibt Mein Standort
   await page.locator("#jpMenu .lm-seg [data-mode=car]").click(); await page.waitForTimeout(200);
-  ok(await chk()==="me", "Start springt beim Wechsel der Routenart zurück");
+  ok(await rp(`LMFROM`)==="me" && (await page.locator("#jpMenu .lm-rfrom .lm-rt b").innerText())==="Mein Standort", "Start springt beim Wechsel der Routenart zurück");
   // ohne Standort: Hinweis statt falscher Zeiten
   await rp(`me = null; LMME = null; watchId = 1; true`); await page.waitForTimeout(1500);
   ok((await page.locator("#jpMenu .lm-body").innerText()).includes("Standort wird bestimmt"), "kein Hinweis ohne Standort");
@@ -14328,8 +14394,8 @@ await test("Chat-Analyse 08.12.: Übersicht-Suche findet geteilte Orte (kein „
   await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-90000}, {id:"m2", from:"u_me", t:"", place:{n:"Pastéis de Belém", c:"essen", la:38.6976, lo:-9.2033}, at:Date.now()-60000},
     {id:"m3", from:"u1", t:"", al:{n:3}, at:Date.now()-30000}]; ${CHMOCK} openChPage("u1_u_me"); true`);
   await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && chMsgs.length===3`), null, {timeout:4000});
-  await rp(`chActM = {id:"m3", a:document.createElement("div")}; chActDo("fwdna", null); chActM = null; true`);
-  ok(await rp(`/^Alben weiterleiten ist noch nicht verfügbar/.test($("toast").textContent)`), "Album: falscher Hinweis: "+await rp(`$("toast").textContent`));
+  await rp(`chMsgById("m3").poll = {q:"Wohin?"}; chActM = {id:"m3", a:document.createElement("div")}; chActDo("fwdna", null); chActM = null; delete chMsgById("m3").poll; true`);
+  ok(await rp(`/^Abstimmungen weiterleiten ist noch nicht verfügbar/.test($("toast").textContent)`), "Abstimmung: falscher Hinweis: "+await rp(`$("toast").textContent`));
   await rp(`chBackToList(false, true); chLsQ = "pas"; renderCh(); true`); await page.waitForTimeout(200);
   const r1 = await rp(`document.querySelector("#chView .ch-res").textContent`);
   ok(r1.includes("Pastéis de Belém") && !r1.includes("[object Object]"), "Suche findet geteilten Ort nicht: "+r1);
@@ -15242,6 +15308,7 @@ await test("Entdecken Übergang oben (Entwurf B, 20.12.): Foto als Karte mit run
   ok(R.inf <= R.nbTop - 4 && R.sd <= R.nbTop - 4, "Infos/Aktionen liegen unter der Leiste: "+JSON.stringify(R));
   await shot("entdecken-uebergang-karte");
   await page.tap("#dcView .dc-reel .dc-fs"); await page.waitForTimeout(400);
+  await page.waitForFunction(() => Math.round(document.getElementById("dcFeed").getBoundingClientRect().top)===0, null, {timeout:3000}).catch(() => {});   // Gleiten 0,35 s, unter Last länger
   const V = await mess();
   ok(V.l===0 && V.rr===0 && V.rad==="0px" && V.sh==="none" && V.top===0, "Vollbild nicht randlos: "+JSON.stringify(V));
   await page.tap("#dcView .dc-reel .dc-fs"); await page.waitForTimeout(300);

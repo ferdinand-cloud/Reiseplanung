@@ -291,8 +291,6 @@ struct TagesLinie: View {
         return alle.firstIndex { $0.id == linie[max(0, zeile)].id } ?? alle.count
     }
 
-    /// Fächer der erledigten Stopps rechts neben dem Stapel (Web #kvDf)
-    @State private var faecher = false
 
     /// „Name · 🚶 12 min“ neben dem nächsten Stopp (Web kv-nxl), Zeit aus dem Weg dorthin
     private func naechsterHinweis(_ o: Ort) -> some View {
@@ -335,15 +333,17 @@ struct TagesLinie: View {
         let nx = naechster(alle).flatMap { n in stopps.firstIndex { $0.id == alle[n].id } }
         // Einfügestelle kommt als Stelle in allen Stopps: in der Linie vor dem ersten sichtbaren Kreis ab dort
         let luecke = einfuegeStelle.map { e in stopps.filter { o in (alle.firstIndex { $0.id == o.id } ?? 0) < e }.count }
-        let zeilen = stopps.count + (luecke != nil ? 1 : 0)
+        // Stapel der Erledigten ist die erste Zeile im Rollbereich und rollt mit weg (Ferdinand 20.12.2026, IMG_3574: nicht oben fest)
+        let st = erledigte.isEmpty ? 0 : 1
+        let zeilen = stopps.count + st + (luecke != nil ? 1 : 0)
         let rollbar = zeilen > Self.sichtbar
         let hoehe = CGFloat(min(zeilen, Self.sichtbar)) * Self.raster - 10 + 2 * Self.ringRand
         VStack(spacing: 10) {
-            if !erledigte.isEmpty { stapel(erledigte.count) }
             if zeilen > 0 {
                 ScrollViewReader { proxy in
                     ScrollView(.vertical, showsIndicators: false) {
                         VStack(spacing: 10) {
+                            if st > 0 { stapel(erledigte.count) }
                             if luecke == 0 { lueckeKreis }
                             ForEach(Array(stopps.enumerated()), id: \.element.id) { i, o in
                                 kreis(o, i: i, stopps: stopps, alle: alle, nx: nx)
@@ -368,13 +368,13 @@ struct TagesLinie: View {
                         }
                     }
                     // beim Öffnen und Tagwechsel: um den nächsten Stopp (Web kvOff)
-                    .onAppear { if rollbar, let nx, nx > 0 { proxy.scrollTo(stopps[nx - 1].id, anchor: .top) } }
+                    .onAppear { if rollbar, let nx, nx + st > 1 { if nx > 0 { proxy.scrollTo(stopps[nx - 1].id, anchor: .top) } else { proxy.scrollTo(stopps[nx].id, anchor: .top) } } }
                 }
                 .id(tag.schluessel)
                 .overlay(alignment: .topLeading) {
                     // Unterwegs: Name und Wegzeit neben dem nächsten Stopp (Web kv-nxl), außerhalb des Rollbereichs, folgt ihm
                     if unterwegs, let nx {
-                        let y = Self.ringRand + CGFloat(nx) * Self.raster - rollY
+                        let y = Self.ringRand + CGFloat(nx + st) * Self.raster - rollY
                         if y > -10, y < hoehe - 20 { naechsterHinweis(stopps[nx]).offset(x: 46, y: y + 1) }
                     }
                 }
@@ -395,40 +395,7 @@ struct TagesLinie: View {
         }
         .padding(.vertical, Self.randOben - Self.ringRand)
         .glassEffect(.regular, in: Capsule())
-        .overlay(alignment: .topLeading) {
-            // Fächer: kleine Glaskapsel rechts neben dem Stapel, blasse Kreise mit Stoppnummer, „‹“ klappt zu
-            if faecher, !erledigte.isEmpty {
-                HStack(spacing: 8) {
-                    ForEach(erledigte, id: \.id) { o in
-                        Button { faecher = false; ortTippen(o) } label: {
-                            Text(nummer(o, alle: alle))
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(Farbe.tag(tag.nummer).opacity(0.85))
-                                .frame(width: 30, height: 30)
-                                .background(Farbe.tag(tag.nummer).opacity(0.2), in: Circle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Stopp \(nummer(o, alle: alle)): \(o.name) (erledigt)")
-                    }
-                    Button { faecher = false } label: {
-                        Image(systemName: "chevron.left").font(.system(size: 14, weight: .regular))
-                            .foregroundStyle(Farbe.leise).frame(width: 26, height: 30)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Erledigte zuklappen")
-                }
-                .padding(.vertical, 5).padding(.leading, 7).padding(.trailing, 5)
-                .glassEffect(.regular, in: Capsule())
-                .fixedSize()
-                .offset(x: 48, y: Self.randOben - 5)
-                .transition(.scale(scale: 0.3, anchor: .leading).combined(with: .opacity))
-                .accessibilityIdentifier("tageslinie-erledigt-faecher")
-            }
-        }
-        .animation(Bewegung.ploppen, value: faecher)
         .animation(Bewegung.bereich, value: einfuegeStelle)
-        .onChange(of: tag.schluessel) { faecher = false }
-        .onChange(of: erledigte.count) { if erledigte.isEmpty { faecher = false } }
     }
 
     /// Stoppnummer wie in der Linie (Platzhalter zählen nicht)
@@ -440,13 +407,14 @@ struct TagesLinie: View {
     /// Blasser Stapel der erledigten Stopps: Kreis mit Haken, zwei angedeutete Kreise dahinter, kleine Zahl oben rechts
     private func stapel(_ n: Int) -> some View {
         let f = Farbe.tag(tag.nummer)
-        return Button { faecher.toggle() } label: {
+        // Tipp öffnet den kompakten Plan wie jeder Kreis (kein Fächer, Ferdinand 20.12.2026 IMG_3574)
+        return Button { planOffen = true } label: {
             ZStack {
-                Circle().fill(f.opacity(0.09)).frame(width: 26, height: 26).offset(y: -6)
-                Circle().fill(f.opacity(0.14)).frame(width: 28, height: 28).offset(y: -3)
-                Circle().fill(faecher ? Color(.systemBackground) : f.opacity(0.22))
+                // innerhalb des Rollbereichs (Rand 4 pt oben): Andeutung und Zahl ragen nur so weit hinaus
+                Circle().fill(f.opacity(0.09)).frame(width: 26, height: 26).offset(y: -4.5)
+                Circle().fill(f.opacity(0.14)).frame(width: 28, height: 28).offset(y: -2.5)
+                Circle().fill(f.opacity(0.22))
                     .background(Circle().fill(Color(.systemBackground)))
-                    .overlay { if faecher { Circle().strokeBorder(f.opacity(0.7), lineWidth: 1.6) } }
                     .frame(width: 30, height: 30)
                 Image(systemName: "checkmark").font(.system(size: 12, weight: .semibold)).foregroundStyle(f)
                 Text("\(n)")
@@ -454,13 +422,13 @@ struct TagesLinie: View {
                     .padding(.horizontal, 3).frame(minWidth: 15, minHeight: 15)
                     .background(Color(.systemBackground), in: Capsule())
                     .shadow(color: .black.opacity(0.14), radius: 1.5, y: 1)
-                    .offset(x: 13, y: -13)
+                    .offset(x: 12, y: -10)
             }
             .frame(width: 30, height: 30)
         }
         .buttonStyle(.plain)
         .padding(.horizontal, 5)
-        .accessibilityLabel("\(n) erledigte \(n == 1 ? "Stopp" : "Stopps") zeigen")
+        .accessibilityLabel("\(n) erledigte \(n == 1 ? "Stopp" : "Stopps")")
         .accessibilityIdentifier("tageslinie-erledigt")
     }
 

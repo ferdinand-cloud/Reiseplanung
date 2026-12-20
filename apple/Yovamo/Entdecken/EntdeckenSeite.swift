@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import Observation
 import FirebaseFirestore
 import YovamoKern
@@ -166,6 +167,9 @@ struct EntdeckenSeite: View {
     @State private var bereichOffen = false
     /// Planer/Einstellungen/Reiseseite aus dem Filterbereich
     @State private var reiseZiel: EntdeckenReiseZiel?
+    /// Vollbild wie Web `body.dcfull` (Ferdinand 09.12./20.12.2026): Griff, Stories und Leiste weg, das Reel randlos über den ganzen
+    /// Bildschirm – man scrollt darin weiter von oben nach unten durch die Beiträge. Raus nur per × oben rechts, derselbe Beitrag bleibt stehen.
+    @State private var vollbild = false
     /// erneutes Antippen des Reiters (Web tbHome → pageTop): Reel zurück zum ersten Vorschlag
     @Environment(\.reiterNochmal) private var reiterNochmal
     private var sicherheit: Sicherheit { Sicherheit.shared }
@@ -214,40 +218,56 @@ struct EntdeckenSeite: View {
         NavigationStack {
             VStack(spacing: 0) {
                 // Aufbau wie die Web-App: Auswahl mittig oben, Stories, darunter das Reel bis zum unteren Rand
-                auswahl
-                StoriesLeiste(ich: uid, personen: storyPersonen)
-                FreundePlanenLeiste(ich: uid).padding(.bottom, 4) // Teilen-Thread: „Freunde planen“ (anDcHTML)
+                if !vollbild {
+                    auswahl
+                    StoriesLeiste(ich: uid, personen: storyPersonen)
+                    FreundePlanenLeiste(ich: uid).padding(.bottom, 4) // Teilen-Thread: „Freunde planen“ (anDcHTML)
+                }
                 GeometryReader { geo in
                     let l = liste
                     ZStack {
                         if l.isEmpty {
                             leer.frame(maxWidth: .infinity, maxHeight: .infinity)
                         } else {
-                            ScrollView(.vertical) {
-                                LazyVStack(spacing: 0) {
-                                    ForEach(l) { v in
-                                        VorschlagKarte(v: v, ich: uid, mitte: mitte, meldung: $meldung, blockZiel: $blockZiel)
-                                            .frame(width: geo.size.width, height: geo.size.height)
-                                            .id(v.id)
+                            ScrollViewReader { proxy in
+                                ScrollView(.vertical) {
+                                    LazyVStack(spacing: 0) {
+                                        ForEach(l) { v in
+                                            VorschlagKarte(v: v, ich: uid, mitte: mitte, meldung: $meldung, blockZiel: $blockZiel,
+                                                           vollbild: vollbild, umschalten: vollbildSetzen)
+                                                .frame(width: geo.size.width, height: geo.size.height)
+                                                .id(v.id)
+                                        }
                                     }
+                                    .scrollTargetLayout()
                                 }
-                                .scrollTargetLayout()
+                                .scrollTargetBehavior(.paging)
+                                .scrollPosition(id: $aktuell)
+                                .refreshable { await modell.neuLaden(mitte) }
+                                .scrollIndicators(.hidden)
+                                .leisteScrollen()
+                                // Ein seitenweise einrastendes ScrollView verliert beim Ändern seiner Höhe (Vollbild an/aus) die Lage
+                                // zwischen zwei Seiten (Apple-Foren, iOS 26/27: „Paged ScrollView loses page alignment when resized“).
+                                // Darum nach jeder Höhenänderung ohne Bewegung auf denselben Beitrag zurück (Web: f.scrollTop = i·Höhe).
+                                .onChange(of: geo.size.height) {
+                                    guard let a = aktuell else { return }
+                                    var t = Transaction(); t.disablesAnimations = true
+                                    withTransaction(t) { proxy.scrollTo(a, anchor: .top) }
+                                }
                             }
-                            .scrollTargetBehavior(.paging)
-                            .scrollPosition(id: $aktuell)
-                            .refreshable { await modell.neuLaden(mitte) }
-                            .scrollIndicators(.hidden)
-                            .leisteScrollen()
                         }
                     }
                 }
                 // Übergang oben (Ferdinand 20.12.2026, Entwurf B, wie Web v1187): kein Verlauf mehr – das Reel ist eine Karte mit
-                // runden oberen Ecken (28), links/rechts 8 eingerückt, klare Kante mit feinem Schatten, unten bis zum Rand
-                .clipShape(UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28, style: .continuous))
-                .shadow(color: .black.opacity(liste.isEmpty ? 0 : 0.1), radius: 10, y: -3)
-                .padding(.horizontal, 8).padding(.top, 8)
-                .ignoresSafeArea(edges: .bottom)
+                // runden oberen Ecken (28), links/rechts 8 eingerückt, klare Kante mit feinem Schatten, unten bis zum Rand.
+                // Im Vollbild randlos über den ganzen Bildschirm (Web `body.dcfull #dcView .dc-feed{margin:0;border-radius:0}`).
+                .clipShape(UnevenRoundedRectangle(topLeadingRadius: vollbild ? 0 : 28, topTrailingRadius: vollbild ? 0 : 28, style: .continuous))
+                .shadow(color: .black.opacity(liste.isEmpty || vollbild ? 0 : 0.1), radius: 10, y: -3)
+                .padding(.horizontal, vollbild ? 0 : 8).padding(.top, vollbild ? 0 : 8)
+                .ignoresSafeArea(edges: vollbild ? .all : .bottom)
             }
+            .background(vollbild ? Color.black : Color.clear)
+            .toolbar(vollbild ? .hidden : .automatic, for: .tabBar)
             .toolbar(.hidden, for: .navigationBar)
             .overlay(alignment: .top) {
                 if bereichOffen {
@@ -300,6 +320,13 @@ struct EntdeckenSeite: View {
     }
 
     private func zu() { withAnimation(Bewegung.bereich) { bereichOffen = false } }
+
+    /// Vollbild an/aus wie Web `dcFs` (0,35 s, Apple-Kurve); derselbe Beitrag bleibt stehen (onChange der Höhe)
+    private func vollbildSetzen(_ an: Bool) {
+        guard an != vollbild else { return }
+        if an { bereichOffen = false }
+        withAnimation(.timingCurve(0.32, 0.72, 0, 1, duration: 0.35)) { vollbild = an }
+    }
 
     /// Griff oben mittig wie Web `fbGripHTML` (Name der Auswahl klein); im iPhone als „Leiser Titel“
     /// (Ferdinand 13.12. 21:03, Vorschlag D). Tipp öffnet den Filterbereich von oben wie die Web-App (Ferdinand 16.12.).
@@ -399,9 +426,12 @@ struct VorschlagKarte: View {
     var mitte: (Double, Double)? = nil
     @Binding var meldung: Meldung?
     @Binding var blockZiel: BlockZiel?
+    /// Vollbild der Seite (Web `body.dcfull`): oben rechts × statt der zwei Pfeile, Text/Knöpfe über dem Home-Balken statt über der Leiste
+    var vollbild = false
+    /// Vollbild an/aus: zwei Pfeile, Tipp aufs Foto (im kleinen Modus) und × (Ferdinand 20.12.2026)
+    var umschalten: (Bool) -> Void = { _ in }
     @State private var foto = 0
     @State private var auf = false
-    @State private var galerie: FotoQuelle?
     @State private var bewertungen = false
     @State private var chatSenden = false
     private var spots: SpotModell { .shared }
@@ -413,12 +443,16 @@ struct VorschlagKarte: View {
             if fotos.isEmpty {
                 LinearGradient(colors: [Farbe.akzent.opacity(0.55), Farbe.akzent.opacity(0.25)], startPoint: .top, endPoint: .bottom)
                     .overlay(Image(systemName: Kategorie.symbol(b.kategorie)).font(.system(size: 64, weight: .ultraLight)).foregroundStyle(.white.opacity(0.85)))
+                    .contentShape(.rect)
+                    .onTapGesture { if !vollbild { umschalten(true) } }
             } else {
                 TabView(selection: $foto) {
                     ForEach(Array(fotos.enumerated()), id: \.offset) { i, q in
                         Color.black.overlay(FotoFlaeche(quelle: q, kante: nil)).clipped()
                             .contentShape(.rect)
                             .onTapGesture(count: 2) { if !spots.stand(b).ich { spots.liken(b) } }
+                            // ein Tipp im kleinen Modus öffnet das Vollbild (Ferdinand 20.12.2026); im Vollbild bleibt er ohne Wirkung
+                            .onTapGesture { if !vollbild { umschalten(true) } }
                             .tag(i)
                     }
                 }
@@ -431,37 +465,36 @@ struct VorschlagKarte: View {
                 seite(b)
             }
             .padding(.leading, 16).padding(.trailing, 8)
-            .padding(.bottom, 100)   // über der Leiste unten
+            .padding(.bottom, vollbild ? Self.rand.unten + 16 : 100)   // über der Leiste unten, im Vollbild über dem Home-Balken
         }
         .overlay(alignment: .topTrailing) {
-            if !fotos.isEmpty {
-                HStack(spacing: 8) {
-                    if fotos.count > 1 {
-                        Text("\(foto + 1)/\(fotos.count)").font(.system(size: 12, weight: .semibold)).monospacedDigit()
-                            .padding(.horizontal, 8).padding(.vertical, 3)
-                            .background(.black.opacity(0.35), in: .capsule)
-                            .contentTransition(.numericText())
-                            .animation(Bewegung.ruhig, value: foto)
-                    }
-                    Button { galerie = fotos[min(foto, fotos.count - 1)] } label: {
-                        Image(systemName: "viewfinder").font(.system(size: 13, weight: .medium))
-                            .frame(width: 34, height: 34)
-                            .glassEffect(.regular.tint(.black.opacity(0.15)).interactive(), in: .circle)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Vollbild")
+            HStack(spacing: 8) {
+                if fotos.count > 1 {
+                    Text("\(foto + 1)/\(fotos.count)").font(.system(size: 12, weight: .semibold)).monospacedDigit()
+                        .padding(.horizontal, 8).padding(.vertical, 3)
+                        .background(.black.opacity(0.35), in: .capsule)
+                        .contentTransition(.numericText())
+                        .animation(Bewegung.ruhig, value: foto)
                 }
-                .foregroundStyle(.white)
-                .padding(.top, 14).padding(.trailing, 14)   // in der Kartenecke (vorher 44: unter dem Verlauf)
+                // Vollbild (Ferdinand 20.12.2026): zwei diagonale Pfeile; im Vollbild ein größeres × (44 pt) zum Schließen.
+                // Früher öffnete der Knopf die Foto-Galerie eines einzelnen Beitrags – darin ließ sich nicht weiterscrollen.
+                Button { umschalten(!vollbild) } label: {
+                    Image(systemName: vollbild ? "xmark" : "arrow.up.left.and.arrow.down.right")
+                        .font(.system(size: vollbild ? 17 : 13, weight: vollbild ? .semibold : .medium))
+                        .frame(width: vollbild ? 44 : 34, height: vollbild ? 44 : 34)
+                        .glassEffect(.regular.tint(.black.opacity(0.15)).interactive(), in: .circle)
+                        .contentTransition(.symbolEffect(.replace))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(vollbild ? "Vollbild schließen" : "Vollbild")
+                .accessibilityIdentifier("entdecken.vollbild")
             }
+            .foregroundStyle(.white)
+            // in der Kartenecke; im Vollbild unter der Statusleiste (Web `top: safe-area + 6px; right: 10px`)
+            .padding(.top, vollbild ? Self.rand.oben + 6 : 14).padding(.trailing, vollbild ? 10 : 14)
         }
         .clipped()
         .task(id: v.id) { spots.laden(b) }
-        .fullScreenCover(item: $galerie) { start in
-            FotoGalerie(fotos: fotos, aktuell: start,
-                        texte: Dictionary(fotos.map { ($0, FotoText(ort: b.name, text: b.notiz, person: b.von)) }, uniquingKeysWith: { a, _ in a }),
-                        beitraege: Dictionary(fotos.map { ($0, b) }, uniquingKeysWith: { a, _ in a }))
-        }
         .sheet(isPresented: $bewertungen) {
             BewertungenBlatt(v: v).bereich()
         }
@@ -470,6 +503,12 @@ struct VorschlagKarte: View {
                                                                       adresse: b.adresse ?? "", reise: b.reise, bewertung: b.bewertung)],
                          vorschau: b.name)
         }
+    }
+
+    /// Statusleiste und Home-Balken des Fensters (im Vollbild liegt das Reel darunter, `ignoresSafeArea`)
+    static var rand: (oben: CGFloat, unten: CGFloat) {
+        guard let w = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first else { return (59, 34) }
+        return (w.safeAreaInsets.top, w.safeAreaInsets.bottom)
     }
 
     /// rechte Spalte wie `dcSideHTML`

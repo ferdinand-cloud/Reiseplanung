@@ -64,14 +64,7 @@ struct ChatInfo: View {
             geteiltAbschnitt(geteilt)
 
             Section {
-                // Favorit (Chat-Filter, Ferdinand 19.12.2026): hängt nur am Chat, gleich wie Web chifav
-                let fav = modell.favorit(c)
-                Button { modell.favorisieren(c, !fav) } label: {
-                    Label { Text(fav ? "Aus Favoriten entfernen" : "Zu Favoriten").foregroundStyle(Farbe.text) }
-                        icon: { ChatInfo.symbolKreis(fav ? "star.fill" : "star") }
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("chat-info-favorit")
+                // Favorit ist seit 20.12.2026 ein Kreis oben (statt Orte-Karte, Ferdinand IMG_3573) – keine Zeile mehr
                 zeile("paintbrush", "Chat-Design", aussehen.name) { .design }
             }
 
@@ -240,8 +233,12 @@ struct ChatInfo: View {
                         .buttonStyle(.borderless)
                 }
                 if !c.istReisechat {
-                    Button { kopfZiel = .orte } label: { kreisBild("map", "Orte-Karte") }
+                    // Favorit an/aus statt Orte-Karte (Ferdinand 20.12.2026, IMG_3573; Orte mit Karte unter „Geteilt“ › Orte)
+                    let fav = modell.favorit(c)
+                    Button { modell.favorisieren(c, !fav) } label: { kreisBild(fav ? "star.fill" : "star", "Favorit", aktiv: fav) }
                         .buttonStyle(.borderless)
+                        .accessibilityIdentifier("chat-info-favorit")
+                        .accessibilityValue(fav ? "an" : "aus")
                 }
                 Button { modell.stummSchalten(c) } label: { kreisBild(stumm ? "bell.slash.fill" : "bell", "Stumm", aktiv: stumm) }
                     .buttonStyle(.borderless)
