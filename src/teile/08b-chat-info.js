@@ -1,5 +1,5 @@
 /* ---------- Chat-Info (Ferdinand 07.12.2026, Entwurf M2): Tipp auf Bild/Name im Chatkopf öffnet eine Seite von rechts.
-   Oben weich unscharf das Profilbild, Bild + Name mittig, vier Kreise (Suchen, Profil bzw. Gruppe, Orte-Karte, Stumm),
+   Oben weich unscharf das Profilbild, Bild + Name mittig, vier Kreise (Suchen, Profil bzw. Gruppe, Favorit an/aus – seit 20.12.2026 statt Orte-Karte, Stumm),
    darunter Inseln: Fotos · Orte · Links · Tage (je mit Anzahl → Seite „Geteilt“ mit Reitern), Gemeinsame Reisen + Abstimmungen,
    Chat leeren + Chat löschen. Gilt für Einzel- und Gruppenchats.
    Felder im Chat-Dokument (je Person, bestehende Regeln erlauben sie): mute.{uid} = true (keine Hinweise),
@@ -50,7 +50,7 @@ function chiInfoHTML(){ var c = CH.byId[CHI.cid] || {id:CHI.cid, members:[]}, gr
   return "<div class=\"chi-bg"+(bg ? "" : " none")+"\""+(bg ? " style=\"--chibg:url('"+bg.replace(/'/g, "%27")+"')\"" : " style=\"--avh:"+chHue(u || CHI.cid)+"\"")+" aria-hidden=\"true\"></div>"+
     "<div class=\"chi-top\"><button type=\"button\" class=\"chi-x\" data-act=\"chiback\" aria-label=\"Zurück zum Chat\">"+ic("back")+"</button></div>"+
     "<div class=\"chi-hd\">"+(grp ? chGrpAv(c, "chi-av") : "<span class=\"pfo-lk\""+pfoA(u)+">"+chAv(u, "chi-av")+"</span>")+"<b class=\"chi-nm\">"+esc(nm)+"</b><small>"+esc(sub)+"</small></div>"+
-    "<div class=\"chi-cs\">"+(rtt ? cir("map", "Karte", "chitripmap")+cir("cal", "Planer", "chitripplan") : "")+cir("search", "Suchen", "chisearch")+(grp ? "" : cir("user", "Profil", "chiprof"))+(c.trip ? "" : cir("map", "Orte-Karte", "chiplaces"))+cir(mu ? "mute" : "bell", mu ? "Stumm" : "Stumm", "chimute", mu)+"</div>"+
+    "<div class=\"chi-cs\">"+(rtt ? cir("map", "Karte", "chitripmap")+cir("cal", "Planer", "chitripplan") : "")+cir("search", "Suchen", "chisearch")+(grp ? "" : cir("user", "Profil", "chiprof"))+(c.trip ? "" : cir("star", "Favorit", "chifav", chFav(c)))+cir(mu ? "mute" : "bell", mu ? "Stumm" : "Stumm", "chimute", mu)+"</div>"+
     "<div class=\"chi-isl\">"+chiRow("camera", "Fotos", chiPhotos().length, "chishared", " data-tab=\"ph\"")+chiRow("pin", "Orte", chPlsList().length, "chishared", " data-tab=\"pl\"")+
       chiRow("link", "Links", chiLinks().length, "chishared", " data-tab=\"ln\"")+chiRow("cal", "Tage", chiDays().length, "chishared", " data-tab=\"dy\"")+chiRow("star", "Markierte Nachrichten", chiStarList().length, "chistar")+"</div>"+
     "<div class=\"chi-isl\">"+chiRow("brush", "Chat-Design", chLookName(chLook(CHI.cid)), "chilook")+"</div>"+

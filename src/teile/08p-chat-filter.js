@@ -60,11 +60,7 @@ function chFiltBody(){ var L = chFiltList();
 (function(){ var p0 = chPvHTML; chPvHTML = function(cid){ var h = p0.apply(this, arguments), c = CH.byId[cid] || {id:cid}, f = chFav(c);
   var row = "<button type=\"button\" class=\"ag-row chm-row\" data-act=\"chpvfav\" data-v=\""+esc(cid)+"\"><span>"+(f ? "Aus Favoriten entfernen" : "Zu Favoriten")+"</span><i>"+(f ? icf("star") : ic("star"))+"</i></button>";
   return h.replace("<div class=\"ag-grp chpv-menu\">", "<div class=\"ag-grp chpv-menu\">"+row); }; })();
-// Chat-Info: Zeile „Zu Favoriten“ in der Insel mit Chat-Design (das Chat-Menü des geöffneten Chats)
-(function(){ var i0 = chiInfoHTML; chiInfoHTML = function(){ var h = i0.apply(this, arguments), c = CH.byId[CHI.cid]; if(!c) return h; var f = chFav(c);
-  var row = "<button type=\"button\" class=\"chi-row chi-fav\" data-act=\"chifav\"><span class=\"chi-ri\">"+(f ? icf("star") : ic("star"))+"</span><span class=\"chi-rt\">"+(f ? "Aus Favoriten entfernen" : "Zu Favoriten")+"</span></button>";
-  var k = "<div class=\"chi-isl\"><button type=\"button\" class=\"chi-row\" data-act=\"chilook\""; var j = h.indexOf(k); if(j < 0) return h;
-  return h.slice(0, j)+"<div class=\"chi-isl\">"+row+h.slice(j + "<div class=\"chi-isl\">".length); }; })();
+// Chat-Info: Favorit ist seit 20.12.2026 ein Kreis oben (chiInfoHTML in 08b, Ferdinand IMG_3573), keine Zeile mehr
 // Seite neu öffnen: Filter zurück auf „Alle“
 (function(){ var c0 = closeChPage; closeChPage = function(){ chFiltReset(); return c0.apply(this, arguments); }; })();
 function chFiltSet(cap, lst){ if(cap!=null) CHFC = cap; if(lst!=null) CHFL = lst; closeJpMore(); renderCh(); var v = $("chView"); if(v && !chOpen && !chNewOn) v.scrollTop = 0; }

@@ -11744,7 +11744,7 @@ await test("Chat: geteilte Orte des Chats (Info › Orte-Karte) auf einer Karte 
     {id:"m3", from:"u1", t:"", at:Date.now()-100000, day:{dn:2, dt:"Dienstag, 2. Juni", trip:"X", km:0, st:[{n:"Russ & Daughters", c:"essen", la:40.7224, lo:-73.9882}, {n:"Katz Deli", c:"essen", la:40.7223, lo:-73.9874}]}}]; ${CHMOCK} openChPage("u1_u_me"); true`);
   await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && document.querySelectorAll("#chMsgs .ch-msg").length===3`), null, {timeout:4000});
   await page.tap("#chView .ch-head [data-act=chinfo]"); await page.waitForTimeout(400);
-  await page.tap("#chInfo [data-act=chiplaces]"); await page.waitForTimeout(400);
+  await page.tap("#chInfo [data-act=chishared][data-tab=pl]"); await page.waitForTimeout(400);
   const r = await rp(`var rows = [].map.call(document.querySelectorAll("#chInfo [data-act=chplsgo] .chi-rt"), function(b){ return b.firstChild.textContent; }); JSON.stringify({rows:rows, map:!!$("chiMap"), mk:document.querySelectorAll("#chiMap .ch-plsmk").length})`);
   const o = JSON.parse(r);
   ok(o.rows.length===3 && o.rows.includes("Russ & Daughters") && o.rows.includes("Empire State") && o.rows.includes("Katz Deli") && o.map && o.mk===3, "Liste/Karte falsch (doppelte Orte zusammengefasst?): "+r);
@@ -12594,8 +12594,8 @@ await test("Chat-Info: Name antippen öffnet Seite von rechts – Kreise, Geteil
   await page.waitForFunction(() => { const e = document.getElementById("chInfo"); return e && !e.hidden && Math.abs(e.getBoundingClientRect().left) < 1; }, null, {timeout:3000});
   const I = JSON.parse(await rp(`var e = $("chInfo"); JSON.stringify({nm:e.querySelector(".chi-nm").textContent, cs:[].map.call(e.querySelectorAll(".chi-c"), function(b){ return b.textContent; }),
     rows:[].map.call(e.querySelectorAll(".chi-row"), function(b){ return b.textContent; })})`));
-  ok(I.nm==="Anna" && I.cs.join()==="Suchen,Profil,Orte-Karte,Stumm", "Kopf/Kreise falsch: "+JSON.stringify(I));
-  ok(I.rows[0]==="Fotos2" && I.rows[1]==="Orte2" && I.rows[2]==="Links2" && I.rows[3]==="Tage1" && I.rows[4]==="Markierte Nachrichten0" && I.rows[5]==="Zu Favoriten" && I.rows[6]==="Chat-DesignStandard" && I.rows[8]==="Abstimmungen1 offen" && I.rows[9]==="Chat leeren" && I.rows[10]==="Chat löschen", "Zeilen falsch: "+JSON.stringify(I.rows));
+  ok(I.nm==="Anna" && I.cs.join()==="Suchen,Profil,Favorit,Stumm", "Kopf/Kreise falsch: "+JSON.stringify(I));
+  ok(I.rows[0]==="Fotos2" && I.rows[1]==="Orte2" && I.rows[2]==="Links2" && I.rows[3]==="Tage1" && I.rows[4]==="Markierte Nachrichten0" && I.rows[5]==="Chat-DesignStandard" && I.rows[7]==="Abstimmungen1 offen" && I.rows[8]==="Chat leeren" && I.rows[9]==="Chat löschen", "Zeilen falsch: "+JSON.stringify(I.rows));
   // Antippen der Kreise: keine eckige Tipp-Markierung (auch bei all:unset), nur der Kreis selbst ist rund
   const hl = await page.evaluate(() => [].concat([].slice.call(document.querySelectorAll("#chInfo button, #chInfo .chi-c"))).map(b => getComputedStyle(b).webkitTapHighlightColor).filter(c => !/rgba\(0, 0, 0, 0\)|transparent/.test(c)));
   ok(!hl.length, "Knöpfe der Chat-Info zeigen beim Antippen eine eckige Markierung: "+hl.slice(0,3));
@@ -19292,8 +19292,8 @@ await test("Chat-Filter (19.12.): Kapseln + Filterknopf rechts, Favoriten nur am
   await shot("chat-filter-fixiert-favorit");
   await rp(`delete CFG["u1_u_me"].fav; delete CFG["u1_u_me"].pin; renderCh(); true`);
   ok(await rp(`chFiltSet("alle", "fav"); [...document.querySelectorAll("#chView .chf-list .ls-row")].map(r => r.getAttribute("data-v")).join(",")==="u2_u_me"`), "Filter Favoriten falsch");
-  // Chat-Info: Zeile „Zu Favoriten“ / „Aus Favoriten entfernen“
-  ok(await rp(`CHI = {cid:"u2_u_me", v:"info"}; /Aus Favoriten entfernen/.test(chiInfoHTML()) && (CHI.cid = "u1_u_me", /Zu Favoriten/.test(chiInfoHTML()))`), "Chat-Info ohne Favoriten-Zeile");
+  // Chat-Info: Kreis „Favorit“ oben (an = blau), keine doppelte Zeile mehr (Ferdinand 20.12.2026, IMG_3573)
+  ok(await rp(`CHI = {cid:"u2_u_me", v:"info"}; var a = chiInfoHTML(); CHI.cid = "u1_u_me"; var b = chiInfoHTML(); /class="chi-c on" data-act="chifav"/.test(a) && /class="chi-c" data-act="chifav"/.test(b) && !/Aus Favoriten entfernen|Zu Favoriten/.test(a + b)`), "Chat-Info: Favorit-Kreis falsch oder Zeile doppelt");
   ok(await rp(`CHI = null; closeChPage(); CHFL==="" && CHFC==="alle"`), "Filter bleibt nach Schließen der Seite stehen");
   // Enge Freunde: im Freund-Menü umschaltbar, Gruppenliste zeigt Enge Freunde zuerst (auch leer)
   ok(await rp(`/Enger Freund/.test(frMenuHTML("u1")) && /aria-checked="true"/.test(frMenuHTML("u1").split("Enger Freund")[0].split("data-g=\\"enge\\"")[1]||"x")`), "Freund-Menü ohne „Enger Freund“ (angehakt)");
