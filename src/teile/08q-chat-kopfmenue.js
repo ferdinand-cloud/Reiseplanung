@@ -26,7 +26,7 @@ function chkAct(a){ var cid = chOpen; if(!cid) return; var c = CH.byId[cid];
   if(a==="chkprof"){ pfoOpen(chPartner(cid)); return; }
   if(a==="chkinfo"){ chiOpen(); return; }
   if(a==="chkfav"){ chFavSet(cid, !chFav(c || {})); return; }
-  if(a==="chksel"){ chSelStart(); return; }
+  if(a==="chksel"){ chSelStart(null, "alle"); return; }
   if(a==="chkadd"){ chkAddOpen(); return; } }
 /* „Zu Reise hinzufügen“: Bereich von unten mit den eigenen Reisen; Tipp → bekannter Bereich „Reise teilen“ (cxTripAsk) mit vorgewählter Einladung
    (Mitreisende, sonst Beobachter – gesperrte Rollen bleiben grau mit Grund wie dort) */

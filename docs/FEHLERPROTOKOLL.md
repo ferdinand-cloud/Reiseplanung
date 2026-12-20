@@ -1727,4 +1727,17 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Symptom (Ferdinand): Im Chat Favorit setzen (Chat-Info-Kreis oder ⋯), beim Zurück zur Übersicht erscheint dort das Pop-up „Zu Favoriten hinzugefügt“.
 - Ursache: `ChatModell.favorisieren` setzt immer `modell.hinweis`; angezeigt wird der nur als Alert in `ChatSeite` (Übersicht). Im geöffneten Chat sieht man ihn nicht, er wartet bis zum Zurück.
 - Lösung (iphone/chat-kopf): `favorisieren(_:_:hinweisen:)`, aus dem Chat mit `hinweisen: false` – dort zeigt der Kreis (blau/Stern) den Zustand. Halten-Menü in der Übersicht meldet weiter.
+- Test: Mac-Prüfer (Chat-Info › Favorit, zurück zur Übersicht, kein Alert).
+
+## 20.12.2026 – iPhone-App: Tagesleiste nach links wischen öffnet den kompakten Plan statt einzuklappen
+- Symptom (Mac-Prüflauf, `KarteAblaufTests.testTagesleisteEinklappenUndAusklappen`, Bild tagesleiste-eingeklappt): Nach dem Wischen nach links ist der kompakte Plan offen und keine Punktlinie zu sehen.
+- Ursache: Die Linie folgt beim Wischen dem Finger (`offset`). Der Kreis-Knopf bleibt dadurch unter dem Finger, SwiftUI zählt das Loslassen als Tipp und öffnet den Plan; die eingeklappte Punktlinie liegt dann unsichtbar unter dem offenen Plan. Die Web-App ist nicht betroffen (kein `click` nach einem Zug, zusätzlich Sperre `kvSwT`, Test prüft „Plan bleibt zu“).
+- Lösung (iphone/tagesleiste-einklappen): `WischSperre` – während eines seitlichen Zugs und 0,45 s danach zählen Tipps auf Kreise, Stapel und „+“ nicht (Plan öffnen, Ort zeigen, Hinzufügen).
+- Test: Oberflächentest prüft nach dem Wischen, dass „kplan-name“ fehlt und die Punktlinie da ist.
 - Test: Oberflächentest `ChatAblaufTests.testFavoritImChatOhneSpaetenHinweis` (Chat-Info › Favorit an/aus, zurück zur Übersicht, kein Alert).
+
+## 20.12.2026 – iPhone: Kreis „Favorit“ schaltet erst nach der Server-Meldung um
+- Symptom (Mac-Prüfer, testFavoritImChatOhneSpaetenHinweis rot): Tipp auf den Kreis „Favorit“ in der Chat-Info ändert ihn nicht (bleibt „aus“), in der App erst nach der Firestore-Rückmeldung.
+- Ursache: `ChatModell.einstellen` übernimmt Änderungen „sofort anzeigen“ nur für bekannte Felder; `fav` fehlte (beim Bau von Favoriten am 19.12. nicht ergänzt) – ohne Firebase (Vorschau/Tests) schaltet er nie.
+- Lösung: `case "fav": e.favorit = (v as? Bool) ?? false` im Sofort-Block.
+- Test: `ChatAblaufTests.testFavoritImChatOhneSpaetenHinweis`.

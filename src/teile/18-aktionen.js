@@ -433,6 +433,9 @@ document.addEventListener("click", function(e){
     case "chmclr": var cc = t.getAttribute("data-v"); closeCatPop(); chClrDel(cc, false); break;
     case "chselx": chSelEnd(); break;
     case "chseldel": chDelAsk(chSelIds()); break;
+    case "chselfwd": chSelFwd(); break;
+    case "chselshare": chSelShare(); break;
+    case "chselfwdto": chSelFwdTo(t.getAttribute("data-uid")); break;
     case "chdlall": chDelGo(true); break;
     case "chdlme": chDelGo(false); break;
     case "chmdel": var cd0 = t.getAttribute("data-v"); closeCatPop(); chClrDel(cd0, true); break;
@@ -466,7 +469,6 @@ document.addEventListener("click", function(e){
     case "chrejump": chReJump(t.getAttribute("data-v")); break;
     case "chpinjump": chReJump(t.getAttribute("data-v")); break;
     case "chrxtap": var rxm = chMsgById(t.getAttribute("data-v")), rxme = acct.user && acct.user.uid; if(rxm && (rxm.rx||{})[rxme]) chReact(rxm.id, rxm.rx[rxme]); else if(rxm){ var rxe = document.querySelector('#chMsgs .ch-msg[data-mid="'+rxm.id+'"]'); if(rxe) chActOpen(rxe); } break;
-    case "chfwdto": chFwdTo(t.getAttribute("data-uid")); break;
     case "chdystop": var chds = CHDY[t.getAttribute("data-k")]; chShowPl(chds && chds.st[+t.getAttribute("data-i")]); break;
     case "chdytake": var chdk0 = t.getAttribute("data-k"); jpPopover("ch", t, "<div class=\"dc-dh\">Übernehmen am …</div>"+days().map(function(D){ return "<button type=\"button\" data-act=\"chdytk\" data-k=\""+esc(chdk0)+"\" data-day=\""+D.key+"\" role=\"menuitem\"><span class=\"ai\" style=\"background:"+dayColor(D)+";color:#fff;font-weight:700\">"+D.n+"</span><span>"+esc(D.lbl)+"</span></button>"; }).join(""), "chdytake"); break;
     case "chdytk": chDayTake(t.getAttribute("data-k"), t.getAttribute("data-day")); break;

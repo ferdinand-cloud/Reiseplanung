@@ -35,6 +35,8 @@ extension ChatModell {
             case "star": for (id, an) in (v as? [String: Bool]) ?? [:] { if an { e.markiert.insert(id) } else { e.markiert.remove(id) } }
             case "look": e.aussehen = v.map { ChatAussehen(felder: $0) } ?? ChatAussehen()
             case "bgph": e.hintergrundFoto = (v as? String) ?? ""
+            // Favorit (fehlte: Kreis schaltete erst nach der Server-Meldung um, Mac-Prüfer 20.12.2026)
+            case "fav": e.favorit = (v as? Bool) ?? false
             default: break
             }
         }
