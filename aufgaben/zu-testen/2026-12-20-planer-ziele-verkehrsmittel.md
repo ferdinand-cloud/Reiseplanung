@@ -10,3 +10,5 @@ Entscheiden: Aussehen von Hinreise und Abreise am Reisefaden (1 Eigene Karten ·
 
 Entschieden: 20.12.2026 – Hinreise/Abreise als eigene Karten (Vorschlag 1) mit zartem Blauton (C)
 Prüfen: Hinreise und Abreise im Planer als blau getönte Karten am Anfang und Ende des Fadens, antippen und Verkehrsmittel wählen · v1203 (Web; iPhone-App folgt)
+
+Prüfen: Planer-Kopf ohne Zahnrad (Einstellungen weiter über Reise-Menü und Reiseseite) · v1208

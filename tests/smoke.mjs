@@ -9606,14 +9606,15 @@ await test("Planer: eigene Seite „Reiseablauf zum Aufklappen“ (Reisefaden) �
   ok(await visible("#plView .pl-addin"), "„+ Reiseziel hinzufügen“ öffnet kein Suchfeld");
   await click("#plView [data-act=pladdx]"); await page.waitForTimeout(150);
   ok(!(await visible("#plView .pl-addin")) && await visible("#plView .pl-addz"), "Abbrechen schließt das Suchfeld nicht");
-  // Einstellungen über das Zahnrad: Name ändern, Status, Löschen; × zurück in den Planer
-  await click("#plView [data-act=plset]"); await page.waitForTimeout(150);
+  // Kein Zahnrad mehr im Planer-Kopf (Ferdinand 20.12.2026); Einstellungen als eigene Seite (Reise-Menü/Reiseseite): Name ändern, Status, Löschen
+  ok(await page.locator("#plView [data-act=plset]").count()===0 && await page.locator("#plView .sh-head [aria-label='Einstellungen']").count()===0, "Zahnrad steht noch im Planer-Kopf");
+  await rp(`plOpen("set"); true`); await page.waitForTimeout(400);
   ok(await page.locator("#plView [data-plname]").count()===1 && await page.locator("#plView [data-act=pffin]").count()===1 && await page.locator("#plView [data-act=pfdel]").count()===1 && await page.locator("#plView .pl-zb").count()===0, "Einstellungen unvollständig oder mit Planer vermischt");
   await page.fill("#plView [data-plname]", "Ostküste"); await page.locator("#plView [data-plname]").dispatchEvent("change"); await page.waitForTimeout(150);
   ok(await rp(`T().name`)==="Ostküste", "Name nicht gespeichert");
   await shot("planer-einstellungen");
-  await click("#plView [data-act=plclose]"); await page.waitForTimeout(150);
-  ok(await page.locator("#plView .pl-zb").count()===3, "× in den Einstellungen führt nicht zurück in den Planer");
+  await rp(`closePl(); plOpen("plan"); true`); await page.waitForTimeout(500);
+  ok(await page.locator("#plView .pl-zb").count()===3, "Planer nach den Einstellungen nicht wieder da");
   // Tag aufklappen: Stopps mit Griff; Stopp auf einen anderen (zugeklappten) Tag ziehen
   const [k0, k] = await rp(`(function(){ var ds = days(), f = function(D){ return ord(D.key).some(function(id){ return P(id) && !isHStop(id); }); }, a = ds.filter(f)[0]; return [a.key, ds[a.i===0 ? 1 : a.i - 1].key]; })()`);
   const n0 = await rp(`ord("${k0}").filter(function(id){ return P(id) && !isHStop(id); }).length`);
@@ -18253,10 +18254,8 @@ await test("Regel: Zurückwischen auf Vollbildseiten – Chat-Info und Unterseit
   await swipe(60, 330);
   ok(await rp(`$("acctPop").hidden`) && await gone(), "Konto → zurück klappt nicht");
   // Planer › Einstellungen → Planer → Karte mit Leiste
-  await rp(`plOpen("plan"); true`); await page.waitForTimeout(400); await click("#plView [data-act=plset]");
-  ok(await rp(`PL.open && PL.v==="set"`), "Planer-Einstellungen gehen nicht auf");
-  await swipe(60, 330, () => shot("zurueckwischen-planer-mitte"));
-  ok(await rp(`PL.open && PL.v==="plan" && !$("plView").hidden`) && await gone(), "Einstellungen → Planer klappt nicht");
+  await rp(`plOpen("plan"); true`); await page.waitForTimeout(400);   // (Zahnrad im Planer entfällt seit 20.12.2026: Einstellungen liegen nicht mehr über dem Planer)
+  ok(await rp(`PL.open && PL.v==="plan" && !$("plView").hidden`), "Planer geht nicht auf");
   await swipe(60, 110);
   ok(await rp(`PL.open && PL.v==="plan" && !$("plView").hidden`) && await gone(), "Abbruch im Planer stellt nicht wieder her");
   await swipe(60, 330);

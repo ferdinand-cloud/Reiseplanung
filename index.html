@@ -33031,7 +33031,8 @@ function plRender(){
 }
 function plHead(t, title, sub, gear){
   var back = PL.v!=="plan" && PL.from==="plan";
-  return shHead(shBtn("plclose", back), esc(title), esc(sub), gear ? "<button type=\"button\" class=\"sh-x\" data-act=\"plset\" aria-label=\"Einstellungen\" title=\"Einstellungen\">"+PLGEAR+"</button>" : "");
+  // Kein Zahnrad mehr im Planer-Kopf (Ferdinand 20.12.2026): Reise-Einstellungen gehen über das Reise-Menü und die Reiseseite auf.
+  return shHead(shBtn("plclose", back), esc(title), esc(sub), "");
 }
 /* Nächte eines Bereichs nach Unterkunft gruppieren: gebuchte Abschnitte und Lücken */
 function plStaySegs(from, to){
