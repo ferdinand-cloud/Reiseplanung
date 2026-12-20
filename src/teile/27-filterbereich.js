@@ -64,7 +64,7 @@ function fbViewHTML(ctx){
   return h; }
 function fbActsHTML(ctx){
   var cur = fbCur(ctx); if(!cur || cur==="all" || cur===BRW || !S.trips[cur] || S.trips[cur].ziel || cur!==S.cur || zsOn()) return "";
-  var a = acct.user && isViewerOf(cur) ? tmRb("opentrip", "", ic("friends", "ii"), "Reise-Details") : tmRb("plopen", "", ic("cal", "ii"), "Planer")+tmRb("plsetopen", "", PLGEAR, "Einstellungen")+tmChatBtn(cur)+tmAnBtn(cur);
+  var a = acct.user && isViewerOf(cur) ? tmRb("opentrip", "", ic("friends", "ii"), "Reise-Details") : tmRb("plopen", "", ic("cal", "ii"), "Planer")+tmRb("tmrsp", "", ic("trip", "ii"), "Übersicht")+tmChatBtn(cur);   // wie Reise-Menü (20.12.2026)
   return "<div class=\"fb-acts tm-acts\">"+a+"</div>"; }
 function fbHTML(ctx){
   var L = fbLists(ctx), TB = [["now", "Aktuell"], ["z", "Ziele"], ["past", "Vergangen"], ["obs", "Beobachtet"]], ph = "Reisen und Ziele suchen";

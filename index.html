@@ -32514,9 +32514,8 @@ var tmPick = false, tmTab = "", tmQ = "", tmSq = false; // tmPick bleibt nur fü
 function tmLists(){ return {now:scopeNow("map"), z:zielIds(), past:scopePast("map"), obs:scopeObs("map")}; }
 function tmTabOf(id){ var L = tmLists(); return ["z", "past", "obs"].filter(function(k){ return L[k].indexOf(id) > -1; })[0] || "now"; }
 function tmRb(act, v, ico, lbl, n){ return "<button type=\"button\" class=\"tm-rb\" data-act=\""+act+"\""+(v ? " data-v=\""+esc(v)+"\"" : "")+"><span class=\"k\">"+ico+(n ? "<i class=\"tm-n\">"+n+"</i>" : "")+"</span><span class=\"l\">"+lbl+"</span></button>"; }
-// Reise ankündigen bzw. Tipps-Eingang (09e-ankuendigen.js): nur eigene, nicht abgeschlossene Reisen
-function tmAnBtn(cur){ if(typeof anCanFor!=="function" || !cur || !S.trips[cur] || S.trips[cur].ziel) return ""; var b = anBtnInfo(cur); if(!anCanFor(cur) && !b.id) return "";
-  return b.on || b.old ? tmRb("antips", b.id, ic("bulb", "ii"), "Tipps", b.n) : tmRb("anopen", cur, ic("send", "ii"), "Ankündigen"); }
+// Neue Tipps zur Ankündigung (09e-ankuendigen.js) als Zähler am Kreis „Übersicht“ – Ankündigen/Tipps selbst liegen seit 20.12.2026 auf der Reiseseite
+function tmAnN(cur){ if(typeof anBtnInfo!=="function" || !cur || !S.trips[cur] || S.trips[cur].ziel) return ""; var b = anBtnInfo(cur); return b && b.n ? b.n : ""; }
 // Reisechat (Ferdinand 08.12.2026: neben Planer und Einstellungen) – immer da; ohne Mitreisende erklärt rcOpen, was fehlt
 function tmChatBtn(cur){ if(!cur || !S.trips[cur] || S.trips[cur].ziel || isViewerOf(cur)) return ""; var rc = typeof rcFor==="function" && acct.user ? rcFor(cur) : null, un = rc && typeof chUnread==="function" ? chUnread(rc) : 0;
   return tmRb("rcopen", "", ic("comment", "ii"), "Reisechat", typeof un==="number" && un > 0 ? un : "").replace("data-act=\"rcopen\"", "data-act=\"rcopen\" data-trip=\""+esc(cur)+"\""); }
@@ -32581,7 +32580,7 @@ function tmHTML(){
     "<button type=\"button\" class=\"tm-x\" data-act=\"tmcur\" aria-label=\"Schließen\" title=\"Schließen\">×</button></div></div><div class=\"tm-body"+(all ? " tm-allpg" : "")+"\">";
   // Knöpfe dieser Reise – gleich in Ansicht und Planung (Rechte: Beobachter nur Reise-Details)
   var acts = all || w || zs ? "" : acct.user && isViewerOf(S.cur) ? tmRb("opentrip", "", ic("friends", "ii"), "Reise-Details") :
-    tmRb("plopen", "", ic("cal", "ii"), "Planer")+tmRb("plsetopen", "", PLGEAR, "Einstellungen")+tmChatBtn(cur)+tmAnBtn(cur);
+    tmRb("plopen", "", ic("cal", "ii"), "Planer")+tmRb("tmrsp", "", ic("trip", "ii"), "Übersicht", tmAnN(cur))+tmChatBtn(cur);   // Ferdinand 20.12.2026: nur Planer · Übersicht (Reiseseite) · Reisechat; Einstellungen/Ankündigen über die Übersicht
   if(acts) h += "<div class=\"tm-acts\">"+acts+"</div>";
   return h+tmField()+"<div class=\"tm-res"+(tmQ.trim() ? " tm-typing" : "")+"\">"+tmResHTML()+"</div></div>";
 }
@@ -37587,6 +37586,7 @@ document.addEventListener("click", function(e){
     case "tunk": tdraft.opt = t.getAttribute("data-v")==="1"; tdraft.err = ""; renderSheet(); break;
     case "plopen": closeMenus(); if(finRO()){ setTripMode("edit"); penEd = S.cur; renderAll(); } plOpen("plan"); break; // Menü gleich in Ansicht und Planung: Planer startet das Bearbeiten
     case "plsetopen": closeMenus(); plOpen("set"); break;
+    case "tmrsp": closeMenus(); rspOpen(S.cur); break;   // „Übersicht“ im Reise-Menü = Reiseseite (wie Tipp auf die Reise-Kachel)
     case "plset": PL.v = "set"; PL.from = "plan"; plRender(); $("plView").scrollTop = 0; break;
     case "plstays": PL.v = "stay"; PL.from = "plan"; plRender(); $("plView").scrollTop = 0; scheduleOverlay(); break;
     case "plclose": if(PL.dir && PL.v===PL.dir) PL.v = "set";   // direkt aus der Reiseseite geöffnet: Zurück schließt
@@ -41895,7 +41895,7 @@ function fbViewHTML(ctx){
   return h; }
 function fbActsHTML(ctx){
   var cur = fbCur(ctx); if(!cur || cur==="all" || cur===BRW || !S.trips[cur] || S.trips[cur].ziel || cur!==S.cur || zsOn()) return "";
-  var a = acct.user && isViewerOf(cur) ? tmRb("opentrip", "", ic("friends", "ii"), "Reise-Details") : tmRb("plopen", "", ic("cal", "ii"), "Planer")+tmRb("plsetopen", "", PLGEAR, "Einstellungen")+tmChatBtn(cur)+tmAnBtn(cur);
+  var a = acct.user && isViewerOf(cur) ? tmRb("opentrip", "", ic("friends", "ii"), "Reise-Details") : tmRb("plopen", "", ic("cal", "ii"), "Planer")+tmRb("tmrsp", "", ic("trip", "ii"), "Übersicht")+tmChatBtn(cur);   // wie Reise-Menü (20.12.2026)
   return "<div class=\"fb-acts tm-acts\">"+a+"</div>"; }
 function fbHTML(ctx){
   var L = fbLists(ctx), TB = [["now", "Aktuell"], ["z", "Ziele"], ["past", "Vergangen"], ["obs", "Beobachtet"]], ph = "Reisen und Ziele suchen";

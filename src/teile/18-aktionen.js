@@ -822,6 +822,7 @@ document.addEventListener("click", function(e){
     case "tunk": tdraft.opt = t.getAttribute("data-v")==="1"; tdraft.err = ""; renderSheet(); break;
     case "plopen": closeMenus(); if(finRO()){ setTripMode("edit"); penEd = S.cur; renderAll(); } plOpen("plan"); break; // Menü gleich in Ansicht und Planung: Planer startet das Bearbeiten
     case "plsetopen": closeMenus(); plOpen("set"); break;
+    case "tmrsp": closeMenus(); rspOpen(S.cur); break;   // „Übersicht“ im Reise-Menü = Reiseseite (wie Tipp auf die Reise-Kachel)
     case "plset": PL.v = "set"; PL.from = "plan"; plRender(); $("plView").scrollTop = 0; break;
     case "plstays": PL.v = "stay"; PL.from = "plan"; plRender(); $("plView").scrollTop = 0; scheduleOverlay(); break;
     case "plclose": if(PL.dir && PL.v===PL.dir) PL.v = "set";   // direkt aus der Reiseseite geöffnet: Zurück schließt
