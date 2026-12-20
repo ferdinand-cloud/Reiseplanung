@@ -343,6 +343,7 @@ struct TippSchicken: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(16)
         }
+        .scrollGrundAus()
         .hauptAktionUnten {
             HauptAktion(titel: "Tipp schicken", symbol: "lightbulb") { withAnimation(Bewegung.bereich) { schreiben = true } }
         }

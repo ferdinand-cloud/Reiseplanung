@@ -186,6 +186,7 @@ struct GespraechAnsicht: View {
             // UIScrollView hinter diesem Verlauf merken: „Nach unten“ nutzt die Systembewegung von UIKit (siehe ganzNachUnten)
             .background(RollFinder(ablage: rollFlaeche))
         }
+        .scrollGrundAus()
         .defaultScrollAnchor(.bottom)
         // Weiche Kante wie WhatsApp (Ferdinand 20.12.2026): Name und Status stehen jetzt IN der Glaskapsel, darum ist die harte
         // Kante vom 17.12. (Text frei über Fotos, FALLEN 11) nicht mehr nötig – Apple HIG: hart nur für Text außerhalb von Glas.
@@ -990,6 +991,7 @@ struct GespraechAnsicht: View {
                         }
                         .padding(.horizontal, 4)
                     }
+                    .scrollGrundAus()
                     .frame(height: 64)
                 }
                 if aufnahme.laeuft {

@@ -327,6 +327,7 @@ struct OrteBewertenBlatt: View {
                 }
                 .padding(.horizontal, 20)
             }
+            .weicheKante()
             HauptAktion(titel: mehrere && index < folge.count - 1 ? "Sichern und weiter" : "Sichern") { weiter(sichern: true) }
                 .disabled(laeuft || ort == nil)
             if mehrere {
@@ -530,6 +531,7 @@ struct OrteNachtragenBlatt: View {
                 .padding(.horizontal, 20)
                 .padding(.bottom, 12)
             }
+            .weicheKante()
             if !vorschau.isEmpty {
                 let n = gewaehlt.count
                 HauptAktion(titel: n == 1 ? "1 Ort nachtragen" : n > 0 ? "\(n) Orte nachtragen" : "Nichts ausgewählt") { sichern(gewaehlt) }

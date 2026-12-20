@@ -252,6 +252,7 @@ struct FotoKommentareBereich: View {
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
             }
+            .scrollGrundAus()
             .profilZiele(uid: Auth.auth().currentUser?.uid ?? "")
             .scrollDismissesKeyboard(.interactively)
             .safeAreaInset(edge: .bottom) { if darf { eingabe } }

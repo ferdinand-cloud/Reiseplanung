@@ -39,6 +39,7 @@ struct NavigationVorschau: View {
                 .padding(.top, 6)
                 .padding(.bottom, 12)
             }
+            .weicheKante()
             .scrollBounceBehavior(.basedOnSize)
         }
         .hauptAktionUnten {

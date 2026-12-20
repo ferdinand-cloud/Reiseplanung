@@ -283,6 +283,7 @@ struct WeltKarten: View {
                 }
                 .scrollTargetLayout()
             }
+            .scrollGrundAus()
             .scrollIndicators(.hidden)
             .scrollTargetBehavior(.viewAligned)
             .scrollPosition(id: $position, anchor: .leading)

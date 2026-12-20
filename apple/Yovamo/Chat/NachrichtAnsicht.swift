@@ -1061,6 +1061,7 @@ struct NachrichtInfoSeite: View {
                         .padding(.bottom, 24)
                 }
             }
+            .scrollGrundAus()
         }
         .background(Farbe.grund.ignoresSafeArea())
         // .contain: sonst vererbt sich die Kennung an alle Kinder und überschreibt „nachrichteninfo-zurueck“ (UI-Test 19.12.2026)

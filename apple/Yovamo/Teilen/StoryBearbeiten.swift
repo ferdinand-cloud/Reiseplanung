@@ -924,6 +924,7 @@ struct StoryBearbeiten: View {
             }
             .padding(.horizontal, 12).padding(.vertical, 10)
         }
+        .scrollGrundAus()
         .scrollIndicators(.hidden)
         .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
     }

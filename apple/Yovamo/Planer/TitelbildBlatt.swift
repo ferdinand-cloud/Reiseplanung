@@ -43,6 +43,7 @@ struct TitelbildBlatt: View {
                 .padding(.horizontal, 16)
                 .padding(.bottom, 24)
             }
+            .scrollGrundAus()
             .background(Farbe.grund)
             .navigationTitle("Titelbild")
             .navigationBarTitleDisplayMode(.inline)
@@ -170,6 +171,8 @@ struct TitelbildBlatt: View {
             }
             .scrollTargetBehavior(.viewAligned)
             .scrollClipDisabled()
+        .scrollGrundAus()
+            .scrollGrundAus()
         }
     }
 
@@ -194,6 +197,7 @@ struct TitelbildBlatt: View {
         }
         .scrollTargetBehavior(.viewAligned)
         .scrollClipDisabled()
+        .scrollGrundAus()
     }
 
     private var ohneBild: some View {
@@ -234,6 +238,7 @@ struct TitelbildBlatt: View {
             .padding(.horizontal, 16)
             .padding(.bottom, 20)
         }
+        .scrollGrundAus()
         .navigationTitle("Fotos der Reise")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -266,6 +271,7 @@ struct TitelbildBlatt: View {
             .padding(.horizontal, 16)
             .padding(.bottom, 20)
         }
+        .scrollGrundAus()
         .navigationTitle("Buchstaben")
         .navigationBarTitleDisplayMode(.inline)
     }

@@ -157,6 +157,7 @@ struct HighlightsLeiste: View {
                     }
                     .padding(.vertical, 2)
                 }
+                .scrollGrundAus()
                 .scrollIndicators(.hidden)
             }
         }

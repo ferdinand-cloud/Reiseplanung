@@ -81,6 +81,7 @@ struct MarkierterPunktBlatt: View {
                 .padding(.horizontal, 20)
                 .padding(.vertical, 8)
             }
+            .weicheKante()
             .disabled(arbeitet)
         }
         .background(Farbe.grund)

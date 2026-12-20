@@ -201,6 +201,7 @@ struct KontoErstellenBereich: View {
                 }
                 .padding(20)
             }
+            .scrollGrundAus()
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle("Konto erstellen")
             .navigationBarTitleDisplayMode(.inline)
@@ -286,6 +287,7 @@ struct PasswortVergessenBereich: View {
             ScrollView {
                 if gesendet { gesendetAnsicht } else { formular }
             }
+            .scrollGrundAus()
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle(gesendet ? "" : "Passwort zurücksetzen")
             .navigationBarTitleDisplayMode(.inline)
@@ -444,6 +446,7 @@ struct EmailBestaetigenAnsicht: View {
             }
             .padding(.horizontal, 28)
         }
+        .scrollGrundAus()
         .background(Farbe.grund.ignoresSafeArea())
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 10) {

@@ -144,6 +144,7 @@ struct TagWahlMenue: View {
                 }
             }
         }
+        .scrollGrundAus()
         .scrollBounceBehavior(.basedOnSize)
         .frame(width: 248, height: hoehe)
     }
@@ -353,6 +354,7 @@ struct TagesLinie: View {
                         .padding(.vertical, Self.ringRand)
                         .padding(.horizontal, 5)
                     }
+                    .scrollGrundAus()
                     .frame(width: 40, height: hoehe)
                     .scrollDisabled(!rollbar)
                     .scrollBounceBehavior(.basedOnSize)
@@ -549,6 +551,7 @@ struct KompakterPlan: View {
             ViewThatFits(in: .vertical) {
                 liste(stopps)
                 ScrollView { liste(stopps) }
+                .scrollGrundAus()
                     .scrollIndicators(.hidden)
                     .scrollPosition($scrollPos)
                     .scrollDisabled(gehoben != nil)
@@ -1406,6 +1409,7 @@ struct KartenEbenenBlatt: View {
                 .padding(.horizontal, 16)
                 .padding(.bottom, 16)
             }
+            .weicheKante()
         }
         .background(Color(.systemGroupedBackground))
         .bereich()
@@ -1457,6 +1461,7 @@ struct KartenEbenenBlatt: View {
                         }
                     }
                 }
+                .scrollGrundAus()
             }
         }
         .sensoryFeedback(.selection, trigger: bezirkHervor)

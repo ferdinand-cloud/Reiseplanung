@@ -32,6 +32,7 @@ struct AlleTageSeite: View {
             .padding(.horizontal, 16)
             .padding(.bottom, 24)
         }
+        .scrollGrundAus()
         .scrollIndicators(.hidden)
         .sheet(item: $ort) { o in OrtBlatt(reise: aktuell, ort: o, tag: ortTag).environment(modell) }
     }

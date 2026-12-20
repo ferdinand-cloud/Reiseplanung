@@ -38,6 +38,7 @@ struct StandortSetzenBlatt: View {
                 .padding(.horizontal, 16)
                 .padding(.bottom, 12)
             }
+            .weicheKante()
             .scrollDismissesKeyboard(.interactively)
         }
         .hauptAktionUnten {
