@@ -1780,6 +1780,12 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Lösung (v1204): Die Zeilen öffnen den Bereich „Unterkunft in <Ziel>“ (`stayZOpen`), offene Nächte sind vorgewählt.
 - Test: „Unterkunft je Ziel „Nacht für Nacht“ …“.
 
+## 20.12.2026 – iPhone: Chat mit einer Person (Hannah_Zimmermann) lässt sich nicht öffnen, App friert ein
+- Symptom: Tipp auf den Chat (Kreis oder Zeile) → App hängt, iOS beendet sie. Auch vom Home-Bildschirm, nicht nur aus Xcode. Nur dieser eine Chat.
+- Ursache: Vier Absturzberichte vom iPhone 18 Pro (18:16, 21:31, 21:31, 21:34, Watchdog 0x8BADF00D): Haupt-Thread jedes Mal in `GespraechAnsicht.body` → `ChatGeteilt.init` → `NSDataDetector`. Das Ziel „Alle Medien“ (`.navigationDestination(isPresented:)`, seit 18.12. 95b63e9f) berechnete `ChatGeteilt` samt Link-Suche über alle Texte bei jedem Neuaufbau des Chats, auch geschlossen; dazu die Suche im Chat. In diesem Chat stehen offenbar sehr lange Texte bzw. ein langer Verlauf → Sekunden je Neuaufbau.
+- Lösung (iphone/chat-haenger): `ChatGeteilt` als Klasse mit `lazy`-Teilen, Erzeugen filtert nur; Ziel „Alle Medien“ als eigene Ansicht `AlleMedienZiel` (rechnet erst beim Erscheinen); Suche nur mit `ChatGeteilt.sichtbar`; Chat-Info nutzt Zwischenspeicher `ChatGeteilt.fuer`; Link-Suche je Text höchstens 20 000 Zeichen. Regel docs/FALLEN.md 9.
+- Test: `YovamoTests/ChatGeteiltTests` (3 000 Nachrichten + 2-MB-Text: 50 Neuaufbauten < 1 s).
+
 ## 20.12.2026 – Klicktest „Effekte … Wisch-Fläche färbt sich gedämpft“ lokal rot (rgba(194,89,80,.906))
 - Symptom: Der Test meldet für die Wisch-Fläche die Farbe rgba(194, 89, 80, 0.906) statt rgb(196, 88, 79). Vermutet wurde das neue Einklappen der Tagesleiste.
 - Ursache: Kein App-Fehler und nicht die Tagesleiste (deren Änderung betrifft nur `.kvline`/`.kv-mini`). Der Test las die Farbe nach festen 350 ms; der Farbübergang der Fläche dauert 0,22 s und war auf einem ausgelasteten Rechner noch nicht fertig – der Wert liegt genau zwischen Grau und dem gedämpften Rot. Auf aktuellem main dreimal nacheinander grün.

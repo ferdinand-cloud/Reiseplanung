@@ -49,7 +49,7 @@ struct ChatInfo: View {
     }
 
     private func inhalt(_ c: Chat) -> some View {
-        let geteilt = ChatGeteilt(g.nachrichten, einstellung: modell.einstellung(c))
+        let geteilt = ChatGeteilt.fuer(c.id, g.nachrichten, einstellung: modell.einstellung(c))
         let partner = c.gruppe ? "" : c.partner(ich: modell.ich)
         let gemeinsam = ChatInfo.gemeinsameReisen(c, ich: modell.ich, reisen: reisen)
         let offen = geteilt.umfragen.filter { !($0.umfrage?.beendet ?? true) }.count

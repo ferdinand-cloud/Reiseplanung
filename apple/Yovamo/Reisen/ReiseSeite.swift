@@ -22,6 +22,9 @@ struct ReiseSeite: View {
     @State private var alleFragen = false
     @State private var frage: Rueckfrage?
     @State private var meldung: String?
+    /// Titelbild steht noch unter dem Kopf: Apples Scroll-Kante oben aus (sonst liegt ein heller, hart abgesetzter Streifen
+    /// über Statusleiste und Knöpfen, IMG_3599 20.12.2026). Erst wenn das Bild unter dem Kopf durch ist, kommt sie (BEWEGUNG 6 Nr. 2).
+    @State private var bildUnterKopf = true
     @Environment(ReiseModell.self) private var modell: ReiseModell?
     @Environment(\.reiseAufKarte) private var aufKarte
 
@@ -64,6 +67,10 @@ struct ReiseSeite: View {
             }
         }
         .scrollGrundAus()
+        .scrollEdgeEffectHidden(bildUnterKopf, for: .top)
+        .onScrollGeometryChange(for: Bool.self, of: { TitelBild.unterKopf(versatz: $0.contentOffset.y + $0.contentInsets.top) }) { _, neu in
+            withAnimation(.easeOut(duration: 0.2)) { bildUnterKopf = neu }
+        }
         .ignoresSafeArea(edges: .top)
         .background(Farbe.grund)
         .fullScreenCover(item: $galerie) { g in
@@ -556,6 +563,12 @@ struct GalerieAuswahl: Identifiable {
 
 /// Titelbild der Reise (`cover.ph`) oder Pastellfläche mit Anfangsbuchstaben, darüber Name und Zeitraum
 struct TitelBild: View {
+    /// Höhe des randlosen Titelbilds der Reiseseite (pt)
+    static let hoeheRandlos: CGFloat = 270
+    /// Kopf mit Statusleiste (iPhone mit Dynamic Island ≈ 62 + 54 pt) plus etwas Luft
+    static let kopfHoehe: CGFloat = 124
+    /// Liegt bei diesem Scrollversatz noch Titelbild unter dem Kopf? Dann bleibt die Scroll-Kante oben aus.
+    static func unterKopf(versatz: CGFloat) -> Bool { hoeheRandlos - versatz > kopfHoehe }
     let reise: Reise
     /// Reiseseite: randlos bis unter die Statusleiste, größerer Name (Web `.rsp-hero`)
     var randlos = false
@@ -604,7 +617,7 @@ struct TitelBild: View {
             .padding(randlos ? 20 : 18)
             }
         }
-        .frame(height: randlos ? 270 : 200)
+        .frame(height: randlos ? Self.hoeheRandlos : 200)
         .titelEcken(randlos ? nil : 24)   // randlos nicht beschneiden, sonst wird das gedehnte Bild abgeschnitten
         .task(id: reise.titelbildAnzeige) {
             guard let f = reise.titelbildAnzeige else { bild = nil; return }
