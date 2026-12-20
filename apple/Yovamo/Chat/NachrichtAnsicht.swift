@@ -14,7 +14,7 @@ struct NachrichtZeile: View, Equatable {
         MainActor.assumeIsolated {
             a.nachricht == b.nachricht && a.eigen == b.eigen && a.ende == b.ende && a.absender == b.absender
                 && a.cid == b.cid && a.kannSchreiben == b.kannSchreiben && a.haken == b.haken
-                && a.fixiert == b.fixiert && a.status == b.status && a.modell === b.modell
+                && a.fixiert == b.fixiert && a.status == b.status && a.modell === b.modell && a.gesucht == b.gesucht
         }
     }
 
@@ -32,6 +32,8 @@ struct NachrichtZeile: View, Equatable {
     var status = false
     /// Vorschaubild der zitierten Nachricht (Foto), rechts im Zitat wie WhatsApp
     var zitatVorschau: String?
+    /// gewählter Treffer der Suche im Chat: Rahmen um die Blase (wie Web `.chs-cur`)
+    var gesucht = false
     @Environment(\.chatAussehen) private var aussehen
     @Environment(\.nachrichtHalten) private var halten
     @State private var rahmenSpeicher = RahmenSpeicher()
@@ -55,6 +57,9 @@ struct NachrichtZeile: View, Equatable {
             text: m.text, zeit: zeit,
             zitatTippen: { if let r = m.antwortAuf { aktion(.zitat(r.id)) } },
             albumTippen: { aktion(.album($0)) })
+        .overlay {
+            if gesucht { BlasenForm(eigen: eigen, zipfel: ende).stroke(Farbe.akzent.opacity(0.55), lineWidth: 2.5) }
+        }
         // Weiterleiten-Kreis neben Fotos (WhatsApp)
         .overlay(alignment: eigen ? .leading : .trailing) {
             if !m.album.isEmpty {
