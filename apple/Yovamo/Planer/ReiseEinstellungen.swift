@@ -265,7 +265,7 @@ struct ReiseEinstellungen: View {
             let n = reise.name.isEmpty ? "Reise" : reise.name
             Text(fertig ? "„\(n)“ wird wieder aktiv und lässt sich weiter planen und bearbeiten."
                         : "„\(n)“ kommt zu den vergangenen Reisen und öffnet sich in der Ansicht. Du kannst sie jederzeit wieder öffnen.")
-    }
+        }
     }
 
     /// Zweite Zeile des Status wie Web: „Läuft gerade“ / „In Planung“ / „Option“ bzw. „Bei den vergangenen Reisen“
