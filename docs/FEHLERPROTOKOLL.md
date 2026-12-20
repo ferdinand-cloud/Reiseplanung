@@ -6,6 +6,30 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 21.12.2026 · Web-Rundgang (Breitbild): graue leere Zelle in der zweispaltigen Liste
+
+**Meldung:** Nächtlicher Rundgang am Rechner (1280 × 800): Liste „Besucht“, Tag mit 5 Orten – unten rechts steht ein grauer Kasten.
+**Ursache:** Ab 1100 px Breite ist die Liste ein Raster aus zwei Spalten; die Trennlinie entsteht, weil das Raster selbst `background:var(--hair)` hat und jede Zeile weiß gefüllt ist. Bei ungerader Zahl bleibt die letzte Zelle leer und zeigt die Linienfarbe als Fläche.
+**Lösung:** `::after` des Rasters als Füllzelle mit der Zeilenfarbe; bei gerader Zahl landet sie in einer eigenen Zeile mit Höhe 0.
+**Commit/Version:** v1214.
+**Test:** „Rundgang 21.12.: Liste am Rechner zweispaltig – bei ungerader Zahl keine graue leere Zelle“.
+
+## 21.12.2026 · Web-Rundgang: Tavi-Bereich noch aus Glas
+
+**Meldung:** Nächtlicher Rundgang v1212: Tavi aus der Reiseseite geöffnet – das braune Titelbild scheint durch den Bereich, obwohl seit 20.12. alle Bereiche von unten im ÖPNV-Stil (fest grau, ohne Glas) sein sollen (iPhone hat Tavi schon so).
+**Ursache:** Tavi (`#aiPop > .pop-card`) hat keinen `.pop-head` und fehlte deshalb in der Flächenliste der Schicht „ÖPNV-STIL“. Nach dem Eintragen blieb die Unschärfe: die ältere Regel `#aiPop > .pop-card.ai-chat` (Id + 2 Klassen) ist spezifischer als die `:is()`-Liste.
+**Lösung:** In der ÖPNV-Schicht eigene Regel `#aiPop > .pop-card.ai-chat{background:var(--oe-grund) !important;backdrop-filter:none !important}`.
+**Commit/Version:** v1213.
+**Test:** „ÖPNV-Stil (Ferdinand 20.12.2026) …“ prüft jetzt auch Tavi.
+
+## 21.12.2026 · Web-Rundgang: langer Reisename hart abgeschnitten, kompakter Plan unter der schwebenden Auswahl
+
+**Meldung:** Nächtlicher Rundgang (Auftrag Ferdinand) auf der Live-Seite v1211 im iPhone-Format mit langen Namen und 70 Orten.
+**Ursache:** (1) Reise-Menü: `#tripMenu .tm-head .tm-cn b` hat `display:flex` (für das Auge-Symbol der Beobachter) und zugleich `text-overflow:ellipsis` – auf Flex-Behältern wirkt die Ellipse nicht, der Name endet mitten im Wort („Ostküste USA mit einen“). Gleicher Fehler im `::before`-Titel des eingeklappten Reiseseiten-Kopfs. (2) `kvSpace()` rechnete den Platz für Tageslinie und kompakten Plan nur bis zum Tavi-Knopf; bei halb offenem Tagesplan ist der verdeckt und die schwebende Auswahl „Suche · Gemerkt · Plan“ (z-index 62) liegt mitten auf dem Plan. Beim Kürzen schrumpfte außerdem die Tag-Kapsel (Flex-Spalte ohne `flex:none`).
+**Lösung:** Name in eigenem `.tm-nm` mit Ellipse; Reiseseiten-Titel `display:block` mit gleicher Lage. `kvSpace(true)` endet für den Plan 8 px über der sichtbaren `#kvSel` (die Linie bleibt stehen); `.kvp-day`/`.kvp-add` `flex:none`.
+**Commit/Version:** v1212.
+**Test:** „Rundgang 21.12.: lange Reisenamen enden mit … (Reise-Menü, Reiseseite), kompakter Plan endet über der schwebenden Auswahl“.
+
 ## 20.12.2026 · iPhone-App: Reiseseite seitlich verschoben (Titel, „Abgeschlossen“, Tage, Personen abgeschnitten)
 
 **Meldung:** Ferdinand 20.12. 21:52 (iPhone-App, IMG_3603, Reise New York): „In der Reiseübersicht ist bei der Darstellung von den Tagen ein Problem“ / „Die Darstellung ist etwas verzogen … Ursache finden und beheben … sicherstellen, dass das nicht wieder passiert.“
@@ -1790,3 +1814,9 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Symptom: Der Test meldet für die Wisch-Fläche die Farbe rgba(194, 89, 80, 0.906) statt rgb(196, 88, 79). Vermutet wurde das neue Einklappen der Tagesleiste.
 - Ursache: Kein App-Fehler und nicht die Tagesleiste (deren Änderung betrifft nur `.kvline`/`.kv-mini`). Der Test las die Farbe nach festen 350 ms; der Farbübergang der Fläche dauert 0,22 s und war auf einem ausgelasteten Rechner noch nicht fertig – der Wert liegt genau zwischen Grau und dem gedämpften Rot. Auf aktuellem main dreimal nacheinander grün.
 - Lösung: Der Test wartet gezielt, bis der Übergang fertig ist und die Zielfarbe steht (statt fester Wartezeit).
+
+## 20.12.2026 – iPhone: Chat mit Hannah_Zimmermann hängt weiter (nach Fix 43555006)
+- Symptom: Stand d9333bb9 auf dem iPhone, Chat öffnet weiter nicht; App muss aus dem Multitasking beendet werden.
+- Ursache: Vier neue Berichte (23:13–23:17, Bau 6D3510E0 = neuer Stand): ChatGeteilt/NSDataDetector ist weg, jetzt hängt das erste Layout beim Hereinschieben (`_UINavigationParallaxTransition` → SwiftUI-Layout → `AG::Subgraph::update`, Zeilen aus `GespraechAnsicht.nachrichtZeile` werden ständig neu gebaut). Ablage auf dem iPhone: Hannahs Chat hat 537 gespeicherte Nachrichten (alle anderen ≤ 26); seit dem Speicherkonzept 17.12. kamen sie beim Öffnen alle auf einmal in den Verlauf. Daten selbst sauber (keine doppelten IDs/Zeiten, Texte ≤ 261 Zeichen).
+- Lösung (iphone/chat-langer-verlauf): beim Öffnen nur die neuesten 100 (`ChatLogik.beimOeffnen`), Rest als Reserve fürs Hochscrollen; Suche im Chat über Reserve + Verlauf, Sprung lädt vorher nach. Regel docs/FALLEN.md 9.
+- Test: Kern `ChatOeffnenTests`, Oberflächentest `ChatAblaufTests.testLangerVerlaufOeffnet` (550 Nachrichten).

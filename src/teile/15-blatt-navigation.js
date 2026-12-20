@@ -1585,7 +1585,7 @@ function tmHTML(){
   var sub = all ? nT+(nT===1 ? " Reise" : " Reisen")+" · neueste zuerst" : w ? [nT+(nT===1 ? " Reise" : " Reisen"), L.z.length ? L.z.length+(L.z.length===1 ? " Ziel" : " Ziele") : "", nF ? nF+" Freunde unterwegs" : ""].filter(Boolean).join(" · ") : !t ? "" : t.ziel ? "Ziel" : ob ? esc(obsSub(cur)) : tstatHTML(t)+esc(t.opt ? "" : " · "+rangeLabel(t.start, t.end));
   var th = all ? "<button type=\"button\" class=\"tm-back\" data-act=\"tmback\" aria-label=\"Zurück\">"+ic("back")+"</button>" : w ? "<span class=\"tm-th tm-glob\">"+ic("globe")+"</span>" : zs ? "<span class=\"tm-th\">"+ZBM+"</span>" : (typeof k2TripThumb==="function" ? k2TripThumb().replace("k2th", "k2th tm-th") : "");
   var h = "<div class=\"tm-grip\" aria-hidden=\"true\"></div><div class=\"tm-top\"><div class=\"tm-cur tm-head"+(ob ? " tm-obs" : "")+(w ? " tm-welt" : "")+"\" aria-current=\"true\">"+th+
-    "<span class=\"tm-cn\"><b>"+(ob ? "<i class=\"tm-oi\">"+ic("eye")+"</i>" : "")+esc(nm)+"</b>"+(sub ? "<small>"+sub+"</small>" : "")+"</span>"+
+    "<span class=\"tm-cn\"><b>"+(ob ? "<i class=\"tm-oi\">"+ic("eye")+"</i>" : "")+"<span class=\"tm-nm\">"+esc(nm)+"</span></b>"+(sub ? "<small>"+sub+"</small>" : "")+"</span>"+
     "<button type=\"button\" class=\"tm-x\" data-act=\"tmcur\" aria-label=\"Schließen\" title=\"Schließen\">×</button></div></div><div class=\"tm-body"+(all ? " tm-allpg" : "")+"\">";
   // Knöpfe dieser Reise – gleich in Ansicht und Planung (Rechte: Beobachter nur Reise-Details)
   var acts = all || w || zs ? "" : acct.user && isViewerOf(S.cur) ? tmRb("opentrip", "", ic("friends", "ii"), "Reise-Details") :

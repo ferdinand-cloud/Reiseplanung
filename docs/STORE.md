@@ -3,20 +3,22 @@
 Stand 13.12.2026, Thread „Store-Pflichten für den App Store vorbereiten“. Quellen: [App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/) (1.2, 1.5, 2.1, 4.8, 5.1.1, 5.1.2), [Altersfreigabe](https://developer.apple.com/help/app-store-connect/reference/app-information/age-ratings-values-and-definitions/), [Social-Media-Fragen](https://developer.apple.com/news/?id=tlur8uvi), [Required Reason API](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api), [DSA-Händlerstatus](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements/), [Firebase-Angaben](https://firebase.google.com/docs/ios/app-store-data-collection).
 Pflege: Wer etwas an Melden/Blockieren/Konto löschen/Datenerhebung ändert, passt diese Datei an (Web- **und** iPhone-App).
 
+**Neu geprüft 21.12.2026** (Thread „App-Store-Start vorbereiten“): Checkliste mit Lücken, Entwürfe Datenschutzerklärung, Impressum, App-Datenschutz-Angaben, Store-Texte DE/EN liegen in den Projektdateien `app-store/` (1-checkliste.md … 6-store-texte.md). Wichtigste neue Lücken: Entfernen/Sperren nach Meldung nur in der Konsole und ohne Begründung an die betroffene Person (App Store 1.2 seit Juni/Okt. 2026 strenger, DSA Art. 17); Datenschutzerklärung veraltet; Händlerstatus (DSA) und Startländer (US-Altersgesetze) offen.
+
 ## 1. Stand je Pflicht
 
 | Pflicht (Guideline) | Web-App | iPhone-App | Offen |
 |---|---|---|---|
 | Inhalte filtern (1.2) | Wortfilter `ugcBad` für Kommentare und Story-Texte (v1124) | Kopie der Liste in `Kern/…/Sicherheit.swift` (mit Tests), im Chat beim Senden (aae771d) | Story/Kommentar in der iPhone-App (Fotos/Profil-Thread) |
-| Melden + Reaktion binnen 24 Std. (1.2) | Person, Nachricht, Kommentar, Story, Entdecken-Beitrag (`reports`, Regeln (22)); Eingang unter Hilfe und Info › Meldungen (nur Verwalter) | Chat: Nachricht und Person melden, danach „Auch blockieren?“ (`apple/Yovamo/Sicherheit/`, aae771d); fremdes Profil (⋯), Story (⋯ oben), Kommentar (gedrückt halten), Entdecken-Beitrag (⋯ oben rechts) | Regeln (22) veröffentlichen; Push an Verwalter bei neuer Meldung; Entfernen/Sperren per Function statt Konsole |
+| Melden + Reaktion binnen 24 Std. (1.2; seit Juni 2026: Entwickler verantwortlich fürs Entfernen) | Person, Nachricht, Kommentar, Story, Entdecken-Beitrag (`reports`, Regeln (22)); Eingang unter Hilfe und Info › Meldungen (nur Verwalter) | Chat: Nachricht und Person melden, danach „Auch blockieren?“ (`apple/Yovamo/Sicherheit/`, aae771d); fremdes Profil (⋯), Story (⋯ oben), Kommentar (gedrückt halten), Entdecken-Beitrag (⋯ oben rechts) | Regeln (22) veröffentlicht 13.12.; offen: Push an Verwalter bei neuer Meldung; Entfernen/Sperren per Function statt Konsole, mit Begründung an die betroffene Person (DSA Art. 17) |
 | Blockieren (1.2) | seit 07.12. (`blocks`, Server prüft Chat/Anfragen/Abos/Profil); Kommentare und Entdecken Blockierter ausgeblendet (v1124) | Chat: blockieren über ⋯, Nachrichten Blockierter in Gruppen ausgeblendet (aae771d); fremdes Profil (⋯, Aufheben auf dem Profil), Entdecken, Story; Blockierte in Entdecken, Stories-Leiste, Kommentaren und Profil ausgeblendet | — |
-| Nutzungsbedingungen mit „keine Toleranz“ (1.2, aus Ablehnungen bekannt) | Häkchen bei der Registrierung, ältere Konten bestätigen einmal (`profiles.tos`) | fehlt | Text final (recht/nutzungsbedingungen.html) |
+| Nutzungsbedingungen mit „keine Toleranz“ (1.2, aus Ablehnungen bekannt) | Häkchen bei der Registrierung, ältere Konten bestätigen einmal (`profiles.tos`) | Häkchen bei der Registrierung + Nachfrage für Altkonten (`Konto/Nutzungsbedingungen.swift`) | Text final (recht/nutzungsbedingungen.html) |
 | Kontakt veröffentlicht (1.2, 1.5) | recht/impressum.html | Profil › Zahnrad › Rechtliches (2d94ec8) | Name/Anschrift/E-Mail eintragen |
 | Datenschutzerklärung in der App + in App Store Connect (5.1.1 i) | Einstellungen › Hilfe und Info › Datenschutz › Rechtliches | Profil › Zahnrad › Rechtliches (2d94ec8) | Platzhalter füllen, prüfen lassen |
 | Konto löschen in der App (5.1.1 v) | seit v397 (im Browser) | über Server-Function `kontoLoeschen` (13.12.2026, Hochladen mit Freigabe) | Web-App später auch auf die Function umstellen |
 | Anmeldung mit Apple (4.8) | nicht nötig: nur eigene E-Mail-Anmeldung | dto. | Pflicht, sobald Google-/Facebook-Login dazukommt |
-| Demo-Zugang für die Prüfung (2.1) | — | — | eigenes Prüf-Konto mit Beispielreise anlegen (Ferdinand entscheidet) |
-| Privacy Manifest | — | Entwurf `docs/store/PrivacyInfo.xcprivacy` | nach `apple/Yovamo/App/` übernehmen (Haupt-Thread) |
+| Demo-Zugang für die Prüfung (2.1) | — | Prüf-Konto `yovamo.review` (Ferdinand 21.12.: eigenes Konto mit Beispielreise) | Action „Firebase Functions“ › `pruefkonto-anlegen` (nach `demo-anlegen`), Freigabe nötig; Zugang aus Firestore `srv/pruefkonto` in App Store Connect eintragen. Nach jedem Löschtest der Prüfer erneut anlegen |
+| Privacy Manifest | — | `apple/Yovamo/App/PrivacyInfo.xcprivacy` (21.12.: + ungefährer Standort, Produktinteraktion; Zweig `iphone/store-angaben`) | + Andere Finanzinfos (Abrechnung, Ferdinand 21.12.) |
 | Exportkontrolle | — | `ITSAppUsesNonExemptEncryption = NO` steht in project.yml | — |
 | DSA-Händlerstatus (EU) | — | — | „kein Händler“, solange kostenlos und ohne Einnahmen |
 | Kommerzielle Nutzbarkeit der Dienste | — | — | siehe Memory „kommerzielle-nutzung-dienste“ (Transitous, GitHub Pages, Google Fonts) |
@@ -47,6 +49,9 @@ Keine Daten zum Tracking. Alle folgenden: **mit Identität verknüpft**, Zweck *
 | Kontaktdaten › E-Mail-Adresse | Anmeldung |
 | Kennungen › Benutzer-ID | Konto-ID, Benutzername |
 | Kennungen › Geräte-ID | Push-Token (FCM/APNs), App Check |
+| Standort › Ungefährer Standort | Freunde-Standort „nur Stadt“ (seit 21.12. ergänzt) |
+| Nutzungsdaten › Produktinteraktion | Online-Status, Lesezeiten, Story-Aufrufe, Gefällt mir/Merken (seit 21.12. ergänzt) |
+| Finanzinformationen › Andere Finanzinfos | Abrechnung (Ferdinand 21.12.: angeben) |
 | Standort › Genauer Standort | Standort mit Freunden/Mitreisenden teilen (auf dem Server) |
 | Nutzerinhalte › Fotos oder Videos | Reise-, Chat- und Story-Fotos |
 | Nutzerinhalte › Audiodaten | Sprachnachrichten |

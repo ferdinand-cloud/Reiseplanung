@@ -60,10 +60,12 @@ function kvModeIco(m){ return m==="bike" ? LMBIKE : m==="walk" ? LMWALK : m==="f
 // Ferdinand 09.12.2026: Die Linie sprang beim Wechsel Suche ⇄ Gemerkt um ~9 px – bei Gemerkt/Plan ist der KI-Knopf versteckt, dann galt ein
 // geschätzter Abstand statt seiner Lage. Jetzt: Lage des KI-Knopfs (Abstand zum unteren Rand) merken und auch bei verstecktem Knopf nehmen.
 var kvAiB = 0;
-function kvSpace(){ // Platz zwischen Kopfleiste und KI-Knopf
+function kvSpace(plan){ // Platz zwischen Kopfleiste und KI-Knopf (plan: für den kompakten Plan zusätzlich über der schwebenden Auswahl)
   var t = $("kvTop"), a = $("k2ai"), H = window.innerHeight;
   if(a && a.offsetHeight && !document.body.classList.contains("kb")){ var ar = a.getBoundingClientRect(), tr = getComputedStyle(a).transform; if(!tr || tr==="none") kvAiB = Math.round(H - ar.top); }
   var top = t && t.offsetHeight ? t.getBoundingClientRect().bottom : 60, bot = H - (kvAiB || 140);
+  // schwebende Auswahl (Suche · Gemerkt · Plan) über dem halb offenen Bereich: der kompakte Plan endet darüber, sonst liegt sie auf ihm (Rundgang 21.12.2026). Die Linie selbst bleibt stehen (Test „Tageslinie steht“).
+  var ks = plan && $("kvSel"); if(ks && !ks.hidden && ks.offsetHeight){ var kt = ks.getBoundingClientRect().top; if(kt > top + 160 && kt - 8 < bot) bot = Math.round(kt - 8); }
   return {top:top, bot:bot};
 }
 function kvLineRender(){
@@ -168,7 +170,7 @@ function kvPlanRender(){
   h += "</ol>"+(ro ? "" : "<button type=\"button\" class=\"kvp-add\" data-act=\"dayadd\">"+ic("plus")+"<span>Ort hinzufügen</span></button>");
   if(P0._h!==h){ var sc = P0.querySelector(".kvp"), st = sc ? sc.scrollTop : 0; P0._h = h; P0.innerHTML = h; var sc2 = P0.querySelector(".kvp"); if(sc2) sc2.scrollTop = st; }
   if(document.body.classList.contains("kvdrag") && P0.style.top) return; // beim Ziehen steht der Plan still (sonst springt er mit jeder Höhenänderung)
-  var sp = kvSpace(), ln = $("kvLine"), mh = Math.round(sp.bot - sp.top - 20);
+  var sp = kvSpace(true), ln = $("kvLine"), mh = Math.round(sp.bot - sp.top - 20);
   P0.style.maxHeight = mh+"px";
   var y = ln && !ln.hidden ? Math.round(ln.getBoundingClientRect().top + ln.offsetHeight/2 - P0.offsetHeight/2) : sp.top + 10;
   P0.style.top = Math.max(Math.round(sp.top + 8), Math.min(y, Math.round(sp.bot - P0.offsetHeight - 8)))+"px";

@@ -565,7 +565,9 @@ await test("Wischrichtung einheitlich (09.12./20.12.): Tagesleiste ohne Menü �
   const swipe = async (x0, y, dxs) => { await T("touchStart", x0, y); for(const d of dxs){ await T("touchMove", x0 + d, y + 1); await page.waitForTimeout(30); } };
   const box = async (id) => rp(`(function(){ var b = document.querySelector("#kvPlan .kvp-r[data-id=\\"${id}\\"]").getBoundingClientRect(); return [b.left, b.right, b.top + b.height/2, b.width]; })()`);
   const cls = async (id) => rp(`document.querySelector("#kvPlan .kvp-r[data-id=\\"${id}\\"]").className`);
-  await rp(`kvPlanOpen(true); true`); await page.waitForTimeout(300);
+  // Haltezeit (Ziehen) hier hochsetzen: dieser Test prüft nur Wischen. Unter Last kam die erste Bewegung nach den 300 ms an, die Zeile hob zum Ziehen ab
+  // („kv-dragged“, CI 20.12.2026: „hinter der Zeile steht nicht Löschen“ bzw. Seite verlassen). Halten prüft der Test „Tagesleiste (Punkte 4+5)“.
+  await rp(`KVLP = 5000; kvPlanOpen(true); true`); await page.waitForTimeout(300);
   const o0 = (await ids()).split(","), id1 = o0[0], id2 = o0[1];
   let r = await box(id1);
   // kurz nach links und loslassen: nichts passiert, Zeile gleitet zurück
@@ -2773,17 +2775,23 @@ await test("Regel BEWEGUNG.md Block 6: Herunterziehen zum Aktualisieren – geme
   const x = 200, y0 = 200; await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x, y:y0}]});
   for(let i = 1; i <= 12; i++){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x, y:y0 + i * 12}]}); await page.waitForTimeout(16); }
   ok(await rp(`!!PTR.g && PTR.g.spin && $("chPtr").classList.contains("spin")`), "Kreisel dreht nach der Schwelle nicht");
+  await page.evaluate(() => { window.__te = 0; document.addEventListener("touchend", () => { window.__te = performance.now(); }, {capture:true, once:true}); });
   await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]});
   await page.waitForFunction(() => window.__rp(`!PTR.g`), null, {timeout:4000});
   await page.waitForTimeout(150);
-  const r = JSON.parse(await rp(`JSON.stringify({pm:__pm, ntr:__ntr})`)), pm = r.pm, base = pm[0].c;
+  const r = JSON.parse(await rp(`JSON.stringify({pm:__pm, ntr:__ntr, te:__te})`)), pm = r.pm, base = pm[0].c, tEnd = r.te;
   ok(pm.every(f => !f.top), "Kreisel wird per style.top bewegt (Layout je Bild)");
   ok(Math.max.apply(null, pm.map(f => f.c - base)) > 40, "Inhalt folgt dem Finger nicht");
   ok(r.ntr >= 1, "Mitteilungen nicht neu gezeichnet");
   // nach dem Ende: Inhalt wieder oben, Kreisel unsichtbar; beim Zurückgleiten kein Sprung > 24 px je Bild
   const last = pm[pm.length - 1]; ok(Math.abs(last.c - base) < 1 && last.o < .05, "Ende: Inhalt/Kreisel nicht zurück: "+JSON.stringify(last));
   // Sprung = Tempo je Bild (px/ms), damit langsame Bilder unter Last nicht als Sprung zählen; Finger 12 px je 16 ms → ~0,5 px/ms
-  let jump = 0; for(let i = 1; i < pm.length; i++) jump = Math.max(jump, Math.abs(pm[i].c - pm[i-1].c) / Math.max(8, pm[i].t - pm[i-1].t)); ok(jump < 1.2, "Inhalt springt: "+jump.toFixed(2)+" px/ms");
+  // Zurückgleiten (nach dem Loslassen) streng nach Tempo; beim Ziehen folgt der Inhalt dem Finger – dort kommen unter Last mehrere Fingerschritte
+  // in einem Bild an (CI 20.12.2026: 1,2–2,3 px/ms), daher nur: je Bild nicht mehr als vier Fingerschritte (4 × 12 px) und nie rückwärts
+  let jump = 0, drag = 0; for(let i = 1; i < pm.length; i++){ const d = pm[i].c - pm[i-1].c;
+    if(pm[i-1].t >= tEnd) jump = Math.max(jump, Math.abs(d) / Math.max(8, pm[i].t - pm[i-1].t)); else drag = Math.max(drag, Math.abs(d)); }
+  ok(jump < 1.2, "Inhalt springt beim Zurückgleiten: "+jump.toFixed(2)+" px/ms "+JSON.stringify(pm.filter(f => f.t >= tEnd - 50).slice(0, 40).map(f => [Math.round(f.t - tEnd), Math.round(f.c - base)])));
+  ok(drag <= 48, "Inhalt springt beim Ziehen: "+drag.toFixed(1)+" px je Bild");
   ok(await rp(`$("ntView").querySelector(".nt-page").style.transform===""`), "Verschiebung bleibt am Inhalt hängen");
 });
 
@@ -4360,8 +4368,10 @@ await test("ÖPNV nach Kartenausschnitt: überall, wohin die Karte zeigt, Linien
   ok(!OVQ.some(q => q.includes("subway|light_rail")), "Weit herausgezoomt wird schon geladen");
   await jump(13.5, 52.875, 11.5);
   await page.waitForFunction(() => window.__rp("!!VV.tr && vtStat().load===0"), null, {timeout:5000});
+  // beide Kacheln abwarten: unter Last war die erste schon fertig (load 0), bevor die zweite angefragt wurde (CI 20.12.2026)
+  const s3 = await page.waitForFunction(() => { try { return window.__rp(`!!VV.tr && VV.tr.lines.length===1 && map.getSource("dtr")._data.features[0].geometry.coordinates.length===2 && map.getLayoutProperty("dtr","visibility")==="visible"`); } catch(e){ return false; } }, null, {timeout:8000}).then(() => true, () => false);
   ok(OVQ.filter(q => q.includes("subway|light_rail")).length===2, "Nicht genau die zwei sichtbaren Bahn-Kacheln geladen ("+OVQ.filter(q => q.includes("subway|light_rail")).length+")");
-  ok(await rp(`VV.tr.lines.length===1 && map.getSource("dtr")._data.features[0].geometry.coordinates.length===2 && map.getLayoutProperty("dtr","visibility")==="visible"`), "S3 nicht über die Kachelgrenze zusammengesetzt");
+  ok(s3, "S3 nicht über die Kachelgrenze zusammengesetzt");
   ok(await rp(`vtGet("a:53_211").then(function(v){ return !!v && !!v.ln["light:S3"]; })`), "Kachel nicht im Gerätespeicher");
   // Karte weiterschieben: nur neue Kacheln, bekannte aus dem Speicher
   const RQ = () => OVQ.filter(q => q.includes("subway|light_rail")).length; // nur Bahn-Kacheln zählen (Öffnungszeiten fragen Overpass auch)
@@ -4371,6 +4381,7 @@ await test("ÖPNV nach Kartenausschnitt: überall, wohin die Karte zeigt, Linien
   // zu viele Daten in einer großen Kachel → in vier Teile zerlegt
   big = "fail"; const n1 = RQ(); await jump(12.2, 52.875, 11.5);
   await page.waitForFunction(() => window.__rp("vtStat().load===0"), null, {timeout:8000});
+  await page.waitForFunction(() => window.__rp(`vtStat().load===0 && !!VT.mem["a:48_211"]`), null, {timeout:8000}).catch(() => {}); // Teil-Kacheln kommen nacheinander (unter Last kurz load 0 dazwischen)
   ok(RQ() - n1 >= 6 && await rp(`vtStat().err===0 && !!VT.mem["a:48_211"]`), "Große Kachel nicht in Teilen geladen ("+(RQ()-n1)+")");
   // zurück nach New York: eingebaute Daten, keine Kacheln
   await jump(-73.99, 40.73, 13);
@@ -7514,13 +7525,17 @@ await test("Regel BEWEGUNG.md Block 2 (10.12.): Reise nachtragen, Tipps holen, N
     await new Promise(res => { const f = () => { tops.push(c.getBoundingClientRect().top); ops.push(+getComputedStyle(document.querySelector(pop)).opacity); if(performance.now() - t0 < T*1000 + 150) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
     for(let k = 1; k < tops.length; k++) if(tops[k] > tops[k-1] + .5) return "Oberkante springt zurück: "+tops.map(Math.round).join(",");
     if(ops.some(o => o < .999)) return "Fläche samt Bereich blendet ein (nur dahinter abdunkeln): "+ops.join(",");
-    const b = getComputedStyle(document.querySelector(pop), "::before"); if(b.content==="none" || Math.abs(parseFloat(b.animationDuration) - .4) > .01 || +b.opacity < .99) return "Abdunkeln nicht 0,4 s als eigene Schicht: "+b.content+" "+b.animationDuration+" "+b.opacity;
+    const b = getComputedStyle(document.querySelector(pop), "::before");
+    for(let k = 0; k < 40 && +b.opacity < .99; k++) await new Promise(res => setTimeout(res, 50));   // unter Last (CI) läuft das Abdunkeln nach T+150 ms manchmal noch – auf das Ende warten statt feste Zeit
+    if(b.content==="none" || Math.abs(parseFloat(b.animationDuration) - .4) > .01 || +b.opacity < .99) return "Abdunkeln nicht 0,4 s als eigene Schicht: "+b.content+" "+b.animationDuration+" "+b.opacity;
     const hd = c.querySelector(":scope > .sh-head, :scope > form > .sh-head"), g = hd && getComputedStyle(hd, "::before"); if(!g || g.content==="none" || g.width!=="36px") return "Griff fehlt "+(g ? g.content+" "+g.width : c.innerHTML.slice(0, 200));
     return "ok"; }, [openJs, pop, T]);
   await rp(`PROF = {name:"tester"}; profTab = "mine"; lsSet("rp-pfview", "tl"); openProfile(); true`); await page.waitForTimeout(300);
   ok((await chk(`rnOpen(); true`, "#rnPop")) === "ok", "Reise nachtragen: "+await chk(`rnClose(); rnOpen(); true`, "#rnPop"));
   // Namensfeld bekommt den Fokus erst nach dem Einfahren (sonst schiebt iOS den fahrenden Bereich)
   // Zeitpunkt im Browser messen (nicht per Hin und Her mit dem Test): auf langsamen Action-Rechnern kam die Abfrage sonst erst nach dem Einfahren an (20.12.2026)
+  // erst den Fokus-Zeitgeber des ersten Öffnens abwarten: unter Last lief er sonst erst nach dem erneuten Öffnen und setzte den Fokus mitten in der Fahrt (CI 20.12.2026)
+  await page.waitForFunction(() => document.activeElement && document.activeElement.id==="rnName", null, {timeout:3000}).catch(() => {});
   const early = await page.evaluate(T => new Promise(res => { window.__rp(`rnClose(); rnOpen(); true`); setTimeout(() => res(document.activeElement && document.activeElement.id), Math.round(T*1000) - 150); }), T);
   ok(early !== "rnName", "Fokus kommt mitten in der Fahrt");
   await page.waitForFunction(() => document.activeElement && document.activeElement.id==="rnName", null, {timeout:1500}).catch(() => {});
@@ -8623,7 +8638,8 @@ await test("Navigation Schritte und Ankunft teilen: Liste der Schritte von unten
   ok(await page.evaluate(() => { const b = document.querySelector("#navUi .nv-side .nav-b").getBoundingClientRect(), f = document.querySelector("#navUi .nav-foot").getBoundingClientRect(); return b.right > innerWidth - 30 && b.bottom < f.top && b.width >= 44; }), "Kartenknöpfe rechts liegen nicht frei über dem Bereich unten");
   ok(await page.evaluate(() => [...document.querySelectorAll("#ctrl > .cg")].every(g => { const r = g.getBoundingClientRect(), n = [...g.children].filter(c => c.getBoundingClientRect().height > 0).length; return r.height <= n*52 + 6; })), "Kartenknöpfe rechts sind beim Navigieren gestreckt (leere Kapseln)");
   // Meldung erst messen, wenn sie steht: sie fährt von unten ein (tIn, 140 px) bzw. gleitet in die neue Lage – mittendrin liegt sie absichtlich tiefer
-  await page.waitForFunction(() => { const t = document.getElementById("toast"); return !t || t.hidden || !t.getAnimations().some(a => a.playState==="running"); }, null, {timeout:4000}).catch(() => {});
+  // auf die stehende Lage warten: unter Last kam die Kompass-Meldung (nach 4 s) genau zwischen Warten und Messen und fuhr gerade ein (CI 20.12.2026: tb 806 = Ziel 666 + 140)
+  await page.waitForFunction(() => { const t = document.getElementById("toast"), f = document.querySelector("#navUi .nav-foot"); return !t || t.hidden || (!t.getAnimations().some(a => a.playState==="running") && t.getBoundingClientRect().bottom <= f.getBoundingClientRect().top + 2); }, null, {timeout:4000}).catch(() => {});
   const tl = await page.evaluate(() => { const t = document.getElementById("toast"), f = document.querySelector("#navUi .nav-foot"); return {ok:!t || t.hidden || t.getBoundingClientRect().bottom <= f.getBoundingClientRect().top + 2, t:t && t.textContent, tb:t && Math.round(t.getBoundingClientRect().bottom), ft:Math.round(f.getBoundingClientRect().top), sb:t && t.style.bottom}; });
   ok(tl.ok, "Meldung liegt auf dem Bereich unten: "+JSON.stringify(tl));
   // Bereich unten wird höher ohne DOM-Änderung (z. B. Schrift nachgeladen): Meldung rückt mit
@@ -14170,7 +14186,9 @@ await test("Freunde: Suche statt Liste bei 200 Freunden (Ziel teilen)", async ()
     FR.friends.push({id:"rz", uid:"u_zoe", name:"Zoe", email:"zoe@x.de"});
     var z = zielNew("Rom", {id:"o1", n:"Rom", la:41.9, lo:12.5, r:30000}); META[z] = {owner:"u_me", members:["u_me"], invites:[]}; save(); openZiele(z); true`);
   await page.waitForTimeout(300); await zSet();
-  await page.tap("#zsView [data-act=zinvpop]"); await page.waitForTimeout(300);
+  // Antippen per Skript und auf das Pop-up warten: der echte Tipp kehrte unter Last nicht zurück, solange die 201 Zeilen aufgebaut wurden (Pop-up war schon offen, CI 19./20.12.2026)
+  await rp(`document.querySelector("#zsView [data-act=zinvpop]").click(); true`);
+  await page.waitForFunction(() => document.querySelectorAll("#catPop .frs-row").length===201, null, {timeout:8000}).catch(() => {});
   ok(await visible("#catPop .frs-pop"), "Pop-up zum Einladen öffnet nicht");
   ok(await page.locator("#catPop .frs-row").count()===201, "Ohne Suche nicht alle Freunde in der Liste");
   await page.fill("#catPop .frs-in", "freund1"); await page.waitForTimeout(150);
@@ -14664,30 +14682,32 @@ await test("Chat: Knopf „Nach unten“ erscheint nach dem Hochscrollen, zählt
   await rp(`var t0 = Date.now()-400000; window.__M = []; for(var i = 0; i < 60; i++) __M.push({id:"d"+i, from:i%2 ? "u1" : "u_me", t:"Nachricht "+i, at:t0+i*1000}); window.__gets = []; ${CHMOCK} CHOLD = {}; openChPage("u1_u_me"); true`);
   await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && document.querySelectorAll("#chMsgs .ch-msg").length===60`), null, {timeout:4000});
   await page.waitForTimeout(200);
-  const st = () => rp(`var b = document.querySelector("#chView .ch-dn"), x = $("chMsgs"); JSON.stringify({on:b.classList.contains("on"), n:b.querySelector(".ch-dnn").hidden ? 0 : +b.querySelector(".ch-dnn").textContent, rest:Math.round(x.scrollHeight - x.scrollTop - x.clientHeight), bb:Math.round(b.getBoundingClientRect().bottom), ct:Math.round(document.querySelector("#chView .ch-comp").getBoundingClientRect().top), br:Math.round(b.getBoundingClientRect().right), bm:Math.round((b.getBoundingClientRect().left + b.getBoundingClientRect().right) / 2), vw:innerWidth, op:getComputedStyle(b).opacity})`).then(JSON.parse);
+  const st = () => rp(`var b = document.querySelector("#chView .ch-dn"), x = $("chMsgs"); JSON.stringify({on:b.classList.contains("on"), n:b.querySelector(".ch-dnn").hidden ? 0 : +b.querySelector(".ch-dnn").textContent, rest:Math.round(x.scrollHeight - x.scrollTop - x.clientHeight), bb:Math.round(b.getBoundingClientRect().bottom), ct:Math.round(document.querySelector("#chView .ch-comp").getBoundingClientRect().top), br:Math.round(b.getBoundingClientRect().right), bm:Math.round((b.getBoundingClientRect().left + b.getBoundingClientRect().right) / 2), vw:innerWidth, op:getComputedStyle(b).opacity, raf:!!CHDN.raf})`).then(JSON.parse);
+  // auf den Zustand warten statt feste Zeit (unter Last blendet der Knopf noch ein, CI 20.12.2026: op 0,58–0,87)
+  const stw = async (f, ms) => { const t0 = Date.now(); let r; do { r = await st(); if(f(r)) return r; await page.waitForTimeout(80); } while(Date.now() - t0 < (ms || 3000)); return r; };
   let s = await st(); ok(!s.on && s.rest < 5, "Knopf unten schon sichtbar: "+JSON.stringify(s));
   // kurzes Stück hoch: noch nicht; weiter hoch: Knopf erscheint unten rechts über der Eingabe
   await rp(`var x = $("chMsgs"); x.scrollTop = x.scrollHeight - x.clientHeight - 150; true`); await page.waitForTimeout(150);
   s = await st(); ok(!s.on, "Knopf schon nach 150 px: "+JSON.stringify(s));
-  await rp(`var x = $("chMsgs"); x.scrollTop = 0; true`); await page.waitForTimeout(400);
-  s = await st(); ok(s.on && s.n===0 && parseFloat(s.op) > .9, "Knopf erscheint nicht (ohne Zähler): "+JSON.stringify(s));
+  await rp(`var x = $("chMsgs"); x.scrollTop = 0; true`);
+  s = await stw(s => s.on && parseFloat(s.op) > .9); ok(s.on && s.n===0 && parseFloat(s.op) > .9, "Knopf erscheint nicht (ohne Zähler): "+JSON.stringify(s));
   ok(s.bb <= s.ct - 6 && Math.abs(s.bm - s.vw / 2) <= 2, "Knopf nicht mittig über der Eingabe: "+JSON.stringify(s));
   // neue fremde Nachrichten, während man oben liest: Zähler, Lesestelle bleibt; eigene zählen nicht
   await rp(`__M.push({id:"d60", from:"u1", t:"Neu 1", at:Date.now()}); __M.push({id:"d61", from:"u_me", t:"Meins?", at:Date.now()+1}); true`);
   await rp(`__M.pop(); __snap(); true`); await page.waitForTimeout(150);
   await rp(`__M.push({id:"d62", from:"u1", t:"Neu 2", at:Date.now()+2}); __snap(); true`); await page.waitForTimeout(150);
-  s = await st(); ok(s.on && s.n===2 && s.rest > 300, "Zähler neuer Nachrichten falsch: "+JSON.stringify(s));
+  s = await stw(s => s.n===2); ok(s.on && s.n===2 && s.rest > 300, "Zähler neuer Nachrichten falsch: "+JSON.stringify(s));
   await shot("chat-nach-unten");
   await rp(`var v = $("chView"); v.classList.add("chlk-bg", "chlk-dk"); v.style.setProperty("--chlbg", "#2B3A4A"); true`); await page.waitForTimeout(250); await shot("chat-nach-unten-dunkler-hintergrund");
   await rp(`var v = $("chView"); v.classList.remove("chlk-bg", "chlk-dk"); v.style.removeProperty("--chlbg"); true`);
   // Feld fokussieren, Knopf antippen: ganz unten, Knopf weg, Tastatur (Fokus) bleibt
   await rp(`$("chIn").focus(); true`);
-  await page.tap("#chView .ch-dn"); await page.waitForTimeout(700);
-  s = await st(); ok(!s.on && s.rest < 5, "Knopf springt nicht ans Ende: "+JSON.stringify(s));
+  await page.tap("#chView .ch-dn");
+  s = await stw(s => !s.on && s.rest < 5 && !s.raf); ok(!s.on && s.rest < 5, "Knopf springt nicht ans Ende: "+JSON.stringify(s));
   ok(await rp(`document.activeElement && document.activeElement.id==="chIn"`), "Knopf nimmt der Eingabe den Fokus (Tastatur ginge zu)");
   // wieder hoch: die Nachrichten sind jetzt gesehen → kein Zähler
-  await rp(`$("chIn").blur(); $("chMsgs").scrollTop = 0; true`); await page.waitForTimeout(400);
-  s = await st(); ok(s.on && s.n===0, "Zähler zählt schon gesehene Nachrichten: "+JSON.stringify(s));
+  await rp(`$("chIn").blur(); $("chMsgs").scrollTop = 0; true`);
+  s = await stw(s => s.on); ok(s.on && s.n===0, "Zähler zählt schon gesehene Nachrichten: "+JSON.stringify(s));
 
   await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; CHOLD = {}; true`);
 });
@@ -15982,9 +16002,11 @@ await test("Ziele: in Karte, Liste und Entdecken auswählbar (Knopf mit Such-Pop
 
 await test("Bewegung: Pop-up geht am Knopf auf, schließt sofort ohne Zucken, Seiten mit Richtung", async () => {
   await seed(); await rp(`select("p6")`); await page.waitForTimeout(200);
-  await click("#card [data-act=planpick]");
   // „Einplanen“ ist seit 08.12.2026 ein Bereich von unten: fährt einmal von unten ein (srup), kein Aufzoomen am Knopf
-  const o = await page.evaluate(() => { const e = document.getElementById("planPop"), c = e.firstElementChild; return {an:getComputedStyle(c).animationName, cls:c.className}; });
+  // Antippen und Messen im Browser in einem Schritt, sobald der Bereich da ist (nach click() + 250 ms war die Fahrt unter Last schon vorbei, CI 20.12.2026: „none“)
+  await page.waitForSelector("#card [data-act=planpick]");
+  const o = await page.evaluate(() => new Promise(res => { document.querySelector("#card [data-act=planpick]").click(); const t0 = performance.now();
+    const f = () => { const e = document.getElementById("planPop"), c = e && e.firstElementChild; if(e && !e.hidden && c) res({an:getComputedStyle(c).animationName, cls:c.className}); else if(performance.now() - t0 > 3000) res({an:"(nicht offen)"}); else requestAnimationFrame(f); }; f(); }));
   ok(o.an==="srup", "Einplanen fährt nicht von unten ein: "+JSON.stringify(o));
   await page.waitForTimeout(1800);
   ok(await rp(`!$("planPop").classList.contains("fx-in")`), "Einblend-Klasse bleibt hängen (Neuzeichnen würde wieder animieren)");
@@ -16287,8 +16309,9 @@ await test("Leiste antippen: Glaslinse wie iOS 26 (Kapsel bläht sich auf, gleit
   // Drücken auf „Profil“: Linse unter dem Finger, größer, Glasschicht sichtbar
   const b = await page.locator("#tbProf").boundingBox();
   await page.mouse.move(b.x + b.width/2, b.y + b.height/2); await page.mouse.down();
-  await page.waitForFunction(() => { const p = document.getElementById("tbPill").getBoundingClientRect(), t = document.getElementById("tbProf").getBoundingClientRect(); return Math.abs((p.left + p.width/2) - (t.left + t.width/2)) < 3; }, null, {timeout:2500}).catch(() => {});
-  await page.waitForTimeout(250);
+  // auf das Ende der Gleitbewegung warten (keine laufende Animation an der Linse) statt fester 250 ms – unter Last stand sie sonst noch 3–7 px daneben (CI 19./20.12.2026)
+  await page.waitForFunction(() => { const pe = document.getElementById("tbPill"), p = pe.getBoundingClientRect(), t = document.getElementById("tbProf").getBoundingClientRect();
+    return Math.abs((p.left + p.width/2) - (t.left + t.width/2)) < 3 && !pe.getAnimations({subtree:true}).some(a => a.playState==="running"); }, null, {timeout:4000}).catch(() => {});
   const L = await page.evaluate(() => { const bar = document.getElementById("tabbar"), p = document.getElementById("tbPill"), t = document.getElementById("tbProf"), pr = p.getBoundingClientRect(), tr = t.getBoundingClientRect();
     return {on:bar.classList.contains("tlens"), dx:Math.abs((pr.left + pr.width/2) - (tr.left + tr.width/2)), k:pr.width / p.offsetWidth / (bar.getBoundingClientRect().width / bar.offsetWidth), glas:getComputedStyle(p, "::after").opacity, bar:getComputedStyle(bar).transform}; });
   ok(L.on && L.dx < 3, "Linse nicht unter dem gedrückten Punkt: "+JSON.stringify(L));
@@ -16297,8 +16320,13 @@ await test("Leiste antippen: Glaslinse wie iOS 26 (Kapsel bläht sich auf, gleit
   // doppelt so langsam (Ferdinand 09.12.2026): Aufblähen 0,6 s, nach dem Loslassen schrumpft sie ebenfalls in 0,6 s
   const durIn = await page.evaluate(() => getComputedStyle(document.getElementById("tbPill")).transitionDuration);
   ok(/^0\.6s/.test(durIn), "Aufblähen nicht 0,6 s: "+durIn);
-  await page.mouse.up(); await page.waitForTimeout(300);
-  const durOut = await page.evaluate(() => ({cls:document.getElementById("tabbar").classList.contains("tlout"), d:getComputedStyle(document.getElementById("tbPill")).transitionDuration}));
+  // Schrumpfen messen, sobald „tlout“ gesetzt wird (MutationObserver; nach fester Wartezeit von 300 ms war es unter Last schon vorbei, CI)
+  await page.evaluate(() => { window.__tlo = null; const bar = document.getElementById("tabbar");
+    const mo = new MutationObserver(() => { if(!window.__tlo && bar.classList.contains("tlout")){ window.__tlo = {cls:true, d:getComputedStyle(document.getElementById("tbPill")).transitionDuration}; mo.disconnect(); } });
+    mo.observe(bar, {attributes:true, attributeFilter:["class"]}); });
+  await page.mouse.up();
+  await page.waitForFunction(() => !!window.__tlo, null, {timeout:5000}).catch(() => {});
+  const durOut = await page.evaluate(() => window.__tlo || {cls:false, d:"?"});
   ok(durOut.cls && /^0\.6s/.test(durOut.d), "Schrumpfen nicht 0,6 s: "+JSON.stringify(durOut));
   await page.waitForTimeout(600);
   ok(await rp(`profOpen && !$("tabbar").classList.contains("tlens")`), "Nach dem Loslassen: Profil nicht offen oder Linse bleibt");
@@ -18627,6 +18655,11 @@ await test("ÖPNV-Stil (Ferdinand 20.12.2026): Bereiche von unten mit festem hel
   await shot("oepnv-stil-suche");
   ok(s.bg==="rgb(242, 242, 247)" && !/blur/.test(s.bf), "Kartensuche nicht im ÖPNV-Stil: "+JSON.stringify(s));
   ok(!!s.fbg && /rgba\(118, 118, 128, 0\.12\)/.test(s.fbg) && !/blur/.test(s.fbf), "Suchfeld nicht als graue Kapsel: "+JSON.stringify(s));
+  // Tavi (Bereich von unten ohne .pop-head, Rundgang 21.12.2026: war noch Glas, Reisetitelbild schien durch)
+  await rp(`closeSearch(); openAiChat(); true`); await page.waitForTimeout(700);
+  await page.evaluate(() => document.getAnimations().forEach(a => { try{ a.finish(); }catch(e){} }));
+  const tv = await page.evaluate(() => { const c = document.querySelector("#aiPop > .pop-card"), cs = getComputedStyle(c); return {bg:cs.backgroundColor, bf:cs.backdropFilter || "none"}; });
+  ok(tv.bg==="rgb(242, 242, 247)" && !/blur/.test(tv.bf), "Tavi nicht im ÖPNV-Stil: "+JSON.stringify(tv));
 });
 
 await test("Altlasten: Prototyp zurücksetzen gibt es nicht mehr (Reise-Details, auch Beobachter)", async () => {
@@ -20090,6 +20123,36 @@ await test("Reiseseite: Reisende als Gesichter-Stapel neben dem Status (eigenes 
   await click("#rspView .rsp-fs"); await page.waitForTimeout(400);
   ok(await rp(`PL.open && PL.v==="setm"`), "Tipp auf den Stapel öffnet nicht „Mitreisende“");
   await rp(`META.t_test = undefined; delete META.t_test; true`);
+});
+/* Web-Rundgang 21.12.2026: Kürzung mit „…“ wirkt nie auf einem Flex-/Grid-Element mit eigenem Text (Text wird sonst hart abgeschnitten) */
+const flexEllips = () => page.evaluate(() => { const bad = []; document.querySelectorAll("body *").forEach(e => { if(e.closest("[hidden]")) return;
+  if(![...e.childNodes].some(n => n.nodeType===3 && n.textContent.trim())) return; const cs = getComputedStyle(e);
+  if(/flex|grid/.test(cs.display) && cs.textOverflow==="ellipsis" && e.scrollWidth > e.clientWidth + 1) bad.push((e.id || e.className)+": "+e.textContent.trim().slice(0, 30)); }); return bad; });
+await test("Rundgang 21.12.: lange Reisenamen enden mit … (Reise-Menü, Reiseseite), kompakter Plan endet über der schwebenden Auswahl", async () => {
+  await seed(); const LANG = "Ostküste USA mit einem sehr langen Reisenamen zum Testen";
+  await rp(`T().name = ${JSON.stringify(LANG)}; kvRender(); setSheet("mid"); true`); await page.waitForTimeout(700);
+  // Tipp auf die Tageslinie bei halb offenem Bereich: Plan endet über „Suche · Gemerkt · Plan“, Tageskopf behält seine Höhe
+  await page.locator("#kvLine [data-act=kvplan]").first().click(); await page.waitForTimeout(500);
+  const kp = await page.evaluate(() => { const p = document.getElementById("kvPlan").getBoundingClientRect(), s = document.getElementById("kvSel").getBoundingClientRect(), d = document.querySelector("#kvPlan .kvp-day"); return {pb:Math.round(p.bottom), st:Math.round(s.top), dh:d ? Math.round(d.getBoundingClientRect().height) : 0}; });
+  ok(kp.pb <= kp.st, "Kompakter Plan liegt unter der schwebenden Auswahl: "+JSON.stringify(kp));
+  ok(kp.dh >= 29, "Tageskopf im kompakten Plan gestaucht: "+JSON.stringify(kp));
+  await rp(`kvPlanClose(); true`);
+  await click("#kvTrip"); await page.waitForTimeout(400);
+  const nm = await page.evaluate(() => { const e = document.querySelector("#tripMenu .tm-head .tm-nm"); if(!e) return null; const cs = getComputedStyle(e); return {d:cs.display, to:cs.textOverflow, cut:e.scrollWidth > e.clientWidth}; });
+  ok(nm && nm.d!=="flex" && nm.to==="ellipsis" && nm.cut, "Name im Reise-Menü nicht mit … gekürzt: "+JSON.stringify(nm));
+  const fe = await flexEllips(); ok(!fe.length, "Text auf Flex-Element hart abgeschnitten: "+fe.join(" | "));
+  await rp(`closeMenus(); true`); await page.waitForTimeout(300);
+  // Reiseseite: Titel im eingeklappten Kopf ist kein Flex-Behälter (sonst kein …)
+  await rp(`PROF = {name:"tester"}; openProfile(); rspOpen("t_test"); true`); await page.waitForTimeout(600);
+  ok(await page.evaluate(() => { const e = document.querySelector("#rspView .rsp-top"); return !!e && getComputedStyle(e, "::before").display==="block" && getComputedStyle(e, "::before").textOverflow==="ellipsis"; }), "Reiseseite: Kopf-Titel kann nicht mit … enden");
+});
+await test("Rundgang 21.12.: Liste am Rechner zweispaltig – bei ungerader Zahl keine graue leere Zelle", async () => {
+  await page.setViewportSize({width:1280, height:800}); await page.waitForTimeout(300);
+  await seed(); await rp(`var k = Object.keys(T().order).filter(function(d){ return T().order[d].indexOf("p4") > -1; })[0]; T().order[k].push("p6"); T().done.p6 = 1; renderAll(); document.body.classList.add("mouse"); openLsPage(); true`); await page.waitForTimeout(800);
+  const r = await page.evaluate(() => { const l = [...document.querySelectorAll(".ls-page .ag-grp.ls-list")].find(x => x.children.length % 2===1 && getComputedStyle(x).display==="grid");
+    if(!l) return null; const a = getComputedStyle(l, "::after"), c = getComputedStyle(l.children[0]); return {n:l.children.length, ab:a.backgroundColor, cb:c.backgroundColor, ah:a.height, ch:c.height}; });
+  ok(r, "Keine zweispaltige Liste mit ungerader Zahl gefunden: "+await page.evaluate(() => [...document.querySelectorAll(".ls-list")].map(x => x.className+"/"+x.children.length+"/"+getComputedStyle(x).display+"/"+!!x.closest(".ls-page")).join(" ")+" lsPage="+window.__rp("lsPage")+" W="+innerWidth+" mouse="+document.body.classList.contains("mouse")));
+  ok(r.ab===r.cb && r.ah===r.ch, "Leere letzte Zelle hebt sich grau ab: "+JSON.stringify(r));
 });
 srv.close();
 if(SHARD){ console.log("@@"+JSON.stringify(results)); process.exit(0); }
