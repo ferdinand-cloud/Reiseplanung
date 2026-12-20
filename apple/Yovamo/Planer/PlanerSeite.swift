@@ -90,7 +90,7 @@ struct PlanerSeite: View {
         .ohneLeiste()
         .navigationTitle(reise.name.isEmpty ? "Planer" : reise.name)
         .navigationBarTitleDisplayMode(.inline)
-        // Web-Kopf: Reisename, darunter „Planer“; Zahnrad öffnet die Reise-Einstellungen
+        // Web-Kopf: Reisename, darunter „Planer“
         .toolbar {
             ToolbarItem(placement: .principal) {
                 VStack(spacing: 0) {
@@ -100,11 +100,7 @@ struct PlanerSeite: View {
                 }
                 .accessibilityElement(children: .combine)
             }
-            ToolbarItem(placement: .topBarTrailing) {
-                NavigationLink(value: ReiseWeg.einstellungen) { Image(systemName: "gearshape") }
-                    .tint(Farbe.text) // Web: Zahnrad dunkel wie ×
-                    .accessibilityLabel("Reise-Einstellungen")
-            }
+            // Kein Zahnrad mehr im Planer-Kopf (Ferdinand 20.12.2026): Einstellungen über Reise-Menü und Reiseseite
         }
     }
 
