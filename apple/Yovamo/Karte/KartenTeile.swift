@@ -521,7 +521,7 @@ struct KompakterPlan: View {
     @Environment(ReiseModell.self) private var modell: ReiseModell?
     @State private var offen: String?
     /// Halten + Ziehen wie Web (KVLP/kvDropHint): 0,3 s halten hebt den Ort an, er schwebt als Karte über dem Finger,
-    /// die anderen Einträge gleiten an der Lücke beiseite; herausgezogen = „Loslassen zum Entfernen“ → Menü an der Zeile
+    /// die anderen Einträge gleiten an der Lücke beiseite; herausgezogen = „Loslassen: zurück in Gemerkt“ (ohne Menü, Ferdinand 20.12.2026)
     @State private var gehoben: String?
     /// Finger in der Insel (für die schwebende Karte und „draußen“)
     @State private var finger: CGPoint = .zero
@@ -548,11 +548,10 @@ struct KompakterPlan: View {
     @State private var lokaleFolge: [String]?
     /// kurz nach dem Ziehen/Wischen keine Tipps (Web eat)
     @State private var gestenEnde = Date.distantPast
-    /// Wischen von rechts nach links (Web swMove)
+    /// Wischen wie im Tagesplan, ohne Menü und ohne Nachfrage (Ferdinand 20.12.2026, Web swMove):
+    /// rechts → links Löschen, links → rechts zurück in Gemerkt, beides mit Rückgängig in der Meldung
     @State private var wischId: String?
     @State private var wischX: CGFloat = 0
-    /// Rückfrage von unten nach Wischen nach links / Herausziehen (Web kvRowAsk → askChoice, Ferdinand 20.12.2026)
-    @State private var entfernen: EntfernenWahl?
 
     static let inhaltRaum = "kplan"
     static let inselRaum = "kinsel"
@@ -598,11 +597,6 @@ struct KompakterPlan: View {
         .onGeometryChange(for: CGSize.self) { $0.size } action: { inselGroesse = $0 }
         .onChange(of: reise.stopps(tag.schluessel).map(\.id)) { _, _ in lokaleFolge = nil }
         .sensoryFeedback(.selection, trigger: luecke) { a, b in a != nil && b != nil }
-        .sheet(item: $entfernen) { w in
-            EntfernenBlatt(name: w.name, tagNummer: tag.nummer,
-                           gemerkt: { entfernen = nil; zurueckInGemerkt(w) },
-                           loeschen: { entfernen = nil; aendern(.gemerkt(.loeschen(ort: w.id)), meldung: "„\(w.name)“ gelöscht") })
-        }
     }
 
     /// Kopf: Tag-Kapsel „Sa 12. Dez · Ganzer Plan ›“ (kürzt sich), rechts ⋯ und × als gleich große runde Knöpfe – nichts ragt über den Rand
@@ -713,16 +707,30 @@ struct KompakterPlan: View {
         .padding(.vertical, 4).padding(.horizontal, 4)
         .offset(x: wischId == o.id ? wischX : 0)
         .background(alignment: .trailing) {
-            // Web kvsw: in der frei werdenden Fläche gedämpft rot „Entfernen“, nur während des Wischens
+            // Web kvsw: in der frei werdenden Fläche gedämpft rot „Löschen“, nur während des Wischens
             if wischId == o.id, wischX < 0 {
                 RoundedRectangle(cornerRadius: 14)
                     .fill(Farbe.loeschen.opacity(-wischX > 150 ? 1 : 0.75))
                     .overlay(alignment: .trailing) {
-                        Text("Entfernen").font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
+                        Text("Löschen").font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
                             .fixedSize().padding(.horizontal, 12)
                     }
                     .clipped()
                     .frame(width: -wischX)
+            }
+        }
+        .background(alignment: .leading) {
+            // Web kvsw-r: nach rechts blau „Gemerkt“ (zurück in Gemerkt)
+            if wischId == o.id, wischX > 0 {
+                Color.clear
+                    .akzentFlaeche(RoundedRectangle(cornerRadius: 14))
+                    .opacity(wischX > 150 ? 1 : 0.75)
+                    .overlay(alignment: .leading) {
+                        Text("Gemerkt").font(.system(size: 13, weight: .semibold)).foregroundStyle(Farbe.aufAkzent)
+                            .fixedSize().padding(.horizontal, 12)
+                    }
+                    .clipped()
+                    .frame(width: wischX)
             }
         }
         .padding(.horizontal, -4)
@@ -738,16 +746,20 @@ struct KompakterPlan: View {
         .gesture(ZeileHaltenZiehen(aktiv: kannAendern, beginn: { a, b in anheben(o, inhalt: a, insel: b) },
                                    bewegt: { a, b in ziehen(inhalt: a, insel: b) },
                                    ende: { abgebrochen in ablegen(abgebrochen: abgebrochen, stopps: stopps) }))
-        .gesture(ZeileLinksWischen(aktiv: kannAendern && gehoben == nil, aenderung: { x in
+        .gesture(ZeileLinksWischen(aktiv: kannAendern && gehoben == nil, rechts: kannMerken(o), aenderung: { x in
             if wischId != o.id { wischId = o.id }
-            wischX = min(0, x)
+            wischX = kannMerken(o) ? x : min(0, x)
         }, ende: { x, v in
-            // Web wischGo: über die Hälfte der Zeile oder mit Schwung → Menü an der Zeile, sonst zurückgleiten
-            if wischId == o.id && (-x > 150 || (v < -700 && -x > 30)) { entfernen = EntfernenWahl(id: o.id, name: o.name) }
+            // Web wischGo: über die Hälfte der Zeile oder mit Schwung; links = Löschen, rechts = zurück in Gemerkt, sonst zurückgleiten
+            if wischId == o.id {
+                if -x > 150 || (v < -700 && -x > 30) { sofortLoeschen(o) }
+                else if kannMerken(o), x > 150 || (v > 700 && x > 30) { zurueckInGemerkt(id: o.id, name: o.name) }
+            }
             gestenEnde = Date()
             withAnimation(.smooth(duration: 0.3)) { wischX = 0 } completion: { if wischX == 0 { wischId = nil } }
         }))
-        .accessibilityAction(named: "Entfernen") { if kannAendern { entfernen = EntfernenWahl(id: o.id, name: o.name) } }
+        .accessibilityAction(named: "Löschen") { if kannAendern { sofortLoeschen(o) } }
+        .accessibilityAction(named: "Zurück in Gemerkt") { if kannAendern, kannMerken(o) { zurueckInGemerkt(id: o.id, name: o.name) } }
         .sensoryFeedback(.impact(weight: .medium), trigger: hoch) { _, neu in neu }
     }
 
@@ -818,7 +830,12 @@ struct KompakterPlan: View {
             gehoben = nil; luecke = nil; draussen = false
         }
         if abgebrochen { return }
-        if raus { entfernen = EntfernenWahl(id: q, name: stopps.first { $0.id == q }?.name ?? "Ort"); return }
+        if raus {
+            // herausgezogen: ohne Menü zurück in Gemerkt; Platzhalter können nicht nach Gemerkt → Löschen (mit Rückgängig)
+            guard let o = stopps.first(where: { $0.id == q }) else { return }
+            if o.istPlatzhalter { sofortLoeschen(o) } else { zurueckInGemerkt(id: o.id, name: o.name) }
+            return
+        }
         if let neu { verschieben(q, folge: neu) }
     }
 
@@ -828,12 +845,13 @@ struct KompakterPlan: View {
     }
 
     /// Schwebende Karte über dem Finger (Web #kvLift): Kreis mit künftiger Nummer, Name, „wird Stopp n“;
-    /// draußen gedämpft rot „Loslassen zum Entfernen“
+    /// draußen blau „Loslassen: zurück in Gemerkt“ (Platzhalter: gedämpft rot „Loslassen zum Löschen“)
     @ViewBuilder private func schwebendeKarte(_ stopps: [Ort]) -> some View {
         if let q = gehoben, let o = stopps.first(where: { $0.id == q }) {
             let zeile = rahmen[q] ?? CGRect(x: -4, y: 0, width: 280, height: 34)
             let breite = zeile.width
-            let farbe = draussen ? Farbe.loeschen : Farbe.tag(tag.nummer)
+            let rausFarbe = o.istPlatzhalter ? Farbe.loeschen : Farbe.akzent
+            let farbe = draussen ? rausFarbe : Farbe.tag(tag.nummer)
             // wie die Zeilen gezählt: Platzhalter tragen keine Nummer (Ferdinand 19.12. IMG_3540)
             let n = TagesleisteZiehen.nummer(luecke: luecke ?? 0, gezaehlt: stopps.filter { $0.id != q }.map { !$0.istPlatzhalter })
             let ohneNummer = o.istPlatzhalter
@@ -851,8 +869,8 @@ struct KompakterPlan: View {
                 .frame(width: 26, height: 26)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(o.name).font(.system(size: 15.5, weight: .semibold)).foregroundStyle(Farbe.text).lineLimit(1)
-                    Text(draussen ? "Loslassen zum Entfernen" : ohneNummer ? "Umsortieren" : "wird Stopp \(n)")
-                        .font(.system(size: 12.5)).foregroundStyle(draussen ? Farbe.loeschen : Farbe.leise)
+                    Text(draussen ? (o.istPlatzhalter ? "Loslassen zum Löschen" : "Loslassen: zurück in Gemerkt") : ohneNummer ? "Umsortieren" : "wird Stopp \(n)")
+                        .font(.system(size: 12.5)).foregroundStyle(draussen ? rausFarbe : Farbe.leise)
                 }
                 Spacer(minLength: 0)
             }
@@ -860,7 +878,7 @@ struct KompakterPlan: View {
             .frame(width: breite, alignment: .leading)
             .frame(minHeight: zeile.height)
             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Farbe.loeschen.opacity(draussen ? 0.55 : 0), lineWidth: 1.5))
+            .overlay(RoundedRectangle(cornerRadius: 14).stroke(rausFarbe.opacity(draussen ? 0.55 : 0), lineWidth: 1.5))
             .shadow(color: .black.opacity(0.16), radius: 12, y: 8)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { kartenHoehe = $0 }
             .scaleEffect(1.03)
@@ -896,11 +914,24 @@ struct KompakterPlan: View {
         .accessibilityLabel("Menü des Tages")
     }
 
+    /// Nach rechts wischen geht wie im Tagesplan nicht bei erledigten Stopps und Platzhaltern
+    private func kannMerken(_ o: Ort) -> Bool { !o.istPlatzhalter && !reise.erledigt(o.id) }
+
+    /// Löschen ohne Nachfrage wie im Web (Ferdinand 20.12.2026): Meldung „gelöscht“ mit Rückgängig,
+    /// das genau das Gelöschte aus dem Stand davor zurückholt (Kern `GemerktAenderung.zurueckholen`)
+    private func sofortLoeschen(_ o: Ort) {
+        let id = o.id, vorher = reise.roh
+        aendern(o.istPlatzhalter ? ReiseAenderung.platzhalterLoeschen(platzhalter: id) : ReiseAenderung.gemerkt(.loeschen(ort: id)),
+                meldung: "„\(o.name)“ gelöscht") { m in
+            await m.aendern(.gemerkt(.zurueckholen(ort: id, aus: vorher)))
+        }
+    }
+
     /// „Zurück in Gemerkt“: aus dem Tag nehmen, Meldung mit Rückgängig (wieder einplanen an derselben Stelle)
-    private func zurueckInGemerkt(_ w: EntfernenWahl) {
+    private func zurueckInGemerkt(id: String, name: String) {
         let t = tag.schluessel, ids = reise.stopps(t).map(\.id)
-        aendern(.stoppEntfernen(ort: w.id), meldung: "„\(w.name)“ zurück in Gemerkt") { m in
-            if let f = await m.aendern(.einplanen(ort: w.id, tag: t)) { return f }
+        aendern(.stoppEntfernen(ort: id), meldung: "„\(name)“ zurück in Gemerkt") { m in
+            if let f = await m.aendern(.einplanen(ort: id, tag: t)) { return f }
             return await m.aendern(.reihenfolge(tag: t, ids: ids))
         }
     }
@@ -1624,35 +1655,3 @@ nonisolated struct OrtNadelForm: Shape {
     }
 }
 
-/// Ort, für den die Rückfrage „aus Tag n entfernen“ offen ist
-struct EntfernenWahl: Identifiable, Equatable {
-    let id: String
-    let name: String
-}
-
-/// Rückfrage von unten nach Wischen nach links bzw. Herausziehen in der Tagesleiste (Ferdinand 20.12.2026, IMG_3557:
-/// „Menü von unten, Löschen oder zurück in Gemerkt“; Web kvRowAsk → askChoice): Titel mit Ortsnamen, × rechts,
-/// Zurück in Gemerkt (blau) und Löschen (gedämpft rot) über die volle Breite. Wegwischen/× = Abbrechen.
-struct EntfernenBlatt: View {
-    let name: String
-    let tagNummer: Int
-    let gemerkt: () -> Void
-    let loeschen: () -> Void
-
-    var body: some View {
-        VStack(spacing: 0) {
-            BereichKopf(titel: "„\(name)“", untertitel: "Aus Tag \(tagNummer) entfernen")
-            Spacer(minLength: 8)
-            VStack(spacing: 2) {
-                HauptAktion(titel: "Zurück in Gemerkt", symbol: "bookmark", aktion: gemerkt)
-                    .accessibilityHint("Bleibt in der Reise")
-                    .accessibilityIdentifier("entfernen-gemerkt")
-                HauptAktion(titel: "Löschen", symbol: "trash", rolle: .destructive, aktion: loeschen)
-                    .accessibilityHint("Aus der Reise entfernen")
-                    .accessibilityIdentifier("entfernen-loeschen")
-            }
-        }
-        .presentationDetents([.height(250)])
-        .presentationDragIndicator(.visible)
-    }
-}
