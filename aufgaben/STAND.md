@@ -122,12 +122,13 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [„Nach unten“ im Chat flüssig wie in der Claude-App](zu-testen/2026-12-20-nach-unten-fluessig.md) – Chat weit hochscrollen, „Nach unten“ antippen – gleitet in einer weichen Bewegung ans Ende, ohne Sprung am Anfang und ohne Anhalten (iPhone-App nach Pull/xcodegen und Web) · v1177
 - [Wegpunkt mit Rückfrage löschen](zu-testen/2026-12-20-wegpunkt-mit-rueckfrage-loeschen.md) – Beim „Weg lenken“ einen gesetzten Wegpunkt erneut antippen → daneben Mülleimer (rot) links vom Punkt, × rechts vom Punkt; × oder Tipp daneben behält ihn, Mülleimer löscht ihn · Web v1188 · iPhone nach dem Sammellauf (Zweig iphone/wegpunkt-loeschen)
 
-## In Arbeit (5)
+## In Arbeit (6)
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
 - [iPhone-App auf dem Mac bauen und prüfen](in-arbeit/2026-12-13-mac-bauen-pruefen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVW2DNBzX3sB3UjQH5BpQPa))
 - [Native iPhone-App aufbauen](in-arbeit/2026-12-13-native-iphone-app.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF989DzAEc1ZsqAXmiKKZXvd))
 - [Fenster von unten im ÖPNV-Stil vereinheitlichen](in-arbeit/2026-12-20-fenster-von-unten-oepnv-stil.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF7A8Eqf9agYcTWrTRLh1to4)
+- [Löschen-Menü der Tagesleiste neu gestalten](in-arbeit/2026-12-20-loeschen-menue-tagesleiste.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFLhv7FYnetZpD5wZucp3vPd))
 - [Übergang oben in Entdecken neu gestalten](in-arbeit/2026-12-20-uebergang-oben-entdecken.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2TbZcpArF3Aj1AogBSXJFb))
 
 ## Als Nächstes (0, in dieser Reihenfolge)
