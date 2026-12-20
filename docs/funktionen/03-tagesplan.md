@@ -157,6 +157,7 @@ Gleicher Aufbau mit anderem Titel beim **Verschieben** („Auf welchen Tag versc
 | Element / Geste | Wirkung | Web | iPhone |
 | --- | --- | --- | --- |
 | Tag antippen | Tag wird gewählt, Karte passt sich an (`fitDay`) | `18` · gotoday/day · T | ✅ |
+| Gewählter Tag bleibt | Wechsel über die Leiste (Profil, Chats, Entdecken …) oder Zurück aus einer Seite lässt den gewählten Tag stehen (Ferdinand 20.12.2026) | `cur` bleibt · Test „gewählter Tag bleibt nach Wechsel über die Leiste“ | ✅ 20.12. `KarteSeite.reiseStarten` läuft je Reise nur einmal (`gestartetFuer`), Test `testGewaehlterTagBleibtNachReiterwechsel` |
 | Alle Tage | ganze Reise auf der Karte, Plan zeigt alle Tage mit Erledigtem (`renderAllDays`) | `18` · dayall · T („Alle Tage anzeigen“) | ✅ |
 | Rückblick | Rückblick des Tages (Vollbild, seitlich wischen = Tag wechseln) | `18` · recap · T | ✅ `TagesRueckblickSeite` |
 | Teilen | Freundeliste mit Suche → Tag als Karte in den Chat | `08-chat.js` · chDayMenu/chdayto · C | ✅ prüfen |

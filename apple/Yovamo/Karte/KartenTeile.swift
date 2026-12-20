@@ -59,6 +59,7 @@ struct KartenKopf: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Tag wählen")
+                .accessibilityValue(tagText)
                 .popover(isPresented: $tagOffen, attachmentAnchor: .rect(.bounds), arrowEdge: .top) {
                     if let r = plan {
                         TagWahlMenue(reise: r, gewaehlt: gewaehlt,

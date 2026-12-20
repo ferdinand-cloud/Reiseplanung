@@ -76,6 +76,9 @@ struct KarteSeite: View {
     @State private var weltModell = WeltModell.geteilt
     /// Tag, der nach dem Laden einer anderen Reise gelten soll (.some(nil) = alle Tage)
     @State private var wartenderTag: String??
+    /// Reise, für die `reiseStarten` schon lief: `.task` startet bei jedem Erscheinen neu (Reiterwechsel in der Leiste,
+    /// Rückkehr von Profil/Chats …) und setzte dabei den Tag auf den Starttag zurück (Ferdinand 20.12.2026)
+    @State private var gestartetFuer: String?
     /// Plus-Fächer offen (Web: #addMenu.kvfan); Karte dahinter unscharf, Tipp daneben schließt
     /// Sichtbare Breite der Karte in Metern (für Sammelkreise in der Welt), gesetzt nach jeder Kamerabewegung
     @State private var kartenBreiteM: Double = 20_000_000
@@ -1713,6 +1716,9 @@ extension KarteSeite {
     /// Reise gewählt: Modell starten, Tag setzen (Vorschau: Beispielreise und Startbereich)
     fileprivate func reiseStarten() async {
             guard let k = kopf else { return }
+            // Kartenseite erscheint nur wieder (gleiche Reise): Tag, Auswahl und Modell bleiben, wie sie waren
+            guard gestartetFuer != k.id else { return }
+            gestartetFuer = k.id
             tag = nil
             auswahl = nil
             // Web tripMode: abgeschlossene Reisen starten in der Ansicht (Unterwegs), alle anderen im Planen;
