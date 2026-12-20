@@ -7071,7 +7071,7 @@ await test("Wegpunkte lenken auch U-Bahn & Bus: Route führt durch den Wegpunkt"
   await shot("oepnv-wegpunkt");
 });
 
-await test("Weg lenken: erneuter Tipp auf einen Wegpunkt zeigt daneben Mülleimer (rot, links) und × (rechts) (20.12.)", async () => {
+await test("Weg lenken: erneuter Tipp auf einen Wegpunkt rahmt ihn ein: Mülleimer (rot) links, × rechts (20.12.)", async () => {
   await seed();
   const li = await rp(`(function(){ var L = dayLegs(cur); for(var i = 0; i < L.length; i++){ if(L[i][0] && L[i][0].id && L[i][1] && L[i][1].id && hasLoc(L[i][0]) && hasLoc(L[i][1])) return i; } return -1; })()`);
   ok(li > -1, "keine Etappe gefunden");
@@ -7088,11 +7088,16 @@ await test("Weg lenken: erneuter Tipp auf einen Wegpunkt zeigt daneben Mülleime
   ok(g.d[0] < g.x[0] && Math.abs(g.d[1] - g.x[1]) < 2, "Mülleimer nicht links neben ×: "+JSON.stringify(g));
   ok(Math.abs(g.d[2] - 44) < 1 && Math.abs(g.x[2] - 44) < 1, "Kreise nicht 44 px: "+JSON.stringify(g));
   ok(/rgb\((19[0-9]|2\d\d), (7|8|9)\d, /.test(g.col), "Mülleimer nicht rot: "+g.col);
-  ok(Math.hypot(g.d[0] - xy[0], g.d[1] + 22 - xy[1]) < 80, "Kreise nicht neben dem Wegpunkt: "+JSON.stringify([g, xy]));
+  ok(g.d[0] + g.d[2] < xy[0] - 6 && g.x[0] > xy[0] + 6 && Math.abs(g.d[1] + 22 - xy[1]) < 3, "Kreise rahmen den Wegpunkt nicht ein (Mülleimer links, × rechts): "+JSON.stringify([g, xy]));
+  ok(Math.abs((g.d[0] + g.d[2] + g.x[0])/2 - xy[0]) < 3, "Wegpunkt liegt nicht mittig zwischen den Kreisen: "+JSON.stringify([g, xy]));
   ok(await n()===1, "Wegpunkt wurde sofort gelöscht");
   // × schließt nur die Kreise
   await page.locator("#viaAsk .va-x").click();
   ok(!(await page.locator("#viaAsk").count()) && await n()===1 && await rp(`!!viaPick`), "× schließt nicht oder löscht/beendet");
+  // erneuter Tipp auf den Punkt (Lücke zwischen den Kreisen) schließt sie
+  xy = await mk(); await page.mouse.click(xy[0], xy[1]); await page.locator("#viaAsk").waitFor({state:"visible", timeout:3000});
+  await page.mouse.click(xy[0], xy[1]); await page.waitForTimeout(200);
+  ok(!(await page.locator("#viaAsk").count()) && await n()===1, "Tipp auf den Punkt schließt die Kreise nicht");
   // Tipp daneben schließt nur die Kreise, setzt keinen neuen Punkt
   xy = await mk(); await page.mouse.click(xy[0], xy[1]); await page.locator("#viaAsk").waitFor({state:"visible", timeout:3000});
   await page.mouse.click(xy[0] - 120, xy[1] + 160);
