@@ -219,27 +219,62 @@ struct ReiseTeilenListe: View {
     let ich: String
     var chatMitglieder: [String] = []
     var name: (String) -> String = { _ in "" }
+    /// im Plus-Bereich (Stufe 2, ohne Kopfleiste): „Wie teilen“ ersetzt die Liste im selben Bereich statt einer Seite von rechts
+    var eingebettet = false
     let senden: ([String: Any], String) -> Void
     @State private var gewaehlt: ReiseKopf?
 
     init(reisen: [ReiseKopf], ich: String, chatMitglieder: [String] = [], name: @escaping (String) -> String = { _ in "" },
-         vorgewaehlt: ReiseKopf? = nil, senden: @escaping ([String: Any], String) -> Void) {
+         vorgewaehlt: ReiseKopf? = nil, eingebettet: Bool = false, senden: @escaping ([String: Any], String) -> Void) {
         self.reisen = reisen; self.ich = ich; self.chatMitglieder = chatMitglieder; self.name = name; self.senden = senden
+        self.eingebettet = eingebettet
         _gewaehlt = State(initialValue: vorgewaehlt)
     }
 
     var body: some View {
+        if eingebettet {
+            if let k = gewaehlt {
+                VStack(spacing: 0) {
+                    Button { withAnimation(Bewegung.ruhig) { gewaehlt = nil } } label: {
+                        HStack(spacing: 3) { Image(systemName: "chevron.left").fein(15); Text("Reisen"); Spacer() }
+                            .foregroundStyle(Farbe.akzent)
+                            .padding(.horizontal, 16).padding(.vertical, 8)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("chat-plus-reisen-zurueck")
+                    ReiseTeilenRolleSeite(kopf: k, ich: ich, chatMitglieder: chatMitglieder, name: name, senden: senden)
+                }
+                .transition(.opacity)
+            } else {
+                liste
+            }
+        } else {
+            liste
+                .navigationTitle("Reise teilen")
+                .navigationBarTitleDisplayMode(.inline)
+                .navigationDestination(item: $gewaehlt) { k in
+                    // Seite mit Zurück links: kein × (Ferdinand 13.12.2026 20:44)
+                    ReiseTeilenRolleSeite(kopf: k, ich: ich, chatMitglieder: chatMitglieder, name: name, senden: senden)
+                }
+        }
+    }
+
+    @State private var suche = ""
+
+    private var liste: some View {
+        let q = suche.trimmingCharacters(in: .whitespaces)
         let L = reisen.filter { !$0.geloescht && !$0.istZiel && $0.mitglieder.contains(ich) && !$0.beobachter.contains(ich) }
+            .filter { q.isEmpty || ChatLogik.passt($0.name, suche: q) || $0.ziele.contains { ChatLogik.passt($0, suche: q) } }
             .sorted { $0.start > $1.start }
-        List {
-            if L.isEmpty { Text("Keine eigenen Reisen").foregroundStyle(Farbe.leise) }
+        let liste = List {
+            // Suche nach Reise oder Ziel (Ferdinand 20.12.2026: „bei Reise teilen fehlt die Suchleiste“)
+            if eingebettet { PlusSuchfeld(text: $suche, prompt: "Reisen suchen") }
+            if L.isEmpty { Text(q.isEmpty ? "Keine eigenen Reisen" : "Keine Treffer.").foregroundStyle(Farbe.leise) }
             ForEach(L) { r in
-                Button { gewaehlt = r } label: {
-                    // Zeile wie die Reise-Karte der Web-App (ts-trip): Bildfeld, Name fett, darunter Zeitraum · Ziele
+                Button { withAnimation(Bewegung.ruhig) { gewaehlt = r } } label: {
+                    // Zeile wie die Reise-Karte der Web-App (ts-trip): Titelbild, Name fett, darunter Zeitraum · Ziele
                     HStack(spacing: 12) {
-                        Image(systemName: "suitcase").font(.system(size: 17, weight: .light)).foregroundStyle(Farbe.leise)
-                            .frame(width: 44, height: 44)
-                            .background(Farbe.feld, in: .rect(cornerRadius: 10))
+                        ReiseTeilenBild(reise: r)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(r.name.isEmpty ? "Reise" : r.name).font(.body.weight(.semibold)).foregroundStyle(Farbe.text)
                             let sub = [ChatTeilen.zeitraum(r.start, r.ende), r.ziele.prefix(3).joined(separator: ", ")].filter { !$0.isEmpty }.joined(separator: " · ")
@@ -249,14 +284,33 @@ struct ReiseTeilenListe: View {
                         Image(systemName: "chevron.right").font(.footnote).foregroundStyle(Farbe.leise)
                     }
                 }
+                .accessibilityIdentifier("chat-reise-teilen-zeile")
             }
         }
-        .navigationTitle("Reise teilen")
-        .navigationBarTitleDisplayMode(.inline)
-        .navigationDestination(item: $gewaehlt) { k in
-            // Seite mit Zurück links: kein × (Ferdinand 13.12.2026 20:44)
-            ReiseTeilenRolleSeite(kopf: k, ich: ich, chatMitglieder: chatMitglieder, name: name, senden: senden)
+        return Group {
+            if eingebettet { liste } else { liste.searchable(text: $suche, placement: .navigationBarDrawer(displayMode: .always), prompt: "Reisen suchen") }
         }
+    }
+}
+
+/// Titelbild der Reise in der Liste „Reise teilen“ (wie `tripCover`: gewähltes oder neuestes Foto), sonst Farbe der Reise mit Koffer
+struct ReiseTeilenBild: View {
+    let reise: ReiseKopf
+
+    var body: some View {
+        Group {
+            if let t = reise.titelbild {
+                FotoFlaeche(quelle: .reise(reise: reise.id, foto: t), kante: 120)
+            } else {
+                ZStack {
+                    Color(hex: ReiseMenue.farbe(id: reise.id, eigene: reise.titelFarbe)).opacity(0.35)
+                    Image(systemName: "suitcase").font(.system(size: 17, weight: .light)).foregroundStyle(Farbe.text.opacity(0.7))
+                }
+            }
+        }
+        .frame(width: 44, height: 44)
+        .clipShape(.rect(cornerRadius: 10))
+        .accessibilityHidden(true)
     }
 }
 

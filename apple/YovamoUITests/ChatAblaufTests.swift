@@ -940,4 +940,38 @@ final class ChatAblaufTests: XCTestCase {
         XCTAssertTrue(hd.waitForExistence(timeout: 3), "Kachel Fotos zeigt den Kopf nicht")
         bild("plus-4-kachel-fotos")
     }
+
+    /// Plus › Ort teilen / Reise teilen / Kontakt: zweite Stufe im selben Bereich (Titel statt Umschalter, Suchfeld im Inhalt),
+    /// keine Seite von rechts und kein Nachrutschen nach dem Öffnen (Ferdinand 20.12.2026, IMG_3550)
+    @MainActor func testPlusTeilenImBereichOhneSprung() {
+        app = XCUIApplication()
+        app.launchArguments = ["-vorschau", "chat-plus"]
+        app.launch()
+        XCTAssertTrue(eingabe.waitForExistence(timeout: 10), "Chat öffnet nicht")
+        sleep(1)
+        let aufzug = app.descendants(matching: .any).matching(identifier: "chat-plus-aufzug").firstMatch
+        let hoch = NSPredicate(format: "value == '100'")
+        for (kachel, titel) in [("chat-plus-Reise teilen", "Reise teilen"), ("chat-plus-Kontakt", "Kontakt teilen"), ("chat-plus-Ort teilen", "Ort teilen")] {
+            app.buttons["Anhängen"].tap()
+            XCTAssertTrue(app.buttons[kachel].waitForExistence(timeout: 5), "Kachel \(titel) fehlt")
+            sleep(1)
+            app.buttons[kachel].tap()
+            expectation(for: hoch, evaluatedWith: aufzug)
+            waitForExpectations(timeout: 6)
+            let t = app.staticTexts["chat-plus-titel"]
+            XCTAssertTrue(t.waitForExistence(timeout: 3), "\(titel): Titel im Kopf fehlt")
+            XCTAssertEqual(t.label, titel)
+            XCTAssertFalse(app.navigationBars[titel].exists, "\(titel) öffnet noch als Seite von rechts")
+            let suche = app.textFields["chat-plus-suche"]
+            XCTAssertTrue(suche.waitForExistence(timeout: 3), "\(titel): Suchfeld fehlt")
+            let y0 = suche.frame.minY
+            sleep(1)
+            bild("plus-teilen-" + titel)
+            XCTAssertEqual(suche.frame.minY, y0, accuracy: 1, "\(titel): Inhalt rutscht nach dem Öffnen nach")
+            app.buttons["chat-plus-schliessen"].tap()
+            expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: aufzug)
+            waitForExpectations(timeout: 5)
+            sleep(1)
+        }
+    }
 }
