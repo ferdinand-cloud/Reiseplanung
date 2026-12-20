@@ -741,12 +741,19 @@ document.addEventListener("click", function(e){
     case "rspmap": case "rspday": case "rspgo": case "rspls": case "rspchat": case "rspoff": rspAct(act, t); break;
     case "kstopen": case "kstx": case "kstadd": case "kstedit": case "kstedx": case "kstmode": case "kstpon": case "kstrest": case "kstsave": case "kstedel": case "kstbelx":
     case "kstbg": case "kstbgx": case "kstbgsel": case "kstpaid": case "kstzdel": case "kstsetopen": case "kstsetx": case "kstclose": case "kstreopen": kstAct(act, t); break;   // Abrechnung (09p-abrechnung.js)
-    case "pffin": closeJpMore(); var pft = S.trips[t.getAttribute("data-trip")]; if(!pft || !canManage(t.getAttribute("data-trip"))) break;
-      var pfDone = tripStatus(pft)==="done"; delete pft.fin; delete pft.reo;
-      if(!pfDone) pft.fin = 1; else if(tripStatus(pft)==="done") pft.reo = 1; // Enddatum vorbei: Wieder öffnen merkt sich das als reo
-      if(finEd===pft.id){ finEd = ""; finM = ""; } // Ansicht/Bearbeiten folgt wieder dem neuen Status
-      save(); renderAll();
-      toast(pft.fin ? "„"+(pft.name||"Reise")+"“ ist abgeschlossen und steht unter „Vergangene Reisen“" : "„"+(pft.name||"Reise")+"“ ist wieder offen", false); break;
+    case "pffin": closeJpMore(); var pfid = t.getAttribute("data-trip"), pft = S.trips[pfid]; if(!pft || !canManage(pfid)) break;
+      var pfNm = pft.name || "Reise", pfWas = tripStatus(pft)==="done";
+      // Wechsel aktiv ↔ abgeschlossen nur nach Rückfrage (Ferdinand 20.12.2026)
+      askConfirm(pfWas ? "Reise wieder öffnen?" : "Reise abschließen?",
+        pfWas ? "„"+pfNm+"“ wird wieder aktiv und lässt sich weiter planen und bearbeiten." : "„"+pfNm+"“ kommt zu den vergangenen Reisen und öffnet sich in der Ansicht. Du kannst sie jederzeit wieder öffnen.",
+        pfWas ? "Wieder öffnen" : "Abschließen", function(){
+          if(!S.trips[pfid] || (tripStatus(pft)==="done")!==pfWas) return;
+          delete pft.fin; delete pft.reo;
+          if(!pfWas) pft.fin = 1; else if(tripStatus(pft)==="done") pft.reo = 1; // Enddatum vorbei: Wieder öffnen merkt sich das als reo
+          if(finEd===pft.id){ finEd = ""; finM = ""; } // Ansicht/Bearbeiten folgt wieder dem neuen Status
+          save(); renderAll();
+          toast(pft.fin ? "„"+pfNm+"“ ist abgeschlossen und steht unter „Vergangene Reisen“" : "„"+pfNm+"“ ist wieder offen", false); });
+      break;
     case "cvmode": if(CVP){ CVP.mode = t.getAttribute("data-v"); renderCoverPick(); } break;
     case "cvcol": if(CVP){ CVP.col = t.getAttribute("data-v"); renderCoverPick(); } break;
     case "cvph": if(CVP){ var cvid = CVP.id; $("cvPop").hidden = true; CVP = null; coverSave(cvid, {ph:t.getAttribute("data-ph")}); toast("Titelbild gespeichert", false); } break;

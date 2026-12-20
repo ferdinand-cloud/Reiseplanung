@@ -73,14 +73,14 @@ Nachgetragene Reise (eigene): Checkliste statt Status (Ort nachtragen, Fotos zuo
 
 ## 4.4 Reise-Einstellungen (Vollbild)
 
-**Aufbau (G):** „Reise-Einstellungen“ · Titelbild + Name mit **Ändern** · **Personen:** Mitreisende (Liste, „Einladen“, Admin/Mitreisend umschalten, Entfernen, Einladung zurückziehen; ohne Anmeldung „Melde dich an, um Reisen zu teilen“) · **Beobachter** („Sehen mit, ändern nichts“) · **Wer sieht die Reise** (Privat · Freunde · Alle, mit Erklärung; „Alle“ mit Rückfrage) · **Status:** Aktiv | Abgeschlossen · **Offline** (4.9) · **Reise löschen** (rot, Rückfrage; kommt unter „Gelöschte Reisen“) bzw. **Reise verlassen** (Rückfrage, mit „Inhalte löschen“-Wahl).
+**Aufbau (G):** „Reise-Einstellungen“ · Titelbild + Name mit **Ändern** · **Status** direkt darunter (seit 20.12.2026, Ferdinand): Insel mit Zeile „Aktiv · Läuft gerade/In Planung/Option“ bzw. „Abgeschlossen · Bei den vergangenen Reisen“ und Kapsel-Knopf **Abschließen** bzw. **Wieder öffnen** (nur Admin/Besitzer) · **Personen:** Mitreisende (Liste, „Einladen“, Admin/Mitreisend umschalten, Entfernen, Einladung zurückziehen; ohne Anmeldung „Melde dich an, um Reisen zu teilen“) · **Beobachter** („Sehen mit, ändern nichts“) · **Wer sieht die Reise** (Privat · Freunde · Alle, mit Erklärung; „Alle“ mit Rückfrage) · **Offline** (4.9) · **Reise löschen** (rot, Rückfrage; kommt unter „Gelöschte Reisen“) bzw. **Reise verlassen** (Rückfrage, mit „Inhalte löschen“-Wahl).
 
 | Funktion | Web | iPhone |
 | --- | --- | --- |
 | Name ändern | `16` · plSetHTML · G | ✅ |
 | Mitreisende/Beobachter einladen (E-Mail oder Freunde), Rolle, entfernen, zurückziehen | `16`/`05` · rsinv/madmin/mremove/minvdel · C | ✅ `PersonenVerwalten` |
 | Wer sieht die Reise | `09m` · rnfreiopen · C | ✅ |
-| Status Aktiv/Abgeschlossen | `18` · pffin · G | ✅ |
+| Status Aktiv/Abgeschlossen (unter Name; Knopf Abschließen/Wieder öffnen, Wechsel nur nach Rückfrage „Reise abschließen?“ / „Reise wieder öffnen?“, Abbrechen ändert nichts) | `16` plSetHTML · `18` · pffin · G | ⚠ iPhone noch alte Darstellung/Lage ohne Rückfrage (Web geändert 20.12.2026) |
 | Offline | `05` · offload/offdel/offstop · G | ✅ `OfflineKarteAbschnitt` nach dem Status (nicht für Beobachter): „Offline verfügbar“, Stand/Fortschritt, Laden/Aktualisieren, Abbrechen, Löschen mit Rückfrage, Hinweis was ohne Netz geht |
 | Reise löschen (Rückfrage) | `18` · pfdel · G | ✅ |
 | Reise verlassen (Rückfrage) | `18` · mleave → leaveAsk · C | ✅ |
