@@ -1391,6 +1391,16 @@ extension KarteSeite {
     fileprivate var weltBindung: Binding<Bool> { $welt }
     fileprivate var pfadBindung: Binding<NavigationPath> { $pfad }
     fileprivate var menueZurueckBindung: Binding<Bool> { $menueZurueck }
+    /// Seiten aus dem Reise-Menü: liegen über dem offenen Menü (ReiseMenueSeitenBild), Zurück zeigt es sofort wieder
+    fileprivate func menueSeite(_ s: ReiseMenueSeite) -> AnyView {
+        switch s {
+        case .weg(let w):
+            if let k = kopf { return AnyView(ReiseWegZiel(weg: w, kopf: k, modell: modell, beobachter: beobachter)) }
+            return AnyView(ProgressView())
+        case .details(let k):
+            return AnyView(ReiseAnsicht(kopf: k, uid: uid))
+        }
+    }
     var reiseModell: ReiseModell { modell }
     fileprivate var aktuellerKopf: ReiseKopf? { kopf }
     var istBeobachter: Bool { beobachter }
@@ -1470,7 +1480,8 @@ private struct KartenBlaetterInnen: ViewModifier {
                                 seite.fliegen(CLLocationCoordinate2D(latitude: f.breite, longitude: f.laenge), genau: f.genauigkeit == .genau)
                             },
                             erlebt: { seite.blattBindung.wrappedValue = .erlebt },
-                            neueReise: { seite.blattBindung.wrappedValue = .neueReise })
+                            neueReise: { seite.blattBindung.wrappedValue = .neueReise },
+                            seitenInhalt: { s in seite.menueSeite(s) })
         case .rueckblick:
             if let r = seite.reiseModell.reise {
                 NavigationStack { ReiseRueckblickSeite(reise: r, beobachter: seite.istBeobachter) }
