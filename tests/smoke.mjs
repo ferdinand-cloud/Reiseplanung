@@ -8306,6 +8306,59 @@ await test("Unterkunft einplanen Entwurf B (11.12.2026): Tag antippen, Band, Nur
   ok(await rp(`T().hotels.length===1 && T().hotels[0].n==="Leisten Hotel"`), "Einplanen aus der Liste speichert nicht");
 });
 
+await test("Unterkunft je Ziel „Nacht für Nacht“ (20.12.2026): Planer öffnet Bereich von unten am Ziel, Nächte anwählen, mehrere Unterkünfte je Ziel, Unterwegs (von Hand und Nachtflug), zurück aus dem Aufenthalt", async () => {
+  await seed();
+  await rp(`var t = T(); t.hotels = []; t.orte = [{id:"oA", n:"Manhattan", la:40.75, lo:-73.98, from:t.start, to:addD(t.start, 3)}, {id:"oB", n:"Boston", la:42.36, lo:-71.06, from:addD(t.start, 3), to:t.end}];
+    t.places.hA = {id:"hA", n:"Hotel Alpha", c:"hotel", la:40.751, lo:-73.981, list:"l_main", note:"", zo:"oA"}; t.places.hB = {id:"hB", n:"Hotel Beta", c:"hotel", la:40.76, lo:-73.99, list:"l_main", note:"", zo:"oA"};
+    t.places.hC = {id:"hC", n:"Hotel Boston", c:"hotel", la:42.361, lo:-71.061, list:"l_main", note:"", zo:"oB"}; PL.zo = {}; save(); renderAll(); plOpen("plan"); true`);
+  await page.waitForTimeout(300);
+  const ks = await rp(`stayZInfo(0).ks`);
+  ok(ks.length===3, "Ziel hat nicht 3 Nächte: "+ks);
+  // offene Nächte am Ziel: Tipp öffnet den Bereich von unten, die offenen Nächte sind vorgewählt
+  await click(`#plView .pl-zb[data-i="0"] .pl-zr.miss`); await page.waitForTimeout(700);
+  ok(await visible("#stayPop.sh-on .syzpop") && await page.locator("#stayPop .sy-ng").count()===3 && await page.locator("#stayPop .sy-ng.on").count()===3, "Bereich „Unterkunft in Manhattan“ fehlt oder Nächte nicht vorgewählt");
+  ok((await page.locator("#stayPop .sh-t h2").innerText())==="Unterkunft in Manhattan" && (await page.locator("#stayPop .sh-t p").innerText()).includes("0 von 3 Nächten gebucht"), "Kopf falsch: "+await page.locator("#stayPop .sh-t").innerText());
+  const vp = page.viewportSize();
+  await page.waitForFunction(() => { const c = document.querySelector("#stayPop > .ag-card"), r = c && c.getBoundingClientRect(); return !!r && Math.abs(r.bottom - innerHeight) < 2; }, null, {timeout:4000}).catch(() => {});   // Einfahren abwarten
+  const sb = await page.locator("#stayPop > .ag-card").boundingBox();
+  ok(Math.abs(sb.y + sb.height - vp.height) < 2 && sb.y > 40, "Bereich dockt nicht unten an: "+JSON.stringify(sb));
+  ok(await page.locator("#stayPop .sy-cand").count()===2 && !(await page.locator("#stayPop .sy-cands").innerText()).includes("Hotel Boston"), "Zur Auswahl stehen nicht genau die Unterkünfte dieses Ziels");
+  ok(await rp(`[...document.querySelectorAll("#stayPop .sy-ct b, #stayPop .sh-t p")].every(function(e){ return e.scrollWidth <= e.clientWidth + 1; }) && document.querySelector("#stayPop .ag-card").scrollWidth <= document.querySelector("#stayPop .ag-card").clientWidth + 1`), "Text abgeschnitten oder Bereich seitlich verschiebbar");
+  await shot("unterkunft-ziel-offen");
+  await click(`#stayPop .sy-cand[data-pid="hA"] [data-act=stayzpick]`); await page.waitForTimeout(250);
+  ok(await rp(`T().hotels.length===1 && T().hotels[0].src==="hA" && T().hotels[0].from===T().start && T().hotels[0].to===addD(T().start, 3)`), "Wählen plant die 3 Nächte nicht ein: "+await rp(`JSON.stringify(T().hotels)`));
+  ok(await visible("#stayPop .syz-hs") && await page.locator("#stayPop .sy-ng.on").count()===0 && (await page.locator("#stayPop .sh-t p").innerText()).includes("3 von 3"), "Nach dem Wählen: Auswahl nicht geleert oder Kopf falsch");
+  // mittlere Nacht in eine andere Unterkunft: die erste Unterkunft wird in zwei Abschnitte geteilt
+  await click(`#stayPop .sy-ng[data-k="${ks[1]}"]`); await page.waitForTimeout(120);
+  ok(await page.locator(`#stayPop .sy-cand[data-h] [data-act=stayzpick]`).count()===0 && await page.locator("#stayPop .sy-cand[data-h] .sy-ok").count()===1, "Schon gewählte Unterkunft bietet „Wählen“ an");
+  await click(`#stayPop .sy-cand[data-pid="hB"] [data-act=stayzpick]`); await page.waitForTimeout(250);
+  ok(await rp(`(function(){ var h = stayHotels(); return h.length===3 && h[0].src==="hA" && h[1].src==="hB" && h[2].src==="hA" && h[1].from==="${ks[1]}" && h[1].to==="${ks[2]}" && h[2].from==="${ks[2]}" && !stayGaps().some(function(g){ return g.from < "${ks[2]}"; }); })()`), "Aufteilen falsch: "+await rp(`JSON.stringify(stayHotels())`));
+  ok(await page.locator(`#plView .pl-zb[data-i="0"] .pl-zr[data-hid]`).count()===3, "Planer zeigt die drei Abschnitte nicht");
+  // letzte Nacht unterwegs (von Hand): zählt nicht mehr als offen
+  await click(`#stayPop .sy-ng[data-k="${ks[2]}"]`); await page.waitForTimeout(120);
+  await click("#stayPop [data-act=stayzway]"); await page.waitForTimeout(250);
+  ok(await rp(`T().stayU["${ks[2]}"]===1 && stayHotels().length===2 && nightWay("${ks[2]}") && !stayGaps().some(function(g){ return g.from==="${ks[2]}"; })`), "Unterwegs wird nicht gemerkt oder zählt als offen");
+  ok((await page.locator(`#stayPop .sy-ng[data-k="${ks[2]}"] small`).innerText())==="Unterwegs" && (await page.locator("#stayPop .sh-t p").innerText()).includes("3 von 3 Nächten geklärt"), "Zeile/Kopf zeigt „Unterwegs“ nicht");
+  ok(await page.locator(`#plView .pl-zb[data-i="0"] .pl-zr.way`).count()===1 && !(await page.locator(`#plView .pl-zb[data-i="0"] .pl-zsum`).innerText()).includes("Unterkunft offen"), "Planer zeigt „Unterwegs“ nicht oder meldet das Ziel als offen");
+  await shot("unterkunft-ziel-geteilt");
+  // wieder offen lassen
+  await click(`#stayPop .sy-ng[data-k="${ks[2]}"]`); await page.waitForTimeout(120);
+  await click("#stayPop [data-act=stayznone]"); await page.waitForTimeout(250);
+  ok(await rp(`!T().stayU["${ks[2]}"] && stayGaps().some(function(g){ return g.from==="${ks[2]}"; })`), "„Wieder offen lassen“ wirkt nicht");
+  // Aufenthalt bearbeiten und mit × zurück in den Ziel-Bereich
+  await click("#stayPop .syz-hs [data-act=stayzedit]"); await page.waitForTimeout(250);
+  ok(await visible("#stayPop .sy-strip") && (await page.locator("#stayPop .sh-go").innerText())==="Speichern", "Aufenthalt öffnet nicht");
+  await click("#stayPop [data-act=stayclose]"); await page.waitForTimeout(250);
+  ok(await visible("#stayPop.sh-on .syzpop"), "× im Aufenthalt führt nicht zurück zum Ziel");
+  await click("#stayPop [data-act=stayclose]"); await page.waitForTimeout(400);
+  ok(!(await visible("#stayPop")), "× schließt den Bereich nicht");
+  // Nachtflug: landet erst am Folgetag → die Nacht ist von selbst „Unterwegs“
+  await rp(`var t = T(), d = addD(t.start, 3); t.flights = [{id:"f1", a:{c:"BOS", n:"Boston", la:42.36, lo:-71.0}, b:{c:"FRA", n:"Frankfurt", la:50.03, lo:8.56}, dd:d, dt:"22:10", ad:addD(d, 1), at:"11:05", no:"LH 423"}]; save(); renderAll(); true`);
+  ok(await rp(`nightWay(addD(T().start, 3)) && !stayUOn(addD(T().start, 3))`), "Nachtflug macht die Nacht nicht zu „Unterwegs“");
+  await rp(`stayZOpen(1); true`); await page.waitForTimeout(500);
+  ok((await page.locator("#stayPop .sy-ng").first().locator("small").innerText()).includes("Unterwegs · Flug BOS → FRA"), "Nacht zeigt den Flug nicht: "+await page.locator("#stayPop .sy-ngs").innerText());
+  await rp(`stayClose(); true`);
+});
 await test("Roadtrip-Unterkünfte (11.12.2026): Ziel beim Merken vorgewählt und änderbar, Kandidaten nach Ziel gruppiert mit km zu diesem Ziel, neues Ziel behält bisheriges", async () => {
   await seed();
   await rp(`(function(){ var t = T(), w = addD(t.start, 2); t.hotels = [];

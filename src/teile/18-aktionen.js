@@ -838,7 +838,13 @@ document.addEventListener("click", function(e){
     case "pladdx": PL.add = null; plRender(); break;
     case "plzt": PL.zo[t.getAttribute("data-k")] = t.getAttribute("aria-expanded")!=="true"; plRender(); break;
     case "plfl": if(isRO()) break; tdraft = tripToDraft(T(), "edit"); tdraft.back = "pl"; tab = "trip"; renderSheet(); flAdd(); break;
-    case "plstay": if(t.getAttribute("data-hid")) stayOpen({hid:t.getAttribute("data-hid")}); else stayOpen({f:t.getAttribute("data-f"), t:t.getAttribute("data-t")}); break;
+    case "plstay": stayZOpen(+t.getAttribute("data-zi"), t.getAttribute("data-f")||"", t.getAttribute("data-t")||""); break;
+    case "stayzn": stayZNight(t.getAttribute("data-k")); break;
+    case "stayzpick": stayZAssign(t.getAttribute("data-h") ? {hid:t.getAttribute("data-h")} : {pid:t.getAttribute("data-pid")}); break;
+    case "stayzway": stayZAssign("way"); break;
+    case "stayznone": stayZAssign(null); break;
+    case "stayzedit": stayZEdit(t.getAttribute("data-h")); break;
+    case "stayzadd": stayZAdd(); break;
     case "plgm": var gk = t.getAttribute("data-k"); if(PL.gm[gk]) delete PL.gm[gk]; else PL.gm[gk] = true; plRender(); break;
     case "pltog": var dk = t.getAttribute("data-day"); if(PL.days[dk]) delete PL.days[dk]; else PL.days[dk] = true; plRender(); break;
     case "plday": closePl(); closeCatPop(); cur = t.getAttribute("data-day"); tab = "day"; if(!desktop.matches) setSheet("mid"); renderAll(); fitDay(); break;

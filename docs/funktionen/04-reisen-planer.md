@@ -51,7 +51,7 @@ Nachgetragene Reise (eigene): Checkliste statt Status (Ort nachtragen, Fotos zuo
 | Unterkünfte | Unterkünfte-Seite (4.5) | `16` · plstays · G | ✅ `UnterkuenfteSeite` |
 | Zeitraum | Kalender (An-/Abreise), Nächte verteilen | `16` · plrng → rngOpen · C | ✅ |
 | Angaben-Zeile am Ziel ⌄ | Ziel auf-/zuklappen: zeigt „Unterkunft“ und „Tage“ in der Karte; zugeklappt „Unterkunft offen“ (Akzent) bzw. Name der Unterkunft · Tage · Stopps | `16` · plzt/plZOpen/plZDef · C | ✅ `PlanerSeite.zielKarte/angabenZeile` 20.12.: Reisefaden wie Web, Standard offen wie `plZDef`; Oberflächentest `PlanerAblaufTests.testPlanerReisefaden` |
-| Unterkunft-Zeile | Unterkunft öffnen (gebucht/Kandidat) | `16` · plstay · C | ✅ |
+| Unterkunft-Zeile am Ziel (gebucht · „Nacht n–m, noch keine Unterkunft“ · „Unterwegs“) | öffnet den Bereich von unten **„Unterkunft in <Ziel>“** (4.5 „Nacht für Nacht“, Ferdinand 20.12.2026); offene Zeile wählt ihre Nächte vor | `16` · plstay → `10` · stayZOpen · C | ⚠️ öffnet noch die Unterkünfte-Seite bzw. den Aufenthalt; Nachbau „Nacht für Nacht“ in Arbeit (Zweig `iphone/unterkunft-ziel`) |
 | Gemerkt · n | aufklappen | `16` · plgm · C | ✅ `PlanerSeite` geprüft 16.12. |
 | Tag-Zeile | aufklappen: Stopps + **„Tag auf der Karte planen ›“** (Karte, Plan halbhoch) | `16` · pltog/plday · C | ✅ „Tag auf der Karte planen“ |
 | Ziel entfernen | aus Halten/Menü: Nächte frei, Tagespläne zurück zu Gemerkt | `16` · C | ✅ „Ziel entfernen“ + Rückfrage |
@@ -96,8 +96,12 @@ Nachgetragene Reise (eigene): Checkliste statt Status (Ort nachtragen, Fotos zuo
 **Aufbau:** Nächte als Leiste (je Nacht Kreis, gebucht = Farbe der Unterkunft, frei = leer; Tipp = Nacht wählen) · gebuchte Unterkünfte (Zeitraum, Nächte, „Auf der Karte zeigen“, Bearbeiten) · Lücken („Fr 11. → Sa 12.: noch keine Unterkunft – Wählen“) · Kandidaten (gemerkte Unterkünfte, sortierbar Preis/Lage/…, „Einplanen“, „Bei Booking.com ansehen“) · + (Unterkunft suchen).
 **Unterkunft-Bereich:** Nächte antippen (Check-in/out), **Buchungsdaten** (nur Mitreisende: Buchungsnummer, Preis …), „Nur zur Auswahl merken“, **einplanen**, „Nicht mehr gebucht“, Ziel-Zuordnung.
 
+**Unterkunft je Ziel „Nacht für Nacht“ (Bereich von unten aus dem Planer, Ferdinand 20.12.2026, Entwurf C · Variante 3; Bilder Projektdateien `unterkuenfte-seite/`):** Kopf „Unterkunft in <Ziel>“ + „18.–21. Dez. · 2 von 3 Nächten gebucht“ (mit Nächten unterwegs: „geklärt“), × rechts · **Nächte:** je Nacht eine Zeile (Tageskreis in Tagesfarbe, „Fr 18. → Sa 19.“, darunter Unterkunft / „Unterwegs“ bzw. „Unterwegs · Flug BOS → FRA“ / „noch offen“ in Akzent, rechts Auswahlkreis); Tipp wählt die Nacht an oder ab · **mit Auswahl:** „Unterkunft für die n gewählten Nächte“: schon am Ziel gebuchte Unterkünfte („schon 2 Nächte hier gebucht“) und die zur Auswahl gemerkten dieses Ziels (Entfernung zum Ziel, Preis), je **Wählen**; „Unterkunft suchen“; darunter **Unterwegs** (keine Unterkunft nötig) und **Wieder offen lassen** · **ohne Auswahl:** „Unterkünfte“ des Ziels (Nächte, Zeitraum, Check-in) → Tipp öffnet den Aufenthalt (Uhrzeiten, Buchungsdaten, „Nicht mehr gebucht“), dessen × führt zurück in diesen Bereich. Ein Ziel kann mehrere Unterkünfte haben; nimmt man einer Unterkunft Nächte aus der Mitte, wird sie in zwei Abschnitte geteilt. Meldung mit „Rückgängig“. Eine Nacht ist **unterwegs**, wenn man sie so markiert oder ein eingetragener Flug erst an einem späteren Tag landet; sie zählt nirgends als offen (Planer-Angabe, Lücken der Unterkünfte-Seite).
+
 | Funktion | Web | iPhone |
 | --- | --- | --- |
+| Unterkunft je Ziel: Nächte anwählen, Wählen, mehrere Unterkünfte, Aufenthalt und zurück | `10` · stayZOpen/stayZHTML/stayzn/stayzpick/stayZAssign/stayzedit/stayzadd · C | ⚠️ in Arbeit (Zweig `iphone/unterkunft-ziel`) |
+| Nacht unterwegs (von Hand `stayU`, Nachtflug automatisch), wieder offen lassen | `10` · stayzway/stayznone/nightWay/stayUFl · C | ⚠️ in Arbeit |
 | Nächte-Leiste, Lücken, gebuchte Unterkünfte | `10` · renderStay/staynight/staygap/stayedit/stayshow · C | ✅ `UnterkuenfteSeite` |
 | Kandidaten, Sortierung, Einplanen | `10` · stayplace/staysort/staybook · C | ✅ prüfen Sortierung |
 | Booking.com-Link | `10` · staybk · C | ✅ `UnterkuenfteSeite.swift` bookingLink (Kandidaten und Unterkünfte ohne eigenen Link, wie bkUrl) 14.12. |

@@ -76,8 +76,8 @@ function plHead(t, title, sub, gear){
 /* Nächte eines Bereichs nach Unterkunft gruppieren: gebuchte Abschnitte und Lücken */
 function plStaySegs(from, to){
   var out = [], g = null;
-  for(var k = from; k < to; k = addD(k, 1)){ var h = nightAny(k), id = h ? h.id : "";
-    if(g && g.id===id){ g.to = addD(k, 1); continue; } out.push(g = {id:id, h:h, from:k, to:addD(k, 1)}); }
+  for(var k = from; k < to; k = addD(k, 1)){ var h = nightAny(k), u = !h && nightWay(k), id = h ? h.id : u ? "~u" : "";
+    if(g && g.id===id){ g.to = addD(k, 1); continue; } out.push(g = {id:id, h:h, u:u, from:k, to:addD(k, 1)}); }
   return out;
 }
 /* Unterkünfte als Unterseite des Planers (statt eigenem Reiter unten): Nächte-Leiste, Gebucht, Kandidaten */
@@ -138,11 +138,12 @@ function plHTML(t){
     var from = o.from || t.start, to = o.to || t.end, nn = t.opt ? 0 : Math.max(0, nCount(from, to));
     // Inhalt des Ziels: Unterkunft, dann Tage (mit Flügen im Ziel und Gemerkt)
     var zk = S.cur+":"+(o.id || o.n || i), zdays = days().filter(function(D){ return n===1 || own[D.key]===o.id; });
-    var segs = !t.opt && nn ? plStaySegs(from, to) : [], zmiss = segs.filter(function(s){ return !s.h; }).length, bu = "", bt = "";
+    var segs = !t.opt && nn ? plStaySegs(from, to) : [], zmiss = segs.filter(function(s){ return !s.h && !s.u; }).length, bu = "", bt = "";
     segs.forEach(function(s){
       var a1 = nCount(t.start, s.from) + 1, b1 = nCount(t.start, s.to);
-      if(s.h) bu += "<button type=\"button\" class=\"pl-zr\" data-act=\"plstay\" data-hid=\""+esc(s.h.id)+"\""+(RO ? " disabled" : "")+"><span class=\"pl-mi\">"+icon("hotel", "ii")+"</span><span><b>"+esc(s.h.n)+"</b><small>"+nLbl(nCount(s.from, s.to))+" gebucht</small></span>"+(RO ? "" : "<em class=\"chev\">›</em>")+"</button>";
-      else if(!RO) bu += "<button type=\"button\" class=\"pl-zr miss\" data-act=\"plstay\" data-f=\""+s.from+"\" data-t=\""+s.to+"\"><span class=\"pl-mi\">"+icon("hotel", "ii")+"</span><span><b>"+(a1===b1 ? "Nacht "+a1 : "Nacht "+a1+"–"+b1)+"</b><small>noch keine Unterkunft</small></span><em class=\"pl-such\">Suchen</em></button>";
+      if(s.h) bu += "<button type=\"button\" class=\"pl-zr\" data-act=\"plstay\" data-zi=\""+i+"\" data-hid=\""+esc(s.h.id)+"\""+(RO ? " disabled" : "")+"><span class=\"pl-mi\">"+icon("hotel", "ii")+"</span><span><b>"+esc(s.h.n)+"</b><small>"+nLbl(nCount(s.from, s.to))+" gebucht</small></span>"+(RO ? "" : "<em class=\"chev\">›</em>")+"</button>";
+      else if(s.u) bu += "<button type=\"button\" class=\"pl-zr way\" data-act=\"plstay\" data-zi=\""+i+"\""+(RO ? " disabled" : "")+"><span class=\"pl-mi\">"+ic("route", "ii")+"</span><span><b>Unterwegs</b><small>"+(a1===b1 ? "Nacht "+a1 : "Nacht "+a1+"–"+b1)+" · keine Unterkunft nötig</small></span>"+(RO ? "" : "<em class=\"chev\">›</em>")+"</button>";
+      else if(!RO) bu += "<button type=\"button\" class=\"pl-zr miss\" data-act=\"plstay\" data-zi=\""+i+"\" data-f=\""+s.from+"\" data-t=\""+s.to+"\"><span class=\"pl-mi\">"+icon("hotel", "ii")+"</span><span><b>"+(a1===b1 ? "Nacht "+a1 : "Nacht "+a1+"–"+b1)+"</b><small>noch keine Unterkunft</small></span><em class=\"pl-such\">Suchen</em></button>";
     });
     (inZ[i]||[]).forEach(function(f){ bt += plFlRow(f); });
     if(!RO) bt += plGmHTML(o, i, os);

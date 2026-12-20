@@ -1171,7 +1171,7 @@ function nLbl(n){ return n+(n===1 ? " Nacht" : " Nächte"); }
 function dLbl(k){ var D = dayByKey(k), d = parseD(k); return D ? D.wd+" "+shortD(k) : d ? WD[d.getUTCDay()]+" "+shortD(k) : k; }
 function nextKey(k){ var d = parseD(k); return d ? new Date(d.getTime() + 864e5).toISOString().slice(0, 10) : k; }
 function stayGaps(){ var out = [], g = null;
-  stayNights().forEach(function(D){ if(nightAny(D.key)){ g = null; return; } if(g) g.to = nextKey(D.key); else out.push(g = {from:D.key, to:nextKey(D.key)}); });
+  stayNights().forEach(function(D){ if(nightAny(D.key) || nightWay(D.key)){ g = null; return; } if(g) g.to = nextKey(D.key); else out.push(g = {from:D.key, to:nextKey(D.key)}); });
   return out; }
 function stayCands(){ var t = T(); return Object.keys(t.places).map(P).filter(function(p){ return p && p.c==="hotel" && !p.of && p.k!=="hotel" && !p.park && !stayHotel(p.id); }); }
 /* Roadtrip (Ferdinand 11.12.2026): gemerkte Unterkunft gehört zu einem Ziel der Reise (p.zo = orte[].id). Beim Merken ist das
@@ -1260,7 +1260,7 @@ function stayOpen(o){
   renderStayPop(true);
 }
 var STAYF = [["ci","syCi","Check-in","time",5],["co","syCo","Check-out","time",5],["pr","syPr","€ pro Nacht","text",12],["nr","syNr","Buchungsnummer","text",80],["url","syUrl","Link","url",500]];
-function stayKeep(){ if(!STAY) return; var n = $("syN"); if(n) STAY.n = n.value; STAYF.forEach(function(x){ var e = $(x[1]); if(e) STAY[x[0]] = e.value; }); }
+function stayKeep(){ if(!STAY || STAY.z!=null) return; var n = $("syN"); if(n) STAY.n = n.value; STAYF.forEach(function(x){ var e = $(x[1]); if(e) STAY[x[0]] = e.value; }); }
 /* Unterkunft einplanen/bearbeiten als Bereich von unten – Entwurf B „Nächte als Leiste“ (Ferdinand 11.12.2026):
    Reisetage als Pastell-Tageskreise in einer Leiste, ein weißes Band zeigt die Nächte (Enden ziehen oder Tag antippen), andere Unterkünfte
    als grauer Strich darunter; Check-in/Check-out mit Uhrzeit-Kapsel; Buchungsdaten einklappbar; Hauptknopf „n Nächte einplanen“ unten
@@ -1280,7 +1280,7 @@ function stayListHTML(){
   return "<div class=\"ag-card sh-card staypop sylist\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Zur Auswahl\">"+h+"</div></div>";
 }
 function stayPopHTML(){
-  var s = STAY; if(s.list) return stayListHTML();
+  var s = STAY; if(s.z!=null) return stayZHTML(); if(s.list) return stayListHTML();
   var ds = days(), ed = !!s.hid, n = nCount(s.from, s.to), pr = stayNum(s.pr);
   var go = "<button type=\"button\" class=\"sh-go\" data-act=\"staysave\">"+(ed ? "Speichern" : nLbl(n)+" einplanen")+"</button>"+
     (ed ? "<button type=\"button\" class=\"sy-sub warn\" data-act=\"stayunbook\">Nicht mehr gebucht</button>"
@@ -1360,7 +1360,8 @@ function stayMerk(){
 }
 function stayEl(){ var el = $("stayPop"); if(!el){ el = document.createElement("div"); el.id = "stayPop"; el.className = "acctpop trippop plhpop staysh"; el.hidden = true; document.body.appendChild(el);
     el.addEventListener("click", function(e){ if(e.target===el) stayClose(); }); } return el; }
-function stayClose(){ var el = $("stayPop"); STAY = null; if(el){ el.hidden = true; el.innerHTML = ""; el.classList.remove("sh-on"); } if($("acctPop").hidden && $("tripPop").hidden) document.body.classList.remove("glass"); }
+function stayClose(){ var bk = STAY && STAY.back!=null ? STAY.back : null; if(bk!==null && stayZInfo(bk) && !isRO()){ STAY = {z:bk, sel:{}}; renderStayPop(true); return; }
+  var el = $("stayPop"); STAY = null; if(el){ el.hidden = true; el.innerHTML = ""; el.classList.remove("sh-on"); } if($("acctPop").hidden && $("tripPop").hidden) document.body.classList.remove("glass"); }
 function renderStayPop(first){ if(!STAY) return; var el = stayEl(), c0 = el.querySelector(".ag-card"), st = c0 && !first ? c0.scrollTop : 0;
   el.innerHTML = stayPopHTML(); el.classList.add("sh-on"); el.hidden = false; document.body.classList.add("glass");
   var c1 = el.querySelector(".ag-card"); if(c1 && st) c1.scrollTop = st; }   // Neuzeichnen fährt nicht neu ein (nur .sh-in fährt, app.css)
@@ -1410,4 +1411,96 @@ function stayAdd(){ closeCatPop(); srch.cat = "hotel"; openSearch(true); }
 function stayShow(hid){ var H = hotelById(hid); if(!H || !hasLoc(H)) return; select(H.id); if(desktop.matches) revealPoint(H, 16, true); else { setSheet("min"); setTimeout(function(){ revealPoint(H, 16, true); }, 60); } }
 // Übernahme als Hotel (Ort-Menü, Langdruck auf der Karte): Nächte im Pop-up wählen
 function toHotel(p, src){ if(src) stayOpen({pid:src}); else stayOpen({pt:p}); }
+/* ---------- Unterkunft je Ziel „Nacht für Nacht“ (Ferdinand 20.12.2026, Entwurf C · Variante 3) ----------
+   Im Planer öffnet die Unterkunft-Zeile eines Ziels einen Bereich von unten (#stayPop, STAY.z = Index des Ziels): jede Nacht des Ziels ist
+   eine Zeile (Tageskreis, „Mo 14. → Di 15.“, Unterkunft / Unterwegs / noch offen) mit Auswahlkreis. Für die angewählten Nächte wählt man
+   darunter die Unterkunft (gebuchte des Ziels und Kandidaten), „Unterwegs“ oder „Wieder offen“. So kann ein Ziel mehrere Unterkünfte haben.
+   Ohne Auswahl stehen unten die Unterkünfte des Ziels (Tipp = Aufenthalt bearbeiten; dessen × führt hierher zurück, STAY.back).
+   Nacht unterwegs: T().stayU[Nacht] = 1 (von Hand) oder ein eingetragener Flug, der erst an einem späteren Tag landet (dd ≤ Nacht < ad).
+   Eine Unterkunft darf mehrere Abschnitte haben (mehrere Einträge in hotels mit gleichem src). */
+function stayUFl(k){ return (T().flights||[]).filter(function(f){ return f.dd && f.ad && f.ad > f.dd && f.dd <= k && k < f.ad; })[0] || null; }
+function stayUOn(k){ var u = T().stayU; return !!(u && u[k]); }
+function nightWay(k){ return !nightAny(k) && (stayUOn(k) || !!stayUFl(k)); }
+function stayZInfo(i){ var t = T(), o = (t.orte||[])[i]; if(!o || t.opt) return null;
+  var f = o.from || t.start, e = o.to || t.end, ks = stayNights().map(function(D){ return D.key; }).filter(function(k){ return k >= f && k < e; });
+  return ks.length ? {i:i, o:o, from:f, to:e, ks:ks} : null; }
+function stayZOpen(i, f, to){ var z = stayZInfo(i); if(!z || isRO()) return; if(!$("catPop").hidden) closeCatPop(); closeJpMore();
+  var sel = {}; if(f && to) z.ks.forEach(function(k){ if(k >= f && k < to && !nightAny(k) && !nightWay(k)) sel[k] = 1; });
+  STAY = {z:i, sel:sel}; renderStayPop(true); }
+function stayIdent(H){ return H.src ? "p:"+H.src : "h:"+H.id; }
+function stayDShort(k){ return dLbl(k).replace(/(\d+)\.\d+\.$/, "$1."); }
+function stayZHTML(){
+  var s = STAY, z = stayZInfo(s.z); if(!z) return "";
+  var sel = z.ks.filter(function(k){ return s.sel[k]; }), nb = z.ks.filter(function(k){ return nightAny(k); }).length, nw = z.ks.filter(nightWay).length, N = z.ks.length;
+  var sub = rangeLabel(z.from, z.to)+" · "+(nb + nw)+" von "+N+(N===1 ? " Nacht" : " Nächten")+(nw ? " geklärt" : " gebucht");
+  var h = shHead(shBtn("stayclose"), "Unterkunft in "+esc(z.o.n || "Ziel"), esc(sub), "")+"<div class=\"plh-b stay-b syz\">";
+  h += "<div class=\"nt-sec\">Nächte<small> · "+(sel.length ? sel.length+" gewählt" : "antippen zum Ändern")+"</small></div><div class=\"ag-grp sy-ngs\" role=\"group\" aria-label=\"Nächte\">"+z.ks.map(function(k){
+    var D = dayByKey(k), H = nightAny(k), fl = !H && stayUFl(k), way = !H && (fl || stayUOn(k)), on = !!s.sel[k];
+    var tx = H ? H.n : fl ? "Unterwegs · Flug "+fl.a.c+" → "+fl.b.c : way ? "Unterwegs" : "noch offen";
+    return "<button type=\"button\" class=\"sy-ng"+(on ? " on" : "")+"\" data-act=\"stayzn\" data-k=\""+k+"\" aria-pressed=\""+on+"\"><i style=\"--dc:"+dayColor(D)+"\">"+(D ? D.n : "")+"</i><span class=\"sy-ct\"><b>"+esc(stayDShort(k)+" → "+stayDShort(nextKey(k)))+"</b><small"+(H || way ? "" : " class=\"open\"")+">"+esc(tx)+"</small></span><span class=\"sy-wk\" aria-hidden=\"true\">"+ic("ok")+"</span></button>"; }).join("")+"</div>";
+  var hs = stayHotels().filter(function(H){ return H.from < z.to && z.from < H.to; }), seen = {}, ids = [];
+  hs.forEach(function(H){ var id = stayIdent(H); if(!seen[id]){ seen[id] = [H]; ids.push(id); } else seen[id].push(H); });
+  var covers = function(id, k){ return seen[id].some(function(H){ return H.from <= k && k < H.to; }); };
+  if(sel.length){
+    var cs = stayCands().filter(function(p){ var zz = stayZOf(p); return !zz || zz===z.o; }), zl = hasLoc(z.o);
+    cs.sort(function(a, b){ return (zl && hasLoc(a) ? dist(a, z.o) : 1e12) - (zl && hasLoc(b) ? dist(b, z.o) : 1e12) || (a.n||"").localeCompare(b.n||"", "de"); });
+    h += "<div class=\"nt-sec\">Unterkunft für die "+(sel.length===1 ? "gewählte Nacht" : sel.length+" gewählten Nächte")+"</div><div class=\"ag-grp sy-cands\">";
+    ids.forEach(function(id){ var H = seen[id][0], all = sel.every(function(k){ return covers(id, k); }), n = z.ks.filter(function(k){ return covers(id, k); }).length;
+      h += "<div class=\"sy-cand\" data-h=\""+esc(H.id)+"\"><span class=\"sy-ic dk\">"+icon("hotel")+"</span><span class=\"sy-ct\"><b>"+esc(H.n)+"</b><small>"+esc("schon "+nLbl(n)+" hier gebucht")+"</small></span>"+
+        (all ? "<span class=\"sy-ok\" aria-label=\"Gewählt\">"+ic("ok")+"</span>" : "<button type=\"button\" class=\"sy-cb\" data-act=\"stayzpick\" data-h=\""+esc(H.id)+"\">Wählen</button>")+"</div>"; });
+    cs.forEach(function(p){ var pr = stayNum(stayB(p.id).pr), ok = hasLoc(p);
+      h += "<div class=\"sy-cand\" data-pid=\""+p.id+"\"><span class=\"sy-ic\">"+icon("hotel")+"</span><span class=\"sy-ct\"><b>"+esc(p.n)+"</b><small>"+esc([ok && zl ? fmtDist(dist(p, z.o))+" zu "+z.o.n : "", pr ? stayEur(pr)+" pro Nacht" : "", ok ? "" : "Lage fehlt"].filter(Boolean).join(" · ") || p.addr || "Zur Auswahl gemerkt")+"</small></span>"+
+        (ok ? "<button type=\"button\" class=\"sy-cb\" data-act=\"stayzpick\" data-pid=\""+p.id+"\">Wählen</button>" : "")+"</div>"; });
+    h += "<button type=\"button\" class=\"sy-row\" data-act=\"stayzadd\"><span class=\"sy-ic\">"+ic("search")+"</span><span class=\"sy-rt\"><b>Unterkunft suchen</b></span><em class=\"chev\" aria-hidden=\"true\">›</em></button></div>";
+    var anyWay = sel.some(function(k){ return !nightAny(k) && stayUOn(k); }), anySet = sel.some(function(k){ return nightAny(k) || stayUOn(k); }), allWay = sel.every(function(k){ return !nightAny(k) && (stayUOn(k) || stayUFl(k)); });
+    h += "<div class=\"ag-grp sy-bkg\">"+(allWay ? "" : "<button type=\"button\" class=\"sy-row\" data-act=\"stayzway\"><span class=\"sy-ic\">"+ic("route")+"</span><span class=\"sy-rt\"><b>Unterwegs</b><small>Keine Unterkunft nötig</small></span></button>")+
+      (anySet ? "<button type=\"button\" class=\"sy-row warn\" data-act=\"stayznone\"><span class=\"sy-ic\">"+ic("close")+"</span><span class=\"sy-rt\"><b>Wieder offen lassen</b><small>"+(anyWay && !sel.some(function(k){ return nightAny(k); }) ? "Nicht mehr unterwegs" : "Unterkunft aus diesen Nächten nehmen")+"</small></span></button>" : "")+"</div>";
+  } else {
+    h += "<div class=\"nt-sec\">Unterkünfte</div>";
+    if(ids.length) h += "<div class=\"ag-grp sy-bkg syz-hs\">"+hs.map(function(H){ var ci = stayTime(H, "ci");
+      return "<button type=\"button\" class=\"sy-row\" data-act=\"stayzedit\" data-h=\""+esc(H.id)+"\"><span class=\"sy-ic dk\">"+icon("hotel")+"</span><span class=\"sy-rt\"><b>"+esc(H.n)+"</b><small>"+esc(nLbl(nCount(H.from, H.to))+" · "+stayDShort(H.from)+" → "+stayDShort(H.to)+(ci ? " · Check-in "+ci : ""))+"</small></span><em class=\"chev\" aria-hidden=\"true\">›</em></button>"; }).join("")+"</div>";
+    else h += "<p class=\"sy-note\">"+ic("info", "ii")+"<span>Noch keine Unterkunft. Tippe die Nächte an, für die du eine wählen möchtest.</span></p>";
+  }
+  return "<div class=\"ag-card sh-card staypop syzpop\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Unterkunft in "+esc(z.o.n || "Ziel")+"\">"+h+"</div></div>";
+}
+function stayZNight(k){ var s = STAY; if(!s || s.z==null) return; if(s.sel[k]) delete s.sel[k]; else s.sel[k] = 1; renderStayPop(); }
+/* Angewählte Nächte neu belegen: tg = {pid} Kandidat, {hid} schon gebuchte Unterkunft, "way" unterwegs, null wieder offen.
+   Betroffene Unterkünfte geben die Nächte ab; was übrig bleibt, wird in zusammenhängende Abschnitte geteilt (ein Eintrag je Abschnitt). */
+function stayZAssign(tg){
+  var s = STAY, z = s && s.z!=null ? stayZInfo(s.z) : null; if(!z) return; var t = T(), S0 = z.ks.filter(function(k){ return s.sel[k]; }); if(!S0.length) return;
+  var all = stayNights().map(function(D){ return D.key; }), tid = "", tpl = null, nm = "";
+  if(tg && tg.hid){ var H0 = hotelById(tg.hid); if(!H0) return; tid = stayIdent(H0); tpl = H0; }
+  else if(tg && tg.pid){ var p = P(tg.pid); if(!p || !hasLoc(p)){ toast("Für diese Unterkunft fehlt die Lage auf der Karte", false); return; } tid = "p:"+p.id; tpl = {n:p.n, la:p.la, lo:p.lo, addr:p.addr||"", src:p.id}; }
+  if(tpl) nm = tpl.n;
+  undoSnap = snapshot();
+  var groups = {}, order = []; (t.hotels||[]).forEach(function(H){ var id = stayIdent(H); if(!groups[id]){ groups[id] = []; order.push(id); } groups[id].push(H); });
+  if(tid && !groups[tid]){ groups[tid] = []; order.push(tid); }
+  var keep = [], gone = [];
+  order.forEach(function(id){
+    var recs = groups[id], hit = function(k){ return recs.some(function(H){ return H.from <= k && k < H.to; }); };
+    if(id!==tid && !S0.some(hit)){ keep = keep.concat(recs); return; }
+    var has = {}; all.forEach(function(k){ if(hit(k)) has[k] = 1; }); S0.forEach(function(k){ if(id===tid) has[k] = 1; else delete has[k]; });
+    var runs = [], r = null; all.forEach(function(k){ if(!has[k]){ r = null; return; } if(r) r.to = nextKey(k); else runs.push(r = {from:k, to:nextKey(k)}); });
+    var free = recs.slice(), base = recs[0] || tpl;
+    runs.forEach(function(run){
+      var best = -1, bo = 0; free.forEach(function(H, j){ var ov = Math.max(0, nCount(H.from > run.from ? H.from : run.from, H.to < run.to ? H.to : run.to)); if(ov > bo){ bo = ov; best = j; } });
+      var H;
+      if(best >= 0) H = free.splice(best, 1)[0];
+      else { H = {id:uid("h"), n:String(base.n || "Unterkunft").trim().slice(0, 80), la:base.la, lo:base.lo}; if(base.addr) H.addr = base.addr; if(base.src) H.src = base.src;
+        var pr = stayB(recs[0] ? recs[0].id : base.src || "").pr; if(pr) staySetB(H.id, {pr:pr}); }
+      if(H.from!==run.from) delete H.ci; if(H.to!==run.to) delete H.co; H.from = run.from; H.to = run.to; keep.push(H);
+    });
+    gone = gone.concat(free.map(function(H){ return {H:H, left:runs.length}; }));
+  });
+  t.hotels = keep;
+  gone.forEach(function(g){ var H = g.H, pr = stayB(H.id).pr; if(t.stayB) delete t.stayB[H.id];
+    if(!g.left && !(H.src && t.places[H.src]) && hasLoc(H)){ var nid = uid("p"); t.places[nid] = {id:nid, n:H.n, c:"hotel", la:H.la, lo:H.lo, addr:H.addr||"", list:(t.lists[0]||{}).id||"", note:""}; if(z.o.id) t.places[nid].zo = z.o.id; if(pr) staySetB(nid, {pr:pr}); } });
+  if(tg==="way"){ t.stayU = t.stayU && typeof t.stayU==="object" ? t.stayU : {}; S0.forEach(function(k){ t.stayU[k] = 1; }); }
+  else if(t.stayU) S0.forEach(function(k){ delete t.stayU[k]; });
+  if(tg && tg.pid) stayZSet(tg.pid, z.o.id);
+  s.sel = {}; save(); dirty(); renderAll(); renderStayPop();
+  toast(nm ? "„"+nm+"“ für "+nLbl(S0.length)+" eingeplant" : tg==="way" ? nLbl(S0.length)+" unterwegs" : nLbl(S0.length)+" wieder offen", true);
+}
+function stayZEdit(hid){ var s = STAY; if(!s || s.z==null) return; var zi = s.z; stayOpen({hid:hid}); if(STAY && STAY.hid===hid) STAY.back = zi; }
+function stayZAdd(){ var s = STAY; if(s) delete s.back; STAY = null; stayClose(); stayAdd(); }
 

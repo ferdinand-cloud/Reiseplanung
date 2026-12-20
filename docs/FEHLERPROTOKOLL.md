@@ -1765,3 +1765,9 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Ursache: `MitverfolgenAnfragen.starten()` (beim Erscheinen von `ReiseEinstellungen`) rief `Auth.auth()` vor der Prüfung `FirebaseStart.an` auf; in der Vorschau ist Firebase nicht gestartet. Bisher öffnete kein Oberflächentest die Einstellungen.
 - Lösung (iphone/menue-zurueck, c546aa5): Prüfung zuerst, ebenso in `MitverfolgenSeite.ich`. Regel docs/FALLEN.md 8.
 - Test: derselbe Oberflächentest im Sammellauf.
+
+## 20.12.2026 – Web: Planer, Zeile „Nacht n–m · noch keine Unterkunft · Suchen“ am Ziel tut nichts
+- Symptom: Tipp auf die offene Unterkunft-Zeile eines Ziels im Planer (Reisefaden) öffnet nichts. Beim Bau von „Nacht für Nacht“ gefunden.
+- Ursache: `plstay` rief `stayOpen({f, t})` ohne Ort auf; `stayOpen` kennt nur `hid`/`pid`/`poi`/`pt` und kehrte still zurück.
+- Lösung (v1203): Die Zeilen öffnen den Bereich „Unterkunft in <Ziel>“ (`stayZOpen`), offene Nächte sind vorgewählt.
+- Test: „Unterkunft je Ziel „Nacht für Nacht“ …“.
