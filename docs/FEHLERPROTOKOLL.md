@@ -1742,13 +1742,6 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Lösung: `case "fav": e.favorit = (v as? Bool) ?? false` im Sofort-Block.
 - Test: `ChatAblaufTests.testFavoritImChatOhneSpaetenHinweis`.
 
-<<<<<<< HEAD
-## 20.12.2026 – iPhone: Kopf der Bereiche von unten grau abgesetzt, Inhalt weiß (harte Kante)
-- Symptom (Ferdinand, IMG_3581–3583): Reise-Menü, Karten-Menü und ÖPNV zeigen einen grauen Kopf über weißem Inhalt mit harter Kante; die weißen Blöcke sind nicht mehr zu sehen, im ÖPNV-Bereich klebt „Verkehrsmittel“ am Kopf und „Alle · Keine“ wirken verrutscht.
-- Ursache: Seit dem ÖPNV-Stil (iphone/blatt-stil, 20.12.) setzt `BlattGrund` `.scrollContentBackground(.visible)` für das ganze Blatt, damit Listen grau-weiß zeichnen. Das gilt über die Umgebung auch für einfache `ScrollView`s: sie malen einen eigenen weißen Grund über das Grau. Kopf und Fußknopf liegen außerhalb und bleiben grau. Belegt an den Ablauf-Bildern: `oepnv-filter.png` vom 16.12. Rand grau (242,242,247), vom 20.12. weiß (255,255,255).
-- Lösung: alle 110 `ScrollView`s der App mit `.scrollGrundAus()`; unter einem `BereichKopf` und im Reise-Menü `.weicheKante()` (Wahl A: Inhalt läuft beim Scrollen weich aus). ÖPNV-Bereich: Abstand über der Überschrift, „Alle · Keine“ in der Zeile der Überschrift, wenn kein Hinweistext da ist.
-- Test: `BlattGrundTests.jedeScrollViewOhneEigenenGrund`, `KarteAblaufTests.testKartenMenueFilterBereich`.
-=======
 ## 20.12.2026 – iPhone: Entdecken-Vollbild öffnen/schließen verschiebt den Beitrag
 - Symptom (Ferdinand, IMG_3577/IMG_3578): Im Vollbild beginnt der Beitrag erst in der Mitte, oben scheint der vorige mit Person/Nachweis durch, × und 1/3 sitzen mitten im Bild. Nach dem Schließen ist das Foto oben abgeschnitten, darunter schwarz, der nächste Beitrag schon im Bild.
 - Ursache: Vollbild an/aus ändert die Höhe des seitenweise einrastenden ScrollViews (jede Seite = Feldhöhe). Der Versatz bleibt dabei in alten Punkten (Index × alte Höhe), passt also nicht mehr zu den neuen Seiten. Das `scrollTo` im `onChange` der Höhe lief vor dem Neu-Layout (der Wechsel war animiert) und wirkte nicht; zusätzlich sprang `aktuell` (scrollPosition) auf den vorigen Beitrag. Web nicht betroffen (`dcFs` setzt `scrollTop = i·Höhe` nach dem Klassenwechsel, Test prüft das).
@@ -1760,4 +1753,9 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Ursache: Seit dem Wechsel ohne Animation (791e58ee) behält der Bedienungshilfen-Rahmen des Knopfs nach dem Größenwechsel die alte Größe.
 - Lösung (iphone/entdecken-vollbild, Vorschlag Mac-Prüfer): `.id(vollbild)` am Knopf, SwiftUI legt ihn je Zustand neu an; `contentTransition` entfernt. Regel docs/FALLEN.md 6.
 - Test: derselbe Oberflächentest, auf dem Mac mit dieser Zeile grün.
->>>>>>> origin/main
+
+## 20.12.2026 – iPhone: Kopf der Bereiche von unten grau abgesetzt, Inhalt weiß (harte Kante)
+- Symptom (Ferdinand, IMG_3581–3583): Reise-Menü, Karten-Menü und ÖPNV zeigen einen grauen Kopf über weißem Inhalt mit harter Kante; die weißen Blöcke sind nicht mehr zu sehen, im ÖPNV-Bereich klebt „Verkehrsmittel“ am Kopf und „Alle · Keine“ wirken verrutscht.
+- Ursache: Seit dem ÖPNV-Stil (iphone/blatt-stil, 20.12.) setzt `BlattGrund` `.scrollContentBackground(.visible)` für das ganze Blatt, damit Listen grau-weiß zeichnen. Das gilt über die Umgebung auch für einfache `ScrollView`s: sie malen einen eigenen weißen Grund über das Grau. Kopf und Fußknopf liegen außerhalb und bleiben grau. Belegt an den Ablauf-Bildern: `oepnv-filter.png` vom 16.12. Rand grau (242,242,247), vom 20.12. weiß (255,255,255).
+- Lösung: alle 110 `ScrollView`s der App mit `.scrollGrundAus()`; unter einem `BereichKopf` und im Reise-Menü `.weicheKante()` (Wahl A: Inhalt läuft beim Scrollen weich aus). ÖPNV-Bereich: Abstand über der Überschrift, „Alle · Keine“ in der Zeile der Überschrift, wenn kein Hinweistext da ist.
+- Test: `BlattGrundTests.jedeScrollViewOhneEigenenGrund`, `KarteAblaufTests.testKartenMenueFilterBereich`.
