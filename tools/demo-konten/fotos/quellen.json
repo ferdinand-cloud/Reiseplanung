@@ -31,14 +31,6 @@
   "w": 5712,
   "h": 4284
  },
- "highline-3.jpg": {
-  "autor": "Paul Trafford",
-  "lizenz": "CC BY 2.0",
-  "titel": "File:New York High Line West 30th Street (8675159802).jpg",
-  "quelle": "https://commons.wikimedia.org/wiki/File%3ANew_York_High_Line_West_30th_Street_(8675159802).jpg",
-  "w": 1944,
-  "h": 2592
- },
  "russ-1.jpg": {
   "autor": "Kidfly182",
   "lizenz": "CC BY-SA 4.0",
@@ -55,14 +47,6 @@
   "w": 4104,
   "h": 2736
  },
- "bridge-1.jpg": {
-  "autor": "Christian David",
-  "lizenz": "CC BY-SA 4.0",
-  "titel": "File:Brooklyn Bridge and the Lower Manhattan skyline from Pebble Beach, New York.jpg",
-  "quelle": "https://commons.wikimedia.org/wiki/File%3ABrooklyn_Bridge_and_the_Lower_Manhattan_skyline_from_Pebble_Beach%2C_New_York.jpg",
-  "w": 26508,
-  "h": 8836
- },
  "bridge-2.jpg": {
   "autor": "NevinThompson",
   "lizenz": "CC BY-SA 4.0",
@@ -70,14 +54,6 @@
   "quelle": "https://commons.wikimedia.org/wiki/File%3ABrooklyn_Bridge_and_Lower_Manhattan_at_sunset_from_the_Manhattan_Bridge%2C_New_York_City%2C_October_2024_(1).jpg",
   "w": 5416,
   "h": 4060
- },
- "bridge-3.jpg": {
-  "autor": "Emanuel Hahn hahnbo",
-  "lizenz": "CC0",
-  "titel": "File:Snowy Brooklyn Bridge (Unsplash).jpg",
-  "quelle": "https://commons.wikimedia.org/wiki/File%3ASnowy_Brooklyn_Bridge_(Unsplash).jpg",
-  "w": 5706,
-  "h": 3804
  },
  "smorg-1.jpg": {
   "autor": "dumbonyc",
@@ -94,14 +70,6 @@
   "quelle": "https://commons.wikimedia.org/wiki/File%3ABrooklyn_Smorgasburg_(8173898964).jpg",
   "w": 5590,
   "h": 3731
- },
- "senhora-1.jpg": {
-  "autor": "Pedro from Lisboa, Portugal",
-  "lizenz": "CC BY 2.0",
-  "titel": "File:Miradouro da Senhora do Monte (38530147244).jpg",
-  "quelle": "https://commons.wikimedia.org/wiki/File%3AMiradouro_da_Senhora_do_Monte_(38530147244).jpg",
-  "w": 6000,
-  "h": 4000
  },
  "senhora-2.jpg": {
   "autor": "Filipe Rocha,user:sacavem (pt) http://pt.wikipedia.org/wiki/Usu%C3%A1rio:Sacavem",
@@ -198,5 +166,101 @@
   "quelle": "https://commons.wikimedia.org/wiki/File%3AWien%2C_vor_dem_Caf%C3%A9_Sacher.JPG",
   "w": 3060,
   "h": 4925
+ },
+ "bridge-0.jpg": {
+  "autor": "Emanuel Hahn hahnbo",
+  "lizenz": "CC0",
+  "titel": "File:Snowy Brooklyn Bridge (Unsplash).jpg",
+  "quelle": "https://commons.wikimedia.org/wiki/File%3ASnowy_Brooklyn_Bridge_(Unsplash).jpg",
+  "w": 5706,
+  "h": 3804
+ },
+ "arashiyama-2.jpg": {
+  "autor": "Basile Morin",
+  "lizenz": "CC BY-SA 4.0",
+  "titel": "File:Bamboo Grove, Arashiyama, Kyoto, Japan.jpg",
+  "quelle": "https://commons.wikimedia.org/wiki/File%3ABamboo_Grove%2C_Arashiyama%2C_Kyoto%2C_Japan.jpg",
+  "w": 4051,
+  "h": 6076
+ },
+ "belem-1.jpg": {
+  "autor": "Pedro from Maia (Porto), Portugal",
+  "lizenz": "CC BY 2.0",
+  "titel": "File:Two for the road (6242150732).jpg",
+  "quelle": "https://commons.wikimedia.org/wiki/File%3ATwo_for_the_road_(6242150732).jpg",
+  "w": 2272,
+  "h": 1704
+ },
+ "belem-2.jpg": {
+  "autor": "helmut.weigel",
+  "lizenz": "CC BY-SA 4.0",
+  "titel": "File:Pasteis de Nata.jpg",
+  "quelle": "https://commons.wikimedia.org/wiki/File%3APasteis_de_Nata.jpg",
+  "w": 4032,
+  "h": 3024
+ },
+ "naschmarkt-1.jpg": {
+  "autor": "DALIBRI",
+  "lizenz": "CC BY-SA 3.0",
+  "titel": "File:Naschmarkt Wien Mariahilf 031.jpg",
+  "quelle": "https://commons.wikimedia.org/wiki/File%3ANaschmarkt_Wien_Mariahilf_031.jpg",
+  "w": 3664,
+  "h": 2742
+ },
+ "naschmarkt-2.jpg": {
+  "autor": "Manfred Werner - User:Tsui",
+  "lizenz": "CC BY-SA 3.0",
+  "titel": "File:Wien Naschmarkt Uhr.jpg",
+  "quelle": "https://commons.wikimedia.org/wiki/File%3AWien_Naschmarkt_Uhr.jpg",
+  "w": 1002,
+  "h": 1521
+ },
+ "nishiki-1.jpg": {
+  "autor": "Hyppolyte de Saint-Rambert",
+  "lizenz": "CC BY-SA 4.0",
+  "titel": "File:Nishiki market Kyoto hdsr 2019 06 02 9999 31.jpg",
+  "quelle": "https://commons.wikimedia.org/wiki/File%3ANishiki_market_Kyoto_hdsr_2019_06_02_9999_31.jpg",
+  "w": 5184,
+  "h": 3456
+ },
+ "nishiki-2.jpg": {
+  "autor": "Sergiy Galyonkin from Raleigh, USA",
+  "lizenz": "CC BY-SA 2.0",
+  "titel": "File:Nishiki Market, Kyoto - Flickr - Sergiy Galyonkin.jpg",
+  "quelle": "https://commons.wikimedia.org/wiki/File%3ANishiki_Market%2C_Kyoto_-_Flickr_-_Sergiy_Galyonkin.jpg",
+  "w": 5791,
+  "h": 6208
+ },
+ "schoenbrunn-1.jpg": {
+  "autor": "David Monniaux Copyright © 2005. French translation by Berrucomons using text fr",
+  "lizenz": "CC BY-SA 3.0",
+  "titel": "File:Schloss Schoenbrunn Gloriette DSC02028.JPG",
+  "quelle": "https://commons.wikimedia.org/wiki/File%3ASchloss_Schoenbrunn_Gloriette_DSC02028.JPG",
+  "w": 2592,
+  "h": 1944
+ },
+ "schoenbrunn-2.jpg": {
+  "autor": "Liridon",
+  "lizenz": "CC BY-SA 4.0",
+  "titel": "File:Gloriette Schönbrunn, March 2020 (02).jpg",
+  "quelle": "https://commons.wikimedia.org/wiki/File%3AGloriette_Sch%C3%B6nbrunn%2C_March_2020_(02).jpg",
+  "w": 5971,
+  "h": 3981
+ },
+ "trastevere-1.jpg": {
+  "autor": "Alessandro Cossu",
+  "lizenz": "CC BY-SA 4.0",
+  "titel": "File:Trastevere streets, Rome, Italy.jpg",
+  "quelle": "https://commons.wikimedia.org/wiki/File%3ATrastevere_streets%2C_Rome%2C_Italy.jpg",
+  "w": 2448,
+  "h": 3264
+ },
+ "trastevere-2.jpg": {
+  "autor": "Krzysztof Golik",
+  "lizenz": "CC BY-SA 4.0",
+  "titel": "File:Santa Maria in Trastevere church in Rome (4).jpg",
+  "quelle": "https://commons.wikimedia.org/wiki/File%3ASanta_Maria_in_Trastevere_church_in_Rome_(4).jpg",
+  "w": 2257,
+  "h": 4506
  }
 }
