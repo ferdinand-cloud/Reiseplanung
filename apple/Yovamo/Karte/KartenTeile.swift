@@ -1132,8 +1132,33 @@ nonisolated enum PlusAktion: Equatable, Sendable { case foto, mediathek, standor
 struct KartenBereich: View {
     let seite: KarteSeite
     @State var art: KartenBereichArt
+    /// größte bisher gemessene Höhe des Bereichs (= hohe Stufe) samt Breite (Drehen setzt neu an)
+    @State private var hoechste: CGSize = .zero
+    @State private var tastatur = false
+    /// wie viel vom Inhalt unten gerade abgeschnitten ist (für Hinweise unten, z. B. „Rückgängig“ im Tagesplan)
+    @State private var sicht = BereichSicht()
 
     var body: some View {
+        // Ferdinand 20.12.2026 („von oben nach unten noch hakelig“): beim Ziehen ändert das Sheet seine Höhe in jedem Bild,
+        // SwiftUI legte Tagesplan, Gemerkt und Suche (Listen) dabei jedes Mal neu aus. Der Inhalt behält darum die Höhe der
+        // hohen Stufe und wird vom Bereich nur unten abgeschnitten – beim Ziehen rechnet nichts im Inhalt neu. Halbhoch
+        // scrollt ohnehin nichts (BEWEGUNG 2 Nr. 21), Wischen zieht erst hoch. Mit Tastatur wieder normale Höhe.
+        inhalt
+            .frame(height: hoechste.height > 0 && !tastatur ? hoechste.height : nil, alignment: .top)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .environment(\.bereichSicht, sicht)
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { g in
+                if g.width != hoechste.width { hoechste = g }
+                else if g.height > hoechste.height { hoechste = g }
+                let v = tastatur ? 0 : max(0, hoechste.height - g.height)
+                if sicht.verdeckt != v { sicht.verdeckt = v }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in tastatur = true }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in tastatur = false }
+            .bereich(karteFrei: true, hoehe: seite.bereichHoeheBindung)
+    }
+
+    private var inhalt: some View {
         VStack(spacing: 0) {
             auswahl
                 .padding(.top, 14)
@@ -1167,7 +1192,8 @@ struct KartenBereich: View {
             }
             .frame(maxHeight: .infinity, alignment: .top)
         }
-        .bereich(karteFrei: true, hoehe: seite.bereichHoeheBindung)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("kartenBereichInhalt")
     }
 
     private var auswahl: some View {
@@ -1198,6 +1224,25 @@ struct KartenBereich: View {
     }
     private func titel(_ a: KartenBereichArt) -> String {
         switch a { case .suche: "Suche"; case .gemerkt: "Gemerkt"; case .plan: "Plan" }
+    }
+}
+
+/// Unten abgeschnittener Teil des Inhalts eines Kartenbereichs (`KartenBereich` hält den Inhalt in der hohen Stufe).
+/// Klasse in der Umgebung: ändert sich beim Ziehen in jedem Bild, neu rechnet nur, wer `verdeckt` liest (`UntenSichtbar`).
+@MainActor @Observable final class BereichSicht {
+    var verdeckt: CGFloat = 0
+}
+
+extension EnvironmentValues {
+    @Entry var bereichSicht: BereichSicht? = nil
+}
+
+/// Hält etwas, das unten am Inhalt steht (Hinweis „Rückgängig“), über der Unterkante des sichtbaren Bereichs
+struct UntenSichtbar<Inhalt: View>: View {
+    @ViewBuilder let inhalt: () -> Inhalt
+    @Environment(\.bereichSicht) private var sicht
+    var body: some View {
+        inhalt().padding(.bottom, sicht?.verdeckt ?? 0)
     }
 }
 

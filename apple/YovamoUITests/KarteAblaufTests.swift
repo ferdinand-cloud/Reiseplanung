@@ -251,4 +251,43 @@ final class KarteAblaufTests: XCTestCase {
             sleep(1)
         }
     }
+    /// Ferdinand 20.12.2026: Suche, Gemerkt und Plan gingen „von oben nach unten noch etwas hakelig“. Ursache: das Sheet ändert
+    /// beim Ziehen in jedem Bild seine Höhe, die Listen darin wurden jedes Mal neu ausgelegt. Jetzt behält der Inhalt die Höhe
+    /// der hohen Stufe und wird nur abgeschnitten: nach dem Hochziehen und wieder Herunterziehen auf halbhoch ist der Inhalt
+    /// gleich hoch geblieben, steht aber oben an derselben Kante des Bereichs.
+    @MainActor func testKartenBereichInhaltBehaeltHoeheBeimZiehen() {
+        app = XCUIApplication()
+        app.launchArguments = ["-vorschau", "leiste"]
+        app.launch()
+        let leiste = app.tabBars.firstMatch
+        XCTAssertTrue(leiste.waitForExistence(timeout: 15), "Leiste fehlt")
+        sleep(3)
+        let rahmen = leiste.frame
+        let fenster = app.windows.firstMatch.frame
+        for (knopf, name) in [("Gemerkt", "gemerkt"), ("Tagebuch öffnen", "plan")] {
+            guard let k = app.buttons.matching(NSPredicate(format: "label == %@", knopf)).allElementsBoundByIndex
+                .first(where: { $0.exists && $0.frame.maxY < rahmen.minY - 2 }) else { XCTFail("Knopf „\(knopf)“ fehlt"); continue }
+            k.tap()
+            let inhalt = app.descendants(matching: .any)["kartenBereichInhalt"].firstMatch
+            XCTAssertTrue(inhalt.waitForExistence(timeout: 5), "\(name): Bereich öffnet nicht")
+            sleep(1)
+            // am Griff (über der Auswahl Suche · Gemerkt · Plan) nach oben ziehen → hohe Stufe
+            let griff = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: fenster.width / 2, dy: inhalt.frame.minY + 4))
+            griff.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)), withVelocity: .default, thenHoldForDuration: 0)
+            sleep(2)
+            let gross = inhalt.frame
+            bild("bereich-\(name)-gross")
+            // wieder herunter auf halbhoch
+            let oben = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: fenster.width / 2, dy: gross.minY + 4))
+            oben.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)), withVelocity: .slow, thenHoldForDuration: 0)
+            sleep(2)
+            let halb = inhalt.frame
+            bild("bereich-\(name)-halb")
+            print("BEREICH-HOEHE \(name): gross \(gross) halb \(halb)")
+            XCTAssertGreaterThan(halb.minY, gross.minY + 100, "\(name): Bereich geht nicht zurück auf halbhoch")
+            XCTAssertEqual(halb.height, gross.height, accuracy: 2, "\(name): Inhalt wird beim Ziehen neu ausgelegt (Höhe \(gross.height) → \(halb.height))")
+            bereichWegwischen(ab: 0.5)
+            sleep(2)
+        }
+    }
 }
