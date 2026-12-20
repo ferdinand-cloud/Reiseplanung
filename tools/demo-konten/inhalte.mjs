@@ -18,8 +18,6 @@ export const PERSONEN = [
       note: "Viel Auswahl, aber teuer für Streetfood und am Samstag sehr voll. Hungrig hingehen." },
   ]},
   { uid: "demo_jonas", name: "jonas.beispiel", reise: "Lissabon", hl: "Lissabon", orte: [
-    { k: "timeout", n: "Time Out Market", c: "essen", la: 38.70687, lo: -9.14592, addr: "Av. 24 de Julho 49, Lissabon", rating: 6, at: T("2026-09-12"),
-      note: "Viele kleine Stände unter einem Dach, ideal zum Probieren. Mittags weniger los als abends." },
     { k: "senhora", n: "Miradouro da Senhora do Monte", c: "aussicht", la: 38.71917, lo: -9.13278, addr: "Graça, Lissabon", rating: 1, hl: true, at: T("2026-09-13"),
       note: "Der schönste Blick über Lissabon, zum Sonnenuntergang mit einem Getränk vom Kiosk." },
     { k: "tram28", n: "Tram 28", c: "erlebnis", la: 38.71400, lo: -9.13280, addr: "Martim Moniz, Lissabon", rating: 3, at: T("2026-09-14"),

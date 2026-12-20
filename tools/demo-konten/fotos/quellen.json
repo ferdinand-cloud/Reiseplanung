@@ -1,6 +1,6 @@
 {
  "joes-1.jpg": {
-  "autor": "Eden, Janine and Jim from New York City",
+  "autor": "Eden, Janine and Jim",
   "lizenz": "CC BY 2.0",
   "titel": "File:Joe's Pizza (49271571998).jpg",
   "quelle": "https://commons.wikimedia.org/wiki/File%3AJoe's_Pizza_(49271571998).jpg",
@@ -64,23 +64,15 @@
   "h": 1594
  },
  "smorg-2.jpg": {
-  "autor": "Jill Laurie Goodman from New York, United States",
+  "autor": "Jill Laurie Goodman",
   "lizenz": "CC BY 2.0",
   "titel": "File:Brooklyn Smorgasburg (8173898964).jpg",
   "quelle": "https://commons.wikimedia.org/wiki/File%3ABrooklyn_Smorgasburg_(8173898964).jpg",
   "w": 5590,
   "h": 3731
  },
- "senhora-2.jpg": {
-  "autor": "Filipe Rocha,user:sacavem (pt) http://pt.wikipedia.org/wiki/Usu%C3%A1rio:Sacavem",
-  "lizenz": "CC BY-SA 3.0",
-  "titel": "File:Miradouro Nossa Senhora do Monte I.jpg",
-  "quelle": "https://commons.wikimedia.org/wiki/File%3AMiradouro_Nossa_Senhora_do_Monte_I.jpg",
-  "w": 2576,
-  "h": 1932
- },
  "lxfactory-1.jpg": {
-  "autor": "Dale Cruse - 10M views from San Francisco, CA, USA",
+  "autor": "Dale Cruse",
   "lizenz": "CC BY 4.0",
   "titel": "File:Cobblestone Lane and Water Tower View at LX Factory, Lisbon (54712988968).jpg",
   "quelle": "https://commons.wikimedia.org/wiki/File%3ACobblestone_Lane_and_Water_Tower_View_at_LX_Factory%2C_Lisbon_(54712988968).jpg",
@@ -88,7 +80,7 @@
   "h": 11656
  },
  "lxfactory-2.jpg": {
-  "autor": "Philip Mallis from Melbourne",
+  "autor": "Philip Mallis",
   "lizenz": "CC BY-SA 4.0",
   "titel": "File:Interior of bookshop in 'LXFactory' precinct in Lisbon, Portugal (55121386661).jpg",
   "quelle": "https://commons.wikimedia.org/wiki/File%3AInterior_of_bookshop_in_'LXFactory'_precinct_in_Lisbon%2C_Portugal_(55121386661).jpg",
@@ -144,7 +136,7 @@
   "h": 3512
  },
  "pantheon-2.jpg": {
-  "autor": "Thomas_Fuhrmann_Jakobsthal",
+  "autor": "Thomas Fuhrmann",
   "lizenz": "CC BY-SA 4.0",
   "titel": "File:Roma - Pantheon at dusk - in 2024.jpg",
   "quelle": "https://commons.wikimedia.org/wiki/File%3ARoma_-_Pantheon_at_dusk_-_in_2024.jpg",
@@ -184,7 +176,7 @@
   "h": 6076
  },
  "belem-1.jpg": {
-  "autor": "Pedro from Maia (Porto), Portugal",
+  "autor": "Pedro (Maia, Portugal)",
   "lizenz": "CC BY 2.0",
   "titel": "File:Two for the road (6242150732).jpg",
   "quelle": "https://commons.wikimedia.org/wiki/File%3ATwo_for_the_road_(6242150732).jpg",
@@ -208,7 +200,7 @@
   "h": 2742
  },
  "naschmarkt-2.jpg": {
-  "autor": "Manfred Werner - User:Tsui",
+  "autor": "Manfred Werner (Tsui)",
   "lizenz": "CC BY-SA 3.0",
   "titel": "File:Wien Naschmarkt Uhr.jpg",
   "quelle": "https://commons.wikimedia.org/wiki/File%3AWien_Naschmarkt_Uhr.jpg",
@@ -224,7 +216,7 @@
   "h": 3456
  },
  "nishiki-2.jpg": {
-  "autor": "Sergiy Galyonkin from Raleigh, USA",
+  "autor": "Sergiy Galyonkin",
   "lizenz": "CC BY-SA 2.0",
   "titel": "File:Nishiki Market, Kyoto - Flickr - Sergiy Galyonkin.jpg",
   "quelle": "https://commons.wikimedia.org/wiki/File%3ANishiki_Market%2C_Kyoto_-_Flickr_-_Sergiy_Galyonkin.jpg",
@@ -232,7 +224,7 @@
   "h": 6208
  },
  "schoenbrunn-1.jpg": {
-  "autor": "David Monniaux Copyright © 2005. French translation by Berrucomons using text fr",
+  "autor": "David Monniaux",
   "lizenz": "CC BY-SA 3.0",
   "titel": "File:Schloss Schoenbrunn Gloriette DSC02028.JPG",
   "quelle": "https://commons.wikimedia.org/wiki/File%3ASchloss_Schoenbrunn_Gloriette_DSC02028.JPG",
@@ -262,5 +254,45 @@
   "quelle": "https://commons.wikimedia.org/wiki/File%3ASanta_Maria_in_Trastevere_church_in_Rome_(4).jpg",
   "w": 2257,
   "h": 4506
+ },
+ "senhora-3.jpg": {
+  "autor": "Filipe Rocha",
+  "lizenz": "CC BY-SA 3.0",
+  "titel": "File:Miradouro Nossa Senhora do Monte I.jpg",
+  "quelle": "https://commons.wikimedia.org/wiki/File%3AMiradouro_Nossa_Senhora_do_Monte_I.jpg",
+  "w": 2576,
+  "h": 1932
+ },
+ "senhora-1.jpg": {
+  "autor": "Vitor Oliveira",
+  "lizenz": "CC BY-SA 2.0",
+  "titel": "File:Lisboa vista do miradouro da Sra. do Monte - Lisboa - Portugal (2757818686).jpg",
+  "quelle": "https://commons.wikimedia.org/wiki/File%3ALisboa_vista_do_miradouro_da_Sra._do_Monte_-_Lisboa_-_Portugal_(2757818686).jpg",
+  "w": 5089,
+  "h": 3758
+ },
+ "senhora-2.jpg": {
+  "autor": "Vitor Oliveira",
+  "lizenz": "CC BY-SA 2.0",
+  "titel": "File:Lisboa vista do miradouro da Sra. do Monte - Portugal (2253195334).jpg",
+  "quelle": "https://commons.wikimedia.org/wiki/File%3ALisboa_vista_do_miradouro_da_Sra._do_Monte_-_Portugal_(2253195334).jpg",
+  "w": 3888,
+  "h": 5184
+ },
+ "tram28-1.jpg": {
+  "autor": "Tiago Lima",
+  "lizenz": "CC BY 2.0",
+  "titel": "File:Eléctrico 28 (5864199035).jpg",
+  "quelle": "https://commons.wikimedia.org/wiki/File%3AEl%C3%A9ctrico_28_(5864199035).jpg",
+  "w": 583,
+  "h": 800
+ },
+ "tram28-2.jpg": {
+  "autor": "Pedro Simões",
+  "lizenz": "CC BY 2.0",
+  "titel": "File:Eléctrico em Lisboa.jpg",
+  "quelle": "https://commons.wikimedia.org/wiki/File%3AEl%C3%A9ctrico_em_Lisboa.jpg",
+  "w": 3141,
+  "h": 1971
  }
 }
