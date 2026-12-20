@@ -8449,7 +8449,7 @@ await test("Ebene Wünsche aus: nach Listenwechsel und Einklappen keine Wunsch-P
 await test("Wunschliste: kleine Abstände Suche → Filter-Chips → Kacheln; Tageskopf → Route", async () => {
   await seed();
   await rp(`T().places.p6.park = 1; select(null); tab = "wish"; setSheet("full"); renderSheet();`); await page.waitForTimeout(300);
-  const g = await rp(`(function(){ var r = function(s){ return document.querySelector("#body "+s).getBoundingClientRect(); }; var a = r(".wtop"), b = r(k2() ? ".gm-cats" : ".fchips"), c = document.querySelector("#body .gm-line, #body .k2sugs, #wishRes .wtiles").getBoundingClientRect(); return {g1: b.top - a.bottom, g2: c.top - b.bottom}; })()`);
+  const g = await rp(`(function(){ var r = function(s){ return document.querySelector("#body "+s).getBoundingClientRect(); }; var a = r(".wtop"), b = r(k2() ? ".gm-cats" : ".fchips"), c = document.querySelector("#body .gm-seg, #body .gm-line, #body .k2sugs, #wishRes .wtiles").getBoundingClientRect(); return {g1: b.top - a.bottom, g2: c.top - b.bottom}; })()`);
   ok(g.g1 >= 4 && g.g1 <= 12, "Abstand Suche → Chips zu groß/klein: "+g.g1);
   ok(g.g2 >= 4 && g.g2 <= 12, "Abstand Chips → Kacheln zu groß/klein: "+g.g2);
   await rp(`tab = "day"; renderSheet();`); await page.waitForTimeout(300);
