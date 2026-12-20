@@ -10063,9 +10063,16 @@ input.kst-rate{display:block;width:100%;height:46px;margin:0 0 10px;padding:0 16
 .ch-conv.sel>.ch-comp>*:not(.ch-selbar),.ch-conv.sel>.ch-rebar,.ch-conv.sel>.ch-sug,.ch-conv.sel>.ch-draft,.ch-conv.sel .ch-dn{visibility:hidden !important}
 .ch-selbar{position:absolute;left:12px;right:12px;top:2px;bottom:calc(var(--sab) + 2px);min-height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 22px 0 10px;border-radius:999px;background:color-mix(in srgb,var(--sheet) 62%,transparent);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);box-shadow:0 0 0 .5px var(--sep,var(--line)),0 4px 14px rgba(0,0,0,.08);color:var(--ink);font:400 17px/1 var(--f-body);visibility:visible}
 .ch-selbar[hidden]{display:none}
-.csb-del{all:unset;box-sizing:border-box;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:var(--ink)}
-.csb-del svg{width:26px;height:26px}
-.csb-del:disabled{opacity:.35;cursor:default}
+.csb-b{all:unset;box-sizing:border-box;flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:var(--ink)}
+.csb-b svg{width:26px;height:26px}
+.csb-b:disabled{opacity:.35;cursor:default}
+/* Weiterleiten (IMG_3579) und ⋯ › Auswählen: Knopf · Zahl mittig · Knopf; Löschen (IMG_3580): Papierkorb links, Zahl rechts */
+.ch-selbar.art-fwd,.ch-selbar.art-alle{padding:0 10px}
+.ch-selbar.art-fwd .csb-n,.ch-selbar.art-alle .csb-n{flex:1;text-align:center}
+/* Hintergrund (Chat-Foto/Muster) in der Auswahl unscharf wie WhatsApp: eigene ruhende Ebene hinter dem Verlauf, blendet 0,25 s ein/aus
+   (nur Deckkraft; die Ebene bewegt sich nie, darum ruckelt das Scrollen nicht – FALLEN: kein backdrop-filter auf bewegten Flächen) */
+#chView.conv::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:inherit;filter:blur(14px) saturate(1.1);transform:scale(1.06);opacity:0;visibility:hidden;transition:opacity .25s cubic-bezier(.2,.8,.2,1),visibility 0s .25s}
+#chView.conv:has(>.ch-conv.sel)::before{opacity:1;visibility:visible;transition:opacity .25s cubic-bezier(.2,.8,.2,1),visibility 0s}
 .chdl-head{justify-content:center}
 .chdl-grp{margin:4px 0 12px}
 .chdl-row{min-height:56px;font-size:17px}
