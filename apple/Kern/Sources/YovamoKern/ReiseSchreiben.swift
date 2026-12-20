@@ -170,6 +170,8 @@ public enum ReiseAenderung: Sendable, Equatable {
     case gruppeAufTag(gruppe: String, tag: String, orte: [String], neueIds: [String])
     /// Titelbild (`coverSave`): Foto-ID, Buchstaben (Farbe bleibt) oder nil = automatisch (neuestes Foto)
     case titelbild(foto: String?, buchstaben: Bool)
+    /// Titelbild-Blatt Entwurf A (20.12.2026): Foto, Motiv, Mediathek-Foto (schon hochgeladen), Buchstaben mit Farbe oder automatisch
+    case titelWahl(TitelWahl)
     /// Selbst gesetzten Ort umbenennen (`rename`, nur wenn `canRename`)
     case ortUmbenennen(ort: String, name: String)
     /// Selbst gesetzten Ort auf der Karte verschieben (`mvEnd`, nur wenn `canMove`): neue Lage für den Ort und alle weiteren Besuche (`of`)

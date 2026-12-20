@@ -630,6 +630,8 @@ extension ReiseBearbeiten {
             } else {
                 o["cover"] = nil
             }
+        case .titelWahl(let w):
+            o["cover"] = w.cover
         case .ortUmbenennen(let id, let n):
             let nn = String(n.trimmingCharacters(in: .whitespacesAndNewlines).prefix(80))
             guard !nn.isEmpty, kannUmbenennen(o, id), var p = ort(o, id) else { return }
@@ -857,15 +859,10 @@ public extension Reise {
     /// Alle Fotos der Reise in Tagesreihenfolge (`tripPhotos`)
     var alleFotoIds: [String] { ReiseRueckblick.alleFotos(self) }
     /// Titelbild wie `tripCover`: Buchstaben = keins, gewähltes Foto (wenn noch da), sonst das neueste
-    var titelbildAnzeige: String? {
-        if roh["cover"]?["txt"]?.istWahr ?? false { return nil }
-        let alle = alleFotoIds
-        if let t = titelbild, alle.contains(t) { return t }
-        return alle.last
-    }
-    /// Titelbild-Art für die Auswahl: "photo", "letters" oder "auto"
-    var titelbildArt: String {
-        if roh["cover"]?["txt"]?.istWahr ?? false { return "letters" }
-        return titelbild != nil ? "photo" : "auto"
-    }
+    /// Anzeige-Kennung: Foto-ID, „mo:<motiv>“ oder „st:trips/…/titel/…“ (FotoLader kennt alle drei)
+    var titelbildAnzeige: String? { Titelmotive.anzeige(cover: roh["cover"], fotos: alleFotoIds, reise: id) }
+    /// Titelbild-Art für die Auswahl: "photo", "motif", "library", "letters" oder "auto"
+    var titelbildArt: String { Titelmotive.art(cover: roh["cover"]) }
+    /// Aktuelle Wahl für das Titelbild-Blatt
+    var titelWahl: TitelWahl { TitelWahl(cover: roh["cover"]) }
 }
