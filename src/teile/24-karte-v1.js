@@ -69,11 +69,11 @@ function kvSpace(){ // Platz zwischen Kopfleiste und KI-Knopf
 function kvLineRender(){
   var el = $("kvLine"); if(!el) return;
   var s = kvStops(), ro = isRO();
-  if(!s || (!s.ids.length && ro)){ if(!el.hidden){ el.hidden = true; el._h = ""; } kvPlanClose(); kvDfClose(); return; }
-  // Erledigte Stopps als blasser Stapel oben (Ferdinand 20.12.2026, Entwurf A „Gestapelt“): Haken + Zahl, Antippen fächert sie nach rechts auf (kvDfOpen)
+  if(!s || (!s.ids.length && ro)){ if(!el.hidden){ el.hidden = true; el._h = ""; } kvPlanClose(); return; }
+  // Erledigte Stopps als blasser Stapel oben (Ferdinand 20.12.2026, Entwurf A „Gestapelt“): Haken + Zahl, Antippen öffnet den Plan wie jeder Kreis.
+  // Kein Fächer (Ferdinand 11:17, IMG_3574); der Stapel gehört zur Liste und verschwindet beim Weiterblättern mit „+n“.
   var nxId = cur===todayKey() ? s.ids[kvNext(s.ids)] : null, dnIds = s.ids.filter(function(id){ return T().done[id] && P(id).k!=="slot"; });
   var ids = s.ids.filter(function(id){ return dnIds.indexOf(id) < 0; }), n = ids.length, nx = nxId ? ids.indexOf(nxId) : -1, sp = kvSpace();
-  if(!dnIds.length) kvDfClose();
   var STEP = 40, cap = Math.max(3, Math.floor((sp.bot - sp.top - 24 - (ro ? 0 : 38) - (dnIds.length ? STEP : 0) - 16) / STEP));
   var a = 0, b = n; // sichtbarer Ausschnitt [a, b)
   if(n > cap){
@@ -82,7 +82,7 @@ function kvLineRender(){
     if(a===1){ a = 0; } if(b===n - 1){ b = n; } // ein einzelner Rest: lieber zeigen als „+1“
   }
   var h = "";
-  if(dnIds.length) h += "<button type=\"button\" class=\"kv-dg"+(KVDF ? " on" : "")+"\" data-act=\"kvdone\" style=\"--dc:"+dayColor(s.d)+"\" aria-expanded=\""+!!KVDF+"\" aria-label=\""+dnIds.length+" erledigte "+(dnIds.length===1 ? "Stopp" : "Stopps")+" zeigen\"><span class=\"kv-dgs\" aria-hidden=\"true\">"+KVCHK+"</span><b aria-hidden=\"true\">"+dnIds.length+"</b></button>";
+  if(dnIds.length && a===0) h += "<button type=\"button\" class=\"kv-dg\" data-act=\"kvplan\" style=\"--dc:"+dayColor(s.d)+"\" aria-label=\""+dnIds.length+" erledigte "+(dnIds.length===1 ? "Stopp" : "Stopps")+"\"><span class=\"kv-dgs\" aria-hidden=\"true\">"+KVCHK+"</span><b aria-hidden=\"true\">"+dnIds.length+"</b></button>";
   if(a > 0) h += "<button type=\"button\" class=\"kv-more\" data-act=\"kvshift\" data-to=\""+Math.max(0, a - (b - a))+"\" aria-label=\""+a+" Stopps davor zeigen\">+"+a+"</button>";
   for(var i = a; i < b; i++){ var id = ids[i], p = P(id), dn = !!T().done[id], isN = i===nx && !ro;
     var lbl = p.k==="slot" ? "" : stopNo(id, cur);
@@ -97,25 +97,8 @@ function kvLineRender(){
   if(el.hidden) el.hidden = false;
   if(el._h!==h){ el._h = h; el.innerHTML = h; }
   kvLinePlace();
-  if(KVDF) kvDfOpen(true);
   if(!$("kvPlan").hidden) kvPlanRender();
 }
-/* Fächer der erledigten Stopps: kleine Glaskapsel rechts neben dem Stapel, blasse Kreise mit Nummer (Tipp = Ort zeigen wie im Plan), „‹“ schließt.
-   Tipp daneben schließt nur den Fächer. */
-var KVDF = false;
-function kvDfClose(){ KVDF = false; var f = $("kvDf"); if(f) f.remove(); var g = document.querySelector("#kvLine .kv-dg"); if(g){ g.classList.remove("on"); g.setAttribute("aria-expanded", "false"); } }
-function kvDfOpen(again){ var g = document.querySelector("#kvLine .kv-dg"), s = kvStops(); if(!g || !s){ kvDfClose(); return; }
-  var dn = s.ids.filter(function(id){ return T().done[id] && P(id).k!=="slot"; }); if(!dn.length){ kvDfClose(); return; }
-  KVDF = true; g.classList.add("on"); g.setAttribute("aria-expanded", "true");
-  var f = $("kvDf"), neu = !f; if(neu){ f = document.createElement("div"); f.id = "kvDf"; f.className = "kvdf"; f.setAttribute("role", "group"); f.setAttribute("aria-label", "Erledigte Stopps"); document.body.appendChild(f); }
-  var h = dn.map(function(id){ var p = P(id); return "<button type=\"button\" class=\"kv-dfi\" data-act=\"kvgo\" data-id=\""+id+"\" style=\"--dc:"+dayColor(s.d)+"\" aria-label=\"Stopp "+esc(stopNo(id, cur)+": "+(p.n || "Ort"))+" (erledigt)\"><i>"+esc(stopNo(id, cur) || "·")+"</i></button>"; }).join("")+
-    "<button type=\"button\" class=\"kv-dfx\" data-act=\"kvdone\" aria-label=\"Erledigte zuklappen\">"+ic("back")+"</button>";
-  if(f._h!==h){ f._h = h; f.innerHTML = h; }
-  var r = g.getBoundingClientRect(), ln = $("kvLine").getBoundingClientRect();
-  f.style.left = Math.round(ln.right + 8)+"px"; f.style.top = Math.round(r.top + r.height/2 - f.offsetHeight/2)+"px";
-  if(neu && !again) f.classList.add("in"); }
-// Tipp neben den Fächer schließt ihn (der Tipp wirkt nicht weiter)
-document.addEventListener("pointerdown", function(e){ if(!KVDF || !e.target.closest || e.target.closest("#kvDf,#kvLine .kv-dg")) return; e.stopImmediatePropagation(); kvDfClose(); }, true);
 function kvLinePlace(){
   var el = $("kvLine"); if(!el || el.hidden) return; var sp = kvSpace(), hh = el.offsetHeight;
   var y = Math.round((sp.top + sp.bot)/2 - hh/2); y = Math.max(Math.round(sp.top + 8), y);
@@ -538,8 +521,7 @@ document.addEventListener("click", function(e){
     if(sheetState!=="min") setSheet("min"); if(!$("srchPop").hidden) closeSearch();
     tmTab = ""; tmQ = ""; $("tripMenu").innerHTML = tmHTML(); tmPh(); // frisch: Welt oder Reise (Globus kann sich seit dem letzten Aufbau geändert haben)
     $("tripMenu").hidden = false; $("tripBtn").setAttribute("aria-expanded", true); placeFloating(); kvTopRender(); }
-  else if(a==="kvplan"){ kvDfClose(); if($("kvPlan").hidden) kvPlanOpen(); else kvPlanClose(); }
-  else if(a==="kvdone"){ if(KVDF) kvDfClose(); else { kvPlanClose(); kvDfOpen(); } }
+  else if(a==="kvplan"){ if($("kvPlan").hidden) kvPlanOpen(); else kvPlanClose(); }
   else if(a==="kvplanx") kvPlanClose();
   else if(a==="kvfull"){ kvPlanClose(); closeMenus(); if(!$("srchPop").hidden) closeSearch(true); tab = "day"; sheetTab = "day"; renderSheet(); setSheet("mid"); kvLoop(); }
   else if(a==="kvshift"){ kvOff = parseInt(t.getAttribute("data-to"), 10) || 0; kvLineRender(); }
@@ -548,7 +530,7 @@ document.addEventListener("click", function(e){
   else if(a==="kvleg"){ var li = parseInt(t.getAttribute("data-leg"), 10); kvLegOpen = kvLegOpen===li ? -1 : li; kvPlanRender(); }
   // Ferdinand 20.12.2026: Ort aus der Tagesleiste öffnete die Ortskarte, die Karte zoomte aber nicht hin (nur Mitte, verdeckt von der Ortskarte)
   // → hineinzoomen (mind. 16) und Punkt über der Ortskarte frei halten, wie jeder andere Einstieg (revealPoint, FALLEN)
-  else if(a==="kvgo"){ var id = t.getAttribute("data-id"), p = P(id); kvPlanClose(); kvDfClose(); if(!p) return; select(id); if(map && hasLoc(p)) revealPoint(p, 16, true); }
+  else if(a==="kvgo"){ var id = t.getAttribute("data-id"), p = P(id); kvPlanClose(); if(!p) return; select(id); if(map && hasLoc(p)) revealPoint(p, 16, true); }
   else if(a==="kvsrch") kvOpen("s");
   else if(a==="kvwish") kvOpen("w");
   else if(a==="kvsel"){ var k = t.getAttribute("data-k"); if(kvWhich()!==k) kvOpen(k); }
@@ -557,7 +539,7 @@ document.addEventListener("click", function(e){
 $("sheetOpen").addEventListener("click", function(){ if(!kv()) return; if(KVSR) closeSearch(true); if(sheetTab==="wish"){ tab = "day"; renderSheet(); } kvLoop(); }, true);
 // Wechsel des Tages/der Reise: Linie wieder um den nächsten Stopp
 var kvCur0 = "";
-setInterval(function(){ if(!kv()) return; var k = (S && S.cur)+"|"+cur; if(k!==kvCur0){ kvCur0 = k; kvOff = null; kvDfClose(); kvLegOpen = -1; kvLineRender(); } }, 500);
+setInterval(function(){ if(!kv()) return; var k = (S && S.cur)+"|"+cur; if(k!==kvCur0){ kvCur0 = k; kvOff = null; kvLegOpen = -1; kvLineRender(); } }, 500);
 window.addEventListener("resize", function(){ if(kv()){ kvLineRender(); kvPlace(); } });
 // Tipp neben den kompakten Plan schließt ihn (der Tipp wirkt dann nicht weiter) – Hinweis unten (#toast, „Rückgängig“) zählt nicht als daneben (Ferdinand 10.12.2026)
 document.addEventListener("pointerdown", function(e){ var P0 = $("kvPlan"); if(!P0 || P0.hidden || !e.target.closest) return;
