@@ -63,6 +63,37 @@ struct GemerktTests {
         #expect(n["zz"]?.zahl == 1)
     }
 
+    /// „Rückgängig“ nach dem Löschen (Ferdinand 20.12.2026: Löschen ohne Nachfrage wie im Web)
+    @Test func zurueckholenNachLoeschen() throws {
+        let roh = try Self.reise()
+        let weg = ReiseAenderung.gemerkt(.loeschen(ort: "p1")).anwenden(auf: roh)
+        #expect(ReiseAenderung.gemerkt(.zurueckholen(ort: "p1", aus: roh)).anwenden(auf: weg) == roh)
+        // was inzwischen dazukam, bleibt; der Ort steht wieder hinter seinem Vorgänger
+        var o = try #require(roh.objekt)
+        o["order"] = try Self.j(#"{"2026-05-01":["w1","p1","w2"],"2026-05-02":["v"]}"#)
+        let vorher = JSONWert.objekt(o)
+        let ohne = ReiseAenderung.gemerkt(.loeschen(ort: "p1")).anwenden(auf: vorher)
+        let dazu = ReiseAenderung.einplanen(ort: "w3", tag: "2026-05-01").anwenden(auf: ohne)
+        let z = ReiseAenderung.gemerkt(.zurueckholen(ort: "p1", aus: vorher)).anwenden(auf: dazu)
+        let folge = z["order"]?["2026-05-01"]?.textListe ?? []
+        #expect(Set(folge) == ["w1", "p1", "w2", "w3"])
+        #expect(folge.firstIndex(of: "p1") == (folge.firstIndex(of: "w1") ?? -9) + 1)
+        #expect(z["places"]?["p1"]?["n"]?.text == "Belém")
+        #expect(z["legMode"]?["p1>w1"]?.text == "car")
+        // zweimal zurückholen ändert nichts mehr
+        #expect(ReiseAenderung.gemerkt(.zurueckholen(ort: "p1", aus: vorher)).anwenden(auf: z) == z)
+    }
+
+    @Test func zurueckholenPlatzhalter() throws {
+        var o = try #require(try Self.reise().objekt)
+        o["order"] = try Self.j(#"{"2026-05-01":["p1","s"],"2026-05-02":["v"]}"#)
+        o["times"] = try Self.j(#"{"s":"19:00"}"#)
+        let vorher = JSONWert.objekt(o)
+        let weg = ReiseAenderung.platzhalterLoeschen(platzhalter: "s").anwenden(auf: vorher)
+        #expect(weg["places"]?["s"] == nil)
+        #expect(ReiseAenderung.gemerkt(.zurueckholen(ort: "s", aus: vorher)).anwenden(auf: weg) == vorher)
+    }
+
     @Test func verteilenNachNaehe() throws {
         let r = Reise(id: "t", roh: try Self.reise())
         let pool = r.gemerkt(.offen) + r.gemerkt(.zurueckgestellt)

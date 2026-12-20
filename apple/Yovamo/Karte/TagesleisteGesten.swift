@@ -41,10 +41,11 @@ struct ZeileHaltenZiehen: UIGestureRecognizerRepresentable {
     }
 }
 
-/// Wischen von rechts nach links auf einer Zeile (Web swMove): beginnt nur bei klar seitlicher Bewegung nach links,
-/// senkrecht bleibt es beim Scrollen der Liste.
+/// Seitliches Wischen auf einer Zeile (Web swMove): beginnt nur bei klar seitlicher Bewegung – nach links immer,
+/// nach rechts nur mit `rechts` (zurück in Gemerkt, Ferdinand 20.12.2026); senkrecht bleibt es beim Scrollen der Liste.
 struct ZeileLinksWischen: UIGestureRecognizerRepresentable {
     var aktiv: Bool
+    var rechts = false
     let aenderung: (CGFloat) -> Void
     /// Weg und Tempo (pt/s, negativ = nach links)
     let ende: (_ weg: CGFloat, _ tempo: CGFloat) -> Void
@@ -55,11 +56,13 @@ struct ZeileLinksWischen: UIGestureRecognizerRepresentable {
         let g = UIPanGestureRecognizer()
         g.delegate = context.coordinator
         g.isEnabled = aktiv
+        context.coordinator.rechts = rechts
         return g
     }
 
     func updateUIGestureRecognizer(_ g: UIPanGestureRecognizer, context: Context) {
         if g.isEnabled != aktiv { g.isEnabled = aktiv }
+        context.coordinator.rechts = rechts
     }
 
     func handleUIGestureRecognizerAction(_ g: UIPanGestureRecognizer, context: Context) {
@@ -73,10 +76,11 @@ struct ZeileLinksWischen: UIGestureRecognizerRepresentable {
     }
 
     final class Koordinator: NSObject, UIGestureRecognizerDelegate {
+        var rechts = false
         func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
             guard let p = g as? UIPanGestureRecognizer, let v = p.view else { return false }
             let t = p.velocity(in: v)
-            return t.x < 0 && abs(t.x) > abs(t.y) * 1.3
+            return (t.x < 0 || (rechts && t.x > 0)) && abs(t.x) > abs(t.y) * 1.3
         }
     }
 }
