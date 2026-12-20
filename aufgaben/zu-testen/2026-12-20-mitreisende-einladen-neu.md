@@ -4,4 +4,6 @@ Eingang: 2026-12-20 · Thread: https://claude.ai/code/project/chan_01GME3cZcV3f7
 
 Reise-Einstellungen › Mitreisende (und Beobachter) einladen: Suche geht nicht; statt „Einladen“ je Zeile Personen auswählen (mehrere), Auswahl erscheint sichtbar, dann Einladung gemeinsam verschicken. Zuerst 3 Entwürfe (Fable 5.2).
 
-Entscheiden: Entwurf A, B oder C · Vorschläge in Projektdateien mitreisende-einladen/ (uebersicht.png)
+Entwurf B gewählt (20.12.).
+
+Prüfen: Reise › Einstellungen › Mitreisende/Beobachter „+“ und „Einladen“ auf der Reiseseite: Bereich von unten, Umschalter, Suche, mehrere auswählen, „Einladung senden“ · Web v1199, iPhone nach dem Sammellauf (Zweig iphone/einladen)
