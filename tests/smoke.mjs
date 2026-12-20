@@ -15254,6 +15254,29 @@ await test("Entdecken Vollbild (Punkt 7): dezenter Knopf oben rechts, Griff/Stor
   ok(await rp(`!document.body.classList.contains("dcfull") && DCI===2 && Math.round($("dcFeed").scrollTop / $("dcFeed").clientHeight)===2`) && await visible("#dcView .fb-grip") && await visible(".tabbar"), "Knopf führt nicht zurück an denselben Beitrag");
   await rp(`closeDcPage(); true`);
 });
+await test("Entdecken Vollbild (Ferdinand 20.12.2026): Symbol zwei diagonale Pfeile, Tipp auf den Beitrag öffnet das Vollbild, darin weiterscrollen, × größer (44 px)", async () => {
+  await seed(); await rp(`lsSet("rp-dcdemo","1"); DCSIG=""; true`);
+  await click("#tbDisc"); await page.waitForTimeout(900);
+  // Symbol: zwei diagonale Pfeile (Linie + Spitze nach oben rechts und unten links), kein Rahmen aus vier Ecken mehr
+  const P = await page.evaluate(() => { const b = document.querySelector("#dcView .dc-fs"), d = b.querySelector(".fs-in path").getAttribute("d"); return {d, vis:getComputedStyle(b.querySelector(".fs-in")).display, lab:b.getAttribute("aria-label")}; });
+  ok(/L9 9/.test(P.d) && /L11 11/.test(P.d) && P.vis!=="none" && P.lab==="Vollbild", "Vollbild-Symbol nicht die zwei diagonalen Pfeile: "+JSON.stringify(P));
+  // Tipp aufs Foto (kein Knopf) öffnet das Vollbild am selben Beitrag
+  await rp(`$("dcFeed").scrollTop = $("dcFeed").clientHeight; true`); await page.waitForTimeout(500);
+  const r = await page.evaluate(() => { const e = document.querySelectorAll("#dcView .dc-rc")[1].getBoundingClientRect(); return {x:Math.round(e.left + e.width*0.35), y:Math.round(e.top + 120)}; });
+  await page.mouse.click(r.x, r.y); await page.waitForTimeout(600);
+  ok(await rp(`document.body.classList.contains("dcfull") && DCI===1`), "Tipp auf den Beitrag öffnet nicht das Vollbild am selben Beitrag");
+  // × oben rechts, 44 px, sichtbar als Kreuz
+  const X = await page.evaluate(() => { const b = document.querySelectorAll("#dcView .dc-fs")[1], q = b.getBoundingClientRect(); return {w:Math.round(q.width), h:Math.round(q.height), right:Math.round(innerWidth - q.right), top:Math.round(q.top), x:getComputedStyle(b.querySelector(".fs-out")).display, lab:b.getAttribute("aria-label")}; });
+  ok(X.w >= 44 && X.h >= 44 && X.right <= 14 && X.top <= 70 && X.x!=="none" && X.lab==="Vollbild schließen", "× im Vollbild nicht groß oben rechts: "+JSON.stringify(X));
+  // ein weiterer Tipp aufs Foto schließt nicht; weiterscrollen von oben nach unten (Einrasten je Beitrag)
+  await page.mouse.click(r.x, 300); await page.waitForTimeout(300); ok(await rp(`document.body.classList.contains("dcfull")`), "Tipp im Vollbild schließt es");
+  await page.mouse.move(200, 500); for(let i = 0; i < 2; i++){ await page.mouse.wheel(0, 900); await page.waitForTimeout(700); }
+  ok(await rp(`document.body.classList.contains("dcfull") && DCI >= 2`), "Im Vollbild lässt sich nicht nach unten weiterscrollen: DCI="+(await rp(`DCI`)));
+  await shot("entdecken-vollbild-x");
+  await page.locator("#dcView .dc-fs").nth(await rp(`DCI`)).click(); await page.waitForTimeout(500);
+  ok(await rp(`!document.body.classList.contains("dcfull")`), "× schließt das Vollbild nicht");
+  await rp(`closeDcPage(); true`);
+});
 await test("Entdecken Videos (Punkt 8): Beispielvideo läuft stumm nur im sichtbaren Beitrag, Tippen pausiert/startet mit kurzem Symbol in der Mitte, Ton-Knopf darunter", async () => {
   await seed(); await rp(`lsSet("rp-dcdemo","1"); DCSIG=""; true`);
   await click("#tbDisc"); await page.waitForTimeout(900);
@@ -15269,9 +15292,12 @@ await test("Entdecken Videos (Punkt 8): Beispielvideo läuft stumm nur im sichtb
   ok(Math.abs(L.bx) <= 2 && Math.abs(L.sym) <= 2 && L.below >= 4 && L.below <= 30 && L.bw <= 40, "Ton-Knopf nicht mittig unter dem Symbol: "+JSON.stringify(L));
   ok(L.gap >= 8 && L.top >= 8, "Symbol/Ton-Knopf nicht in der freien Fotofläche (liegt auf dem Text): "+JSON.stringify(L));
   // Tippen pausiert, Symbol erscheint kurz und verschwindet wieder
+  // kleiner Modus: ein Tipp öffnet erst das Vollbild (Ferdinand 20.12.2026), das Video läuft weiter
+  await page.locator("#dcView .dc-vid").first().click({position:{x:120, y:200}}); await page.waitForTimeout(800);
+  ok(await rp(`document.body.classList.contains("dcfull")`) && !(await st()).p, "Tipp aufs Video im kleinen Modus öffnet nicht das Vollbild (oder pausiert)");
   await page.locator("#dcView .dc-vid").first().click({position:{x:120, y:200}}); await page.waitForTimeout(150);
   s = await st(); ok(s.p, "Tippen pausiert nicht");
-  ok(await page.evaluate(() => { const y = document.querySelector("#dcView .dc-vsym"); return y.classList.contains("show") && +getComputedStyle(y).opacity > 0.5 && !!y.querySelector("svg"); }), "Pause-Symbol erscheint nicht in der Mitte");
+  ok(await page.waitForFunction(() => { const y = document.querySelector("#dcView .dc-vsym"); return y.classList.contains("show") && +getComputedStyle(y).opacity > 0.5 && !!y.querySelector("svg"); }, null, {timeout:600, polling:16}).then(() => true, () => false), "Pause-Symbol erscheint nicht in der Mitte");
   await page.waitForTimeout(900);
   ok(await page.evaluate(() => +getComputedStyle(document.querySelector("#dcView .dc-vsym")).opacity < 0.05), "Symbol bleibt stehen");
   // dcFill (Scrollen) startet ein pausiertes Video nicht von selbst wieder

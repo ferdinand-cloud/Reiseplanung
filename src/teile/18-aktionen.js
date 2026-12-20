@@ -589,7 +589,8 @@ document.addEventListener("click", function(e){
     case "dccatpick": jpPopover("dcc", t, dcCatMenu(), "dccat"); break;
     case "dccat": dcCatSet(t.getAttribute("data-v")); var dcf = $("dcFeed"); if(dcf) dcf.scrollTop = 0; renderDc(); var dcm = $("jpMenu"); if(dcm && dcm.getAttribute("data-kind")==="dccat") dcm.innerHTML = dcCatMenu(); break;
     case "dcscopeset": dcSetScope(t.getAttribute("data-v")); break;
-    case "dcvtap": dcVidTap(t); break;
+    case "dcvtap": if(document.body.classList.contains("dcfull")) dcVidTap(t); else dcFs(true); break;   // kleiner Modus: Tipp öffnet erst das Vollbild (20.12.2026)
+    case "dcfsin": if(!document.body.classList.contains("dcfull")) dcFs(true); break;
     case "dcvsnd": dcVidSnd(t); break;
     case "dcfs": dcFs(!document.body.classList.contains("dcfull")); break;
     case "dcplanm": var dpk = t.getAttribute("data-k"); setTimeout(function(){ var b = dcMoreBtn(dpk); if(b) jpPopover("dc", b, "<div class=\"dc-dh\">Einplanen am …</div>"+days().map(function(D){ return "<button type=\"button\" data-act=\"dcday\" data-k=\""+esc(dpk)+"\" data-day=\""+D.key+"\" role=\"menuitem\"><span class=\"ai\" style=\"background:"+dayColor(D)+";color:#fff;font-weight:700\">"+D.n+"</span><span>"+esc(D.lbl)+"</span></button>"; }).join(""), "dcplan"); }, 0); break;

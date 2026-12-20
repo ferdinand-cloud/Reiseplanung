@@ -642,14 +642,16 @@ function dcList(allCats){
   return kept;
 }
 var DCSIG = "", DCL = [], DCI = 0;
-/* Vollbild im Entdecken (Punkt 7, Ferdinand 09.12.2026): dezenter Knopf oben rechts auf dem Foto. Im Vollbild verschwinden Griff, Stories und Leiste unten,
-   Foto und Aktionen bleiben; man scrollt weiter durch die Beiträge. Verlassen nur über denselben Knopf (kein Wischen), zurück an denselben Beitrag. */
-var DCFSB = "<button type=\"button\" class=\"dc-fs\" data-act=\"dcfs\" aria-label=\"Vollbild\"><svg class=\"fs-in\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3.5 8V3.5H8M12 3.5h4.5V8M16.5 12v4.5H12M8 16.5H3.5V12\"/></svg><svg class=\"fs-out\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 3.5V8H3.5M16.5 8H12V3.5M12 16.5V12h4.5M3.5 12H8v4.5\"/></svg></button>";
+/* Vollbild im Entdecken (Punkt 7, Ferdinand 09.12.2026): Knopf oben rechts auf dem Foto. Im Vollbild verschwinden Griff, Stories und Leiste unten,
+   Foto und Aktionen bleiben; man scrollt weiter durch die Beiträge. Verlassen nur über denselben Knopf (kein Wischen), zurück an denselben Beitrag.
+   20.12.2026 (Ferdinand): Symbol = zwei diagonale Pfeile (nach oben links / unten rechts, wie SF Symbol arrow.up.left.and.arrow.down.right im iPhone), im Vollbild ein größeres × (44 px) zum Schließen;
+   ein Tipp auf den Beitrag im kleinen Modus öffnet das Vollbild (data-act="dcfsin" an .dc-rc, Knöpfe darin gehen vor). */
+var DCFSB = "<button type=\"button\" class=\"dc-fs\" data-act=\"dcfs\" aria-label=\"Vollbild\"><svg class=\"fs-in\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8.5 3.5h-5v5M3.5 3.5L9 9M11.5 16.5h5v-5M16.5 16.5L11 11\"/></svg><svg class=\"fs-out\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M5 5l10 10M15 5L5 15\"/></svg></button>";
 function dcFs(on, now){
   var f = $("dcFeed"), b = document.body; if(!!on===b.classList.contains("dcfull")) return;
   var i = DCI, y0 = f ? f.getBoundingClientRect().top : 0;
   b.classList.toggle("dcfull", !!on);
-  [].forEach.call(document.querySelectorAll("#dcView .dc-fs"), function(x){ x.setAttribute("aria-label", on ? "Vollbild beenden" : "Vollbild"); });
+  [].forEach.call(document.querySelectorAll("#dcView .dc-fs"), function(x){ x.setAttribute("aria-label", on ? "Vollbild schließen" : "Vollbild"); });
   if(!f) return;
   f.scrollTop = i * f.clientHeight; DCI = i;   // derselbe Beitrag bleibt stehen
   dcVidPlace();
@@ -760,7 +762,7 @@ function renderDc(){
   var h = "<div class=\"dc-page\">"+head+"<div id=\"stRowBox\">"+stRowHTML()+"</div><div class=\"dc-feed\" id=\"dcFeed\">"+(typeof anDcHTML==="function" ? anDcHTML(dcSrc) : "");
   list.forEach(function(r){
     var n = Math.min(6, (r.photos||[]).length + (r.video ? 1 : 0));
-    h += "<article class=\"dc-card dc-reel\" data-k=\""+esc(r.key)+"\"><div class=\"dc-rc"+(n ? "" : " noph")+"\" style=\"--cc:"+catCol(r.c)+"\">"+
+    h += "<article class=\"dc-card dc-reel\" data-k=\""+esc(r.key)+"\"><div class=\"dc-rc"+(n ? "" : " noph")+"\" data-act=\"dcfsin\" style=\"--cc:"+catCol(r.c)+"\">"+
       (n ? "<div class=\"dc-ph\"></div>"+(n > 1 ? "<span class=\"dc-pn\">1/"+n+"</span>" : "") : "<div class=\"dc-big\">"+icon(r.c)+"</div>")+DCFSB+
       "<div class=\"dc-grad\"></div><div class=\"dc-info"+(DCX[r.key] ? " open" : "")+"\">"+dcInfoHTML(r)+"</div><div class=\"dc-side\">"+dcSideHTML(r)+"</div></div></article>";
   });

@@ -61,7 +61,7 @@ function fxpEnd(tap){ var p = FXP.on; if(!p) return; FXP.on = null; clearTimeout
 document.addEventListener("pointerdown", function(e){
   fxpEnd(false); if(e.button || !e.isPrimary) return;
   var t = e.target, el = t && t.closest && t.closest(FXP_SEL); if(!el || el.disabled || el.getAttribute("aria-disabled")==="true") return;
-  if(t.closest(FXP_NO) || el.closest(FXP_OWN)) return;
+  if(t.closest(FXP_NO) || el.closest(FXP_OWN) || el.classList.contains("dc-rc")) return;   // Entdecken: Tipp auf den ganzen Beitrag öffnet das Vollbild, die Karte gibt nicht nach
   if(el.matches("[role=switch],.tf-opt,.frl-sw,.an-tgl") && typeof swTrack==="function" && swTrack(el)) return;   // Zeile mit An/Aus-Schalter: nur der Schalter reagiert (Ferdinand 09.12.2026)
   var k = fxpKind(el); if(!k) return;
   var p = FXP.on = {el:el, k:k, x:e.clientX, y:e.clientY, down:0};
