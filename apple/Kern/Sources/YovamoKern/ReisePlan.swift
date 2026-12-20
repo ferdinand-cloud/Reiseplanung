@@ -306,6 +306,10 @@ public extension Reise {
         (roh["flights"]?.liste ?? []).map(Flug.init).sorted { ($0.abTag + $0.abZeit) < ($1.abTag + $1.abZeit) }
     }
 
+    /// Verkehrsmittel der Hinreise vor dem ersten und der Abreise nach dem letzten Ziel (`hinv`/`abv`, Planer „Reisefaden“ 20.12.2026)
+    var hinVerkehr: ZielVerkehr? { roh["hinv"]?.text.flatMap(ZielVerkehr.init(rawValue:)) }
+    var abVerkehr: ZielVerkehr? { roh["abv"]?.text.flatMap(ZielVerkehr.init(rawValue:)) }
+
     /// Flüge eines Tages (`flOn`)
     func fluege(am tag: String) -> [Flug] { fluege.filter { $0.abTag == tag || $0.anTag == tag } }
 

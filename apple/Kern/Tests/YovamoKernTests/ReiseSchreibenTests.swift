@@ -79,6 +79,19 @@ struct ReiseSchreibenTests {
         #expect(ReiseAenderung.zielVerkehr(index: 5, verkehr: .bus).anwenden(auf: r) == r)
     }
 
+    /// Hinreise/Abreise (Planer „Reisefaden“, 20.12.2026): eigene Felder der Reise, Ziele bleiben unberührt
+    @Test func anAbreiseVerkehr() throws {
+        let r = try Self.j(#"{"orte":[{"id":"z1","n":"A"},{"id":"z2","n":"B","v":"car"}]}"#)
+        let n = ReiseAenderung.anAbreiseVerkehr(abreise: false, verkehr: .zug).anwenden(auf: r)
+        #expect(n["hinv"]?.text == "train" && n["abv"] == nil)
+        #expect(n["orte"] == r["orte"])
+        let m = ReiseAenderung.anAbreiseVerkehr(abreise: true, verkehr: .flug).anwenden(auf: n)
+        #expect(m["hinv"]?.text == "train" && m["abv"]?.text == "plane")
+        let reise = Reise(id: "t", roh: m)
+        #expect(reise.hinVerkehr == .zug && reise.abVerkehr == .flug)
+        #expect(Reise(id: "t", roh: r).hinVerkehr == nil)
+    }
+
     /// Web-App und iPhone ändern gleichzeitig: Web setzt Uhrzeit von p1, hakt p2 ab, ergänzt einen neuen Schlüssel;
     /// iPhone hakt p3 ab und wählt ÖPNV. Alles bleibt erhalten, privates (`privP`, `stayB`) und Unbekanntes auch.
     @Test func gleichzeitigWebUndIphone() throws {

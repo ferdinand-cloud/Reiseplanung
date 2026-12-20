@@ -57,6 +57,34 @@ final class PlanerAblaufTests: XCTestCase {
         von.press(forDuration: 0.05, thenDragTo: bis, withVelocity: .fast, thenHoldForDuration: 0)
     }
 
+    /// Planer als Reisefaden (Ferdinand 20.12.2026): Hinreise/Abreise am Faden, kein runder Knopf „Flug“,
+    /// Tipp auf die Angaben eines Ziels klappt „Unterkunft“ und „Tage“ auf, Abreise zeigt die Verkehrsmittel
+    @MainActor func testPlanerReisefaden() {
+        starten("planer-planer")
+        warte(knopf("Reiseziel"), "Planer öffnet sich nicht (Knopf „Reiseziel“ fehlt)", 10)
+        XCTAssertTrue(app.staticTexts["Reiseablauf"].exists, "Überschrift „Reiseablauf“ fehlt")
+        XCTAssertTrue(app.staticTexts["Hinreise"].exists, "Eingetragener Flug steht nicht als Hinreise")
+        XCTAssertFalse(app.buttons["Flug"].exists, "Runder Knopf „Flug“ ist noch da")
+        bild("planer-reisefaden-1")
+
+        // Beispielreise: heute in Lissabon (offen), Porto zugeklappt → Tipp auf die Angaben klappt Porto auf
+        let tage = app.staticTexts.matching(NSPredicate(format: "label == %@", "Tage"))
+        let vorher = tage.count
+        let angaben = app.buttons["planer-angaben-1"]
+        warte(angaben, "Angaben-Zeile des zweiten Ziels fehlt")
+        angaben.tap()
+        usleep(600_000)
+        XCTAssertEqual(tage.count, vorher + 1, "Tipp auf die Angaben klappt das Ziel nicht auf")
+        bild("planer-reisefaden-2-offen")
+
+        let ab = app.buttons["planer-ab"]
+        warte(ab, "Zeile „Abreise“ fehlt")
+        XCTAssertTrue(ab.label.hasPrefix("Abreise"), "Abreise falsch beschriftet: \(ab.label)")
+        ab.tap()
+        warte(app.buttons["Fähre"], "Abreise antippen zeigt keine Verkehrsmittel")
+        bild("planer-reisefaden-3-abreise")
+    }
+
     /// Reiseseite › Planer › Zurück, dann Tag-Kreis › Tagesplan › Zurückwischen – jede Seite genau einmal
     @MainActor func testReiseseitePlanerTagesplanZurueck() {
         starten("planer-reise")

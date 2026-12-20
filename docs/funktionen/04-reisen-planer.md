@@ -44,13 +44,13 @@ Nachgetragene Reise (eigene): Checkliste statt Status (Ort nachtragen, Fotos zuo
 | × | schließt | `18` · C | ✅ |
 | Nächte − / + am Ziel | Nacht weniger/mehr; reicht der Zeitraum nicht: Rückfrage „Woher soll die Nacht kommen?“ (anderes Ziel abgeben / Reise verlängern) | `16` · plnn/plEdit · C | ✅ |
 | + zwischen Zielen | Ziel dazwischen einfügen (Suche Stadt/Region/Land, Abbrechen) | `16` · pladd/pladdx · C | ✅ |
-| Fahrt zwischen Zielen | Verkehrsmittel wählen (Auto, Zug, Bus, Flug, Fähre), Dauer ca.; bei „Flug“ darunter **Flugdaten eintragen** (4.6) | `16` · plleg/plmode/plfl · C | ⚠️ Wahl ✅, „Flugdaten eintragen“ und Knoten am Faden fehlen (Zweig `iphone/planer`, in Arbeit 20.12.) |
-| Hinreise / Abreise (20.12.2026) | Zeile vor dem ersten bzw. nach dem letzten Ziel: Verkehrsmittel wählen („Hinreise · wählen ⌄“ → „Hinreise · Zug“), gespeichert an der Reise (`hinv`/`abv`); bei „Flug“ **Flugdaten eintragen**; ein eingetragener Flug am ersten/letzten Tag steht dort statt der Wahl; Beobachter sehen nur Eingetragenes | `16` · plleg/plmode (data-i hin/ab) · C | ❌ in Arbeit 20.12. |
+| Fahrt zwischen Zielen | Verkehrsmittel wählen (Auto, Zug, Bus, Flug, Fähre), Dauer ca.; bei „Flug“ darunter **Flugdaten eintragen** (4.6) | `16` · plleg/plmode/plfl · C | ✅ `PlanerSeite` 20.12.: kleiner Knoten am Faden, Wahl und „Flugdaten eintragen“ (`FlugBlatt`) |
+| Hinreise / Abreise (20.12.2026) | Zeile vor dem ersten bzw. nach dem letzten Ziel: Verkehrsmittel wählen („Hinreise · wählen ⌄“ → „Hinreise · Zug“), gespeichert an der Reise (`hinv`/`abv`); bei „Flug“ **Flugdaten eintragen**; ein eingetragener Flug am ersten/letzten Tag steht dort statt der Wahl; Beobachter sehen nur Eingetragenes | `16` · plleg/plmode (data-i hin/ab) · C | ✅ `PlanerSeite.endZeile` 20.12. (Kern `ReiseAenderung.anAbreiseVerkehr`, `Reise.hinVerkehr/abVerkehr`) |
 | Reiseziel | Reise bearbeiten mit neuem Ziel | `18` · zieladd · C | ✅ „Reiseziel hinzufügen“ |
-| Flug (runder Knopf) | entfällt seit 20.12.2026: Flug über Hinreise/Abreise/Fahrt › Flug › „Flugdaten eintragen“; nur ohne Reiseziele steht der Knopf noch da | `16` · plfl · C | ⚠️ Knopf noch da (in Arbeit 20.12.) |
+| Flug (runder Knopf) | entfällt seit 20.12.2026: Flug über Hinreise/Abreise/Fahrt › Flug › „Flugdaten eintragen“; nur ohne Reiseziele steht der Knopf noch da | `16` · plfl · C | ✅ 20.12.: Knopf nur noch ohne Reiseziele |
 | Unterkünfte | Unterkünfte-Seite (4.5) | `16` · plstays · G | ✅ `UnterkuenfteSeite` |
 | Zeitraum | Kalender (An-/Abreise), Nächte verteilen | `16` · plrng → rngOpen · C | ✅ |
-| Angaben-Zeile am Ziel ⌄ | Ziel auf-/zuklappen: zeigt „Unterkunft“ und „Tage“ in der Karte; zugeklappt „Unterkunft offen“ (Akzent) bzw. Name der Unterkunft · Tage · Stopps | `16` · plzt/plZOpen/plZDef · C | ⚠️ alter Aufbau (Route oben, Abschnitte je Ziel unten) – Umbau in Arbeit 20.12. |
+| Angaben-Zeile am Ziel ⌄ | Ziel auf-/zuklappen: zeigt „Unterkunft“ und „Tage“ in der Karte; zugeklappt „Unterkunft offen“ (Akzent) bzw. Name der Unterkunft · Tage · Stopps | `16` · plzt/plZOpen/plZDef · C | ✅ `PlanerSeite.zielKarte/angabenZeile` 20.12.: Reisefaden wie Web, Standard offen wie `plZDef`; Oberflächentest `PlanerAblaufTests.testPlanerReisefaden` |
 | Unterkunft-Zeile | Unterkunft öffnen (gebucht/Kandidat) | `16` · plstay · C | ✅ |
 | Gemerkt · n | aufklappen | `16` · plgm · C | ✅ `PlanerSeite` geprüft 16.12. |
 | Tag-Zeile | aufklappen: Stopps + **„Tag auf der Karte planen ›“** (Karte, Plan halbhoch) | `16` · pltog/plday · C | ✅ „Tag auf der Karte planen“ |

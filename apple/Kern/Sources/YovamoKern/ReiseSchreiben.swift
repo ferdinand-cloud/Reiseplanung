@@ -95,6 +95,8 @@ public enum ReiseAenderung: Sendable, Equatable {
     case wegOptionen(tag: String, nach: String, optionen: WegOptionen)
     /// Verkehrsmittel zwischen zwei Zielen der Reise (`orte[i].v`)
     case zielVerkehr(index: Int, verkehr: ZielVerkehr)
+    /// Verkehrsmittel der Hinreise (`hinv`) bzw. Abreise (`abv`) der Reise (Web `plmode` mit `hin`/`ab`)
+    case anAbreiseVerkehr(abreise: Bool, verkehr: ZielVerkehr)
 
     // Reise (ReiseBearbeiten.swift)
     /// Name der Reise (nur Besitzer und Admins, wie `saveTrip`)
@@ -278,6 +280,8 @@ public enum ReiseAenderung: Sendable, Equatable {
             z["v"] = .text(v.rawValue)
             orte[i] = .objekt(z)
             o["orte"] = .liste(orte)
+        case .anAbreiseVerkehr(let ab, let v):
+            o[ab ? "abv" : "hinv"] = .text(v.rawValue)
         case .gemerkt(let g):
             g.anwenden(&o)
         default:
