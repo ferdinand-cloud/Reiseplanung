@@ -6,6 +6,14 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 21.12.2026 · Web-Rundgang: langer Reisename hart abgeschnitten, kompakter Plan unter der schwebenden Auswahl
+
+**Meldung:** Nächtlicher Rundgang (Auftrag Ferdinand) auf der Live-Seite v1211 im iPhone-Format mit langen Namen und 70 Orten.
+**Ursache:** (1) Reise-Menü: `#tripMenu .tm-head .tm-cn b` hat `display:flex` (für das Auge-Symbol der Beobachter) und zugleich `text-overflow:ellipsis` – auf Flex-Behältern wirkt die Ellipse nicht, der Name endet mitten im Wort („Ostküste USA mit einen“). Gleicher Fehler im `::before`-Titel des eingeklappten Reiseseiten-Kopfs. (2) `kvSpace()` rechnete den Platz für Tageslinie und kompakten Plan nur bis zum Tavi-Knopf; bei halb offenem Tagesplan ist der verdeckt und die schwebende Auswahl „Suche · Gemerkt · Plan“ (z-index 62) liegt mitten auf dem Plan. Beim Kürzen schrumpfte außerdem die Tag-Kapsel (Flex-Spalte ohne `flex:none`).
+**Lösung:** Name in eigenem `.tm-nm` mit Ellipse; Reiseseiten-Titel `display:block` mit gleicher Lage. `kvSpace(true)` endet für den Plan 8 px über der sichtbaren `#kvSel` (die Linie bleibt stehen); `.kvp-day`/`.kvp-add` `flex:none`.
+**Commit/Version:** v1212.
+**Test:** „Rundgang 21.12.: lange Reisenamen enden mit … (Reise-Menü, Reiseseite), kompakter Plan endet über der schwebenden Auswahl“.
+
 ## 20.12.2026 · iPhone-App: Reiseseite seitlich verschoben (Titel, „Abgeschlossen“, Tage, Personen abgeschnitten)
 
 **Meldung:** Ferdinand 20.12. 21:52 (iPhone-App, IMG_3603, Reise New York): „In der Reiseübersicht ist bei der Darstellung von den Tagen ein Problem“ / „Die Darstellung ist etwas verzogen … Ursache finden und beheben … sicherstellen, dass das nicht wieder passiert.“

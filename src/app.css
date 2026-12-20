@@ -6540,6 +6540,7 @@ body.k2e :is(#layers,#laySub) .lcats.shut,body.k2e :is(#layers,#laySub) .lines[h
 #tripMenu .tm-head .tm-th svg{width:22px;height:22px}
 #tripMenu .tm-head .tm-cn{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 #tripMenu .tm-head .tm-cn b{font:600 20px/1.2 var(--f-body);letter-spacing:-.3px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:6px}
+#tripMenu .tm-head .tm-cn b > .tm-nm{min-width:0;overflow:hidden;text-overflow:ellipsis} /* Ellipse wirkt nicht auf Flex-Behälter (FALLEN 5) */
 #tripMenu .tm-head .tm-cn small{font:400 13px/1.25 var(--f-body);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #tripMenu .tm-head .tm-cn small .tst{font-style:normal}
 #tripMenu .tm-head .tm-oi{display:grid;place-items:center;color:var(--muted);font-style:normal;width:auto;height:auto;background:none}
@@ -7495,7 +7496,7 @@ body.k2e .kvplan:not([hidden]){display:flex;flex-direction:column;position:fixed
 .kvp-seg button svg{width:17px;height:17px}
 .kvp-seg button small{font:500 10.5px/1 var(--f-body)}
 .kvp-seg button[aria-checked=true]{background:var(--acglas),var(--accent);color:var(--onac,#fff)}
-.kvp-add{display:flex;align-items:center;gap:10px;margin-top:4px;padding:6px 4px;border:0;background:none;color:var(--muted);font:500 14px/1 var(--f-body);cursor:pointer}
+.kvp-add{flex:none;display:flex;align-items:center;gap:10px;margin-top:4px;padding:6px 4px;border:0;background:none;color:var(--muted);font:500 14px/1 var(--f-body);cursor:pointer}
 .kvp-add svg{width:16px;height:16px;margin:0 7px}
 /* Unten: Suche · Wunschliste · Tagebuch in einem Element */
 body.k2e .k2dock .kvbar{display:flex;align-items:center;flex:1;min-width:0;height:52px;padding:0 6px 0 4px;border-radius:26px;position:relative;isolation:isolate;
@@ -7610,7 +7611,7 @@ body.kvover .mvghost{opacity:0}
 @keyframes kvNew{0%{background:color-mix(in srgb,var(--accent) 22%,transparent)}100%{background:transparent}}
 body.kvdrag .kvplan .kvp{padding-bottom:46px}
 /* kompakter Plan: Tag-Kapsel oben öffnet den ganzen Plan (Vorschlag 1, 08.12. 22:36) */
-.kvp-day{display:flex;align-items:center;gap:6px;max-width:calc(100% - 36px);height:30px;margin:0 0 8px 2px;padding:0 10px 0 6px;border:0;border-radius:15px;background:rgba(118,118,128,.12);color:var(--ink);font:600 13px/1 var(--f-body);cursor:pointer;white-space:nowrap;overflow:hidden}
+.kvp-day{flex:none;display:flex;align-items:center;gap:6px;max-width:calc(100% - 36px);height:30px;margin:0 0 8px 2px;padding:0 10px 0 6px;border:0;border-radius:15px;background:rgba(118,118,128,.12);color:var(--ink);font:600 13px/1 var(--f-body);cursor:pointer;white-space:nowrap;overflow:hidden}
 .kvp-day:active{transform:scale(.97)}
 .kvp-day i{flex:none;width:19px;height:19px;border-radius:50%;display:grid;place-items:center;color:#fff;font:600 10.5px/1 var(--f-body);font-style:normal}
 .kvp-day span{color:var(--muted);font-weight:500;overflow:hidden;text-overflow:ellipsis}
@@ -7878,7 +7879,7 @@ img[data-ph]{transition:opacity .35s ease}
 /* Scrollkopf (R1-12): Glas im Kopf erst beim Scrollen; Reiseseite mit kleinem Titel im Glas-Kopf, sobald das Titelbild weg ist */
 .chi.sc:not(.rsp):not(.main) > .chi-in > .chi-top,.chi.sc:not(.rsp):not(.main) > .chi-top{background:color-mix(in srgb,color-mix(in srgb,var(--ink) 4%,var(--sheet)) 74%,transparent) !important;-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:0 .5px 0 var(--line,rgba(60,60,67,.18));transition:background-color .2s ease,box-shadow .2s ease}
 .chi.rsp .rsp-top > *{position:relative;z-index:1}
-.chi.rsp .rsp-top::before{content:attr(data-t);position:absolute;left:0;right:0;top:0;height:calc(env(safe-area-inset-top,0px) + 56px);box-sizing:border-box;padding:0 64px 14px;display:flex;align-items:flex-end;justify-content:center;font:600 17px/1.2 var(--f-body);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:color-mix(in srgb,var(--sheet) 74%,transparent);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:0 .5px 0 var(--line,rgba(60,60,67,.18));opacity:0;transition:opacity .2s ease}
+.chi.rsp .rsp-top::before{content:attr(data-t);position:absolute;left:0;right:0;top:0;height:calc(env(safe-area-inset-top,0px) + 56px);box-sizing:border-box;padding:calc(env(safe-area-inset-top,0px) + 21.6px) 64px 0;display:block;text-align:center;font:600 17px/1.2 var(--f-body);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:color-mix(in srgb,var(--sheet) 74%,transparent);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:0 .5px 0 var(--line,rgba(60,60,67,.18));opacity:0;transition:opacity .2s ease}
 .chi.rsp.hdr .rsp-top::before{opacity:1}
 .chi.rsp.hdr .rsp-top .chi-x{box-shadow:none}
 .rsp-hero > img,.rsp-hero > i{will-change:transform}

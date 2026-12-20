@@ -20084,6 +20084,28 @@ await test("Reiseseite: Reisende als Gesichter-Stapel neben dem Status (eigenes 
   ok(await rp(`PL.open && PL.v==="setm"`), "Tipp auf den Stapel öffnet nicht „Mitreisende“");
   await rp(`META.t_test = undefined; delete META.t_test; true`);
 });
+/* Web-Rundgang 21.12.2026: Kürzung mit „…“ wirkt nie auf einem Flex-/Grid-Element mit eigenem Text (Text wird sonst hart abgeschnitten) */
+const flexEllips = () => page.evaluate(() => { const bad = []; document.querySelectorAll("body *").forEach(e => { if(e.closest("[hidden]")) return;
+  if(![...e.childNodes].some(n => n.nodeType===3 && n.textContent.trim())) return; const cs = getComputedStyle(e);
+  if(/flex|grid/.test(cs.display) && cs.textOverflow==="ellipsis" && e.scrollWidth > e.clientWidth + 1) bad.push((e.id || e.className)+": "+e.textContent.trim().slice(0, 30)); }); return bad; });
+await test("Rundgang 21.12.: lange Reisenamen enden mit … (Reise-Menü, Reiseseite), kompakter Plan endet über der schwebenden Auswahl", async () => {
+  await seed(); const LANG = "Ostküste USA mit einem sehr langen Reisenamen zum Testen";
+  await rp(`T().name = ${JSON.stringify(LANG)}; kvRender(); setSheet("mid"); true`); await page.waitForTimeout(700);
+  // Tipp auf die Tageslinie bei halb offenem Bereich: Plan endet über „Suche · Gemerkt · Plan“, Tageskopf behält seine Höhe
+  await page.locator("#kvLine [data-act=kvplan]").first().click(); await page.waitForTimeout(500);
+  const kp = await page.evaluate(() => { const p = document.getElementById("kvPlan").getBoundingClientRect(), s = document.getElementById("kvSel").getBoundingClientRect(), d = document.querySelector("#kvPlan .kvp-day"); return {pb:Math.round(p.bottom), st:Math.round(s.top), dh:d ? Math.round(d.getBoundingClientRect().height) : 0}; });
+  ok(kp.pb <= kp.st, "Kompakter Plan liegt unter der schwebenden Auswahl: "+JSON.stringify(kp));
+  ok(kp.dh >= 29, "Tageskopf im kompakten Plan gestaucht: "+JSON.stringify(kp));
+  await rp(`kvPlanClose(); true`);
+  await click("#kvTrip"); await page.waitForTimeout(400);
+  const nm = await page.evaluate(() => { const e = document.querySelector("#tripMenu .tm-head .tm-nm"); if(!e) return null; const cs = getComputedStyle(e); return {d:cs.display, to:cs.textOverflow, cut:e.scrollWidth > e.clientWidth}; });
+  ok(nm && nm.d!=="flex" && nm.to==="ellipsis" && nm.cut, "Name im Reise-Menü nicht mit … gekürzt: "+JSON.stringify(nm));
+  const fe = await flexEllips(); ok(!fe.length, "Text auf Flex-Element hart abgeschnitten: "+fe.join(" | "));
+  await rp(`closeMenus(); true`); await page.waitForTimeout(300);
+  // Reiseseite: Titel im eingeklappten Kopf ist kein Flex-Behälter (sonst kein …)
+  await rp(`PROF = {name:"tester"}; openProfile(); rspOpen("t_test"); true`); await page.waitForTimeout(600);
+  ok(await page.evaluate(() => { const e = document.querySelector("#rspView .rsp-top"); return !!e && getComputedStyle(e, "::before").display==="block" && getComputedStyle(e, "::before").textOverflow==="ellipsis"; }), "Reiseseite: Kopf-Titel kann nicht mit … enden");
+});
 srv.close();
 if(SHARD){ console.log("@@"+JSON.stringify(results)); process.exit(0); }
 report(results);
