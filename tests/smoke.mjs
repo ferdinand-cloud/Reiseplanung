@@ -1881,7 +1881,7 @@ await test("Chat: offener Chat im Vollbild ohne obere Leiste, Name ohne @", asyn
   ok(hd.y < 40, "Chatkopf nicht oben: "+hd.y);
   // Profilbild im Chatkopf ~22 % größer als in der Übersicht-Größe „sm“ (32 → 39 px, Ferdinand 07.12.2026)
   const avW = await page.evaluate(() => Math.round(document.querySelector("#chView .ch-head .ch-av").getBoundingClientRect().width));
-  ok(avW >= 38 && avW <= 41, "Profilbild im Chatkopf nicht größer: "+avW);
+  ok(avW >= 35 && avW <= 37, "Profilbild im Chatkopf nicht 36 px (Glaskapsel 44 px, WhatsApp-Kopf 20.12.2026): "+avW);
   // Senden = Papierflieger, kein Pfeil nach oben (Ferdinand 07.12.2026)
   ok(await page.evaluate(() => { const p = document.querySelector("#chView .ch-send svg path"); return !!p && p.getAttribute("d").indexOf("M21 3.2")===0; }), "Senden-Knopf zeigt keinen Papierflieger");
   await rp(`closeChPage(); true`); await page.waitForTimeout(200);
