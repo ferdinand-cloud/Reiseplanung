@@ -535,6 +535,7 @@ await test("Tagesleiste einklappen (20.12.2026, Entwurf C Punktlinie): nach link
   const m = await rp(`(function(){ var r = $("kvLine").getBoundingClientRect(), b = document.querySelector("#kvLine .kv-mini"); return {w:r.width, l:r.left, pts:b.querySelectorAll("i").length, pf:!!b.querySelector("svg"), st:!!document.querySelector("#kvLine .kv-st"), hit:document.elementFromPoint(r.left + 36, r.top + r.height/2)===b}; })()`);
   ok(m.w <= 20 && m.l <= 8 && m.pts===n && m.pf && !m.st, "Punktlinie falsch: "+JSON.stringify(m)+" bei "+n+" Stopps");
   ok(m.hit, "Tippziel der Punktlinie ist nicht auf 44 px vergrößert");
+  await shot("tagesleiste-eingeklappt");
   ok(await rp(`localStorage.getItem("rp-kvmini")==="1"`), "Eingeklappt wird nicht gemerkt");
   await rp(`kvRender(); true`); ok(await rp(`$("kvLine").classList.contains("mini")`), "Neuzeichnen klappt die Leiste wieder aus");
   // Antippen klappt aus
