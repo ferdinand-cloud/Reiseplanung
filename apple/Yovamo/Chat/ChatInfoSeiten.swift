@@ -158,6 +158,7 @@ struct ChatGeteiltSeite: View {
                         }
                     }
                 }
+                .scrollGrundAus()
             }
         case .orte:
             ScrollViewReader { leser in

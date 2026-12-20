@@ -1741,3 +1741,9 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Ursache: `ChatModell.einstellen` übernimmt Änderungen „sofort anzeigen“ nur für bekannte Felder; `fav` fehlte (beim Bau von Favoriten am 19.12. nicht ergänzt) – ohne Firebase (Vorschau/Tests) schaltet er nie.
 - Lösung: `case "fav": e.favorit = (v as? Bool) ?? false` im Sofort-Block.
 - Test: `ChatAblaufTests.testFavoritImChatOhneSpaetenHinweis`.
+
+## 20.12.2026 – iPhone: Kopf der Bereiche von unten grau abgesetzt, Inhalt weiß (harte Kante)
+- Symptom (Ferdinand, IMG_3581–3583): Reise-Menü, Karten-Menü und ÖPNV zeigen einen grauen Kopf über weißem Inhalt mit harter Kante; die weißen Blöcke sind nicht mehr zu sehen, im ÖPNV-Bereich klebt „Verkehrsmittel“ am Kopf und „Alle · Keine“ wirken verrutscht.
+- Ursache: Seit dem ÖPNV-Stil (iphone/blatt-stil, 20.12.) setzt `BlattGrund` `.scrollContentBackground(.visible)` für das ganze Blatt, damit Listen grau-weiß zeichnen. Das gilt über die Umgebung auch für einfache `ScrollView`s: sie malen einen eigenen weißen Grund über das Grau. Kopf und Fußknopf liegen außerhalb und bleiben grau. Belegt an den Ablauf-Bildern: `oepnv-filter.png` vom 16.12. Rand grau (242,242,247), vom 20.12. weiß (255,255,255).
+- Lösung: alle 110 `ScrollView`s der App mit `.scrollGrundAus()`; unter einem `BereichKopf` und im Reise-Menü `.weicheKante()` (Wahl A: Inhalt läuft beim Scrollen weich aus). ÖPNV-Bereich: Abstand über der Überschrift, „Alle · Keine“ in der Zeile der Überschrift, wenn kein Hinweistext da ist.
+- Test: `BlattGrundTests.jedeScrollViewOhneEigenenGrund`, `KarteAblaufTests.testKartenMenueFilterBereich`.

@@ -91,6 +91,7 @@ struct AnkuendigungsKreise: View {
                     HStack(alignment: .top, spacing: 14) { kreise(l) }
                     .padding(.vertical, 2)
                 }
+                .scrollGrundAus()
                 .scrollIndicators(.hidden)
             }
         }
@@ -178,6 +179,7 @@ struct FreundePlanenLeiste: View {
                         }
                         .padding(.horizontal, 16)
                     }
+                    .scrollGrundAus()
                     .scrollIndicators(.hidden)
                 }
             }

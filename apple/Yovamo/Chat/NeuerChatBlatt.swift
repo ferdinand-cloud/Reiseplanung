@@ -225,6 +225,7 @@ private struct MitgliederHinzufuegen: View {
                             }
                             .padding(.vertical, 4)
                         }
+                        .scrollGrundAus()
                         .onChange(of: gewaehlt.count) { if let l = gewaehlt.last { withAnimation { sp.scrollTo(l, anchor: .trailing) } } }
                     }
                 }

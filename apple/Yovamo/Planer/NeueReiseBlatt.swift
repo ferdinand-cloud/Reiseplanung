@@ -121,6 +121,7 @@ struct NeueReiseBlatt: View {
             .padding(.top, 6)
             .animation(.smooth(duration: 0.28), value: option)
         }
+        .scrollGrundAus()
         .scrollDismissesKeyboard(.interactively)
         .navigationTitle("Neue Reise")
         .navigationBarTitleDisplayMode(.inline)
@@ -248,6 +249,7 @@ struct NeueReiseBlatt: View {
             .animation(.smooth(duration: 0.3), value: ziele.count)
             .animation(.smooth(duration: 0.25), value: naechte)
         }
+        .scrollGrundAus()
         .background(Farbe.grund)
         .navigationTitle("Neue Reise")
         .navigationBarTitleDisplayMode(.inline)

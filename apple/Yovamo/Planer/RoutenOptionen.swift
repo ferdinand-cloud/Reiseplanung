@@ -48,6 +48,7 @@ struct RoutenOptionenSeite: View {
             .padding(.horizontal, 18)
             .padding(.top, 4)
         }
+        .scrollGrundAus()
         .scrollBounceBehavior(.basedOnSize)
         .navigationTitle("Optionen")
         .navigationBarTitleDisplayMode(.inline)

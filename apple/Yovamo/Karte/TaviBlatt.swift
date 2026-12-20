@@ -123,6 +123,7 @@ struct TaviBlatt: View {
                 }
                 .padding(16)
             }
+            .scrollGrundAus()
             .scrollDismissesKeyboard(.interactively)
             .onChange(of: c.nachrichten.last?.text) { _, _ in
                 withAnimation(Bewegung.ruhig) { leser.scrollTo(c.nachrichten.last?.id, anchor: .bottom) }
@@ -167,6 +168,7 @@ struct TaviBlatt: View {
                 }
                 .padding(.horizontal, 16)
             }
+            .scrollGrundAus()
             HStack(alignment: .bottom, spacing: 8) {
                 TextField(diktierHinweis ? "Diktieren über das Mikrofon der Tastatur" : "Frag die KI …", text: $eingabe, axis: .vertical)
                     .lineLimit(1...5)

@@ -241,6 +241,7 @@ struct EntdeckenSeite: View {
                                     }
                                     .scrollTargetLayout()
                                 }
+                                .scrollGrundAus()
                                 .scrollTargetBehavior(.paging)
                                 .scrollPosition(id: $aktuell)
                                 .refreshable { await modell.neuLaden(mitte) }

@@ -242,6 +242,7 @@ struct StoryArchiv: View {
                 ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
             }
         }
+        .scrollGrundAus()
         .navigationTitle("Story-Archiv")
         .navigationBarTitleDisplayMode(.inline)
         .task { await laden() }

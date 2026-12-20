@@ -67,6 +67,7 @@ struct ReiseMenueBlatt: View {
                 .padding(.horizontal, 16)
                 .padding(.bottom, 12)
             }
+            .weicheKante(unten: true)
             .scrollDismissesKeyboard(.interactively)
             if !alleSeite && suche.isEmpty {
                 // Heller Glasknopf wie die runden Knöpfe oben statt blauer Hauptaktion (Ferdinand 19.12.2026, Wahl A:
@@ -407,6 +408,7 @@ struct ReiseMenueBlatt: View {
                 }
                 .padding(.vertical, 2)
             }
+            .scrollGrundAus()
             .scrollIndicators(.hidden)
         }
     }

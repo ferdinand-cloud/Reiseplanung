@@ -320,6 +320,7 @@ struct EmojiWahl: View {
                     }
                     .padding(.bottom, 12)
                 }
+                .scrollGrundAus()
                 .scrollDismissesKeyboard(.immediately)
                 if suche.isEmpty {
                     HStack(spacing: 0) {

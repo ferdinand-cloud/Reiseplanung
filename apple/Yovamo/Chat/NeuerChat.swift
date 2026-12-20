@@ -57,6 +57,7 @@ struct NeuerChat: View {
                                 }
                                 .padding(.vertical, 4)
                             }
+                            .scrollGrundAus()
                         }
                     } footer: {
                         Text("\(gewaehlt.count) gewählt")

@@ -216,6 +216,7 @@ struct EntdeckenFilterBereich: View {
                 }
                 .padding(.vertical, 2)
             }
+            .scrollGrundAus()
             .scrollIndicators(.hidden)
             .scrollClipDisabled()
         }
@@ -335,6 +336,7 @@ struct EntdeckenFilterBereich: View {
                         }
                     }
                 }
+                .scrollGrundAus()
                 .scrollIndicators(.hidden)
                 .scrollClipDisabled()
             }

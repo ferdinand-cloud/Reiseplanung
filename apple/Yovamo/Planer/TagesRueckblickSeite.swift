@@ -51,6 +51,7 @@ struct TagesRueckblickSeite: View {
                                             removal: .move(edge: richtung == .trailing ? .leading : .trailing)))
                 }
             }
+            .scrollGrundAus()
             .simultaneousGesture(wischen)
             .scrollIndicators(.hidden)
             .ignoresSafeArea(edges: .top)
@@ -123,6 +124,7 @@ struct TagesRueckblickSeite: View {
                 }
                 .padding(4)
             }
+            .scrollGrundAus()
             .scrollIndicators(.hidden)
             .glassEffect(.regular, in: Capsule())
             .onAppear { leser.scrollTo(tag, anchor: .center) }
@@ -376,6 +378,7 @@ private struct RueckblickInhalt: View {
                     }
                     .padding(.horizontal, 14)
                 }
+                .scrollGrundAus()
                 .scrollIndicators(.hidden)
                 .padding(.horizontal, -14)
                 .padding(.top, 12)

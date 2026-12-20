@@ -61,6 +61,7 @@ struct ReiseSeite: View {
                 .padding(.bottom, 24)
             }
         }
+        .scrollGrundAus()
         .ignoresSafeArea(edges: .top)
         .background(Farbe.grund)
         .fullScreenCover(item: $galerie) { g in
@@ -289,6 +290,7 @@ struct ReiseSeite: View {
                     .padding(.horizontal, 2)
                     .padding(.vertical, 3)
                 }
+                .scrollGrundAus()
                 .scrollClipDisabled()
             }
         }

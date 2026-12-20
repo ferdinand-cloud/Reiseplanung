@@ -292,6 +292,7 @@ struct GemerktListe: View {
                         }
                         .padding(.horizontal, 16)
                     }
+                    .scrollGrundAus()
                 }
                 .padding(.vertical, 6)
                 .listRowInsets(EdgeInsets())
@@ -337,6 +338,7 @@ struct GemerktListe: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 6)
         }
+        .scrollGrundAus()
         .sensoryFeedback(.selection, trigger: kategorien)
     }
 
