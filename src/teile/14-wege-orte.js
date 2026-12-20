@@ -63,13 +63,10 @@ function tap(x, y){
   if(viaPick){
     var lp = dayLegs(cur)[viaPick.li]; if(!lp){ endViaPick(); return; }
     var hit = VIAMK.filter(function(m){ return m.li===viaPick.li && Math.hypot(m.x-x, m.y-y) < 16; })[0];
-    // erneuter Tipp auf einen gesetzten Wegpunkt: Rückfrage von unten „Löschen“/„Abbrechen“ (Ferdinand 20.12.2026)
-    if(hit){ var hq = legVia(lp[0], lp[1])[hit.vi], vli = viaPick.li;
-      askConfirm("Wegpunkt löschen?", "Die Route führt dann nicht mehr über diesen Punkt.", "Löschen", function(){
-        var l2 = dayLegs(cur)[vli]; if(!l2) return; var vv0 = legVia(l2[0], l2[1]).slice(), j = vv0.findIndex(function(q){ return q===hq || (q && hq && q[0]===hq[0] && q[1]===hq[1]); }); if(j < 0) return;
-        vv0.splice(j, 1); setLegVia(l2[0], l2[1], vv0); toast("Wegpunkt gelöscht", false);
-        if(viaPick) viaBanner(); scheduleOverlay(); renderSheetSoon(); });
-      return; }
+    // erneuter Tipp auf einen gesetzten Wegpunkt: daneben zwei Kreise, Mülleimer (rot) links, × rechts (Ferdinand 20.12.2026);
+    // ein Tipp daneben schließt nur die Kreise
+    if($("viaAsk")){ viaAskClose(); return; }
+    if(hit){ viaAskOpen(hit, viaPick.li, legVia(lp[0], lp[1])[hit.vi]); return; }
     else { var ll = map.unproject([x, y]); addVia(lp[0], lp[1], {la:ll.lat, lo:ll.lng}); }
     viaBanner(); scheduleOverlay(); renderSheetSoon(); return;
   }

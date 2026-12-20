@@ -7054,29 +7054,38 @@ await test("Wegpunkte lenken auch U-Bahn & Bus: Route führt durch den Wegpunkt"
   await shot("oepnv-wegpunkt");
 });
 
-await test("Weg lenken: erneuter Tipp auf einen Wegpunkt fragt von unten „Löschen“/„Abbrechen“ (20.12.)", async () => {
+await test("Weg lenken: erneuter Tipp auf einen Wegpunkt zeigt daneben Mülleimer (rot, links) und × (rechts) (20.12.)", async () => {
   await seed();
   const li = await rp(`(function(){ var L = dayLegs(cur); for(var i = 0; i < L.length; i++){ if(L[i][0] && L[i][0].id && L[i][1] && L[i][1].id && hasLoc(L[i][0]) && hasLoc(L[i][1])) return i; } return -1; })()`);
   ok(li > -1, "keine Etappe gefunden");
-  const mk = async () => rp(`(function(){ var L = dayLegs(cur)[${li}]; drawOverlay(); var m = VIAMK.filter(function(q){ return q.li===${li}; })[0]; return m ? [m.x, m.y] : null; })()`);
+  const mk = async () => rp(`(function(){ drawOverlay(); var m = VIAMK.filter(function(q){ return q.li===${li}; })[0], r = map.getContainer().getBoundingClientRect(); return m ? [r.left + m.x, r.top + m.y] : null; })()`);
+  const n = async () => rp(`legVia(dayLegs(cur)[${li}][0], dayLegs(cur)[${li}][1]).length`);
   await rp(`(function(){ var L = dayLegs(cur)[${li}]; setLegVia(L[0], L[1], [[(+L[0].la + +L[1].la)/2, (+L[0].lo + +L[1].lo)/2]]); startViaPick(${li}); })()`);
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(500);
   ok((await page.locator("#pick").innerText()).includes("um ihn zu löschen"), "Hinweis im Banner nennt nicht „löschen“");
   let xy = await mk(); ok(xy, "Wegpunkt-Marke fehlt");
-  await rp(`tap(${xy[0]}, ${xy[1]})`);
-  await page.locator("#cfPop .cfc").waitFor({state:"visible", timeout:3000});
-  ok((await page.locator("#cfT").innerText()).includes("Wegpunkt löschen"), "Rückfrage-Titel falsch");
-  ok(await page.locator("#cfPop .cf-ok.del").innerText()==="Löschen", "roter Knopf „Löschen“ fehlt");
-  ok(await rp(`legVia(dayLegs(cur)[${li}][0], dayLegs(cur)[${li}][1]).length`)===1, "Wegpunkt wurde ohne Rückfrage gelöscht");
-  await page.locator("#cfPop .cf-no").click();
+  await page.mouse.click(xy[0], xy[1]);
+  await page.locator("#viaAsk").waitFor({state:"visible", timeout:3000});
+  await rp(`Promise.all($("viaAsk").getAnimations().map(function(a){ return a.finished; })).then(function(){ return 1; })`); await shot("wegpunkt-kreise");
+  const g = await rp(`(function(){ var d = $("viaAsk").querySelector(".va-del").getBoundingClientRect(), x = $("viaAsk").querySelector(".va-x").getBoundingClientRect(); return {d:[d.left, d.top, d.width], x:[x.left, x.top, x.width], col:getComputedStyle($("viaAsk").querySelector(".va-del")).color}; })()`);
+  ok(g.d[0] < g.x[0] && Math.abs(g.d[1] - g.x[1]) < 2, "Mülleimer nicht links neben ×: "+JSON.stringify(g));
+  ok(Math.abs(g.d[2] - 44) < 1 && Math.abs(g.x[2] - 44) < 1, "Kreise nicht 44 px: "+JSON.stringify(g));
+  ok(/rgb\((19[0-9]|2\d\d), (7|8|9)\d, /.test(g.col), "Mülleimer nicht rot: "+g.col);
+  ok(Math.hypot(g.d[0] - xy[0], g.d[1] + 22 - xy[1]) < 80, "Kreise nicht neben dem Wegpunkt: "+JSON.stringify([g, xy]));
+  ok(await n()===1, "Wegpunkt wurde sofort gelöscht");
+  // × schließt nur die Kreise
+  await page.locator("#viaAsk .va-x").click();
+  ok(!(await page.locator("#viaAsk").count()) && await n()===1 && await rp(`!!viaPick`), "× schließt nicht oder löscht/beendet");
+  // Tipp daneben schließt nur die Kreise, setzt keinen neuen Punkt
+  xy = await mk(); await page.mouse.click(xy[0], xy[1]); await page.locator("#viaAsk").waitFor({state:"visible", timeout:3000});
+  await page.mouse.click(xy[0] - 120, xy[1] + 160);
   await page.waitForTimeout(200);
-  ok(await rp(`legVia(dayLegs(cur)[${li}][0], dayLegs(cur)[${li}][1]).length`)===1, "Abbrechen hat den Wegpunkt gelöscht");
-  ok(await rp(`!!viaPick`), "Abbrechen beendet den Wählmodus");
-  xy = await mk(); await rp(`tap(${xy[0]}, ${xy[1]})`);
-  await page.locator("#cfPop .cf-ok.del").click();
+  ok(!(await page.locator("#viaAsk").count()) && await n()===1, "Tipp daneben schließt nicht nur die Kreise");
+  // Mülleimer löscht
+  xy = await mk(); await page.mouse.click(xy[0], xy[1]); await page.locator("#viaAsk .va-del").click();
   await page.waitForTimeout(200);
-  ok(await rp(`legVia(dayLegs(cur)[${li}][0], dayLegs(cur)[${li}][1]).length`)===0, "Löschen entfernt den Wegpunkt nicht");
-  ok(await rp(`!!viaPick && !$("pick").hidden`), "nach dem Löschen ist der Wählmodus zu");
+  ok(await n()===0, "Mülleimer löscht den Wegpunkt nicht");
+  ok(!(await page.locator("#viaAsk").count()) && await rp(`!!viaPick && !$("pick").hidden`), "nach dem Löschen Kreise offen oder Wählmodus zu");
   await rp(`endViaPick()`);
 });
 await test("ÖPNV-Navigation führt durch die Wegpunkte der Etappe (Vorschau und Führung)", async () => {
