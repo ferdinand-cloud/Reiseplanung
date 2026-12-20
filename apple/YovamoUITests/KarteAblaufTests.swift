@@ -176,6 +176,28 @@ final class KarteAblaufTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(t[2], 15.9, "Karte zoomt nicht hinein: \(wert)")
     }
 
+    /// Erledigte Stopps als blasser Stapel oben in der Tagesleiste, Antippen fächert sie rechts auf (Ferdinand 20.12.2026, Entwurf A)
+    @MainActor func testErledigteGestapeltUndAufgefaechert() {
+        app = XCUIApplication()
+        app.launchArguments = ["-vorschau", "karte-erledigt"]
+        app.launch()
+        XCTAssertTrue(app.buttons["Kartenebenen"].waitForExistence(timeout: 15), "Kartenseite erscheint nicht")
+        sleep(2)
+        let stapel = app.buttons["tageslinie-erledigt"]
+        XCTAssertTrue(stapel.waitForExistence(timeout: 5), "Kein Stapel der erledigten Stopps")
+        XCTAssertEqual(stapel.label, "2 erledigte Stopps zeigen")
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH '1. '")).firstMatch.exists, "Erledigter Stopp steht noch einzeln in der Linie")
+        stapel.tap()
+        let zu = app.buttons["Erledigte zuklappen"]
+        XCTAssertTrue(zu.waitForExistence(timeout: 3), "Fächer öffnet nicht")
+        let kreise = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Stopp ' AND label ENDSWITH '(erledigt)'"))
+        XCTAssertEqual(kreise.count, 2, "Fächer zeigt nicht beide erledigten Stopps")
+        XCTAssertGreaterThan(kreise.firstMatch.frame.minX, stapel.frame.maxX, "Fächer liegt nicht rechts neben dem Stapel")
+        bild("erledigt-faecher")
+        zu.tap()
+        XCTAssertTrue(zu.waitForNonExistence(timeout: 3), "‹ klappt nicht zu")
+    }
+
     /// Etappe aufklappen › Stern öffnet „Vorschläge auf dem Weg“ mit den Reitern wie Web (Gemerkt · Ziele · Freunde · Öffentlich)
     @MainActor func testVorschlaegeAufDemWegReiter() {
         starten()

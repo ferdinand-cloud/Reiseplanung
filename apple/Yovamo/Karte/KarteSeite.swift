@@ -279,6 +279,15 @@ struct KarteSeite: View {
         o["order"] = .objekt(ord)
         return Reise(id: r.id, roh: .objekt(o))
     }
+
+    /// Test „Erledigte gestapelt“ (Ferdinand 20.12.2026): die ersten beiden Stopps des gezeigten Tages sind erledigt
+    static func ersteErledigt(_ r: Reise, tag: String?) -> Reise {
+        guard let t = tag, case .objekt(var o) = r.roh else { return r }
+        var dn = o["done"]?.objekt ?? [:]
+        for s in r.stopps(t).filter({ !$0.istPlatzhalter }).prefix(2) { dn[s.id] = .wahr(true) }
+        o["done"] = .objekt(dn)
+        return Reise(id: r.id, roh: .objekt(o))
+    }
     #endif
 
     static func startTag(_ k: ReiseKopf) -> String? {
@@ -891,15 +900,20 @@ struct KarteSeite: View {
 
     /// Fingerstelle über der Tageslinie → Einfügestelle (0 … Anzahl sichtbarer Stopps), sonst nil
     /// Fingerstelle → Zeile der Tageslinie (Rollstand eingerechnet; seit 20.12.2026 rollt die Linie statt zu blättern)
+    /// Erledigte stehen oben als Stapel (eine Zeile, Ferdinand 20.12.2026): Zeile 0 = erster Kreis darunter
     private func zeileInLinie(_ p: CGPoint) -> Double {
-        Double((p.y - linienRahmen.minY - TagesLinie.randOben + linienVersatz) / TagesLinie.raster)
+        let stapel: CGFloat = {
+            guard let r = modell.reise, let t = tag, !TagesLinie.teile(r, t).erledigt.isEmpty else { return 0 }
+            return TagesLinie.raster
+        }()
+        return Double((p.y - linienRahmen.minY - TagesLinie.randOben - stapel + linienVersatz) / TagesLinie.raster)
     }
 
     private func stelleInLinie(_ p: CGPoint) -> Int? {
         guard tag != nil, !unterwegs, !beobachter, linienRahmen.width > 0,
               linienRahmen.insetBy(dx: -24, dy: -20).contains(p), let r = modell.reise, let t = tag else { return nil }
         let i = Int(zeileInLinie(p).rounded())
-        return max(0, min(r.stopps(t).count, i))
+        return TagesLinie.stelle(zeile: max(0, i), r, t)
     }
 
     /// Platzhalter der Tageslinie unter dem Finger (Web kvSlotHit: mittlere Hälfte des Eintrags), nur für gemerkte Orte (kvSlotCan)
@@ -907,7 +921,7 @@ struct KarteSeite: View {
         guard tag != nil, !unterwegs, !beobachter, linienRahmen.width > 0,
               linienRahmen.insetBy(dx: -24, dy: 0).contains(p), let r = modell.reise, let t = tag,
               let o = r.orte[id], !o.istPlatzhalter, o.art != "hotel", o.unterortVon == nil, r.tag(von: id) == nil else { return nil }
-        let stopps = r.stopps(t)
+        let stopps = TagesLinie.teile(r, t).linie
         let y = zeileInLinie(p)
         let k = Int(y.rounded(.down)), rest = y - Double(k)
         guard k >= 0, k < stopps.count, rest >= 0.25, rest <= 0.75, stopps[k].istPlatzhalter else { return nil }
@@ -1736,7 +1750,8 @@ extension KarteSeite {
             if let vorschau {
                 tag = Self.startTag(k) ?? vorschau.tage.first?.schluessel
                 // Bildvergleich „Kompakter Plan bei vielen Stopps“ (LUECKEN): zehn Stopps am gezeigten Tag
-                modell.vorschauStarten(vorschauStart == "kompakt-viele" ? Self.vieleStopps(vorschau, tag: tag) : vorschau, ich: uid)
+                modell.vorschauStarten(vorschauStart == "kompakt-viele" ? Self.vieleStopps(vorschau, tag: tag)
+                                       : vorschauStart == "erledigt" ? Self.ersteErledigt(vorschau, tag: tag) : vorschau, ich: uid)
                 orteZeigen = vorschauStart == "orte"
                 try? await Task.sleep(for: .milliseconds(600))
                 switch vorschauStart {

@@ -274,6 +274,25 @@ struct TagesLinie: View {
         return stopps.firstIndex { !reise.erledigt($0.id) && !$0.istPlatzhalter }
     }
 
+    /// Erledigte Stopps (ohne Platzhalter) stehen nicht einzeln in der Linie, sondern oben als ein blasser Stapel
+    /// (Ferdinand 20.12.2026, Entwurf A „Gestapelt“, Web kv-dg). Liefert alle Stopps, die erledigten und die Kreise der Linie.
+    static func teile(_ reise: Reise, _ t: String) -> (alle: [Ort], erledigt: [Ort], linie: [Ort]) {
+        let alle = reise.stopps(t)
+        let dn = alle.filter { reise.erledigt($0.id) && !$0.istPlatzhalter }
+        let ids = Set(dn.map(\.id))
+        return (alle, dn, alle.filter { !ids.contains($0.id) })
+    }
+
+    /// Zeile der Linie (0 = erster Kreis unter dem Stapel) → Stelle in allen Stopps des Tages (für Hineinziehen)
+    static func stelle(zeile: Int, _ reise: Reise, _ t: String) -> Int {
+        let tl = teile(reise, t), alle = tl.alle, linie = tl.linie
+        guard zeile < linie.count else { return alle.count }
+        return alle.firstIndex { $0.id == linie[max(0, zeile)].id } ?? alle.count
+    }
+
+    /// Fächer der erledigten Stopps rechts neben dem Stapel (Web #kvDf)
+    @State private var faecher = false
+
     /// „Name · 🚶 12 min“ neben dem nächsten Stopp (Web kv-nxl), Zeit aus dem Weg dorthin
     private func naechsterHinweis(_ o: Ort) -> some View {
         let w = reise.kartenWege(tag: tag.schluessel, beobachter: false).first { $0.nach.id == o.id }
@@ -310,20 +329,24 @@ struct TagesLinie: View {
     @State private var inhaltH: CGFloat = 0
 
     var body: some View {
-        let stopps = reise.stopps(tag.schluessel)
-        let nx = naechster(stopps)
-        let zeilen = stopps.count + (einfuegeStelle != nil ? 1 : 0)
+        let teile = Self.teile(reise, tag.schluessel)
+        let alle = teile.alle, erledigte = teile.erledigt, stopps = teile.linie
+        let nx = naechster(alle).flatMap { n in stopps.firstIndex { $0.id == alle[n].id } }
+        // Einfügestelle kommt als Stelle in allen Stopps: in der Linie vor dem ersten sichtbaren Kreis ab dort
+        let luecke = einfuegeStelle.map { e in stopps.filter { o in (alle.firstIndex { $0.id == o.id } ?? 0) < e }.count }
+        let zeilen = stopps.count + (luecke != nil ? 1 : 0)
         let rollbar = zeilen > Self.sichtbar
         let hoehe = CGFloat(min(zeilen, Self.sichtbar)) * Self.raster - 10 + 2 * Self.ringRand
         VStack(spacing: 10) {
+            if !erledigte.isEmpty { stapel(erledigte.count) }
             if zeilen > 0 {
                 ScrollViewReader { proxy in
                     ScrollView(.vertical, showsIndicators: false) {
                         VStack(spacing: 10) {
-                            if einfuegeStelle == 0 { luecke }
+                            if luecke == 0 { lueckeKreis }
                             ForEach(Array(stopps.enumerated()), id: \.element.id) { i, o in
-                                kreis(o, i: i, stopps: stopps, nx: nx)
-                                if einfuegeStelle == i + 1 { luecke }
+                                kreis(o, i: i, stopps: stopps, alle: alle, nx: nx)
+                                if luecke == i + 1 { lueckeKreis }
                             }
                         }
                         .padding(.vertical, Self.ringRand)
@@ -371,13 +394,79 @@ struct TagesLinie: View {
         }
         .padding(.vertical, Self.randOben - Self.ringRand)
         .glassEffect(.regular, in: Capsule())
+        .overlay(alignment: .topLeading) {
+            // Fächer: kleine Glaskapsel rechts neben dem Stapel, blasse Kreise mit Stoppnummer, „‹“ klappt zu
+            if faecher, !erledigte.isEmpty {
+                HStack(spacing: 8) {
+                    ForEach(erledigte, id: \.id) { o in
+                        Button { faecher = false; ortTippen(o) } label: {
+                            Text(nummer(o, alle: alle))
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(Farbe.tag(tag.nummer).opacity(0.85))
+                                .frame(width: 30, height: 30)
+                                .background(Farbe.tag(tag.nummer).opacity(0.2), in: Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Stopp \(nummer(o, alle: alle)): \(o.name) (erledigt)")
+                    }
+                    Button { faecher = false } label: {
+                        Image(systemName: "chevron.left").font(.system(size: 14, weight: .regular))
+                            .foregroundStyle(Farbe.leise).frame(width: 26, height: 30)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Erledigte zuklappen")
+                }
+                .padding(.vertical, 5).padding(.leading, 7).padding(.trailing, 5)
+                .glassEffect(.regular, in: Capsule())
+                .fixedSize()
+                .offset(x: 48, y: Self.randOben - 5)
+                .transition(.scale(scale: 0.3, anchor: .leading).combined(with: .opacity))
+                .accessibilityIdentifier("tageslinie-erledigt-faecher")
+            }
+        }
+        .animation(Bewegung.ploppen, value: faecher)
         .animation(Bewegung.bereich, value: einfuegeStelle)
+        .onChange(of: tag.schluessel) { faecher = false }
+        .onChange(of: erledigte.count) { if erledigte.isEmpty { faecher = false } }
+    }
+
+    /// Stoppnummer wie in der Linie (Platzhalter zählen nicht)
+    private func nummer(_ o: Ort, alle: [Ort]) -> String {
+        guard let i = alle.firstIndex(where: { $0.id == o.id }) else { return "" }
+        return "\(alle[...i].filter { !$0.istPlatzhalter }.count)"
+    }
+
+    /// Blasser Stapel der erledigten Stopps: Kreis mit Haken, zwei angedeutete Kreise dahinter, kleine Zahl oben rechts
+    private func stapel(_ n: Int) -> some View {
+        let f = Farbe.tag(tag.nummer)
+        return Button { faecher.toggle() } label: {
+            ZStack {
+                Circle().fill(f.opacity(0.09)).frame(width: 26, height: 26).offset(y: -6)
+                Circle().fill(f.opacity(0.14)).frame(width: 28, height: 28).offset(y: -3)
+                Circle().fill(faecher ? Color(.systemBackground) : f.opacity(0.22))
+                    .background(Circle().fill(Color(.systemBackground)))
+                    .overlay { if faecher { Circle().strokeBorder(f.opacity(0.7), lineWidth: 1.6) } }
+                    .frame(width: 30, height: 30)
+                Image(systemName: "checkmark").font(.system(size: 12, weight: .semibold)).foregroundStyle(f)
+                Text("\(n)")
+                    .font(.system(size: 10, weight: .semibold)).foregroundStyle(Farbe.leise).monospacedDigit()
+                    .padding(.horizontal, 3).frame(minWidth: 15, minHeight: 15)
+                    .background(Color(.systemBackground), in: Capsule())
+                    .shadow(color: .black.opacity(0.14), radius: 1.5, y: 1)
+                    .offset(x: 13, y: -13)
+            }
+            .frame(width: 30, height: 30)
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, 5)
+        .accessibilityLabel("\(n) erledigte \(n == 1 ? "Stopp" : "Stopps") zeigen")
+        .accessibilityIdentifier("tageslinie-erledigt")
     }
 
     /// Kreis eines Stopps; Tipp öffnet den kompakten Plan, Halten zeigt „Auf der Karte zeigen“
-    @ViewBuilder private func kreis(_ o: Ort, i: Int, stopps: [Ort], nx: Int?) -> some View {
+    @ViewBuilder private func kreis(_ o: Ort, i: Int, stopps: [Ort], alle: [Ort], nx: Int?) -> some View {
         // Platzhalter (Abendessen …) wie Web kv-st.slot: Kreis in Tagesfarbe mit Punkt, ohne Nummer
-        let zahl = stopps[...i].filter { !$0.istPlatzhalter }.count
+        let zahl = Int(nummer(o, alle: alle)) ?? (i + 1)
         Button { planOffen = true } label: {
             Group {
                 if o.istPlatzhalter {
@@ -402,7 +491,7 @@ struct TagesLinie: View {
     }
 
     /// Lücke an der Einfügestelle: gestrichelter Kreis in Tagesfarbe
-    private var luecke: some View {
+    private var lueckeKreis: some View {
         Circle()
             .strokeBorder(Farbe.tag(tag.nummer), style: StrokeStyle(lineWidth: 2, dash: [4, 3]))
             .frame(width: 30, height: 30)
