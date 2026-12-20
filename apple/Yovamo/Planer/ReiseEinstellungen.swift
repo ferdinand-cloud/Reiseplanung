@@ -69,35 +69,7 @@ struct ReiseEinstellungen: View {
                 }
             }
             // Status direkt unter Bild und Name: Zeile mit Knopf, Wechsel nur nach Rückfrage (Ferdinand 20.12.2026, Web `plSetHTML` .rs-st)
-            Section("Status") {
-                HStack(spacing: 12) {
-                    Image(systemName: fertig ? "checkmark" : "airplane")
-                        .font(.system(size: 14, weight: .regular))
-                        .foregroundStyle(fertig ? Farbe.leise : Farbe.akzent)
-                        .frame(width: 32, height: 32)
-                        .background(fertig ? Farbe.feld : Farbe.akzent.opacity(0.15), in: Circle())
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(fertig ? "Abgeschlossen" : "Aktiv").font(.system(size: 15.5, weight: .medium)).foregroundStyle(Farbe.text)
-                        Text(statusUnter).font(.system(size: 13.5)).foregroundStyle(Farbe.leise).lineLimit(1)
-                    }
-                    Spacer(minLength: 8)
-                    if kannNamen {
-                        Button { statusFrage = true } label: {
-                            Text(fertig ? "Wieder öffnen" : "Abschließen")
-                                .font(.system(size: 14.5, weight: .semibold))
-                                .foregroundStyle(Farbe.akzent)
-                                .padding(.horizontal, 14).padding(.vertical, 8)
-                                .background(Farbe.feld, in: Capsule())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("einstellungen.status")
-                    }
-                }
-                .padding(.vertical, 4)
-                .accessibilityElement(children: .contain)
-            } footer: {
-                if !kannNamen && !beobachter { Text("Name und Status ändern nur Admins und der Besitzer.") }
-            }
+            statusAbschnitt
             // Zeitraum ändern: im Planer (Knopf „Zeitraum“), wie in der Web-App
             Section("Personen") {
                 NavigationLink {
@@ -201,16 +173,6 @@ struct ReiseEinstellungen: View {
         } message: {
             Text("Du verlierst den Zugang zur Reise. Orte, die du hinzugefügt hast, und deine Fotos, Kommentare und Likes bleiben für die anderen bestehen.")
         }
-        .alert(fertig ? "Reise wieder öffnen?" : "Reise abschließen?", isPresented: $statusFrage) {
-            Button("Abbrechen", role: .cancel) {}
-            Button(fertig ? "Wieder öffnen" : "Abschließen") {
-                reiseAendern(.statusUmschalten(heute: heuteSchluessel()), modell, frage: $frage, meldung: $meldung)
-            }
-        } message: {
-            let n = reise.name.isEmpty ? "Reise" : reise.name
-            Text(fertig ? "„\(n)“ wird wieder aktiv und lässt sich weiter planen und bearbeiten."
-                        : "„\(n)“ kommt zu den vergangenen Reisen und öffnet sich in der Ansicht. Du kannst sie jederzeit wieder öffnen.")
-        }
         .sheet(isPresented: $titelbildOffen) {
             TitelbildBlatt(reise: reise) { a in reiseAendern(a, modell, frage: $frage, meldung: $meldung) }
         }
@@ -259,6 +221,51 @@ struct ReiseEinstellungen: View {
                 Text(unter).font(.system(size: 13.5)).foregroundStyle(Farbe.leise)
             }
         }
+    }
+
+    /// Abschnitt „Status“ (eigene Eigenschaft, sonst zu groß für die Typprüfung von `body`)
+    private var statusAbschnitt: some View {
+        Section {
+            HStack(spacing: 12) {
+                Image(systemName: fertig ? "checkmark" : "airplane")
+                    .font(.system(size: 14, weight: .regular))
+                    .foregroundStyle(fertig ? Farbe.leise : Farbe.akzent)
+                    .frame(width: 32, height: 32)
+                    .background(fertig ? Farbe.feld : Farbe.akzent.opacity(0.15), in: Circle())
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(fertig ? "Abgeschlossen" : "Aktiv").font(.system(size: 15.5, weight: .medium)).foregroundStyle(Farbe.text)
+                    Text(statusUnter).font(.system(size: 13.5)).foregroundStyle(Farbe.leise).lineLimit(1)
+                }
+                Spacer(minLength: 8)
+                if kannNamen {
+                    Button { statusFrage = true } label: {
+                        Text(fertig ? "Wieder öffnen" : "Abschließen")
+                            .font(.system(size: 14.5, weight: .semibold))
+                            .foregroundStyle(Farbe.akzent)
+                            .padding(.horizontal, 14).padding(.vertical, 8)
+                            .background(Farbe.feld, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("einstellungen.status")
+                }
+            }
+            .padding(.vertical, 4)
+            .accessibilityElement(children: .contain)
+        } header: {
+            Text("Status")
+        } footer: {
+            if !kannNamen && !beobachter { Text("Name und Status ändern nur Admins und der Besitzer.") }
+        }
+        .alert(fertig ? "Reise wieder öffnen?" : "Reise abschließen?", isPresented: $statusFrage) {
+            Button("Abbrechen", role: .cancel) {}
+            Button(fertig ? "Wieder öffnen" : "Abschließen") {
+                reiseAendern(.statusUmschalten(heute: heuteSchluessel()), modell, frage: $frage, meldung: $meldung)
+            }
+        } message: {
+            let n = reise.name.isEmpty ? "Reise" : reise.name
+            Text(fertig ? "„\(n)“ wird wieder aktiv und lässt sich weiter planen und bearbeiten."
+                        : "„\(n)“ kommt zu den vergangenen Reisen und öffnet sich in der Ansicht. Du kannst sie jederzeit wieder öffnen.")
+    }
     }
 
     /// Zweite Zeile des Status wie Web: „Läuft gerade“ / „In Planung“ / „Option“ bzw. „Bei den vergangenen Reisen“
