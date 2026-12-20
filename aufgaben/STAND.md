@@ -1,6 +1,6 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1183** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1184** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
 ## Wartet auf deine Entscheidung (4)
 
@@ -105,7 +105,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Leiste nach Schließen der Kartenmenüs flüssig zeigen](zu-testen/2026-12-19-leiste-nach-kartenmenue.md) – Karte › Tagesplan (auch Suchen, Gemerkt) öffnen und schließen – Leiste unten bleibt stehen, kein spätes Nachrutschen · iPhone-App 192d6ab
 - [Leiste unten mit Umriss-Symbolen](zu-testen/2026-12-19-leiste-umriss-symbole.md) – iPhone-App, Leiste unten – Symbole als Umriss, gewählter Reiter schwarz gefüllt (Dunkelmodus hell), Lupe nur Linie · Zweig iphone/leiste c13b41f, kommt nach dem Prüflauf auf dem MacBook in main (Web hatte das schon)
 - [Lesezeit beim Wischen im Chat zeigen](zu-testen/2026-12-19-lesezeit-wischen.md) – Zweier-Chat nach links wischen zeigt zwei Haken + Uhrzeit (blau gelesen, grau zugestellt, sonst nichts); Gruppenchat eigene Nachricht nach links ziehen öffnet die Nachrichteninfo von rechts mit Lese- und Zustellzeiten; Antworten im Web jetzt bei allen Nachrichten nach rechts · v1158 (Web), iPhone über iphone/chat. Neben blauen Haken steht immer eine Uhrzeit (ältere Nachrichten: späteste mögliche Zeit). Genaue Lesezeiten erst nach Veröffentlichung der Regeln (25) und nur für neu Gelesenes.
-- [Menüs von unten wieder flüssig ziehen](zu-testen/2026-12-19-menues-ziehen-hakelig.md) – Suche, Gemerkt und Plan über der Karte groß → halbhoch → zu ziehen, flüssig ohne Ruckeln · iPhone-App aus main nach dem Sammellauf (20.12.)
+- [Menüs von unten wieder flüssig ziehen](zu-testen/2026-12-19-menues-ziehen-hakelig.md) – Suche, Gemerkt und Plan über der Karte groß → halbhoch → zu ziehen, flüssig ohne Ruckeln; × oben rechts neben Suche · Gemerkt · Plan (eins, schließt) · iPhone-App aus main nach dem Sammellauf (20.12.)
 - [Knopf „Neue Reise“ im Reise-Menü zurückhaltender](zu-testen/2026-12-19-neue-reise-knopf.md) – Reise-Menü: „Neue Reise“ ist ein heller, flacherer Knopf statt blau · Web v1155, iPhone nach Prüflauf (Zweig iphone/tage-menue)
 - [Neuer Chat von unten wie WhatsApp](zu-testen/2026-12-19-neuer-chat-von-unten.md) – Chats › „+“ öffnet „Neuer Chat“ von unten (Suche, Neue Freunde, A–Z-Index), „Neue Gruppe“ kommt von rechts (× links, Weiter, Freundesgruppen), Gruppe erstellen · Web v1173; iPhone nach Mac-Prüfung (Zweig iphone/neuer-chat, a21f79b)
 - [Neue Story mit Fotoraster in der iPhone-App bauen](zu-testen/2026-12-19-story-neu-iphone.md) – iPhone › Neue Story: Raster mit Kamera-Kachel, Sortierung Zuletzt/Tage/Tage und Orte, „Aus meinen Reisen“ mit Tageskapseln, Foto antippen → Seite mit Unterschrift unter dem Ort, Vollbild-Knopf → Text, Sticker, Ausschnitt, Licht, Filter, Zeichnen, Gesichter unscharf · iPhone-App nach dem Sammellauf (Zweig iphone/story-neu)
@@ -119,7 +119,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Geteiltes Profil im Chat öffnen](zu-testen/2026-12-20-geteiltes-profil-im-chat-oeffnen.md)
 - [Karte zoomt zum Ort aus der Tagesleiste](zu-testen/2026-12-20-karte-zoomt-zum-ort-aus-der-tagesleiste.md) – Karte › Tagesleiste links › Ort im Plan antippen – Ortskarte geht auf, Karte zoomt zum Ort, Punkt bleibt über der Ortskarte sichtbar (Web v1181; iPhone-App nach Zusammenführen von iphone/karte-tagesleiste-zoom) · v1181
 - [„Nach unten“ im Chat flüssig wie in der Claude-App](zu-testen/2026-12-20-nach-unten-fluessig.md) – Chat weit hochscrollen, „Nach unten“ antippen – gleitet in einer weichen Bewegung ans Ende, ohne Sprung am Anfang und ohne Anhalten (iPhone-App nach Pull/xcodegen und Web) · v1177
-- [Wegpunkt mit Rückfrage löschen](zu-testen/2026-12-20-wegpunkt-mit-rueckfrage-loeschen.md) – Beim „Weg lenken“ einen gesetzten Wegpunkt erneut antippen → Rückfrage von unten, Abbrechen behält ihn, Löschen entfernt ihn · Web v1183 · iPhone nach dem Sammellauf (Zweig iphone/wegpunkt-loeschen, 620edf5)
+- [Wegpunkt mit Rückfrage löschen](zu-testen/2026-12-20-wegpunkt-mit-rueckfrage-loeschen.md) – Beim „Weg lenken“ einen gesetzten Wegpunkt erneut antippen → daneben Mülleimer (rot, links) und × (rechts); × oder Tipp daneben behält ihn, Mülleimer löscht ihn · Web v1184 · iPhone nach dem Sammellauf (Zweig iphone/wegpunkt-loeschen)
 
 ## In Arbeit (3)
 
