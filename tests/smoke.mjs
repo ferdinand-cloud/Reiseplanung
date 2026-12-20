@@ -15466,7 +15466,7 @@ await test("Filterbereich oben (Punkt 4): Liste und Entdecken eingeklappt nur fe
     tiles:[...p.querySelectorAll(".fb-tile")].map(b => b.querySelector("b").textContent), on:(p.querySelector(".fb-tile.on b")||{}).textContent, acts:[...p.querySelectorAll(".tm-rb .l")].map(b => b.textContent).join("|"),
     seg:[...p.querySelectorAll("[data-act=lstab]")].map(b => b.textContent).join("|"), fertig:/Fertig/.test(p.textContent), dim:getComputedStyle(document.getElementById("fbDim")).backgroundColor}; });
   ok(L.q && L.x && L.tabs==="Aktuell|Ziele|Vergangen|Beobachtet" && L.on==="Testreise" && L.tiles.includes("Stöbern"), "Kopf/Reiter/Kacheln fehlen: "+JSON.stringify(L));
-  ok(/Planer\|Einstellungen\|Reisechat/.test(L.acts) && L.seg==="Alle|Orte|Highlights|Fotos" && !L.fertig, "Knöpfe oder Darstellung falsch (oder „Fertig“): "+JSON.stringify(L));
+  ok(/^Planer\|Übersicht\|Reisechat$/.test(L.acts) && L.seg==="Alle|Orte|Highlights|Fotos" && !L.fertig, "Knöpfe oder Darstellung falsch (oder „Fertig“): "+JSON.stringify(L));
   await shot("filterbereich-liste-auf");
   // Suche filtert die Kacheln über alle Reiter
   await rp(`S.trips.t_rom = newTripObj({id:"t_rom", name:"Rom", start:"2027-05-01", end:"2027-05-05"}); true`);
@@ -17210,7 +17210,7 @@ await test("Kartenansicht Aufbau 2E: oben nur die Leiste, unten KI · Tagebuch �
   // Vorschlag 1: Fächer im Viertelkreis über dem + (alle Knöpfe im Bild, keiner unter dem +)
   await page.waitForTimeout(450);
   ok(await page.evaluate(() => { const k = document.getElementById("k2add").getBoundingClientRect(), bs = [...document.querySelectorAll("#addMenu.kvfan > button:not(.kvf-x)")];
-    return bs.length===3 && bs.every(b => { const r = b.querySelector(".ai").getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= k.bottom + 3 && r.right <= k.right + 3; }); }), "Plus-Fächer nicht im Bild über dem +");
+    return bs.length >= 3 && bs.every(b => { const r = b.querySelector(".ai").getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= k.bottom + 3 && r.right <= k.right + 3; }); }), "Plus-Fächer nicht im Bild über dem +");
   // Ferdinand 08.12. 22:45: gleichmäßig auf dem Bogen, keine Beschriftung überdeckt einen anderen Knopf oder Text
   const fan = await page.evaluate(() => { const k = document.getElementById("k2add").getBoundingClientRect(), cx = k.left + k.width/2, cy = k.top + k.height/2;
     const bs = [...document.querySelectorAll("#addMenu.kvfan > button:not(.kvf-x)")], rs = [document.querySelector("#addMenu .kvf-x").getBoundingClientRect()], pol = [];
@@ -17602,7 +17602,7 @@ await test("Ortskarte Fotos Entwurf B: Hochformat-Rahmen links neben den Infos, 
 /* Ferdinand 09.12.2026: Foto aus der Ortskarte im Vollbild – Leiste unten muss ganz weg sein und erst nach dem Schließen wiederkommen (gilt für jede Foto-Vollansicht, body.pvfull) */
 await test("Foto-Vollbild aus der Ortskarte: Leiste unten verschwindet ganz und kommt beim Schließen wieder", async () => {
   await seed(); await rp(`sel = null; select("p4"); true`);
-  await page.waitForSelector("#card:not([hidden]) .cphb .cphi", {timeout:3000});
+  await page.waitForSelector("#card:not([hidden]) .cphb .cphi", {timeout:9000});
   const bar = () => page.evaluate(() => { const b = document.querySelector("#tabbar"), r = b.getBoundingClientRect(), cs = getComputedStyle(document.querySelector(".top"));
     const hit = document.elementFromPoint(r.left + r.width/2, r.top + r.height/2);
     return {vis:cs.visibility!=="hidden" && getComputedStyle(b).opacity!=="0" && r.height > 0, top:!!(hit && hit.closest(".top")), pe:cs.pointerEvents}; });

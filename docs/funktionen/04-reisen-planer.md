@@ -51,7 +51,7 @@ Nachgetragene Reise (eigene): Checkliste statt Status (Ort nachtragen, Fotos zuo
 | Unterkünfte | Unterkünfte-Seite (4.5) | `16` · plstays · G | ✅ `UnterkuenfteSeite` |
 | Zeitraum | Kalender (An-/Abreise), Nächte verteilen | `16` · plrng → rngOpen · C | ✅ |
 | Angaben-Zeile am Ziel ⌄ | Ziel auf-/zuklappen: zeigt „Unterkunft“ und „Tage“ in der Karte; zugeklappt „Unterkunft offen“ (Akzent) bzw. Name der Unterkunft · Tage · Stopps | `16` · plzt/plZOpen/plZDef · C | ✅ `PlanerSeite.zielKarte/angabenZeile` 20.12.: Reisefaden wie Web, Standard offen wie `plZDef`; Oberflächentest `PlanerAblaufTests.testPlanerReisefaden` |
-| Unterkunft-Zeile am Ziel (gebucht · „Nacht n–m, noch keine Unterkunft“ · „Unterwegs“) | öffnet den Bereich von unten **„Unterkunft in <Ziel>“** (4.5 „Nacht für Nacht“, Ferdinand 20.12.2026); offene Zeile wählt ihre Nächte vor | `16` · plstay → `10` · stayZOpen · C | ⚠️ öffnet noch die Unterkünfte-Seite bzw. den Aufenthalt; Nachbau „Nacht für Nacht“ in Arbeit (Zweig `iphone/unterkunft-ziel`) |
+| Unterkunft-Zeile am Ziel (gebucht · „Nacht n–m, noch keine Unterkunft“ · „Unterwegs“) | öffnet den Bereich von unten **„Unterkunft in <Ziel>“** (4.5 „Nacht für Nacht“, Ferdinand 20.12.2026); offene Zeile wählt ihre Nächte vor | `16` · plstay → `10` · stayZOpen · C | ✅ `Planer/PlanerSeite.swift` · nachtZeile → `Planer/UnterkunftZielBlatt.swift` (Bereich von unten im ÖPNV-Stil, offene Nächte vorgewählt); Beobachter: nur gebuchte Zeilen, Tipp → Unterkünfte-Seite |
 | Gemerkt · n | aufklappen | `16` · plgm · C | ✅ `PlanerSeite` geprüft 16.12. |
 | Tag-Zeile | aufklappen: Stopps + **„Tag auf der Karte planen ›“** (Karte, Plan halbhoch) | `16` · pltog/plday · C | ✅ „Tag auf der Karte planen“ |
 | Ziel entfernen | aus Halten/Menü: Nächte frei, Tagespläne zurück zu Gemerkt | `16` · C | ✅ „Ziel entfernen“ + Rückfrage |
@@ -100,7 +100,7 @@ Nachgetragene Reise (eigene): Checkliste statt Status (Ort nachtragen, Fotos zuo
 
 | Funktion | Web | iPhone |
 | --- | --- | --- |
-| Unterkunft je Ziel: Nächte anwählen, Wählen, mehrere Unterkünfte, Aufenthalt und zurück | `10` · stayZOpen/stayZHTML/stayzn/stayzpick/stayZAssign/stayzedit/stayzadd · C | ⚠️ in Arbeit (Zweig `iphone/unterkunft-ziel`) |
+| Unterkunft je Ziel: Nächte anwählen, Wählen, mehrere Unterkünfte, Aufenthalt und zurück | `10` · stayZOpen/stayZHTML/stayzn/stayzpick/stayZAssign/stayzedit/stayzadd · C | ✅ `Planer/UnterkunftZielBlatt.swift`, Kern `UnterkunftNaechte.swift` (`zielNaechte`, `ReiseAenderung.naechteBelegen`); „Unterkunft suchen“ öffnet die Suche über dem Bereich und plant die gewählte gleich ein; ⚠️ kein „Rückgängig“ nach dem Einplanen (Nächte erneut anwählen) |
 | Nacht unterwegs (von Hand `stayU`, Nachtflug automatisch), wieder offen lassen | `10` · stayzway/stayznone/nightWay/stayUFl · C | ⚠️ in Arbeit |
 | Nächte-Leiste, Lücken, gebuchte Unterkünfte | `10` · renderStay/staynight/staygap/stayedit/stayshow · C | ✅ `UnterkuenfteSeite` |
 | Kandidaten, Sortierung, Einplanen | `10` · stayplace/staysort/staybook · C | ✅ prüfen Sortierung |

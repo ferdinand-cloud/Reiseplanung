@@ -334,6 +334,8 @@ extension ReiseBearbeiten {
             return (o["orte"]?.liste ?? []).indices.contains(i) ? nil : "Ziel nicht gefunden."
         case .unterkunftSpeichern(let e):
             return e.fehler
+        case .naechteBelegen(_, let b, _, _):
+            return naechteBelegenFehler(o, b)
         default:
             return nil
         }
@@ -571,6 +573,8 @@ extension ReiseBearbeiten {
             unterkunftSpeichern(&o, e)
         case .unterkunftEntfernen(let id, let neu):
             unterkunftEntfernen(&o, id, neu)
+        case .naechteBelegen(let naechte, let b, let ziel, let stamm):
+            naechteBelegen(&o, naechte, b, ziel, stamm)
         case .flugSpeichern(let f, let bk):
             flugSpeichern(&o, f, bk)
         case .flugLoeschen(let id):
