@@ -19078,6 +19078,8 @@ await test("Fixierte Chats umsortieren wie Apple Nachrichten (Entwurf A, 10.12.)
   // Halten auf dem ersten Kreis → Vorschau
   await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:a.x, y:a.y}]}); await page.waitForTimeout(650);
   ok(await rp(`!!CHPV && !$("chPv").hidden`), "Halten zeigt keine Vorschau");
+  // Ferdinand 20.12.2026: Menü am fixierten Kreis = Menü der Chat-Zeilen (mit „Zu Favoriten“ zuerst)
+  ok(await rp(`var b = $("chPv").querySelector("[data-act]:not([data-act=chpvgo])"); !!b && b.getAttribute("data-act")==="chpvfav" && /Zu Favoriten/.test(b.textContent)`), "Menü am fixierten Kreis ohne „Zu Favoriten“: "+await rp(`[].map.call($("chPv").querySelectorAll("[data-act]"), function(b){ return b.getAttribute("data-act"); }).join()`));
   // kleine Bewegung (< 10 px) ändert nichts
   await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:a.x + 4, y:a.y + 3}]}); await page.waitForTimeout(60);
   ok(await rp(`!!CHPV && !CHFD`), "Kleine Bewegung beendet die Vorschau");
