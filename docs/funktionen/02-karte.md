@@ -47,6 +47,8 @@ Stand Code: main 13.12.2026. iPhone: `apple/Yovamo/Karte/` (MapLibre wie Web).
 
 **Aufbau (G):** Bereich unter der Kopfleiste: Kopf mit Titelbild, Name, „Aktuell · 11.–16. Dez.“, × · runde Knöpfe **Planer** · **Einstellungen** · (iPhone: **Erlebt** = Liste der besuchten Orte, 16.12.) · **Reisechat** · **Ankündigen** · Suchfeld · Abschnitt **Wechseln**: **Welt** („Freunde auf der Karte, Reisen anderer“), eigene und beobachtete Reisen (laufende zuerst, Titelbild, Zeitraum), „Alle Reisen · n ›“ · Hauptaktion **Neue Reise** unten volle Breite. Freunde mit gerade geteilter Reise als Zeile (`tmfr`).
 
+**Bereiche als Karten mit Kopfzeile (Ferdinand 20.12.2026, Entwurf B):** grauer Grund; jeder Bereich eine weiße Karte mit der Überschrift IN der Karte. Reise-Kopf + runde Knöpfe = erste Karte (Kopf fest, Knöpfe rollen mit; gescrollt wird der Kopf allein zur runden Karte), Suchfeld weiß, dann Karten **Freunde unterwegs** · **Wechseln** (rechts im Kopf „Alle · n ›“) · **Ziele · gemerkte Orte je Stadt**. Web `tmKarte` (15), CSS-Block „Karten mit Kopfzeile“; iPhone `ReiseMenue` (`karte(…)`).
+
 | Element | Wirkung | Web | iPhone |
 | --- | --- | --- | --- |
 | Planer | Planer-Seite (04) | `15` · tmHTML · G | ✅ |
@@ -57,9 +59,9 @@ Stand Code: main 13.12.2026. iPhone: `apple/Yovamo/Karte/` (MapLibre wie Web).
 | Reise antippen | Reise wird aktiv, Karte springt hin, Tag = heute bzw. erster Tag | `18` · trip · G | ✅ |
 | Welt | Welt-Ansicht | `15` · tmwelt · C | ✅ |
 | Welt-Kopf / Als Nächstes / Wechseln | Welt: „n Reisen · m Ziele · k Freunde unterwegs“, Karte **Als Nächstes** (laufende eigene, sonst nächste Reise; „Läuft · Tag n von N“ bzw. „In n Tagen · p von N Tagen geplant“, Öffnen), **Weitere Reisen** (3); mit Reise: **Wechseln** = Welt + 3 offene Reisen, Haken an der gewählten | `15` · tmHero/tmNext · C | ✅ 16.12. (Kern `ReiseMenue`) |
-| Alle Reisen | „Alle Reisen · n ›“ öffnet zweite Seite im selben Bereich: Aktuell und geplant · Beobachtet · je Jahr mit Anzahl; ‹ oder Wischen nach rechts zurück | `15` · tmall/tmPage · C | ✅ 16.12. |
-| Ziele | zwei Spalten „Ziele · gemerkte Orte je Stadt“, Tipp zeigt das Ziel auf der Karte | `15` · tmZieleHTML/scopeset · C | ✅ 16.12. |
-| Freunde unterwegs | Reihe seitlich wischbar (Profilbild, Name, Stadt); Tipp = Karte fliegt zum Standort | `15` · tmfr · C | ✅ 16.12. Freunde mit geteiltem Standort (blauer Ring) und Besitzer laufender beobachteter Reisen (Reisebild klein am Profilbild, darunter Reisename); Tipp = Standort, sonst diese Reise (Kern `ReiseMenue.freundeUnterwegs`) |
+| Alle Reisen | „Alle · n ›“ rechts im Kopf der Karte „Wechseln“ (Welt: Karte „Weitere Reisen“ bzw. „Reisen“) öffnet zweite Seite im selben Bereich: Aktuell und geplant · Beobachtet · je Jahr mit Anzahl; ‹ oder Wischen nach rechts zurück | `15` · tmall/tmPage · C | ✅ 16.12. |
+| Ziele | Karte „Ziele · gemerkte Orte je Stadt“ mit seitlich wischbaren Kapseln (Lesezeichen, Name, „n gemerkt“), Tipp zeigt das Ziel auf der Karte | `15` · tmZieleHTML/scopeset · C | ✅ 16.12. |
+| Freunde unterwegs | Karte mit seitlich wischbaren Kapseln (Profilbild, daneben Name und Stadt bzw. Reisename); Tipp = Karte fliegt zum Standort | `15` · tmfr · C | ✅ 16.12. Freunde mit geteiltem Standort (blauer Ring) und Besitzer laufender beobachteter Reisen (Reisebild klein am Profilbild, darunter Reisename); Tipp = Standort, sonst diese Reise (Kern `ReiseMenue.freundeUnterwegs`) |
 | Neue Reise (heller Glasknopf unten über die volle Breite, nicht blau – Ferdinand 19.12.2026) | Reise anlegen (04) | `18` · C | ✅ heller Glasknopf in `ReiseMenue` (19.12.) |
 | × / Tipp daneben / Wegwischen | schließt | `15`/WEG · G | ✅ |
 

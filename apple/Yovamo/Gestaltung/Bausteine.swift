@@ -168,11 +168,18 @@ extension View {
 /// `.scrollContentBackground(.visible)` gilt über die Umgebung für jede `List`/`Form` darin: sie zeichnet ihren
 /// grauen Grund und weiße Zeilen wieder selbst. Ohne Ausnahme, auch über der Karte, Ortskarte und Chat-Plus
 /// (Ferdinand 20.12.2026, Karte „Wirklich alles ÖPNV-Stil“). Nur Foto-/Story-Vollbild behalten ihren dunklen/klaren Grund.
-private struct BlattGrund: ViewModifier {
+///
+/// Setzt außerdem die Akzentfarbe neu (Ferdinand 20.12.2026, Schalter in „Reise ankündigen“ schwarz statt blau):
+/// ein Blatt erbt `.tint` vom Knopf, der es öffnet – Knöpfe im Reise-Menü und die Leiste tragen `.tint(Farbe.text)`,
+/// dann wurden Schalter, Auswahl und Links im Blatt schwarz. Im Blatt gilt deshalb immer wieder `Farbe.akzent`.
+struct BlattGrund: ViewModifier {
+    /// Grundfarbe aller Bedienelemente in einem Bereich von unten (Schalter an = Akzent wie Web `.an-tgl.on`)
+    static let tint = Farbe.akzent
     let aktiv: Bool
     func body(content: Content) -> some View {
         if aktiv {
             content
+                .tint(Self.tint)
                 .scrollContentBackground(.visible)
                 .presentationBackground(Farbe.grund)
         } else {

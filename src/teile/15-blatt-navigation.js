@@ -1537,6 +1537,9 @@ function tmChatBtn(cur){ if(!cur || !S.trips[cur] || S.trips[cur].ziel || isView
 var TMCHEV = "<svg class=\"tm-chev\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 6l6 6-6 6\"/></svg>";
 var TMSQ = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"9\" cy=\"9\" r=\"5.5\"/><path d=\"m13 13 4 4\"/></svg>";
 function tmWorld(){ var zs = zsOn(); return zs===BRW || (!zs && (noTrip() || (typeof kvWorld==="function" && kvWorld()))); }
+// Bereiche als Karten mit Kopfzeile (Ferdinand 20.12.2026, Entwurf B): jeder Bereich eine weiße Karte, Überschrift IN der Karte,
+// rechts optional ein Link (z. B. „Alle · 12 ›“); Freunde und Ziele als seitlich wischbare Kapseln
+function tmKarte(cls, titel, zusatz, rechts, inhalt){ return "<section class=\"tm-kt "+cls+"\"><div class=\"tm-kth\"><b>"+esc(titel)+"</b>"+(zusatz ? "<small>&nbsp;· "+esc(zusatz)+"</small>" : "")+(rechts||"")+"</div>"+inhalt+"</section>"; }
 function tmThumb(id){ var t = S.trips[id]; if(!t) return "";
   if(t.ziel) return "<span class=\"tm-tt tm-tz\">"+ZBM+"</span>";
   var cov = typeof tripCover==="function" ? tripCover(id) : null;
@@ -1555,8 +1558,8 @@ function tmNext(){ var tk = todayKey(), own = tmLists().now.filter(function(id){
 function tmPlanned(t){ var n = 0; Object.keys(t.order||{}).forEach(function(k){ if(k >= t.start && k <= t.end && (t.order[k]||[]).some(function(x){ var p = t.places && t.places[x]; return p && p.k!=="hotel"; })) n++; }); return n; }
 function tmHero(id){ var t = S.trips[id], tk = todayKey(), all = stsDays(t.start, t.end) + 1, run = t.start <= tk;
   var sub = run ? "Läuft · Tag "+(stsDays(t.start, tk) + 1)+" von "+all : (function(w){ return (w===1 ? "Morgen" : "In "+w+" Tagen")+" · "+tmPlanned(t)+" von "+all+" Tagen geplant"; })(stsDays(tk, t.start));
-  return "<p class=\"tm-gh\">Als Nächstes</p><button type=\"button\" class=\"tm-hero\" data-act=\"trip\" data-trip=\""+esc(id)+"\">"+tmThumb(id).replace("tm-tt", "tm-tt tm-big")+
-    "<span class=\"tm-rn\"><b>"+esc(t.name||"Reise")+"</b><small>"+esc(sub)+"</small></span><span class=\"tm-open\">Öffnen</span></button>"; }
+  return tmKarte("tm-kn", "Als Nächstes", "", "", "<button type=\"button\" class=\"tm-hero\" data-act=\"trip\" data-trip=\""+esc(id)+"\">"+tmThumb(id).replace("tm-tt", "tm-tt tm-big")+
+    "<span class=\"tm-rn\"><b>"+esc(t.name||"Reise")+"</b><small>"+esc(sub)+"</small></span><span class=\"tm-open\">Öffnen</span></button>"); }
 // Freunde unterwegs: geteilter Standort und/oder laufende Reise, die ich beobachte (Ferdinand 10.12.: Entwurf B, Reihe seitlich wischbar)
 function tmFriends(){ var by = {}, out = [];
   var vis = typeof frlVisible==="function" && FRL && FRL.got ? frlVisible() : [];
@@ -1565,13 +1568,13 @@ function tmFriends(){ var by = {}, out = [];
     if(!by[u]){ by[u] = {uid:u}; out.push(by[u]); } if(!by[u].trip) by[u].trip = id; });
   return out; }
 function tmFriendsHTML(L){ if(!L.length) return "";
-  return "<p class=\"tm-gh\">Freunde unterwegs</p><div class=\"tm-frs\" role=\"list\">"+L.map(function(f){ var t = f.trip && S.trips[f.trip], nw = !!(t && typeof obsNew==="function" && obsNew(f.trip).n > 0);
+  return tmKarte("tm-kf", "Freunde unterwegs", "", "", "<div class=\"tm-frs\" role=\"list\">"+L.map(function(f){ var t = f.trip && S.trips[f.trip], nw = !!(t && typeof obsNew==="function" && obsNew(f.trip).n > 0);
     var sub = t ? (t.name||"Reise") : (f.v && f.v.city) || "Standort geteilt";
     return "<button type=\"button\" class=\"tm-fr"+(nw ? " new" : f.v ? " loc" : "")+"\" role=\"listitem\" data-act=\"tmfr\" data-uid=\""+esc(f.uid)+"\""+(f.trip ? " data-trip=\""+esc(f.trip)+"\"" : "")+" aria-label=\""+esc(chName(f.uid)+" · "+sub)+"\">"+
-      "<span class=\"tm-fa\">"+chAv(f.uid, "tm-fav")+(t ? tmThumb(f.trip).replace("tm-tt", "tm-tt tm-fb") : "")+"</span><b>"+esc(chName(f.uid))+"</b><small>"+esc(sub)+"</small></button>"; }).join("")+"</div>"; }
+      "<span class=\"tm-fa\">"+chAv(f.uid, "tm-fav")+(t ? tmThumb(f.trip).replace("tm-tt", "tm-tt tm-fb") : "")+"</span><span class=\"tm-rn\"><b>"+esc(chName(f.uid))+"</b><small>"+esc(sub)+"</small></span></button>"; }).join("")+"</div>"); }
 function tmZieleHTML(){ var Z0 = zielIds(); if(!Z0.length) return "";
-  return "<p class=\"tm-gh\">Ziele · gemerkte Orte je Stadt</p><div class=\"tm-zs\">"+Z0.map(function(id){ var n = zOpenPl(id).length;
-    return "<button type=\"button\" class=\"tm-z\" data-act=\"scopeset\" data-ctx=\"map\" data-v=\""+esc(id)+"\" data-frn=\""+esc(tmFrn(id, "z"))+"\" aria-current=\""+(zsOn()===id)+"\"><span class=\"tm-zi\">"+ZBM+"</span><span class=\"tm-rn\"><b>"+esc(S.trips[id].name||"Ziel")+"</b><small>"+n+" gemerkt</small></span></button>"; }).join("")+"</div>"; }
+  return tmKarte("tm-kz", "Ziele", "gemerkte Orte je Stadt", "", "<div class=\"tm-zs\">"+Z0.map(function(id){ var n = zOpenPl(id).length;
+    return "<button type=\"button\" class=\"tm-z\" data-act=\"scopeset\" data-ctx=\"map\" data-v=\""+esc(id)+"\" data-frn=\""+esc(tmFrn(id, "z"))+"\" aria-current=\""+(zsOn()===id)+"\"><span class=\"tm-zi\">"+ZBM+"</span><span class=\"tm-rn\"><b>"+esc(S.trips[id].name||"Ziel")+"</b><small>"+n+" gemerkt</small></span></button>"; }).join("")+"</div>"); }
 function tmField(){ var ph = tmTab==="all" ? "Reisen suchen" : "Reisen, Ziele, Freunde";
   return "<div class=\"tm-sf\"><label class=\"tm-fld\">"+TMSQ+"<input type=\"search\" class=\"tm-q\" placeholder=\""+ph+"\" aria-label=\""+ph+"\" value=\""+esc(tmQ)+"\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\" enterkeyhint=\"search\"></label>"+
     "<button type=\"button\" class=\"tm-abb\" data-act=\"tmabb\""+(tmQ ? "" : " hidden")+">Abbrechen</button></div>"; }
@@ -1613,9 +1616,11 @@ function tmResHTML(){
   var nx = w ? tmNext() : "", cur = !w && !zsOn() ? S.cur : "";
   var more = L.now.concat(L.obs.filter(function(id){ return tripOpenSt(id); })).filter(function(id){ return id!==nx && id!==cur; }), top3 = more.slice(0, 3), nAll = tmAllIds().length;
   var h = (nx ? tmHero(nx) : "")+tmFriendsHTML(tmFriends());
-  if(!w || top3.length) h += "<p class=\"tm-gh\">"+(w ? "Weitere Reisen" : "Wechseln")+"</p><div class=\"tm-list\">"+(w ? "" : "<button type=\"button\" class=\"tm-row tm-wrow\" data-act=\"tmwelt\"><span class=\"tm-tt tm-glob\">"+ic("globe")+"</span><span class=\"tm-rn\"><b>Welt</b><small>Freunde auf der Karte, Reisen anderer</small></span>"+TMCHEV+"</button>")+
-    top3.map(function(id){ return tmTripRow(id); }).join("")+"</div>";
-  if(nAll > 1) h += "<button type=\"button\" class=\"tm-all\" data-act=\"tmall\">Alle Reisen · "+nAll+TMCHEV+"</button>";
+  // „Alle · n ›“ rechts in der Kopfzeile von „Wechseln“ (Entwurf B), ohne Wechseln-Karte als eigene Karte „Reisen“
+  var alle = nAll > 1 ? "<button type=\"button\" class=\"tm-all\" data-act=\"tmall\" aria-label=\"Alle Reisen · "+nAll+"\">Alle · "+nAll+TMCHEV+"</button>" : "";
+  if(!w || top3.length) h += tmKarte("tm-kw", w ? "Weitere Reisen" : "Wechseln", "", alle, "<div class=\"tm-list\">"+(w ? "" : "<button type=\"button\" class=\"tm-row tm-wrow\" data-act=\"tmwelt\"><span class=\"tm-tt tm-glob\">"+ic("globe")+"</span><span class=\"tm-rn\"><b>Welt</b><small>Freunde auf der Karte, Reisen anderer</small></span>"+TMCHEV+"</button>")+
+    top3.map(function(id){ return tmTripRow(id); }).join("")+"</div>");
+  else if(alle) h += tmKarte("tm-kw", "Reisen", "", alle, "");
   h += tmZieleHTML()+"<button type=\"button\" class=\"tm-new\" data-act=\"tripnew\">"+ic("plus")+"<span>Neue Reise</span></button>";
   return h;
 }

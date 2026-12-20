@@ -1,4 +1,5 @@
 rules_version = '2';
+// Stand (6) 20.12.2026: NEU (6) Titelbild aus der Mediathek trips/{reise}/titel/{datei} – lesen alle der Reise (auch Beobachter), hochladen/löschen nur Mitreisende, JPEG < 2 MB, metadata.by = eigene uid, Überschreiben verboten.
 // Stand (5) 19.12.2026: NEU (5) Belegfotos der Abrechnung trips/{reise}/belege/{datei} – lesen, hochladen, löschen nur Mitreisende (keine Beobachter), JPEG < 2 MB, metadata.by = eigene uid, Überschreiben verboten.
 // Stand (4) 13.12.2026: NEU (4) restliche Bilder aus Firestore: Chat-Fotos chats/{chatId}/img/{id}, Sprachnachrichten chats/{chatId}/vo/{id},
 // Stories stories/{owner}/{sid} (Sichtbarkeit aus den Metadaten der Datei), Empfehlungen recs/{owner}/{name} (Freunde) und pub/{owner}/{name} (alle Angemeldeten),
@@ -39,6 +40,20 @@ service firebase.storage {
       function trip()     { return firestore.get(/databases/(default)/documents/trips/$(tripId)).data; }
       function editor()   { return signedIn() && request.auth.uid in trip().members && !(request.auth.uid in trip().get('viewers', [])); }
       allow get: if editor();
+      allow list: if false;
+      allow create: if editor() && resource == null && fileId.matches('[A-Za-z0-9_-]{1,80}')
+                    && request.resource.contentType == 'image/jpeg' && request.resource.size > 0
+                    && request.resource.size < 2 * 1024 * 1024 && request.resource.metadata.by == request.auth.uid;
+      allow update: if false;
+      allow delete: if editor();
+    }
+    // (6) Titelbild aus der Mediathek (20.12.2026): nur Titelbild, kein Foto der Reise – sehen alle der Reise (auch Beobachter), 1 Firestore-Lesung
+    match /trips/{tripId}/titel/{fileId} {
+      function signedIn() { return request.auth != null; }
+      function trip()     { return firestore.get(/databases/(default)/documents/trips/$(tripId)).data; }
+      function member()   { return signedIn() && request.auth.uid in trip().members; }
+      function editor()   { return member() && !(request.auth.uid in trip().get('viewers', [])); }
+      allow get: if member();
       allow list: if false;
       allow create: if editor() && resource == null && fileId.matches('[A-Za-z0-9_-]{1,80}')
                     && request.resource.contentType == 'image/jpeg' && request.resource.size > 0
