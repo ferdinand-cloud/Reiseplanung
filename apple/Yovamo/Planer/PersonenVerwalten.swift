@@ -82,6 +82,8 @@ struct EinladenBlatt: View {
     private var rollen: ReiseRollen { modell.rollen }
     private var darfMitreisende: Bool { rollen.darfVerwalten(modell.ich) }
     private var gewaehltMails: Set<String> { Set(gewaehlt.map(\.mail)) }
+    /// nachgetragene Reise: „Wer war dabei?“ ohne Umschalter, die Personen bekommen die Frage „Warst du dabei?“ (Web `INVP.nach`)
+    private var nachgetragen: Bool { modell.reise?.roh["nach"]?.istWahr == true }
     private func name(_ u: String, _ mail: String) -> String { let n = ProfilLader.shared.name(u); return u.isEmpty || n.isEmpty ? mail : n }
 
     var body: some View {
@@ -89,9 +91,10 @@ struct EinladenBlatt: View {
         let adresse = rollen.einladenAdresse(suche, kreis: freundeModell.kreis, meineMail: Auth.auth().currentUser?.email)
         let alle = rollen.einladbareFreunde(freundeModell.kreis)
         VStack(spacing: 0) {
-            BereichKopf(titel: "Einladen")
+            BereichKopf(titel: nachgetragen ? "Wer war dabei?" : "Einladen")
             List {
                 Section {
+                    if !nachgetragen {
                     Picker("Einladen als", selection: $alsBeobachter) {
                         Text("Mitreisende").tag(false)
                         Text("Beobachter").tag(true)
@@ -103,6 +106,7 @@ struct EinladenBlatt: View {
                         Label("Mitreisende können nur Admins einladen.", systemImage: "lock")
                             .font(.footnote).foregroundStyle(Farbe.leise)
                             .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 6, trailing: 16))
+                    }
                     }
                     Suchfeld(prompt: "Name oder E-Mail-Adresse", text: $suche)
                         .keyboardType(.emailAddress)
@@ -154,15 +158,15 @@ struct EinladenBlatt: View {
         }
         .hauptAktionUnten {
             VStack(spacing: 6) {
-                Text(gewaehlt.isEmpty ? " " : "\(gewaehlt.count == 1 ? "1 Person" : "\(gewaehlt.count) Personen") als \(alsBeobachter ? "Beobachter" : "Mitreisende")")
+                Text(gewaehlt.isEmpty ? " " : "\(gewaehlt.count == 1 ? "1 Person" : "\(gewaehlt.count) Personen")" + (nachgetragen ? "" : " als \(alsBeobachter ? "Beobachter" : "Mitreisende")"))
                     .font(.footnote).foregroundStyle(Farbe.leise)
-                HauptAktion(titel: "Einladung senden") { senden() }
+                HauptAktion(titel: nachgetragen ? "Fragen senden" : "Einladung senden") { senden() }
                     .disabled(gewaehlt.isEmpty || laeuft)
                     .opacity(gewaehlt.isEmpty ? 0.5 : 1)
             }
         }
         .bereich(nurHoch: true)
-        .onAppear { if !darfMitreisende { alsBeobachter = true } }
+        .onAppear { if nachgetragen { alsBeobachter = false } else if !darfMitreisende { alsBeobachter = true } }
         .alert(meldung ?? "", isPresented: Binding(get: { meldung != nil }, set: { if !$0 { meldung = nil } })) {
             Button("OK", role: .cancel) {}
         }
