@@ -7,6 +7,9 @@ import YovamoKern
 //  Reise: Kopf mit Titelbild · Knöpfe (Beobachter nur „Reise-Details“) · Suche · Freunde unterwegs · Wechseln (Welt + 3) · Alle Reisen › · Ziele · Neue Reise
 //  „Alle Reisen“ als zweite Seite im selben Bereich (‹ zurück, Wischen nach rechts): Aktuell und geplant · Beobachtet · je Jahr
 //  Suche: Abschnitte Reisen · Ziele · Freunde (nur Freunde, die gerade auf der Karte stehen), „Abbrechen“
+//  Bereiche als Karten mit Kopfzeile (Ferdinand 20.12.2026, Entwurf B, IMG_3590): grauer Grund, jeder Bereich eine weiße Karte
+//  mit der Überschrift IN der Karte; Reise-Kopf + Knöpfe = erste Karte; Freunde und Ziele als wischbare Kapseln;
+//  „Alle · n ›“ rechts im Kopf von „Wechseln“ (Web `tmKarte`, CSS „Karten mit Kopfzeile“)
 
 struct ReiseMenueBlatt: View {
     let uid: String
@@ -41,6 +44,8 @@ struct ReiseMenueBlatt: View {
     /// Richtung des Seitenwechsels; wird VOR dem Wechsel gesetzt, damit alte und neue Seite dieselbe Richtung kennen
     @State private var vor = true
     @FocusState private var sucheAktiv: Bool
+    /// Inhalt gescrollt: Knöpfe sind unter dem Kopf weg, der Kopf wird allein zur runden Karte (Web `.tm-scr .tm-head`)
+    @State private var gescrollt = false
     @Environment(\.dismiss) private var schliessen
 
     private var heute: String { heuteSchluessel() }
@@ -53,7 +58,7 @@ struct ReiseMenueBlatt: View {
             kopf
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    if !alleSeite, let a = aktuell { knoepfe(a).padding(.bottom, 12) }
+                    if mitKnoepfen, let a = aktuell { knoepfe(a).padding(.bottom, 10) }
                     suchFeld
                     Group {
                         if !suche.trimmingCharacters(in: .whitespaces).isEmpty {
@@ -73,6 +78,7 @@ struct ReiseMenueBlatt: View {
                 .padding(.horizontal, 16)
                 .padding(.bottom, 12)
             }
+            .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 2 } action: { _, neu in gescrollt = neu }
             .weicheKante(unten: true)
             .scrollDismissesKeyboard(.interactively)
             if !alleSeite && suche.isEmpty {
@@ -126,6 +132,9 @@ struct ReiseMenueBlatt: View {
         ReiseMenueSeite.ohneBewegung { offeneSeite = s }
     }
 
+    /// Knöpfe der Reise unter dem Kopf (bilden mit ihm eine Karte)
+    private var mitKnoepfen: Bool { !alleSeite && aktuell != nil }
+
     private func seite(_ alle: Bool) {
         suche = ""
         vor = alle
@@ -165,9 +174,17 @@ struct ReiseMenueBlatt: View {
             Spacer(minLength: 8)
             SchliessenKnopf { schliessen() }
         }
+        .padding(.horizontal, 12)
+        .padding(.top, 12)
+        .padding(.bottom, 12)   // fest: sonst springt der Inhalt beim Scrollen
+        // Erste Karte: Kopf oben rund; mit Knöpfen darunter unten eckig (die Knöpfe schließen die Karte), gescrollt ganz rund
+        .background(Color(.secondarySystemGroupedBackground),
+                    in: UnevenRoundedRectangle(topLeadingRadius: 16, bottomLeadingRadius: mitKnoepfen && !gescrollt ? 0 : 16,
+                                               bottomTrailingRadius: mitKnoepfen && !gescrollt ? 0 : 16, topTrailingRadius: 16))
+        .animation(Bewegung.ruhig, value: gescrollt)
         .padding(.horizontal, 16)
-        .padding(.top, 20)
-        .padding(.bottom, 12)
+        .padding(.top, 16)
+        .padding(.bottom, mitKnoepfen ? 0 : 10)
     }
 
     private var titel: String {
@@ -208,9 +225,9 @@ struct ReiseMenueBlatt: View {
                 // Listen-Symbol wie der Reiter „Besucht“ der Web-Leiste (Ferdinand 19.12.2026, IMG_3514), nicht mehr der Haken
                 rund("list.bullet", "Erlebt") { schliessen(); erlebt() }.frame(maxWidth: .infinity)
                 if !vorschau {
-                    ReisechatKnopf(reise: a, uid: uid).labelStyle(RundBeschriftet()).buttonStyle(.plain).tint(Farbe.text).frame(maxWidth: .infinity)
+                    ReisechatKnopf(reise: a, uid: uid).labelStyle(RundInKarte()).buttonStyle(.plain).tint(Farbe.text).frame(maxWidth: .infinity)
                     if a.status(heute: heute) != .vorbei {
-                        AnkuendigenKnopf(reise: a).labelStyle(RundBeschriftet()).buttonStyle(.plain).tint(Farbe.text).frame(maxWidth: .infinity)
+                        AnkuendigenKnopf(reise: a, kurz: true).labelStyle(RundInKarte()).buttonStyle(.plain).tint(Farbe.text).frame(maxWidth: .infinity)
                     }
                 } else {
                     // Bildvergleich ohne Firebase: gleiche Knöpfe ohne Aktion, damit der Aufbau wie in der App aussieht
@@ -219,11 +236,17 @@ struct ReiseMenueBlatt: View {
                 }
             }
         }
-        .padding(.vertical, 4)
+        .padding(.top, 2)
+        .padding(.bottom, 12)
+        .padding(.horizontal, 4)
+        .frame(maxWidth: .infinity)
+        // untere Hälfte der ersten Karte (oben schließt der feste Kopf an)
+        .background(Color(.secondarySystemGroupedBackground),
+                    in: UnevenRoundedRectangle(topLeadingRadius: 0, bottomLeadingRadius: 16, bottomTrailingRadius: 16, topTrailingRadius: 0))
     }
 
     private func rund(_ s: String, _ t: String, _ a: @escaping () -> Void) -> some View {
-        Button(action: a) { Label(t, systemImage: s) }.labelStyle(RundBeschriftet()).buttonStyle(.plain)
+        Button(action: a) { Label(t, systemImage: s) }.labelStyle(RundInKarte()).buttonStyle(.plain)
     }
 
     // MARK: Suche (klebt oben im Web; hier oben im Inhalt)
@@ -253,54 +276,61 @@ struct ReiseMenueBlatt: View {
     @ViewBuilder private var hauptteil: some View {
         let naechste = weltAn ? ReiseMenue.naechste(listen, heute: heute) : nil
         if let n = naechste {
-            ueberschrift("Als Nächstes")
-            Button { waehlen(n.id) } label: {
-                HStack(spacing: 12) {
-                    ReiseBildKreis(reise: n, groesse: 52, stil: .liste)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(n.name.isEmpty ? "Reise" : n.name).font(.system(size: 16.5, weight: .semibold)).foregroundStyle(Farbe.text).lineLimit(1)
-                        Text(ReiseMenue.naechsteText(n, heute: heute)).font(.system(size: 13)).foregroundStyle(Farbe.leise).lineLimit(1)
+            karte("Als Nächstes") {
+                Button { waehlen(n.id) } label: {
+                    HStack(spacing: 12) {
+                        ReiseBildKreis(reise: n, groesse: 52, stil: .liste)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(n.name.isEmpty ? "Reise" : n.name).font(.system(size: 16.5, weight: .semibold)).foregroundStyle(Farbe.text).lineLimit(1)
+                            Text(ReiseMenue.naechsteText(n, heute: heute)).font(.system(size: 13)).foregroundStyle(Farbe.leise).lineLimit(1)
+                        }
+                        Spacer(minLength: 6)
+                        Text("Öffnen").font(.system(size: 14, weight: .semibold)).foregroundStyle(Farbe.akzent)
+                            .padding(.horizontal, 12).frame(height: 30).background(Farbe.akzent.opacity(0.1), in: Capsule())
                     }
-                    Spacer(minLength: 6)
-                    Text("Öffnen").font(.system(size: 14, weight: .semibold)).foregroundStyle(Farbe.akzent)
-                        .padding(.horizontal, 12).frame(height: 30).background(Farbe.akzent.opacity(0.1), in: Capsule())
+                    .padding(.horizontal, 14).padding(.bottom, 12)
+                    .contentShape(Rectangle())
                 }
-                .padding(10)
-                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18))
+                .buttonStyle(.plain)
+            }
+        }
+        freundeKarte
+        let weitere = ReiseMenue.weitere(listen, heute: heute, ohne: Set([naechste?.id, aktuell?.id].compactMap { $0 }))
+        let alle = ReiseMenue.alle(listen, heute: heute).count
+        if !weltAn || !weitere.isEmpty {
+            karte(weltAn ? "Weitere Reisen" : "Wechseln", rechts: { alleKnopf(alle) }) {
+                VStack(spacing: 0) {
+                    if !weltAn {
+                        zeile(symbol: "globe", titel: "Welt", unter: Text("Freunde auf der Karte, Reisen anderer"), pfeil: true) { welt(); schliessen() }
+                    }
+                    ForEach(Array(weitere.enumerated()), id: \.element.id) { i, r in
+                        if i > 0 || !weltAn { Divider().padding(.leading, 62) }
+                        reiseZeile(r)
+                    }
+                }
+                .padding(.bottom, 2)
+            }
+        } else if alle > 1 {
+            karte("Reisen", rechts: { alleKnopf(alle) }) { EmptyView() }
+        }
+        zieleKarte(zielReisen)
+    }
+
+    /// „Alle · n ›“ rechts im Kopf der Karte „Wechseln“ (öffnet die Seite „Alle Reisen“)
+    @ViewBuilder private func alleKnopf(_ n: Int) -> some View {
+        if n > 1 {
+            Button { seite(true) } label: {
+                HStack(spacing: 3) {
+                    Text("Alle · \(n)")
+                    Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
+                }
+                .font(.system(size: 14.5, weight: .medium))
+                .foregroundStyle(Farbe.akzent)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("Alle Reisen · \(n)")
         }
-        freundeReihe
-        let weitere = ReiseMenue.weitere(listen, heute: heute, ohne: Set([naechste?.id, aktuell?.id].compactMap { $0 }))
-        if !weltAn || !weitere.isEmpty {
-            ueberschrift(weltAn ? "Weitere Reisen" : "Wechseln")
-            insel {
-                if !weltAn {
-                    zeile(symbol: "globe", titel: "Welt", unter: Text("Freunde auf der Karte, Reisen anderer"), pfeil: true) { welt(); schliessen() }
-                }
-                ForEach(Array(weitere.enumerated()), id: \.element.id) { i, r in
-                    if i > 0 || !weltAn { Divider().padding(.leading, 60) }
-                    reiseZeile(r)
-                }
-            }
-        }
-        let alle = ReiseMenue.alle(listen, heute: heute).count
-        if alle > 1 {
-            Button { seite(true) } label: {
-                HStack(spacing: 4) {
-                    Text("Alle Reisen · \(alle)")
-                    Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
-                }
-                .font(.system(size: 14.5, weight: .semibold))
-                .foregroundStyle(Farbe.akzent)
-                .frame(maxWidth: .infinity).frame(height: 38)
-                .background(Farbe.akzent.opacity(0.09), in: Capsule())
-            }
-            .buttonStyle(.plain)
-            .padding(.top, 8)
-        }
-        zieleRaster(zielReisen)
     }
 
     // MARK: Seite „Alle Reisen“
@@ -401,73 +431,85 @@ struct ReiseMenueBlatt: View {
         vorschau ? [] : ReiseMenue.freundeUnterwegs(FreundeStandort.shared.sichtbar(), listen, heute: heute)
     }
 
-    @ViewBuilder private var freundeReihe: some View {
+    @ViewBuilder private var freundeKarte: some View {
         if !freunde.isEmpty {
-            ueberschrift("Freunde unterwegs")
-            ScrollView(.horizontal) {
-                HStack(alignment: .top, spacing: 12) {
-                    ForEach(freunde) { f in
-                        // Antippen: zum Standort, sonst zu seiner laufenden Reise (Web tmfr, nie das Profil)
-                        Button {
-                            if let p = f.position { freundZeigen(p); schliessen() } else if let r = f.reise { waehlen(r.id) }
-                        } label: {
-                            VStack(spacing: 4) {
-                                PersonBild(uid: f.uid, personen: ChatModell.shared.personen, name: name(f.uid), groesse: 52)
-                                    .overlay {
-                                        if f.position != nil { Circle().strokeBorder(Farbe.akzent, lineWidth: 2).padding(-3) }
-                                    }
-                                    .overlay(alignment: .bottomTrailing) {
-                                        // Web tm-fb: Bild der Reise klein unten rechts am Profilbild
-                                        if let r = f.reise {
-                                            ReiseBildKreis(reise: r, groesse: 22)
-                                                .overlay(Circle().strokeBorder(Farbe.grund, lineWidth: 2))
-                                                .offset(x: 3, y: 3)
+            karte("Freunde unterwegs") {
+                ScrollView(.horizontal) {
+                    HStack(spacing: 8) {
+                        ForEach(freunde) { f in
+                            // Antippen: zum Standort, sonst zu seiner laufenden Reise (Web tmfr, nie das Profil)
+                            Button {
+                                if let p = f.position { freundZeigen(p); schliessen() } else if let r = f.reise { waehlen(r.id) }
+                            } label: {
+                                kapsel(unter: f.reise?.name ?? (f.position.map { $0.stadt.isEmpty ? "Standort geteilt" : $0.stadt } ?? ""), titel: name(f.uid)) {
+                                    PersonBild(uid: f.uid, personen: ChatModell.shared.personen, name: name(f.uid), groesse: 38)
+                                        .overlay {
+                                            if f.position != nil { Circle().strokeBorder(Farbe.akzent, lineWidth: 1.5).padding(-2) }
                                         }
-                                    }
-                                    .padding(3)
-                                Text(name(f.uid)).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Farbe.text).lineLimit(1)
-                                Text(f.reise?.name ?? (f.position.map { $0.stadt.isEmpty ? "Standort geteilt" : $0.stadt } ?? ""))
-                                    .font(.system(size: 11.5)).foregroundStyle(Farbe.leise).lineLimit(1)
+                                        .overlay(alignment: .bottomTrailing) {
+                                            // Web tm-fb: Bild der Reise klein unten rechts am Profilbild
+                                            if let r = f.reise {
+                                                ReiseBildKreis(reise: r, groesse: 18)
+                                                    .overlay(Circle().strokeBorder(Color(.secondarySystemGroupedBackground), lineWidth: 2))
+                                                    .offset(x: 3, y: 3)
+                                            }
+                                        }
+                                }
                             }
-                            .frame(width: 64)
+                            .buttonStyle(.plain)
                         }
-                        .buttonStyle(.plain)
                     }
+                    .padding(.horizontal, 14)
+                    .padding(.bottom, 12)
+                    .padding(.top, 2)
                 }
-                .padding(.vertical, 2)
+                .scrollGrundAus()
+                .scrollIndicators(.hidden)
             }
-            .scrollGrundAus()
-            .scrollIndicators(.hidden)
         }
+    }
+
+    /// Kapsel in einer Wischreihe (Freunde, Ziele): Bild links, daneben Name und zweite Zeile, grauer Grund
+    private func kapsel<B: View>(unter: String, titel: String, markiert: Bool = false, @ViewBuilder bild: () -> B) -> some View {
+        HStack(spacing: 9) {
+            bild()
+            VStack(alignment: .leading, spacing: 1) {
+                Text(titel).font(.system(size: 15, weight: .medium)).foregroundStyle(Farbe.text).lineLimit(1)
+                Text(unter).font(.system(size: 12.5)).foregroundStyle(Farbe.leise).lineLimit(1)
+            }
+            .frame(maxWidth: 150, alignment: .leading)
+        }
+        .padding(.leading, 4).padding(.trailing, 14).padding(.vertical, 4)
+        .background(Farbe.feld, in: Capsule())
+        .overlay { if markiert { Capsule().strokeBorder(Farbe.akzent, lineWidth: 1.5) } }
+        .contentShape(Capsule())
     }
 
     private func name(_ u: String) -> String { ChatModell.shared.personen.name(u) }
 
-    // MARK: Ziele (Web `tmZieleHTML`: zwei Spalten)
+    // MARK: Ziele (Web `tmZieleHTML`: Karte mit wischbaren Kapseln, Entwurf B 20.12.2026)
 
-    @ViewBuilder private func zieleRaster(_ zs: [Reise]) -> some View {
+    @ViewBuilder private func zieleKarte(_ zs: [Reise]) -> some View {
         if !zs.isEmpty {
-            ueberschrift("Ziele · gemerkte Orte je Stadt")
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
-                ForEach(zs, id: \.id) { z in
-                    Button { zielZeigen(z.id); schliessen() } label: {
-                        HStack(spacing: 9) {
-                            Image(systemName: "bookmark").fein(15).foregroundStyle(.white)
-                                .frame(width: 32, height: 32).background(ZielFarbe.von(z.id), in: Circle())
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text(z.name).font(.system(size: 14.5, weight: .semibold)).foregroundStyle(Farbe.text).lineLimit(1)
-                                Text("\(ZielDetail.offen(z).count) gemerkt").font(.system(size: 12.5)).foregroundStyle(Farbe.leise)
+            karte("Ziele", zusatz: "gemerkte Orte je Stadt") {
+                ScrollView(.horizontal) {
+                    HStack(spacing: 8) {
+                        ForEach(zs, id: \.id) { z in
+                            Button { zielZeigen(z.id); schliessen() } label: {
+                                kapsel(unter: "\(ZielDetail.offen(z).count) gemerkt", titel: z.name, markiert: ziel == z.id) {
+                                    Image(systemName: "bookmark").fein(15).foregroundStyle(.white)
+                                        .frame(width: 38, height: 38).background(ZielFarbe.von(z.id), in: Circle())
+                                }
                             }
-                            Spacer(minLength: 0)
-                        }
-                        .padding(10)
-                        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
-                        .overlay {
-                            if ziel == z.id { RoundedRectangle(cornerRadius: 14).strokeBorder(Farbe.akzent, lineWidth: 1.5) }
+                            .buttonStyle(.plain)
                         }
                     }
-                    .buttonStyle(.plain)
+                    .padding(.horizontal, 14)
+                    .padding(.bottom, 12)
+                    .padding(.top, 2)
                 }
+                .scrollGrundAus()
+                .scrollIndicators(.hidden)
             }
         }
     }
@@ -489,6 +531,28 @@ struct ReiseMenueBlatt: View {
     private func leer(_ t: String) -> some View {
         Text(t).font(.system(size: 14)).foregroundStyle(Farbe.leise)
             .frame(maxWidth: .infinity).padding(.vertical, 28)
+    }
+
+    /// Bereich als Karte mit Kopfzeile (Entwurf B): Überschrift in der Karte, rechts optional ein Link
+    private func karte<I: View, R: View>(_ titel: String, zusatz: String? = nil, @ViewBuilder rechts: () -> R,
+                                         @ViewBuilder _ inhalt: () -> I) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                Text(titel).font(.system(size: 15, weight: .semibold)).foregroundStyle(Farbe.text)
+                if let zusatz { Text(" · " + zusatz).font(.system(size: 13)).foregroundStyle(Farbe.leise).lineLimit(1) }
+                Spacer(minLength: 8)
+                rechts()
+            }
+            .padding(.horizontal, 14).padding(.top, 12).padding(.bottom, 8)
+            inhalt()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
+        .padding(.top, 10)
+    }
+
+    private func karte<I: View>(_ titel: String, zusatz: String? = nil, @ViewBuilder _ inhalt: () -> I) -> some View {
+        karte(titel, zusatz: zusatz, rechts: { EmptyView() }, inhalt)
     }
 
     private func insel<I: View>(@ViewBuilder _ inhalt: () -> I) -> some View {
@@ -530,7 +594,7 @@ struct ReiseMenueBlatt: View {
                     Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Farbe.leise)
                 }
             }
-            .padding(.horizontal, 12)
+            .padding(.horizontal, 14)
             .frame(minHeight: 56)
             .contentShape(Rectangle())
         }
@@ -620,5 +684,26 @@ struct ReiseMenueSeitenBild: View {
             fertig()
             if let d { menueZu(); d() }
         }
+    }
+}
+
+/// Runder Knopf mit Text darunter in der ersten Karte des Reise-Menüs (Entwurf B): grauer Kreis auf der weißen Karte statt Glas;
+/// Text darf breiter als die Spalte sein (fixedSize), damit „Einstellungen“ nicht abgeschnitten wird (IMG_3590 „Einstellun…“)
+struct RundInKarte: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        VStack(spacing: 6) {
+            configuration.icon
+                .font(.system(size: 19, weight: .light))
+                .foregroundStyle(Farbe.text)
+                .frame(width: 52, height: 52)
+                .background(Farbe.feld, in: Circle())
+            configuration.title
+                .font(.system(size: 12.5))
+                .foregroundStyle(Farbe.text)
+                .lineLimit(1)
+                .fixedSize()
+        }
+        .frame(minWidth: 60)
+        .contentShape(Rectangle())
     }
 }

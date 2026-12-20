@@ -101,6 +101,12 @@ final class KarteAblaufTests: XCTestCase {
         reise.tap()
         XCTAssertTrue(app.staticTexts["Wechseln"].waitForExistence(timeout: 5), "Reise-Menü öffnet nicht")
         XCTAssertTrue(app.staticTexts["Welt"].exists, "Zeile „Welt“ fehlt")
+        // Entwurf B (Ferdinand 20.12.2026): „Alle · n ›“ steht rechts im Kopf der Karte „Wechseln“, nicht als Kapsel darunter
+        let alle = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Alle Reisen'")).firstMatch
+        if alle.exists {
+            XCTAssertLessThan(abs(alle.frame.midY - app.staticTexts["Wechseln"].frame.midY), 12, "„Alle · n“ nicht im Kopf von „Wechseln“")
+            XCTAssertGreaterThan(alle.frame.minX, app.staticTexts["Wechseln"].frame.maxX, "„Alle · n“ nicht rechts neben „Wechseln“")
+        }
         bild("reise-menue")
         bereichWegwischen(ab: 0.49)
         sleep(1)
