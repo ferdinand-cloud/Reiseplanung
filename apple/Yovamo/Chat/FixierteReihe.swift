@@ -54,15 +54,19 @@ struct FixierterKreis: View {
                             .offset(x: -3, y: -3)
                     }
                 }
-            Text(titel)
-                .font(.caption)
-                .foregroundStyle(Farbe.text)
-                .lineLimit(1)
-                .frame(width: FixierteReiheAnsicht.breite)
+            // Favorit (Ferdinand 20.12.2026): kleiner grauer Stern VOR dem Namen – nie am Kreis (oben links Zahl,
+            // unten rechts Online/Stumm) und vorn, damit er bei langen Namen nicht abgeschnitten wird (Web .chf-fv)
+            HStack(spacing: 3) {
+                if modell.favorit(chat) {
+                    Image(systemName: "star.fill").font(.system(size: 8)).foregroundStyle(Farbe.leise)
+                }
+                Text(titel).font(.caption).foregroundStyle(Farbe.text).lineLimit(1)
+            }
+            .frame(width: FixierteReiheAnsicht.breite)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(titel)
+        .accessibilityLabel(modell.favorit(chat) ? "\(titel), Favorit" : titel)
         .accessibilityAddTraits(.isButton)
     }
 }
