@@ -21,7 +21,10 @@ func chatVorschau(_ name: String) -> AnyView? {
         return AnyView(TabView {
             Tab("Chats", systemImage: "bubble.left") { ChatSeite(uid: ChatBeispiel.ich, reisen: ReisenModell()) }
             Tab("Profil", systemImage: "person") { Text("Profil") }
-        })
+        }
+        .tabBarMinimizeBehavior(.never)
+        // Leiste beim Scrollen kleiner wie in der App (Hauptseiten): für testChatScrollenLaesstLeisteGross
+        .task { try? await Task.sleep(for: .milliseconds(400)); LeisteGroesse.shared.einrichten() })
     case "chat-foto":
         // Oberflächentests „Foto …“ (17.12.2026): nur Foto-Nachricht + Antwort darauf, Chat direkt offen – kurzer Baum,
         // kein Hinscrollen (im vollen Verlauf liefen die Abfragen im Sammellauf in Zeitüberschreitungen)
