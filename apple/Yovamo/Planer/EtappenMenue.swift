@@ -93,6 +93,95 @@ struct EtappenMenue: View {
         if q.erlaubt { q.starten() } else { q.fragen() }
     }
 
+    /// Tag der Etappe (Nummer für Tagesfarbe und Kopf)
+    private var tagNummer: Int? { aktuell.tage.first { $0.schluessel == etappe.tag }?.nummer }
+
+    /// Stoppnummer des Ziels wie Web `stopNo` (Unterkünfte und Platzhalter zählen nicht)
+    private var stoppNummer: Int? {
+        let s = aktuell.stopps(etappe.tag).filter { !$0.istPlatzhalter && $0.art != "hotel" }
+        guard let i = s.firstIndex(where: { $0.id == etappe.nach.id }) else { return nil }
+        return i + 1
+    }
+
+    private var kopfZeile: String {
+        let t = tagNummer.map { "Tag \($0) · " } ?? ""
+        if let n = stoppNummer { return t + "Etappe zu Stopp \(n)" }
+        return t + "Etappe nach \(etappe.nach.name)"
+    }
+
+    /// Routenkarte „Von“ / „Nach“ mit Punktlinie (Web `.lm-route`)
+    private var routenKarte: some View {
+        Insel {
+            HStack(spacing: 12) {
+                Image(systemName: abStandort ? "location.fill" : "smallcircle.filled.circle")
+                    .font(.system(size: 15))
+                    .foregroundStyle(Farbe.akzent)
+                    .frame(width: 26, height: 26)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Von").font(.system(size: 12.5)).foregroundStyle(Farbe.leise)
+                    Text(abStandort ? "Mein Standort" : etappe.von.name)
+                        .font(.system(size: 15.5, weight: .medium))
+                        .foregroundStyle(Farbe.text)
+                        .lineLimit(1)
+                        .accessibilityIdentifier("etappe-von")
+                }
+                Spacer(minLength: 6)
+                Menu {
+                    Picker("Start der Route", selection: $abStandort) {
+                        Label { Text(etappe.von.name); Text("Vorheriger Stopp") } icon: { Image(systemName: "smallcircle.filled.circle") }
+                            .tag(false)
+                        Label { Text("Mein Standort"); Text("Aktuelle Position") } icon: { Image(systemName: "location") }
+                            .tag(true)
+                    }
+                    .pickerStyle(.inline)
+                } label: {
+                    HStack(spacing: 4) {
+                        Text("Ändern").font(.system(size: 14, weight: .medium)).foregroundStyle(Farbe.text)
+                        Image(systemName: "chevron.up.chevron.down").font(.system(size: 11, weight: .medium)).foregroundStyle(Farbe.leise)
+                    }
+                    .padding(.horizontal, 12)
+                    .frame(height: 32)
+                    .background(Farbe.feld, in: Capsule())
+                }
+                .accessibilityLabel("Start der Route ändern")
+                .accessibilityIdentifier("etappe-start-aendern")
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .frame(minHeight: 52)
+            Divider().padding(.leading, 50)
+            HStack(spacing: 12) {
+                Group {
+                    if let t = tagNummer, let n = stoppNummer { TagKreis(nummer: t, groesse: 26, zahl: n) }
+                    else if let t = tagNummer { Circle().fill(Farbe.tag(t)) }
+                    else { SymbolKreis(symbol: "mappin", groesse: 26) }
+                }
+                .frame(width: 26, height: 26)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Nach").font(.system(size: 12.5)).foregroundStyle(Farbe.leise)
+                    Text(etappe.nach.name)
+                        .font(.system(size: 15.5, weight: .medium))
+                        .foregroundStyle(Farbe.text)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .frame(minHeight: 52)
+        }
+        // Punktlinie zwischen Start und Ziel
+        .overlay(alignment: .topLeading) {
+            Path { p in p.move(to: CGPoint(x: 0, y: 0)); p.addLine(to: CGPoint(x: 0, y: 24)) }
+                .stroke(Farbe.leise.opacity(0.5), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [0.1, 4]))
+                .frame(width: 2, height: 24)
+                .offset(x: 24.5, y: 40)
+                .allowsHitTesting(false)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("etappe-route")
+    }
+
     private var arten: [Wegart] {
         var a = Wegart.umschalter
         if gespeichert == .faehre { a.append(.faehre) }
@@ -102,14 +191,10 @@ struct EtappenMenue: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 12) {
-                // Web `.lm-tt small`: Start ist der vorige Stopp oder „Mein Standort“
-                BereichKopf(titel: "Unterwegs", untertitel: "\(abStandort ? "Mein Standort" : etappe.von.name) → \(etappe.nach.name)") { EmptyView() }
-                // Start wie in der Web-App: vom vorigen Stopp oder vom eigenen Standort
-                Picker("Start", selection: $abStandort) {
-                    Label(etappe.von.name, systemImage: "smallcircle.filled.circle").tag(false)
-                    Label("Mein Standort", systemImage: "location.fill").tag(true)
-                }
-                .pickerStyle(.segmented)
+                // Web `lmSub`: „Tag n · Etappe zu Stopp m“ (Start steht in der Routenkarte darunter)
+                BereichKopf(titel: "Unterwegs", untertitel: kopfZeile) { EmptyView() }
+                // Ferdinand 20.12.2026 (Entwurf A, Web `lmRoute`): Start klar als „Von“, Ziel als „Nach“, „Ändern“ = Auswahl am Knopf
+                routenKarte
                 Picker("Verkehrsmittel", selection: auswahl) {
                     ForEach(arten, id: \.self) { a in
                         Image(systemName: WegSymbol.weg(a))

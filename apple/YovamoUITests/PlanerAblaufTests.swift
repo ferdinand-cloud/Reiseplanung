@@ -90,6 +90,33 @@ final class PlanerAblaufTests: XCTestCase {
         bild("planer-ablauf-4-zurueck")
     }
 
+    /// Ferdinand 20.12.2026 (IMG_3576, Entwurf A): Im Bereich „Unterwegs“ ist der Start klar als „Von“ beschriftet, das Ziel als
+    /// „Nach“; „Ändern“ öffnet eine kleine Auswahl am Knopf (vorheriger Stopp | Mein Standort). Kopf „Tag n · Etappe zu Stopp m“.
+    @MainActor func testUnterwegsStartVonNach() {
+        starten("planer-etappe")
+        let von = app.staticTexts["etappe-von"].firstMatch
+        warte(von, "Von-Zeile im Bereich „Unterwegs“ fehlt", 10)
+        XCTAssertTrue(app.staticTexts["Von"].exists && app.staticTexts["Nach"].exists, "Beschriftung Von/Nach fehlt")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Tag ' AND label CONTAINS 'Etappe zu Stopp'")).firstMatch.exists,
+                      "Kopf zeigt nicht „Tag n · Etappe zu Stopp m“")
+        XCTAssertFalse(app.segmentedControls.buttons["Mein Standort"].exists, "Alter Umschalter ist noch da")
+        let name = von.label
+        bild("unterwegs-start-1-von-nach")
+        let aendern = app.buttons["etappe-start-aendern"].firstMatch
+        warte(aendern, "Knopf „Ändern“ fehlt")
+        aendern.tap()
+        let standort = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Mein Standort'")).firstMatch
+        warte(standort, "„Ändern“ öffnet keine Auswahl mit „Mein Standort“", 3)
+        bild("unterwegs-start-2-auswahl")
+        // vorherigen Stopp wählen: Auswahl schließt, Start bleibt
+        let vorher = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+        warte(vorher, "Vorheriger Stopp fehlt in der Auswahl", 3)
+        vorher.tap()
+        usleep(600_000)
+        XCTAssertFalse(standort.exists, "Auswahl bleibt nach der Wahl offen")
+        XCTAssertEqual(app.staticTexts["etappe-von"].firstMatch.label, name, "Start hat sich unerwartet geändert")
+    }
+
     /// Tagesplan: Abhaken und Zurücknehmen – die Liste gleitet und steht danach still, nichts springt
     @MainActor func testTagesplanAbhakenOhneSpringen() {
         starten("planer-tag")
