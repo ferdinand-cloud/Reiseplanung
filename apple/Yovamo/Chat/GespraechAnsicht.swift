@@ -360,7 +360,7 @@ struct GespraechAnsicht: View {
 
     /// ⋯-Tafel UNTER Kapsel und ⋯ (Ferdinand 20.12.2026, IMG_3555); eigene Funktion, damit die Kette prüfbar bleibt
     private func sucheNachrichten(_ c: Chat?) -> [ChatNachricht] {
-        ChatGeteilt(g.nachrichten, einstellung: c.map { modell.einstellung($0) } ?? ChatEinstellung()).nachrichten
+        ChatGeteilt.sichtbar(g.nachrichten, einstellung: c.map { modell.einstellung($0) } ?? ChatEinstellung())
     }
     private func sucheFinden(_ q: String, c: Chat?) -> [String] { ChatSuche.finden(q, in: sucheNachrichten(c)) }
     private func sucheSpringen(_ id: String) { zeigeNachricht(id) }
@@ -532,9 +532,10 @@ struct GespraechAnsicht: View {
                 .presentationBackground(.clear)
         }
         .navigationDestination(isPresented: $alleMedien) {
-            ChatGeteiltSeite(titel: c.map { modell.titel($0, reisen: reisen) } ?? "", 
-                             geteilt: ChatGeteilt(g.nachrichten, einstellung: c.map { modell.einstellung($0) } ?? ChatEinstellung()),
-                             modell: modell, start: .fotos) { id in
+            // ChatGeteilt erst in der Seite selbst (AlleMedienZiel): SwiftUI wertet diesen Abschnitt bei jedem Neuaufbau des
+            // Chats aus, auch wenn „Alle Medien“ zu ist – die Link-Suche über den ganzen Verlauf fror die App ein (20.12.2026)
+            AlleMedienZiel(titel: c.map { modell.titel($0, reisen: reisen) } ?? "", g: g,
+                           einstellung: c.map { modell.einstellung($0) } ?? ChatEinstellung(), modell: modell) { id in
                 alleMedien = false
                 Task {
                     try? await Task.sleep(for: .milliseconds(450))

@@ -7,56 +7,84 @@ import YovamoKern
 // Chat-Design, Gemeinsame Reisen, Abstimmungen, Suche im Chat. Seiten schieben sich von rechts herein (NavigationStack).
 
 /// Was im Chat geteilt wurde (chiPhotos, chPlsList, chiLinks, chiDays, chiPolls), neueste zuerst, ohne verborgene/geleerte
-struct ChatGeteilt {
+///
+/// Klasse mit `lazy` statt fertig berechneter Werte (Ferdinand 20.12.2026, Watchdog-Abstürze 0x8BADF00D beim Öffnen des Chats
+/// mit einer Person): Die Link-Suche (`NSDataDetector` über jeden Text) und der Orte-Abgleich liefen im `body` der
+/// `GespraechAnsicht` bei JEDEM Neuaufbau, auch wenn „Alle Medien“ gar nicht offen war – bei langem Verlauf / langen Texten
+/// Sekunden je Neuaufbau, iOS beendete die App. Jetzt rechnet jeder Teil erst, wenn ihn eine Seite wirklich liest, und nur einmal.
+final class ChatGeteilt {
     struct Foto: Identifiable { let id: String; let nachricht: ChatNachricht; let vorschau: String }
     struct Ort: Identifiable { let id: String; let nachricht: ChatNachricht; let ort: GeteilterOrt }
     struct Verweis: Identifiable { let id: String; let nachricht: ChatNachricht; let url: URL }
 
+    /// Link-Suche je Text höchstens über so viele Zeichen (eingefügte Riesentexte bremsen sonst jede Seite)
+    static let linkZeichen = 20_000
+
     let nachrichten: [ChatNachricht]
-    let fotos: [Foto]
-    let orte: [Ort]
-    let links: [Verweis]
-    let tage: [ChatNachricht]
-    let umfragen: [ChatNachricht]
-    /// mit Stern markiert (`star`), neueste zuerst
-    let markiert: [ChatNachricht]
+    private let einstellung: ChatEinstellung
+    private lazy var neu: [ChatNachricht] = Array(nachrichten.reversed())
 
     init(_ alle: [ChatNachricht], einstellung e: ChatEinstellung) {
-        let L = alle.filter { !e.verborgen.contains($0.id) && !(e.geleert > 0 && $0.at <= e.geleert) && $0.system == nil }
-        nachrichten = L
-        let neu = Array(L.reversed())
+        nachrichten = Self.sichtbar(alle, einstellung: e)
+        einstellung = e
+    }
+
+    /// Chat-Info baut ihren `body` bei jeder Änderung am Modell neu: gleicher Verlauf + gleiche Einstellung → dieselbe Instanz
+    /// (schon berechnete Teile bleiben). Je Chat nur die letzte.
+    private static var zuletzt: [String: (alle: [ChatNachricht], e: ChatEinstellung, g: ChatGeteilt)] = [:]
+    static func fuer(_ cid: String, _ alle: [ChatNachricht], einstellung e: ChatEinstellung) -> ChatGeteilt {
+        if let z = zuletzt[cid], z.e == e, z.alle == alle { return z.g }
+        let g = ChatGeteilt(alle, einstellung: e)
+        zuletzt = [cid: (alle, e, g)]
+        return g
+    }
+
+    /// nur der einfache Filter (Suche im Chat, Sprung zum Tag): ohne Link-Suche und Orte-Abgleich
+    static func sichtbar(_ alle: [ChatNachricht], einstellung e: ChatEinstellung) -> [ChatNachricht] {
+        alle.filter { !e.verborgen.contains($0.id) && !(e.geleert > 0 && $0.at <= e.geleert) && $0.system == nil }
+    }
+
+    lazy var fotos: [Foto] = {
         var f: [Foto] = []
         for m in neu {
             for (i, a) in m.album.enumerated() { f.append(Foto(id: "\(m.id)#\(i)", nachricht: m, vorschau: a.vorschau)) }
             if let p = m.foto { f.append(Foto(id: m.id, nachricht: m, vorschau: p.vorschau)) }
             if let b = m.bild { f.append(Foto(id: m.id + "#b", nachricht: m, vorschau: b)) }
         }
-        fotos = f
+        return f
+    }()
+
+    lazy var orte: [Ort] = {
         var o: [Ort] = []
         for m in neu {
             guard let p = m.ort, let la = p.breite, let lo = p.laenge else { continue }
             // doppelte Orte (unter 60 m, gleicher Namensanfang) nur einmal
             let doppelt = o.contains { x in
                 guard let a = x.ort.breite, let b = x.ort.laenge else { return false }
-                return CLLocation(latitude: a, longitude: b).distance(from: CLLocation(latitude: la, longitude: lo)) < 60
-                    && x.ort.name.lowercased().prefix(6) == p.name.lowercased().prefix(6)
+                return x.ort.name.lowercased().prefix(6) == p.name.lowercased().prefix(6)
+                    && CLLocation(latitude: a, longitude: b).distance(from: CLLocation(latitude: la, longitude: lo)) < 60
             }
             if !doppelt { o.append(Ort(id: m.id, nachricht: m, ort: p)) }
         }
-        orte = o
+        return o
+    }()
+
+    lazy var links: [Verweis] = {
         var k: [Verweis] = []
-        if let d = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) {
-            for m in neu where !m.text.isEmpty {
-                for (i, r) in d.matches(in: m.text, range: NSRange(m.text.startIndex..., in: m.text)).enumerated() {
-                    if let u = r.url, ["http", "https"].contains(u.scheme ?? "") { k.append(Verweis(id: "\(m.id)#\(i)", nachricht: m, url: u)) }
-                }
+        guard let d = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) else { return k }
+        for m in neu where !m.text.isEmpty {
+            let t = m.text.count > Self.linkZeichen ? String(m.text.prefix(Self.linkZeichen)) : m.text
+            for (i, r) in d.matches(in: t, range: NSRange(t.startIndex..., in: t)).enumerated() {
+                if let u = r.url, ["http", "https"].contains(u.scheme ?? "") { k.append(Verweis(id: "\(m.id)#\(i)", nachricht: m, url: u)) }
             }
         }
-        links = k
-        tage = neu.filter { $0.tag != nil }
-        umfragen = neu.filter { $0.umfrage != nil }
-        markiert = neu.filter { e.markiert.contains($0.id) }
-    }
+        return k
+    }()
+
+    lazy var tage: [ChatNachricht] = neu.filter { $0.tag != nil }
+    lazy var umfragen: [ChatNachricht] = neu.filter { $0.umfrage != nil }
+    /// mit Stern markiert (`star`), neueste zuerst
+    lazy var markiert: [ChatNachricht] = { let e = einstellung; return neu.filter { e.markiert.contains($0.id) } }()
 }
 
 extension EnvironmentValues {
@@ -87,6 +115,27 @@ extension Color {
 private func wer(_ m: ChatNachricht, _ modell: ChatModell) -> String { m.von == modell.ich ? "Du" : modell.name(m.von) }
 private func leer(_ t: String) -> some View {
     Text(t).font(.subheadline).foregroundStyle(Farbe.leise).frame(maxWidth: .infinity).padding(.vertical, 40).listRowBackground(Color.clear)
+}
+
+/// Ziel „Alle Medien“ aus der Fotoansicht: ChatGeteilt entsteht erst hier (einmal je Öffnen), nicht im `body` des Chats
+struct AlleMedienZiel: View {
+    let titel: String
+    let g: GespraechModell
+    let einstellung: ChatEinstellung
+    let modell: ChatModell
+    let springen: (String) -> Void
+    @State private var geteilt: ChatGeteilt?
+
+    var body: some View {
+        Group {
+            if let geteilt {
+                ChatGeteiltSeite(titel: titel, geteilt: geteilt, modell: modell, start: .fotos, springen: springen)
+            } else {
+                Color.clear
+            }
+        }
+        .onAppear { if geteilt == nil { geteilt = ChatGeteilt.fuer(g.cid, g.nachrichten, einstellung: einstellung) } }
+    }
 }
 
 /// „Geteilt mit …“: Reiter Fotos/Orte/Links/Tage; Kopf, Reiter und Karte stehen fest, die Liste scrollt
@@ -327,7 +376,7 @@ struct ChatInfoSuche: View {
     var body: some View {
         let e = modell.chat(cid).map { modell.einstellung($0) } ?? ChatEinstellung()
         let q = suche.trimmingCharacters(in: .whitespaces).folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
-        let treffer = q.isEmpty ? [] : ChatGeteilt(g.nachrichten, einstellung: e).nachrichten.reversed().filter {
+        let treffer = q.isEmpty ? [] : ChatGeteilt.sichtbar(g.nachrichten, einstellung: e).reversed().filter {
             text($0).folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current).contains(q)
         }
         List {
