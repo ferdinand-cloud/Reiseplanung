@@ -24,6 +24,8 @@ struct GespraechAnsicht: View {
     @State private var sucheOffen = false
     @State private var profilUid: String?
     @State private var taviOffen = false
+    /// ⋯-Tafel unter dem Kopf (ChatKopfMenue.swift)
+    @State private var kopfMenue = false
     @State private var reiseEinladen = false
     @State private var neuAb: Int64?
     @State private var zeilenSpeicher = ZeilenSpeicher()
@@ -270,6 +272,9 @@ struct GespraechAnsicht: View {
         .overlay(alignment: .topTrailing) {
             if let c, c.gruppe { TaviHinweisBlase(kontext: .chat(modell.titel(c, reisen: reisen))) }
         }
+        // ⋯-Tafel UNTER Kapsel und ⋯ (Ferdinand 20.12.2026, IMG_3555)
+        .overlay(alignment: .topTrailing) { kopfTafel(c) }
+        }
         .ohneLeiste()
         // Leiste fährt beim Zurück zur Übersicht gleich mit herein (19.12.2026, ChatLeisteZurueck.swift)
         .leisteBeimZurueck()
@@ -307,19 +312,26 @@ struct GespraechAnsicht: View {
             // ⋯ statt Video/Anruf (ChatKopfMenue.swift); Tavi steht jetzt dort (vorher eigener Knopf im Gruppenkopf)
             if let c, loeschAuswahl == nil {
                 ToolbarItem(placement: .topBarTrailing) {
-                    ChatKopfMenue(gruppe: c.gruppe, reisechat: c.istReisechat, stumm: modell.stumm(c), favorit: modell.favorit(c),
-                                  suchen: { sucheOffen = true },
-                                  stummSchalten: { modell.stummSchalten(c) },
-                                  profil: { if c.gruppe { infoOffen = true } else { profilUid = c.partner(ich: modell.ich) } },
-                                  zuReise: { reiseEinladen = true; reiseTeilen = true },
-                                  tavi: { taviOffen = true },
-                                  favorisieren: { modell.favorisieren(c, !modell.favorit(c)) },
-                                  auswaehlen: { withAnimation(.smooth(duration: 0.25)) { loeschAuswahl = [] } })
+                    ChatKopfMenueKnopf(offen: $kopfMenue)
                 }
             }
         }
         // aufgeteilt, weil der Compiler die ganze Kette nicht in vertretbarer Zeit prüfen kann
         return ablauf(blaetter(verlauf, c: c), c: c)
+    }
+
+    /// ⋯-Tafel UNTER Kapsel und ⋯ (Ferdinand 20.12.2026, IMG_3555); eigene Funktion, damit die Kette prüfbar bleibt
+    @ViewBuilder private func kopfTafel(_ c: Chat?) -> some View {
+        if let c, loeschAuswahl == nil {
+            ChatKopfTafel(offen: $kopfMenue, gruppe: c.gruppe, reisechat: c.istReisechat, stumm: modell.stumm(c), favorit: modell.favorit(c),
+                          suchen: { sucheOffen = true },
+                          stummSchalten: { modell.stummSchalten(c) },
+                          profil: { if c.gruppe { infoOffen = true } else { profilUid = c.partner(ich: modell.ich) } },
+                          zuReise: { reiseEinladen = true; reiseTeilen = true },
+                          tavi: { taviOffen = true },
+                          favorisieren: { modell.favorisieren(c, !modell.favorit(c)) },
+                          auswaehlen: { withAnimation(.smooth(duration: 0.25)) { loeschAuswahl = [] } })
+        }
     }
 
     private func blaetter<V: View>(_ v: V, c: Chat?) -> some View {
