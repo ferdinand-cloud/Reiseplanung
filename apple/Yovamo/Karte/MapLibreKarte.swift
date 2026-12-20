@@ -199,6 +199,25 @@ final class KartenSteuerung {
         ausfuehren(.punkt(k, meter), animiert: true)
     }
 
+    /// Ort zeigen, den gleich eine Ortskarte von unten halb verdeckt (Web kvgo → revealPoint(p, 16, true), Ferdinand 20.12.2026:
+    /// Tipp in der Tagesleiste öffnete die Ortskarte, die Karte zoomte nicht hin). Mindestens Zoom `zoom` (näher bleibt),
+    /// der Punkt kommt in die Mitte der freien Fläche zwischen Kopfleiste und Oberkante des Bereichs `blattY` (globale Punkte;
+    /// nil = Ortskarte noch nicht da → halbe Höhe, ihre Öffnungsstufe).
+    func ortZeigen(_ k: CLLocationCoordinate2D, zoom: Double, blattY: CGFloat?) {
+        guard let m = karte, bereit, m.bounds.width > 50 else { fliegen(zu: k, meter: 900); return }
+        let z0 = min(18, max(m.zoomLevel, zoom))
+        let h = m.bounds.height
+        let oben = m.safeAreaInsets.top + 64
+        var unten = h * 0.5
+        if let y = blattY { unten = max(0, h - m.convert(CGPoint(x: 0, y: y), from: nil).y) }
+        if h - oben - unten < 80 { unten = max(0, h - oben - 80) }
+        let halb = 0.5 * 78_271.517 * Double(m.bounds.width) / pow(2, z0) / (111_320 * max(0.05, cos(k.latitude * .pi / 180)))
+        let c = m.camera(m.camera, fitting: MLNCoordinateBounds(sw: CLLocationCoordinate2D(latitude: k.latitude, longitude: k.longitude - halb),
+                                                                 ne: CLLocationCoordinate2D(latitude: k.latitude, longitude: k.longitude + halb)),
+                         edgePadding: UIEdgeInsets(top: oben, left: 0, bottom: unten, right: 0))
+        flug(m, c)
+    }
+
     /// Mindestmaßstab beim Einpassen (Web fitPoints minM: 1,6 für Reise/Tag, 1,2 für Sammelkreise)
     private var minM = 1.6
 
