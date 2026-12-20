@@ -2459,7 +2459,7 @@ body.chkb .top{transform:translateY(var(--chtop,0px))}
 #dcView{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 #dcView .dc-page{width:100%;max-width:560px;margin:0 auto}
 .dc-cr{display:block;margin-top:4px;font:400 10.5px/1.3 var(--f-body);opacity:.72}
-.dc-demo{align-self:flex-start;padding:2px 8px;border-radius:6px;background:rgba(255,204,0,.9);color:#1c1c1e;font:600 11px/1.3 var(--f-body);text-shadow:none;letter-spacing:.02em}
+.dc-demo{font:inherit;color:inherit}
 .dc-feed{flex:1;min-height:0;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch;border-radius:22px}
 .dc-feed::-webkit-scrollbar{display:none}
 .dc-card.dc-reel{margin:0;height:100%;padding:0 0 8px;box-sizing:border-box;scroll-snap-align:start;scroll-snap-stop:always;background:none;border-radius:0;overflow:visible}
@@ -2473,17 +2473,21 @@ body.chkb .top{transform:translateY(var(--chtop,0px))}
 .dc-grad{position:absolute;left:0;right:0;bottom:0;height:62%;background:linear-gradient(to top,rgba(0,0,0,.82),rgba(0,0,0,.45) 45%,transparent);pointer-events:none;z-index:1}
 .dc-info{position:absolute;left:14px;right:72px;bottom:14px;z-index:2;display:flex;flex-direction:column;gap:5px;text-shadow:0 1px 3px rgba(0,0,0,.45);pointer-events:none}
 .dc-info button{pointer-events:auto}
-.dc-reel .dc-who{flex-direction:row;align-items:center;gap:7px;flex:none}
-.dc-reel .dc-who b{font:600 14px/1.2 var(--f-body)}
-.dc-reel .dc-who small{color:rgba(255,255,255,.75);font-size:12px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dc-reel .dc-who{flex-direction:row;align-items:center;gap:7px;flex:none;margin-top:6px}
+.dc-reel .dc-who b{font:600 13.5px/1.2 var(--f-body);flex:none}
+.dc-reel .dc-who small{color:rgba(255,255,255,.85);font-size:12.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dc-reel .dc-av,.dc-rv .dc-av{width:26px;height:26px;flex:0 0 26px;font-size:12px;box-shadow:0 0 0 1.5px rgba(255,255,255,.8)}
-.dc-reel .dc-hl,.dc-rv .dc-hl{padding:2px 7px;font-size:12px}
-.dc-reel .dc-name b{font:600 21px/1.2 var(--f-body);color:#fff}
-.dc-reel .dc-name .cic{background:rgba(255,255,255,.18);color:#fff;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-.dc-reel .dc-sub{margin:0;color:rgba(255,255,255,.78);font-size:12.5px;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
-.dc-avg{align-self:flex-start;display:flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:0;border-radius:999px;background:rgba(255,255,255,.18);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#fff;font:600 13px/1 var(--f-body);cursor:pointer;text-shadow:none}
-.dc-avg i,.dc-rt{font-style:normal;font-weight:600;color:color-mix(in srgb,var(--rc) 55%,#fff)}
-.dc-avg small{font-weight:500;color:rgba(255,255,255,.75);font-size:12px}
+.dc-reel .dc-av{width:22px;height:22px;flex:0 0 22px;font-size:11px;text-shadow:none}
+.dc-rv .dc-hl{padding:2px 7px;font-size:12px}
+.dc-reel .dc-hl{padding:0;background:none;color:inherit;font:inherit}
+.dc-reel .dc-name b{font:600 26px/1.15 var(--f-body);letter-spacing:-.3px;color:#fff}
+/* Entdecken „Nur Schrift“ (Ferdinand 20.12.2026, Entwurf 1): auf dem Foto liegt nur Schrift – keine Kapseln, Schilder oder Symbolkästchen hinter Text */
+.dc-l2{display:flex;align-items:baseline;min-width:0;white-space:nowrap;color:#fff;font:400 14px/1.3 var(--f-body)}
+.dc-l2 > :is(.dc-avg,.dc-rt) + .dc-sub::before{content:"\00a0· "}
+.dc-reel .dc-sub{display:block;margin:0;min-width:0;color:#fff;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dc-avg{flex:none;display:inline-flex;align-items:baseline;gap:4px;padding:6px 0;margin:-6px 0;border:0;background:none;color:#fff;font:600 14px/1.3 var(--f-body);text-shadow:inherit;cursor:pointer}
+.dc-avg i,.dc-rt{flex:none;font-style:normal;font-weight:600;color:#fff}
+.dc-avg small{font-weight:400;color:rgba(255,255,255,.85);font-size:13px}
 .dc-reel .dc-note{margin:0;font-size:14px;line-height:1.35;color:#fff;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal}
 .dc-more[hidden]{display:none}
 .dc-info.open .dc-more{position:sticky;bottom:0;padding:6px 10px;margin-top:2px;border-radius:999px;background:rgba(30,30,30,.55);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);opacity:1}

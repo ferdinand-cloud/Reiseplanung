@@ -15174,6 +15174,21 @@ await test("Entdecken Übergang oben (Entwurf B, 20.12.): Foto als Karte mit run
   ok(V.l===0 && V.rr===0 && V.rad==="0px" && V.sh==="none" && V.top===0, "Vollbild nicht randlos: "+JSON.stringify(V));
   await page.tap("#dcView .dc-reel .dc-fs"); await page.waitForTimeout(300);
 });
+await test("Entdecken Text „Nur Schrift“ (Entwurf 1, 20.12.): keine Kapseln/Schilder/Kästchen hinter Text, großer Ortsname, eine Zeile Bewertung · Art · Adresse, Person klein darunter, Bewertung antippbar", async () => {
+  await seed(); await rp(`lsSet("rp-dcdemo","1"); DCSIG=""; true`);
+  await click("#tbDisc"); await page.waitForTimeout(900);
+  const T = await page.evaluate(() => { const inf = document.querySelector("#dcView .dc-reel .dc-info"), q = s => inf.querySelector(s), klar = e => { const c = getComputedStyle(e); return /rgba\(0, 0, 0, 0\)|transparent/.test(c.backgroundColor) && c.backgroundImage==="none" && (c.backdropFilter||"none")==="none"; };
+    const nm = q(".dc-name b"), l2 = q(".dc-l2"), who = q(".dc-who"), flaechen = [...inf.querySelectorAll("*")].filter(e => !e.matches(".dc-av, .dc-more, .dc-more *") && !klar(e)).map(e => e.className);
+    return {flaechen, cic:!!q(".cic"), fs:parseFloat(getComputedStyle(nm).fontSize), l2:l2.textContent, zeile:Math.round(l2.getBoundingClientRect().height), breit:l2.scrollWidth <= inf.clientWidth + 1,
+      folge:nm.getBoundingClientRect().bottom <= l2.getBoundingClientRect().top + 1 && l2.getBoundingClientRect().bottom <= who.getBoundingClientRect().top + 1, demo:(q(".dc-demo")||{}).textContent || "", av:Math.round(q(".dc-av").getBoundingClientRect().width)}; });
+  ok(!T.flaechen.length && !T.cic, "Auf dem Foto liegen noch Flächen hinter Text: "+JSON.stringify(T));
+  ok(T.fs >= 24 && T.zeile <= 22 && T.breit && / · /.test(T.l2), "Ortsname nicht groß oder zweite Zeile nicht einzeilig (Bewertung · Art · Adresse): "+JSON.stringify(T));
+  ok(T.folge && /Beispiel/.test(T.demo) && T.av <= 24, "Reihenfolge Name › Zeile › Person falsch oder Beispiel-Hinweis fehlt: "+JSON.stringify(T));
+  await shot("entdecken-text-nur-schrift");
+  // Bewertung bleibt antippbar (öffnet die Bewertungen), auch ohne Kapsel
+  const hat = await page.locator("#dcView .dc-reel .dc-avg").count();
+  if(hat){ const g = await page.locator("#dcView .dc-reel .dc-avg").first().evaluate(e => Math.round(e.getBoundingClientRect().height)); ok(g >= 28, "Tippfläche der Bewertung zu klein: "+g); }
+});
 await test("Entdecken Vollbild (Punkt 7): dezenter Knopf oben rechts, Griff/Stories/Leiste weg, Foto und Aktionen bleiben, weiter scrollen, raus nur per Knopf an denselben Beitrag", async () => {
   await seed(); await rp(`lsSet("rp-dcdemo","1"); DCSIG=""; true`);
   await click("#tbDisc"); await page.waitForTimeout(900);

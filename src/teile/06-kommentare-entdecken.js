@@ -669,12 +669,18 @@ function dcSideHTML(r){
     "<button type=\"button\" class=\"dc-sb\" data-act=\"dcmore\" data-k=\""+k+"\" aria-label=\"Mehr\">"+ic("more")+"</button>";
 }
 function dcInfoHTML(r){
+  /* „Nur Schrift“ (Ferdinand 20.12.2026, Entwurf 1, IMG_3569: Kapseln und Kästchen auf dem Foto gefielen nicht): großer Ortsname,
+     eine Zeile Bewertung · Art · Adresse, Zitat, Person klein darunter (mit „Beispielkonto“ als Text), Foto-Nachweis leise. Keine Flächen hinter Text. */
   var tg = dcTgt(), A = dcAvg(r), RR = RATES.filter(function(x){ return x[0]===r.rating; })[0], dd = tg && tg.C && r.la ? dist(tg.C, r) : null;
-  return "<div class=\"dc-who\""+pfoA(r.by)+"><span class=\"dc-av\">"+esc(((r.fname||"?")[0]||"?").toUpperCase())+"</span><b>"+esc(atn(r.fname||"Freund"))+"</b><small>"+esc([r.pub ? "öffentlich" : "Freund", r.demo ? "" : r.trip, r.at ? new Date(r.at).toLocaleDateString("de-DE", {month:"short", year:"numeric"}) : ""].filter(Boolean).join(" · "))+"</small>"+(r.hl ? "<span class=\"dc-hl\">★</span>" : "")+"</div>"+
-    (r.demo ? "<span class=\"dc-demo\">"+(r.pid ? "Beispielkonto" : "Beispiel – nur zum Ausprobieren")+"</span>" : "")+"<div class=\"dc-name\"><span class=\"cic\" style=\"--cc:"+catCol(r.c)+"\">"+icon(r.c)+"</span><b>"+esc(r.n)+"</b></div>"+
-    "<small class=\"dc-sub\">"+esc([CATNAME[r.c], r.addr, dd!=null && dd > 2000 && !tg.z ? fmtDist(dd)+" vom Reiseziel" : ""].filter(Boolean).join(" · "))+"</small>"+
-    (A ? "<button type=\"button\" class=\"dc-avg\" data-act=\"dcrate\" data-k=\""+esc(r.key)+"\"><span>Ø</span><i style=\"--rc:"+A.R[2]+"\">"+A.R[1]+"</i>"+(A.n > 1 ? "<small>"+A.n+" Bewertungen</small>" : "")+"</button>" : RR ? "<i class=\"dc-rt\" style=\"--rc:"+RR[2]+"\">"+RR[1]+"</i>" : "")+
-    dcTxtHTML(r)+dcCrHTML(r);
+  var sub = [CATNAME[r.c], r.addr, dd!=null && dd > 2000 && !tg.z ? fmtDist(dd)+" vom Reiseziel" : ""].filter(Boolean).join(" · ");
+  var wer = [r.pub ? "öffentlich" : "Freund", r.demo ? "" : r.trip, r.at ? new Date(r.at).toLocaleDateString("de-DE", {month:"short", year:"numeric"}) : ""].filter(Boolean).join(" · ");
+  return "<div class=\"dc-name\"><b>"+esc(r.n)+"</b></div>"+
+    "<div class=\"dc-l2\">"+(A ? "<button type=\"button\" class=\"dc-avg\" data-act=\"dcrate\" data-k=\""+esc(r.key)+"\" aria-label=\"Bewertung "+A.R[1]+(A.n > 1 ? ", "+A.n+" Bewertungen" : "")+"\"><i>"+A.R[1]+"</i>"+(A.n > 1 ? "<small>("+A.n+")</small>" : "")+"</button>" : RR ? "<i class=\"dc-rt\">"+RR[1]+"</i>" : "")+
+    (sub ? "<small class=\"dc-sub\">"+esc(sub)+"</small>" : "")+"</div>"+
+    dcTxtHTML(r)+
+    "<div class=\"dc-who\""+pfoA(r.by)+"><span class=\"dc-av\">"+esc(((r.fname||"?")[0]||"?").toUpperCase())+"</span><b>"+esc(atn(r.fname||"Freund"))+"</b><small>"+
+      (r.demo ? "<span class=\"dc-demo\">"+(r.pid ? "Beispielkonto" : "Beispiel – nur zum Ausprobieren")+"</span> · " : "")+esc(wer)+(r.hl ? " · <span class=\"dc-hl\" aria-label=\"Highlight\">★</span>" : "")+"</small></div>"+
+    dcCrHTML(r);
 }
 // Urheber und Lizenz der Fotos (Demo-Konten mit Wikimedia-Fotos, Feld cr je Foto; CC BY/BY-SA verlangen die Nennung)
 function dcCrHTML(r){ var c = (Array.isArray(r.cr) ? r.cr : []).filter(function(x, i, a){ return x && a.indexOf(x)===i; }); return c.length ? "<small class=\"dc-cr\">"+esc(c.join(" / "))+"</small>" : ""; }
