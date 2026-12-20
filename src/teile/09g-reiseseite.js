@@ -21,6 +21,12 @@ function rspDays(t){ var out = [], k = t.start, i = 0; if(!parseD(t.start) || !p
   while(k <= t.end && i < 60){ var d = parseD(k); out.push({key:k, i:i, n:i+1, lbl:WD[d.getUTCDay()]+" "+d.getUTCDate()+"."}); k = addD(k, 1); i++; } return out; }
 function rspMates(id){ var m = META[gidFor(id)] || META[id]; if(!m || !acct.user) return []; var vw = m.viewers || [], me = acct.user.uid;
   return (m.members||[]).filter(function(u){ return vw.indexOf(u) < 0 && u!==me; }); }
+/* Reisende als Gesichter-Stapel (Entwurf A, Ferdinand 20.12.2026; Bilder Projektdateien reisende-uebersicht/): eigenes Profilbild zuerst,
+   dann die Mitreisenden, höchstens vier Gesichter, weitere als „+n“. Antippen öffnet wie bisher „Mitreisende & Beobachter“.
+   Bilder kommen aus chAv (data-avu → pfAvPatch tauscht ein neues Profilbild ohne Neuzeichnen). */
+function rspFaces(id, ms, who){ var n = ms.length + 1, show = n > 4 ? 3 : ms.length, g = gidFor(id);
+  return "<button type=\"button\" class=\"rsp-who rsp-fs\" data-act=\"rspgo\" data-v=\"setm\" data-trip=\""+esc(id)+"\" aria-label=\"Reisende: Du, "+ms.map(function(u){ return esc(rsName(g, u)); }).join(", ")+"\" title=\""+who+"\">"+
+    avHTML("ch-av rsp-fa")+ms.slice(0, show).map(function(u){ return chAv(u, "ch-av rsp-fa"); }).join("")+(ms.length > show ? "<span class=\"rsp-fa rsp-fm\">+"+(ms.length-show)+"</span>" : "")+"<em class=\"rsp-chev\">"+ic("chev")+"</em></button>"; }
 function rspHTML(){
   var id = RSP.id, t = S.trips[id], st = tripStatus(t), vw = isViewerOf(id), tk = todayKey(), DS = rspDays(t), cov = tripCover(id);
   var di = DS.filter(function(d){ return d.key===tk; })[0], started = !!(t.start && t.start <= tk);
@@ -43,7 +49,7 @@ function rspHTML(){
   var ms = rspMates(id), who = ms.length ? "Du, "+ms.slice(0, 2).map(function(u){ return esc(rsName(gidFor(id), u)); }).join(", ")+(ms.length > 2 ? " +"+(ms.length-2) : "") : "Nur du";
   var NP = !vw && typeof rnpOk==="function" && rnpOk(id);   // eigene nachgetragene Reise: Entwurf A „Checkliste“ (09m-reiseseite-nach.js)
   h += "<div class=\"rsp-in\">"; if(!NP) h += "<div class=\"rsp-meta\"><span class=\"rsp-st rsps-"+st+"\""+(inD && DS.length && !vw ? " title=\""+nPl+" von "+DS.length+" Tagen geplant\"" : "")+">"+(rk >= 0 ? rspRing(rk) : "<i></i>")+"<span>"+stl+"</span></span>"+
-    (vw ? "<span class=\"rsp-st rsp-obs\">"+ic("eye")+"Beobachter</span>" : "<button type=\"button\" class=\"rsp-who\" data-act=\"rspgo\" data-v=\"setm\" data-trip=\""+esc(id)+"\">"+ic("friends")+"<span>"+who+"</span></button>")+"</div>";
+    (vw ? "<span class=\"rsp-st rsp-obs\">"+ic("eye")+"Beobachter</span>" : (ms.length ? rspFaces(id, ms, who) : "<button type=\"button\" class=\"rsp-who\" data-act=\"rspgo\" data-v=\"setm\" data-trip=\""+esc(id)+"\">"+ic("friends")+"<span>"+who+"</span></button>"))+"</div>";
   // Runde Knöpfe: Hauptaktion blau je nach Zeitpunkt
   var chat = !vw && acct.user && META[gidFor(id)] && rcMates(gidFor(id)).length > 1, rc = chat && rcFor(id), un = !!(rc && chUnread(rc));
   var B = [], recB = false;

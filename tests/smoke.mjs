@@ -20049,6 +20049,28 @@ await test("Abrechnung: Plus auf der Karte › „Ausgabe hinzufügen“ öffnet
   ok(!(await rp(`kstOkTrip(S.cur)`)), "Beobachter dürfte keine Abrechnung haben");
   await rp(`META.t_test = undefined; delete META.t_test; true`);
 });
+await test("Reiseseite: Reisende als Gesichter-Stapel neben dem Status (eigenes Bild zuerst, höchstens vier, weitere als +n), Antippen öffnet Mitreisende", async () => {
+  page = await newPage(); await seed();
+  // allein: weiter der Text „Nur du“, kein Stapel
+  await rp(`rspOpen("t_test"); true`); await page.waitForTimeout(300);
+  ok(await page.locator("#rspView .rsp-fs").count()===0 && /Nur du/.test(await page.locator("#rspView .rsp-who").innerText()), "Allein unterwegs steht nicht mehr „Nur du“");
+  // zu dritt: drei Gesichter, kein +n
+  await rp(`META.t_test = {owner:"u_me", members:["u_me","u_anna","u_ludwig"], memberEmails:{}, invites:[], viewers:[], viewInvites:[], admins:[]}; KNOWN.t_test = 1; rspRender(); true`); await page.waitForTimeout(150);
+  ok(await page.locator("#rspView .rsp-fs .ch-av.rsp-fa").count()===3 && await page.locator("#rspView .rsp-fs .rsp-fm").count()===0, "Zu dritt stehen nicht drei Gesichter ohne +n");
+  ok(/Reisende: Du, .*anna.*Ludwig/i.test(await page.locator("#rspView .rsp-fs").getAttribute("aria-label")), "Namen fehlen in der Beschriftung des Stapels");
+  // zu fünft (ein Beobachter zählt nicht mit): vier Gesichter + „+1“, überlappend, in einer Zeile mit dem Status, nichts ragt hinaus
+  await rp(`META.t_test.members = ["u_me","u_anna","u_ludwig","u_clara","u_x1"]; META.t_test.viewers = ["u_v1"]; META.t_test.members.push("u_v1"); rspRender(); true`); await page.waitForTimeout(150);
+  const g = await page.evaluate(() => { const f = [...document.querySelectorAll("#rspView .rsp-fs .rsp-fa")].map(e => e.getBoundingClientRect()), s = document.querySelector("#rspView .rsp-st").getBoundingClientRect(), b = document.querySelector("#rspView .rsp-fs").getBoundingClientRect();
+    return {n:f.length, m:document.querySelector("#rspView .rsp-fs .rsp-fm").textContent, ov:f.every((r, i) => !i || (r.left < f[i-1].right && r.left > f[i-1].left)), row:Math.abs((s.top + s.bottom) / 2 - (b.top + b.bottom) / 2) < 3, in:b.right <= innerWidth - 10 && b.left >= s.right, w:f[0].width}; });
+  ok(g.n===5 && g.m==="+1", "Zu fünft stehen nicht vier Gesichter und „+1“: "+JSON.stringify(g));
+  ok(g.ov && g.row && g.in && Math.abs(g.w - 30) < 1, "Stapel überlappt nicht sauber oder steht nicht neben dem Status: "+JSON.stringify(g));
+  ok(await rp(`$("rspView").scrollWidth <= $("rspView").clientWidth`), "Reiseseite lässt sich seitlich verschieben");
+  await shot("reiseseite-gesichter");
+  // Antippen → Mitreisende & Beobachter
+  await click("#rspView .rsp-fs"); await page.waitForTimeout(400);
+  ok(await rp(`PL.open && PL.v==="setm"`), "Tipp auf den Stapel öffnet nicht „Mitreisende“");
+  await rp(`META.t_test = undefined; delete META.t_test; true`);
+});
 srv.close();
 if(SHARD){ console.log("@@"+JSON.stringify(results)); process.exit(0); }
 report(results);
