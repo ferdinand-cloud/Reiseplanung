@@ -2,4 +2,4 @@
 
 Eingang: 2026-12-20 · Quelle: Projektchat · Thread: Freunde-Standort auf der Karte antippen
 
-Entscheiden: Entwurf 1 Umschalter in der Zeile, 2 Profil mittig oder 3 Kompakt (Runde 2: 4 Kreise Nachricht/Profil/Route/Ausblenden, Gerade auf Reise, Teilen umstellbar) · Vorschläge in Projektdateien freund-antippen/runde-2/
+Entscheiden: Untermenü „Wie lange ausblenden“ – A Auswahl am Knopf, B zweiter Bereich von unten oder C im Menü selbst (Menü selbst entschieden: Entwurf 3 Kompakt) · Vorschläge in Projektdateien freund-antippen/ausblenden/
