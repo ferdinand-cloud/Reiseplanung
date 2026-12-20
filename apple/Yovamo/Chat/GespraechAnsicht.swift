@@ -274,7 +274,6 @@ struct GespraechAnsicht: View {
         }
         // ⋯-Tafel UNTER Kapsel und ⋯ (Ferdinand 20.12.2026, IMG_3555)
         .overlay(alignment: .topTrailing) { kopfTafel(c) }
-        }
         .ohneLeiste()
         // Leiste fährt beim Zurück zur Übersicht gleich mit herein (19.12.2026, ChatLeisteZurueck.swift)
         .leisteBeimZurueck()
