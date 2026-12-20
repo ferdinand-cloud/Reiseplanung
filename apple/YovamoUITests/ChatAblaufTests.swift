@@ -197,8 +197,9 @@ final class ChatAblaufTests: XCTestCase {
     @MainActor func testChatScrollenLaesstLeisteGross() throws {
         starten()
         oeffne("Ludwig")
+        // endet mit Wischen nach oben (Inhalt nach unten = Leiste würde klein); kein Wischen nach unten danach, sonst
+        // machte das die Leiste ohnehin wieder groß und der Test sähe den alten Fehler nicht (Mac-Prüfer 20.12.2026)
         for _ in 0..<3 { app.swipeDown(velocity: .fast); app.swipeUp(velocity: .slow) }
-        app.swipeDown(velocity: .slow)
         try randWischen(bis: "Chats", pflicht: true)
         let leiste = app.tabBars.firstMatch
         XCTAssertTrue(leiste.waitForExistence(timeout: 3), "Nach dem Chat fehlt die Leiste unten")
@@ -893,5 +894,74 @@ final class ChatAblaufTests: XCTestCase {
         sleep(1); bild("neuer-chat-1-von-unten")
         app.navigationBars["Neuer Chat"].buttons["Schließen"].tap()
         XCTAssertTrue(app.navigationBars["Chats"].waitForExistence(timeout: 4), "× schließt „Neuer Chat“ nicht")
+    }
+
+    /// Plus › Fotos hochwischen wie WhatsApp (Ferdinand 19.12.2026, IMG_3546/3547): halbhoch Kacheln + Raster ohne Kopf;
+    /// Wischen im Raster zieht den Bereich hoch, das Raster steigt dabei weiter als die Oberkante (legt sich über die
+    /// Kacheln), der Kopf × · Fotos|Alben · HD ist da; × schließt. Die Kachel „Fotos“ öffnet dieselbe hohe Stufe.
+    @MainActor func testPlusFotosHochwischen() {
+        app = XCUIApplication()
+        app.launchArguments = ["-vorschau", "chat-plus"]
+        app.launch()
+        XCTAssertTrue(eingabe.waitForExistence(timeout: 10), "Chat öffnet nicht")
+        sleep(1)
+        app.buttons["Anhängen"].tap()
+        let aufzug = app.descendants(matching: .any).matching(identifier: "chat-plus-aufzug").firstMatch
+        let foto = app.buttons.matching(identifier: "chat-mediathek-foto").firstMatch
+        XCTAssertTrue(aufzug.waitForExistence(timeout: 5), "Plus-Bereich öffnet nicht")
+        XCTAssertTrue(foto.waitForExistence(timeout: 5), "Fotoraster fehlt im halbhohen Plus-Bereich")
+        sleep(1)
+        bild("plus-1-halbhoch")
+        let hd = app.buttons["chat-plus-hd"]
+        XCTAssertFalse(hd.exists && hd.isHittable, "Kopf (HD) ist halbhoch schon zu sehen")
+        XCTAssertTrue(app.buttons["chat-plus-Abstimmung"].isHittable, "Kacheln fehlen halbhoch")
+        // in Ruhe genau halbhoch: Raster unter den Kacheln, nichts verdeckt ihre Beschriftung (Mac-Prüflauf 20.12.2026: p stand auf 0,25)
+        XCTAssertEqual(aufzug.value as? String, "0", "Plus-Bereich steht in Ruhe nicht auf halbhoch")
+        let raster = app.scrollViews["chat-plus-raster"].firstMatch
+        XCTAssertTrue(raster.exists, "Raster-Fläche fehlt")
+        let dok = app.buttons["chat-plus-Dokument"]
+        XCTAssertLessThanOrEqual(dok.frame.maxY, raster.frame.minY + 1, "Raster verdeckt die Beschriftung der Kacheln")
+        // Lage der Rasterfläche selbst (nicht eines Fotos): unabhängig davon, ob der Zug danach noch weiterscrollt
+        let oben0 = aufzug.frame.minY, foto0 = raster.frame.minY
+
+        // im Raster nach oben wischen (wie der Daumen, langsam genug für den Bereich)
+        let von = foto.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let bis = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+        von.press(forDuration: 0.05, thenDragTo: bis, withVelocity: XCUIGestureVelocity(900), thenHoldForDuration: 0.1)
+        let hoch = NSPredicate(format: "value == '100'")
+        expectation(for: hoch, evaluatedWith: aufzug)
+        waitForExpectations(timeout: 6)
+        sleep(1)
+        bild("plus-2-hoch-kopf")
+        XCTAssertTrue(hd.waitForExistence(timeout: 3) && hd.isHittable, "Kopf × · Fotos|Alben · HD erscheint nicht")
+        XCTAssertTrue(app.buttons["chat-plus-schliessen"].isHittable, "× im Kopf fehlt")
+        let abst = app.buttons["chat-plus-Abstimmung"]
+        XCTAssertFalse(abst.exists && abst.isHittable, "Kacheln liegen noch über dem Raster")
+        let oben1 = aufzug.frame.minY, foto1 = raster.frame.minY
+        XCTAssertGreaterThan(foto0 - foto1, (oben0 - oben1) + 60,
+                             "Raster steigt nicht schneller als die Oberkante (Raster \(foto0 - foto1), Oberkante \(oben0 - oben1))")
+        XCTAssertGreaterThan(foto1, hd.frame.maxY - 1, "Raster liegt über dem Kopf")
+
+        // Alben: Reisefotos zuerst
+        app.segmentedControls.buttons["Alben"].tap()
+        XCTAssertTrue(app.buttons["chat-plus-album-reisefotos"].waitForExistence(timeout: 3), "Reiter Alben ohne Reisefotos")
+        bild("plus-3-alben")
+        app.segmentedControls.buttons["Fotos"].tap()
+
+        // × schließt den Bereich
+        app.buttons["chat-plus-schliessen"].tap()
+        expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: aufzug)
+        waitForExpectations(timeout: 5)
+        XCTAssertTrue(eingabe.isHittable, "Chat nach × nicht bedienbar")
+
+        // Kachel „Fotos“ öffnet direkt die hohe Stufe
+        app.buttons["Anhängen"].tap()
+        XCTAssertTrue(app.buttons["chat-plus-Fotos"].waitForExistence(timeout: 5), "Kachel Fotos fehlt")
+        sleep(1)
+        app.buttons["chat-plus-Fotos"].tap()
+        expectation(for: hoch, evaluatedWith: aufzug)
+        waitForExpectations(timeout: 6)
+        XCTAssertTrue(hd.waitForExistence(timeout: 3), "Kachel Fotos zeigt den Kopf nicht")
+        bild("plus-4-kachel-fotos")
     }
 }

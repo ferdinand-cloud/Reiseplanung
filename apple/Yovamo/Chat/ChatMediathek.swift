@@ -24,13 +24,51 @@ enum MediathekQuelle {
 
 /// Lesen aus der Mediathek. Alles `nonisolated`: PhotoKit antwortet im Hintergrund (Swift-6-Absturzfalle, README).
 enum MediathekDaten {
-    /// neueste Fotos zuerst
-    nonisolated static func neueste(_ hoechstens: Int = 600) -> [String] {
+    /// neueste Fotos zuerst (ganze Mediathek oder ein Album)
+    nonisolated static func neueste(_ hoechstens: Int = 600, album: String? = nil) -> [String] {
         let o = PHFetchOptions()
         o.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
         o.fetchLimit = hoechstens
-        let r = PHAsset.fetchAssets(with: .image, options: o)
+        let r: PHFetchResult<PHAsset>
+        if let album {
+            guard let c = PHAssetCollection.fetchAssetCollections(withLocalIdentifiers: [album], options: nil).firstObject else { return [] }
+            o.predicate = NSPredicate(format: "mediaType == %d", PHAssetMediaType.image.rawValue)
+            r = PHAsset.fetchAssets(in: c, options: o)
+        } else {
+            r = PHAsset.fetchAssets(with: .image, options: o)
+        }
         return (0..<r.count).map { r.object(at: $0).localIdentifier }
+    }
+
+    /// Ein Album der Mediathek für den Reiter „Alben“ (wie WhatsApp: Titelbild, Name, Anzahl)
+    nonisolated struct Album: Sendable, Identifiable {
+        let id: String
+        let name: String
+        let anzahl: Int
+        let titelbild: String?
+    }
+
+    /// Alben wie in der Fotos-App: zuerst die wichtigsten Systemalben (Zuletzt, Favoriten, Selfies, Bildschirmfotos …),
+    /// dann die eigenen Alben; leere Alben fallen weg
+    nonisolated static func alben() -> [Album] {
+        let system: [PHAssetCollectionSubtype] = [.smartAlbumUserLibrary, .smartAlbumFavorites, .smartAlbumSelfPortraits,
+                                                  .smartAlbumPanoramas, .smartAlbumScreenshots, .smartAlbumLivePhotos]
+        var aus: [Album] = []
+        func dazu(_ c: PHAssetCollection) {
+            let o = PHFetchOptions()
+            o.predicate = NSPredicate(format: "mediaType == %d", PHAssetMediaType.image.rawValue)
+            o.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
+            let r = PHAsset.fetchAssets(in: c, options: o)
+            guard r.count > 0 else { return }
+            aus.append(Album(id: c.localIdentifier, name: c.localizedTitle ?? "Album", anzahl: r.count, titelbild: r.firstObject?.localIdentifier))
+        }
+        for t in system {
+            PHAssetCollection.fetchAssetCollections(with: .smartAlbum, subtype: t, options: nil).enumerateObjects { c, _, _ in dazu(c) }
+        }
+        PHCollectionList.fetchTopLevelUserCollections(with: nil).enumerateObjects { c, _, _ in
+            if let a = c as? PHAssetCollection { dazu(a) }
+        }
+        return aus
     }
 
     /// Vorschaubild fürs Raster (Kante in Pixeln)
@@ -66,6 +104,8 @@ enum MediathekDaten {
 /// Raster der Mediathek im Plus-Bereich: drei Spalten, Tipp wählt/abwählt
 struct MediathekRaster: View {
     @Binding var gewaehlt: [String]
+    /// nil = ganze Mediathek (Reiter „Fotos“), sonst ein Album (Reiter „Alben“)
+    var album: String? = nil
     @State private var kennungen: [String] = []
     @State private var geladen = false
 
@@ -86,9 +126,74 @@ struct MediathekRaster: View {
             }
         }
         .sensoryFeedback(.selection, trigger: gewaehlt)
-        .task {
-            kennungen = await Task.detached(priority: .userInitiated) { MediathekDaten.neueste() }.value
+        .task(id: album) {
+            if ChatPlusVorschau.beispiel {
+                kennungen = (0..<60).map { "beispiel-\($0)" }
+            } else {
+                let a = album
+                kennungen = await Task.detached(priority: .userInitiated) { MediathekDaten.neueste(album: a) }.value
+            }
             geladen = true
+        }
+    }
+}
+
+/// Reiter „Alben“ (wie WhatsApp): zwei Spalten mit Titelbild, Name und Anzahl; zuerst die eigenen Reisefotos (Jovamo),
+/// dann die Alben der Mediathek. Tipp öffnet das Album im selben Raster.
+struct MediathekAlben: View {
+    let reiseTitelbild: (reise: String, foto: String)?
+    let oeffnen: (PlusAlbum) -> Void
+    @State private var alben: [MediathekDaten.Album] = []
+
+    var body: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14), count: 2), alignment: .leading, spacing: 18) {
+            Button { oeffnen(.reisefotos) } label: {
+                karte(name: "Reisefotos", anzahl: nil) {
+                    if let t = reiseTitelbild { FotoFlaeche(quelle: .reise(reise: t.reise, foto: t.foto), kante: 360) }
+                    else { Image(systemName: "suitcase").fein(28).foregroundStyle(Farbe.leise) }
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("chat-plus-album-reisefotos")
+            ForEach(alben) { a in
+                Button { oeffnen(.mediathek(id: a.id, name: a.name)) } label: {
+                    karte(name: a.name, anzahl: a.anzahl) { AlbumTitelbild(kennung: a.titelbild) }
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.top, 8)
+        .task {
+            guard !ChatPlusVorschau.beispiel else { return }
+            alben = await Task.detached(priority: .userInitiated) { MediathekDaten.alben() }.value
+        }
+    }
+
+    private func karte<B: View>(name: String, anzahl: Int?, @ViewBuilder bild: () -> B) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Color.clear
+                .aspectRatio(1, contentMode: .fit)
+                .overlay { bild() }
+                .background(Farbe.feld)
+                .clipShape(.rect(cornerRadius: 10))
+            Text(name).font(.subheadline).foregroundStyle(Farbe.text).lineLimit(1)
+            if let anzahl { Text("\(anzahl)").font(.caption).foregroundStyle(Farbe.leise) }
+        }
+        .contentShape(Rectangle())
+    }
+}
+
+private struct AlbumTitelbild: View {
+    let kennung: String?
+    @State private var bild: UIImage?
+    var body: some View {
+        Group {
+            if let bild { Image(uiImage: bild).resizable().scaledToFill() } else { Color.clear }
+        }
+        .task(id: kennung) {
+            guard let kennung else { return }
+            bild = await MediathekDaten.vorschau(kennung, kante: 360)
         }
     }
 }
@@ -104,7 +209,9 @@ private struct MediathekZelle: View {
             Color.clear
                 .aspectRatio(1, contentMode: .fit)
                 .overlay {
-                    if let bild { Image(uiImage: bild).resizable().scaledToFill() } else { Farbe.feld }
+                    if let bild { Image(uiImage: bild).resizable().scaledToFill() }
+                    else if let n = ChatPlusVorschau.beispielNummer(kennung) { Farbe.tage[n % Farbe.tage.count] }
+                    else { Farbe.feld }
                 }
                 .clipped()
                 .contentShape(Rectangle())
@@ -126,7 +233,10 @@ private struct MediathekZelle: View {
         .buttonStyle(.plain)
         .accessibilityLabel(nummer.map { "Foto \($0) ausgewählt" } ?? "Foto auswählen")
         .accessibilityIdentifier("chat-mediathek-foto")
-        .task(id: kennung) { bild = await MediathekDaten.vorschau(kennung, kante: 360) }
+        .task(id: kennung) {
+            guard ChatPlusVorschau.beispielNummer(kennung) == nil else { return }
+            bild = await MediathekDaten.vorschau(kennung, kante: 360)
+        }
     }
 }
 

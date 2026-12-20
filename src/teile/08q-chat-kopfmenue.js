@@ -9,7 +9,7 @@ var CHKMORE = "<button type=\"button\" class=\"ch-more\" data-act=\"chkmenu\" ar
 function chkMenuHTML(){ var cid = chOpen, c = CH.byId[cid] || {id:cid, members:[]}, grp = chIsGrp(cid), mu = chMuted(c), fav = chFav(c);
   var cir = function(icn, label, act, on){ return "<button type=\"button\" class=\"chk-c"+(on ? " on" : "")+"\" role=\"menuitem\" data-act=\""+act+"\"><span>"+ic(icn)+"</span>"+esc(label)+"</button>"; };
   var row = function(act, t, sub, icn, extra){ return "<button type=\"button\" class=\"chk-r\" role=\"menuitem\" data-act=\""+act+"\""+(extra||"")+"><span class=\"chk-t\"><b>"+esc(t)+"</b>"+(sub ? "<small>"+esc(sub)+"</small>" : "")+"</span><i>"+icn+"</i></button>"; };
-  var add = !c.trip && cxTrips().length;   // Reisechat: alle Mitreisenden sind schon dabei
+  var add = !c.trip;   // Reisechat: alle Mitreisenden sind schon dabei; ohne eigene Reise zeigt der Bereich einen Hinweis
   return "<div class=\"chk-cs\">"+cir("search", "Suchen", "chksearch")+cir(mu ? "mute" : "bell", "Stumm", "chkmute", mu)+(grp ? cir("info", "Info", "chkinfo") : cir("user", "Profil", "chkprof"))+"</div>"+
     "<div class=\"chk-h\">Reise</div>"+
     (add ? row("chkadd", "Zu Reise hinzufügen", grp ? "Alle hier als Mitreisende oder Beobachter" : "als Mitreisende oder Beobachter", ic("useradd")) : "")+
