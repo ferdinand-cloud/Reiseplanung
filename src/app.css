@@ -10285,3 +10285,36 @@ body.k2e .lyk-b[aria-pressed="true"] .lyk-c,#body .dkb.on .dkc,body.k2e #body .k
 .offm .rs-li[data-act="offload"]{border-top:.5px solid rgba(60,60,67,.14)}
 .offm .rs-li[data-act="offload"] small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pl .note.off-fn{margin:8px 6px 0}
+/* Reise-Menü: Bereiche als Karten mit Kopfzeile (Ferdinand 20.12.2026, Entwurf B) – grauer Grund, jede Karte weiß mit Überschrift innen;
+   Reise-Kopf + Knöpfe = erste Karte (Kopf steht fest, Knöpfe rollen mit: beim Scrollen wird der Kopf allein zur runden Karte) */
+#tripMenu .tm-head,#tripMenu .tm-head[aria-current="true"]{background:var(--pg-isl,var(--card));border-radius:16px 16px 0 0;padding:12px 12px 4px 12px;transition:border-radius .2s}
+#tripMenu .tm-acts{background:var(--pg-isl,var(--card));border-radius:0 0 16px 16px;margin:0 0 2px !important;padding:10px 4px 12px}
+#tripMenu .tm-top:not(:has(+ .tm-body > .tm-acts)) .tm-head,#tripMenu.tm-scr .tm-head{border-radius:16px;padding-bottom:12px}
+body.k2e #tripMenu:has(.tm-top + .tm-body > .tm-acts){gap:0}
+body.k2e #tripMenu:has(.tm-top + .tm-body > .tm-acts) .tm-grip{margin-bottom:12px}
+#tripMenu .tm-acts .tm-rb .k{background:var(--fill);box-shadow:none}
+#tripMenu .tm-fld{background:var(--pg-isl,var(--card))}
+#tripMenu section.tm-kt{flex:none;margin:10px 0 0;padding:12px 0 0;border-radius:16px;background:var(--pg-isl,var(--card));overflow:hidden}
+#tripMenu .tm-res>section.tm-kt:first-child{margin-top:4px}
+#tripMenu .tm-kth{display:flex;align-items:baseline;gap:0;padding:0 14px 8px;min-height:20px}
+#tripMenu .tm-kth b{font:600 15px/1.2 var(--f-body);color:var(--ink)}
+#tripMenu .tm-kth small{flex:1;min-width:0;font:400 13px/1.2 var(--f-body);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tripMenu .tm-kth b:last-child{flex:1}
+#tripMenu .tm-kth button.tm-all{flex:none;width:auto;height:auto;margin:0 0 0 auto;padding:2px 0 2px 10px;border:0;border-radius:0;background:none;color:var(--accent);font:500 14.5px/1.2 var(--f-body);display:flex;align-items:center;gap:3px}
+#tripMenu .tm-kth button.tm-all svg{width:13px;height:13px;color:var(--accent)}
+#tripMenu section.tm-kt .tm-list{margin:0;border-radius:0;background:none}
+#tripMenu section.tm-kt .tm-list button.tm-row{padding-left:14px}
+#tripMenu section.tm-kt .tm-list button.tm-row~button.tm-row::before{left:62px}
+#tripMenu section.tm-kn button.tm-hero{background:none;box-shadow:none;border-radius:0;padding:0 12px 12px}
+/* Freunde und Ziele: Kapseln, seitlich wischbar (Ausnahme „nichts seitlich verschiebbar“: Wisch-Leiste) */
+#tripMenu section.tm-kt .tm-frs,#tripMenu section.tm-kt .tm-zs{display:flex;gap:8px;margin:0;padding:0 14px 12px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scroll-padding:0 14px;scrollbar-width:none}
+#tripMenu section.tm-kt .tm-zs::-webkit-scrollbar{display:none}
+#tripMenu section.tm-kt button.tm-fr,#tripMenu section.tm-kt button.tm-z{flex:none;width:auto;max-width:220px;min-height:0;margin:0;padding:4px 14px 4px 4px;border:0;border-radius:26px;background:var(--fill);box-shadow:none;display:flex;flex-direction:row;align-items:center;gap:9px;text-align:left;scroll-snap-align:start;color:var(--ink)}
+#tripMenu section.tm-kt button.tm-z[aria-current="true"]{box-shadow:inset 0 0 0 1.5px var(--accent)}
+#tripMenu section.tm-kt .tm-fa{width:42px;height:42px;flex:0 0 42px;padding:2px}
+#tripMenu section.tm-kt .tm-fa .tm-fav{width:38px;height:38px;font-size:15px}
+#tripMenu section.tm-kt .tm-tt.tm-fb{width:18px;height:18px;border-radius:6px;right:-3px;bottom:-3px;box-shadow:0 0 0 2px var(--pg-isl,var(--card))}
+#tripMenu section.tm-kt .tm-zi{width:38px;height:38px;background:var(--pg-isl,var(--card))}
+#tripMenu section.tm-kt :is(.tm-fr,.tm-z) .tm-rn{display:flex;flex-direction:column;gap:1px;min-width:0}
+#tripMenu section.tm-kt :is(.tm-fr,.tm-z) .tm-rn b{margin:0;max-width:150px;font:500 15px/1.2 var(--f-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tripMenu section.tm-kt :is(.tm-fr,.tm-z) .tm-rn small{max-width:150px;font:400 12.5px/1.2 var(--f-body);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

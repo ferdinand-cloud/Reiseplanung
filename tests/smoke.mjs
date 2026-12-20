@@ -16458,7 +16458,7 @@ await test("Reise-Menü „Ein Blatt“: Kopf fest, Suchfeld klebt, Suche über 
   await shot("menue-reise");
   // Suchfeld klebt beim Scrollen oben, Kopf bleibt stehen
   await rp(`(function(){ for(var i = 0; i < 8; i++){ var id = "t_x"+i; S.trips[id] = newTripObj({id:id, name:"Altreise "+i, start:"202"+(i%4)+"-05-01", end:"202"+(i%4)+"-05-04"}); } tmRefresh(); return true; })()`); await page.waitForTimeout(200);
-  await rp(`$("tripMenu").style.setProperty("top", "380px", "important"); true`); await page.waitForTimeout(100);
+  await rp(`$("tripMenu").style.setProperty("top", "460px", "important"); true`); await page.waitForTimeout(100);   // 460: seit Entwurf B (Karten, 20.12.) ist der Inhalt kürzer
   await page.evaluate(() => Promise.all(document.getElementById("tripMenu").getAnimations({subtree:true}).map(a => a.finished.catch(() => {})))); await page.waitForTimeout(100);
   const hd0 = await page.evaluate(() => document.querySelector("#tripMenu .tm-head").getBoundingClientRect().top);
   await rp(`$("tripMenu").querySelector(".tm-body").scrollTop = 400; true`); await page.waitForTimeout(150);
@@ -17580,6 +17580,31 @@ await test("Reise-Menü Entwurf H + J (seit 10.12. „Ein Blatt“): Reise oben 
   ok(await rp(`$("tripMenu").hidden`), "× schließt das Menü nicht");
   ok(await rp(`KBFLOAT.indexOf(".tripmenu") > -1`), "Reise-Menü nicht in der Tastaturlogik");
   if(SHOTS){ await page.emulateMedia({colorScheme:"dark"}); await click("#k2trip"); await page.waitForTimeout(200); await shot("reisemenue-hj-dunkel"); await page.emulateMedia({colorScheme:"light"}); }
+});
+
+/* Reise-Menü in klar abgesetzte Bereiche (Ferdinand 20.12.2026, IMG_3590, Entwurf B „Karten mit Kopfzeile“) */
+await test("Reise-Menü Bereiche als Karten mit Kopfzeile: Reise + Knöpfe eine Karte, Freunde/Ziele als Kapseln, „Alle · n“ im Kopf von Wechseln", async () => {
+  await seed();
+  await rp(`(function(){ S.trips.t_cal = newTripObj({id:"t_cal", name:"Californian Roadtrip", start:"2027-01-12", end:"2027-01-26"}); S.trips.t_ny = newTripObj({id:"t_ny", name:"New York 2", start:"2027-03-01", end:"2027-03-08"});
+    ["Lissabon","Tokio","Bremen","London","Las Vegas"].forEach(function(n, i){ zielNew(n, {id:"o"+i, n:n, la:40 + i, lo:i, r:20000}); });
+    FR.friends = [{uid:"u_1", email:"1@x.de", name:"Hannah"}]; FRL.got = true; FRL.cfg = FRL.cfg || {}; FRL.cfg.hid = {};
+    FRL.list = [{uid:"u_1", la:53.55, lo:10, g:"e", city:"Hamburg", at:Date.now(), ex:Date.now() + 36e5}]; save(); renderAll(); return true; })()`);
+  await rp(`setSheet("min"); true`); await page.waitForTimeout(300);
+  await click("#kvTrip"); await page.waitForTimeout(400);
+  const r = await page.evaluate(() => { const m = document.getElementById("tripMenu"), bg = e => getComputedStyle(e).backgroundColor, q = s => m.querySelector(s);
+    const k = [...m.querySelectorAll("section.tm-kt")].map(x => [...x.classList].join(" ")+":"+(x.querySelector(".tm-kth b")||{}).textContent);
+    const h = q(".tm-head").getBoundingClientRect(), a = q(".tm-acts").getBoundingClientRect(), fr = q(".tm-kf .tm-fr"), fa = fr.querySelector(".tm-fa").getBoundingClientRect(), fb = fr.querySelector("b").getBoundingClientRect();
+    return {k, grund:bg(m), karte:bg(q("section.tm-kt")), kopf:bg(q(".tm-head")), knoepfe:bg(q(".tm-acts")), naht:Math.round(a.top - h.bottom),
+      alle:(q(".tm-kw .tm-kth [data-act=tmall]")||{}).textContent||"", frNeben: fb.left > fa.right, frKapsel:getComputedStyle(fr).borderTopLeftRadius, zx:getComputedStyle(q(".tm-kz .tm-zs")).overflowX, zKachel:getComputedStyle(q(".tm-kz .tm-z")).boxShadow}; });
+  ok(r.k.join("|")==="tm-kt tm-kf:Freunde unterwegs|tm-kt tm-kw:Wechseln|tm-kt tm-kz:Ziele", "Karten fehlen oder Überschrift nicht in der Karte: "+r.k.join("|"));
+  ok(r.grund!==r.karte && r.kopf===r.karte && r.knoepfe===r.karte && Math.abs(r.naht) <= 1, "Reise-Kopf und Knöpfe nicht eine Karte auf grauem Grund: "+JSON.stringify(r));
+  ok(/Alle · 3/.test(r.alle) && await page.locator("#tripMenu .tm-res > button.tm-all").count()===0, "„Alle · n“ nicht rechts im Kopf von Wechseln: "+r.alle);
+  ok(r.frNeben && parseFloat(r.frKapsel) >= 20 && r.zx==="auto" && r.zKachel==="none", "Freunde/Ziele nicht als Kapseln in einer Wischreihe: "+JSON.stringify(r));
+  ok(await page.evaluate(() => { const b = document.querySelector("#tripMenu .tm-body"); return b.scrollWidth <= b.clientWidth + 1; }), "Menü lässt sich seitlich verschieben");
+  await shot("reise-menue-karten");
+  await click("#tripMenu .tm-kth [data-act=tmall]"); await page.waitForTimeout(400);
+  ok((await page.locator("#tripMenu .tm-head").innerText()).includes("Alle Reisen"), "„Alle · n“ öffnet die Seite „Alle Reisen“ nicht");
+  await shot("reise-menue-karten-alle");
 });
 
 await test("Reise-Menü Suche (Ein Blatt, Feld unter dem Kopf): Kopf bleibt, Feld rückt nach oben, Treffer nach Gruppen bis an die Tastatur, Abbrechen", async () => {
