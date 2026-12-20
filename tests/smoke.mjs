@@ -7054,30 +7054,38 @@ await test("Wegpunkte lenken auch U-Bahn & Bus: Route führt durch den Wegpunkt"
   await shot("oepnv-wegpunkt");
 });
 
-await test("Weg lenken: erneuter Tipp auf einen Wegpunkt fragt von unten „Löschen“/„Abbrechen“ (20.12.)", async () => {
+await test("Weg lenken: erneuter Tipp auf einen Wegpunkt zeigt daneben Mülleimer (rot, links) und × (rechts) (20.12.)", async () => {
   await seed();
   const li = await rp(`(function(){ var L = dayLegs(cur); for(var i = 0; i < L.length; i++){ if(L[i][0] && L[i][0].id && L[i][1] && L[i][1].id && hasLoc(L[i][0]) && hasLoc(L[i][1])) return i; } return -1; })()`);
   ok(li > -1, "keine Etappe gefunden");
-  const mk = async () => rp(`(function(){ var L = dayLegs(cur)[${li}]; drawOverlay(); var m = VIAMK.filter(function(q){ return q.li===${li}; })[0]; return m ? [m.x, m.y] : null; })()`);
+  const mk = async () => rp(`(function(){ drawOverlay(); var m = VIAMK.filter(function(q){ return q.li===${li}; })[0], r = map.getContainer().getBoundingClientRect(); return m ? [r.left + m.x, r.top + m.y] : null; })()`);
+  const n = async () => rp(`legVia(dayLegs(cur)[${li}][0], dayLegs(cur)[${li}][1]).length`);
   await rp(`(function(){ var L = dayLegs(cur)[${li}]; setLegVia(L[0], L[1], [[(+L[0].la + +L[1].la)/2, (+L[0].lo + +L[1].lo)/2]]); startViaPick(${li}); })()`);
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(500);
   ok((await page.locator("#pick").innerText()).includes("um ihn zu löschen"), "Hinweis im Banner nennt nicht „löschen“");
   let xy = await mk(); ok(xy, "Wegpunkt-Marke fehlt");
-  await rp(`tap(${xy[0]}, ${xy[1]})`);
-  await page.locator("#cfPop .cfc").waitFor({state:"visible", timeout:3000});
-  await page.waitForTimeout(500); await shot("wegpunkt-rueckfrage");
-  ok((await page.locator("#cfT").innerText()).includes("Wegpunkt löschen"), "Rückfrage-Titel falsch");
-  ok(await page.locator("#cfPop .cf-ok.del").innerText()==="Löschen", "roter Knopf „Löschen“ fehlt");
-  ok(await rp(`legVia(dayLegs(cur)[${li}][0], dayLegs(cur)[${li}][1]).length`)===1, "Wegpunkt wurde ohne Rückfrage gelöscht");
-  await page.locator("#cfPop .cf-no").click();
+  await page.mouse.click(xy[0], xy[1]);
+  await page.locator("#viaAsk").waitFor({state:"visible", timeout:3000});
+  await rp(`Promise.all($("viaAsk").getAnimations().map(function(a){ return a.finished; })).then(function(){ return 1; })`); await shot("wegpunkt-kreise");
+  const g = await rp(`(function(){ var d = $("viaAsk").querySelector(".va-del").getBoundingClientRect(), x = $("viaAsk").querySelector(".va-x").getBoundingClientRect(); return {d:[d.left, d.top, d.width], x:[x.left, x.top, x.width], col:getComputedStyle($("viaAsk").querySelector(".va-del")).color}; })()`);
+  ok(g.d[0] < g.x[0] && Math.abs(g.d[1] - g.x[1]) < 2, "Mülleimer nicht links neben ×: "+JSON.stringify(g));
+  ok(Math.abs(g.d[2] - 44) < 1 && Math.abs(g.x[2] - 44) < 1, "Kreise nicht 44 px: "+JSON.stringify(g));
+  ok(/rgb\((19[0-9]|2\d\d), (7|8|9)\d, /.test(g.col), "Mülleimer nicht rot: "+g.col);
+  ok(Math.hypot(g.d[0] - xy[0], g.d[1] + 22 - xy[1]) < 80, "Kreise nicht neben dem Wegpunkt: "+JSON.stringify([g, xy]));
+  ok(await n()===1, "Wegpunkt wurde sofort gelöscht");
+  // × schließt nur die Kreise
+  await page.locator("#viaAsk .va-x").click();
+  ok(!(await page.locator("#viaAsk").count()) && await n()===1 && await rp(`!!viaPick`), "× schließt nicht oder löscht/beendet");
+  // Tipp daneben schließt nur die Kreise, setzt keinen neuen Punkt
+  xy = await mk(); await page.mouse.click(xy[0], xy[1]); await page.locator("#viaAsk").waitFor({state:"visible", timeout:3000});
+  await page.mouse.click(xy[0] - 120, xy[1] + 160);
   await page.waitForTimeout(200);
-  ok(await rp(`legVia(dayLegs(cur)[${li}][0], dayLegs(cur)[${li}][1]).length`)===1, "Abbrechen hat den Wegpunkt gelöscht");
-  ok(await rp(`!!viaPick`), "Abbrechen beendet den Wählmodus");
-  xy = await mk(); await rp(`tap(${xy[0]}, ${xy[1]})`);
-  await page.locator("#cfPop .cf-ok.del").click();
+  ok(!(await page.locator("#viaAsk").count()) && await n()===1, "Tipp daneben schließt nicht nur die Kreise");
+  // Mülleimer löscht
+  xy = await mk(); await page.mouse.click(xy[0], xy[1]); await page.locator("#viaAsk .va-del").click();
   await page.waitForTimeout(200);
-  ok(await rp(`legVia(dayLegs(cur)[${li}][0], dayLegs(cur)[${li}][1]).length`)===0, "Löschen entfernt den Wegpunkt nicht");
-  ok(await rp(`!!viaPick && !$("pick").hidden`), "nach dem Löschen ist der Wählmodus zu");
+  ok(await n()===0, "Mülleimer löscht den Wegpunkt nicht");
+  ok(!(await page.locator("#viaAsk").count()) && await rp(`!!viaPick && !$("pick").hidden`), "nach dem Löschen Kreise offen oder Wählmodus zu");
   await rp(`endViaPick()`);
 });
 await test("ÖPNV-Navigation führt durch die Wegpunkte der Etappe (Vorschau und Führung)", async () => {
@@ -11392,6 +11400,37 @@ await test("Tagesleiste › Ort antippen: Ortskarte öffnet, Karte zoomt hinein 
   await rp(`document.querySelector('#kvPlan .kvp-r[data-id="${id}"] .kvp-st').click(); true`); await page.waitForTimeout(1800);
   ok(await rp(`map.getZoom() >= 17.4`), "Bei nahem Ausschnitt herausgezoomt: "+await rp(`map.getZoom()`));
   await rp(`select(null); true`);
+});
+await test("Tagesleiste › Erledigte gestapelt (Entwurf A, Ferdinand 20.12.2026): erledigte Stopps als ein blasser Stapel mit Zahl oben, Antippen fächert sie rechts auf, Kreis antippen zeigt den Ort, Tipp daneben schließt", async () => {
+  await seed(); await rp(`closeMenus(); kvPlanClose(); select(null); setSheet("min"); true`); await page.waitForTimeout(400);
+  const dn = await rp(`(function(){ var a = ord(cur).filter(function(x){ var p = P(x); return p && p.k!=="slot" && p.k!=="hotel" && hasLoc(p); }); if(a.length < 3) return null; var d = a.slice(0, 2); d.forEach(function(x){ T().done[x] = 1; }); renderAll(); kvLineRender(); return d; })()`);
+  ok(dn, "Zu wenige Stopps im Testtag"); await page.waitForTimeout(400);
+  const a = await page.evaluate(ids => { const L = document.getElementById("kvLine"), g = L.querySelector(".kv-dg"), st = [...L.querySelectorAll(".kv-st")];
+    return {g:!!g, n:g && g.querySelector("b").textContent, first:L.firstElementChild && L.firstElementChild.className, gh:g && Math.round(g.getBoundingClientRect().height),
+      dnInLine:st.filter(b => ids.includes(b.getAttribute("data-id"))).length, dnCls:st.filter(b => b.classList.contains("dn")).length}; }, dn);
+  ok(a.g && a.n==="2" && /kv-dg/.test(a.first) && a.gh===32, "Kein Stapel oben mit Zahl: "+JSON.stringify(a));
+  ok(a.dnInLine===0 && a.dnCls===0, "Erledigte stehen noch einzeln in der Linie: "+JSON.stringify(a));
+  await click("#kvLine .kv-dg"); await page.waitForTimeout(450);
+  const f = await page.evaluate(() => { const f = document.getElementById("kvDf"), L = document.getElementById("kvLine").getBoundingClientRect(), g = document.querySelector("#kvLine .kv-dg");
+    if(!f) return null; const r = f.getBoundingClientRect(), gr = g.getBoundingClientRect();
+    return {n:f.querySelectorAll(".kv-dfi").length, x:!!f.querySelector(".kv-dfx"), left:Math.round(r.left - L.right), dy:Math.round((r.top + r.height/2) - (gr.top + gr.height/2)), on:g.classList.contains("on"), plan:!document.getElementById("kvPlan").hidden, bf:getComputedStyle(f).backdropFilter || getComputedStyle(f).webkitBackdropFilter}; });
+  ok(f && f.n===2 && f.x && f.on && !f.plan, "Fächer nicht offen: "+JSON.stringify(f));
+  ok(f.left >= 4 && f.left <= 14 && Math.abs(f.dy) <= 2 && /blur/.test(f.bf||""), "Fächer nicht rechts neben dem Stapel / ohne Glas: "+JSON.stringify(f));
+  await shot("tagesleiste-erledigt-faecher");
+  // Tipp daneben schließt nur den Fächer
+  await page.mouse.click(200, 420); await page.waitForTimeout(300);
+  ok(await rp(`!$("kvDf") && !sel`), "Tipp daneben schließt den Fächer nicht (oder wählt etwas)");
+  // ‹ schließt
+  await click("#kvLine .kv-dg"); await page.waitForTimeout(350); await click("#kvDf .kv-dfx"); await page.waitForTimeout(300);
+  ok(await rp(`!$("kvDf")`), "‹ schließt den Fächer nicht");
+  // Kreis antippen = Ort zeigen
+  await rp(`map.jumpTo({center:[-73.95, 40.75], zoom:11.5}); true`);
+  await click("#kvLine .kv-dg"); await page.waitForTimeout(350);
+  await click(`#kvDf .kv-dfi[data-id="${dn[0]}"]`);
+  await page.waitForFunction(() => window.__rp(`!map.isMoving() && map.getZoom() >= 15.9`), null, {timeout:4000}).catch(()=>{});
+  ok(await rp(`sel==="${dn[0]}" && !$("kvDf") && map.getZoom() >= 15.9`), "Erledigten Ort nicht gezeigt: "+await rp(`[sel, map.getZoom()]`));
+  await rp(`select(null); ${JSON.stringify(dn)}.forEach(function(x){ delete T().done[x]; }); renderAll(); kvLineRender(); true`); await page.waitForTimeout(200);
+  ok(await rp(`!document.querySelector("#kvLine .kv-dg")`), "Stapel bleibt ohne erledigte Stopps");
 });
 await test("Standort setzen im Design Entwurf A „Kartenausschnitt“ (Punkt 3): kleine Karte mit Punkt, Schildchen, Kapsel-Felder, Tageskreis im Knopf; mit Tastatur Kartenstreifen und Feld + Knopf frei", async () => {
   await seed(); await rp(`setSheet("min"); camWhere = function(){ return Promise.resolve({la:40.7306, lo:-73.9973, acc:20}); }; true`); await page.waitForTimeout(500);

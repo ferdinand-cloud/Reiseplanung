@@ -11,7 +11,7 @@ Begriffe: **Planen** = Bearbeiten (`tripmode edit`, `!isRO()`), **Unterwegs/Ansi
 ## 3.1 Tageslinie links auf der Karte (`#kvLine`)
 
 **Herkunft:** Kartenseite mit gewählter Reise und gewähltem Tag (nicht bei „Alle Tage“).
-**Aufbau:** Senkrechte Kette runder Punkte am linken Rand, mittig zwischen Kopfleiste und Tavi-Knopf. Je Stopp ein Kreis in Tagesfarbe mit Stoppnummer (erledigt: Haken, gedämpft; Platzhalter: gestrichelter Kreis ohne Zahl). Heute ist der nächste offene Stopp hervorgehoben (`.nx`); **Unterwegs** steht neben ihm sein Name und die Gehzeit („12 min“ mit Verkehrsmittel-Symbol). Passen nicht alle Stopps hin (40 px je Punkt), zeigen „+n“ oben/unten die verdeckten. Unten ein **+** (nur Planen).
+**Aufbau:** Senkrechte Kette runder Punkte am linken Rand, mittig zwischen Kopfleiste und Tavi-Knopf. Je Stopp ein Kreis in Tagesfarbe mit Stoppnummer (Platzhalter: gestrichelter Kreis ohne Zahl). **Erledigte Stopps** stehen nicht mehr einzeln in der Linie, sondern oben als **ein blasser Stapel** (Kreis mit Haken, zwei angedeutete Kreise dahinter, kleine Zahl oben rechts; Ferdinand 20.12.2026, Entwurf A „Gestapelt“). Tipp auf den Stapel fächert rechts daneben eine kleine Glaskapsel mit blassen Kreisen (Stoppnummern) und „‹“ auf; Kreis antippen = Ort zeigen (Ortskarte, Karte zoomt hin), „‹“ oder Tipp daneben klappt zu (Web `kvDfOpen`/`#kvDf`, iPhone `TagesLinie`). Heute ist der nächste offene Stopp hervorgehoben (`.nx`); **Unterwegs** steht neben ihm sein Name und die Gehzeit („12 min“ mit Verkehrsmittel-Symbol). Passen nicht alle Stopps hin (40 px je Punkt), zeigen „+n“ oben/unten die verdeckten. Unten ein **+** (nur Planen).
 
 | Element / Geste | Ort · Symbol | Wirkung | Web | iPhone |
 | --- | --- | --- | --- | --- |

@@ -316,4 +316,34 @@ final class KarteAblaufTests: XCTestCase {
             sleep(2)
         }
     }
+    /// Ferdinand 20.12.2026 (IMG_3556): × für Suche, Gemerkt und Plan oben rechts neben dem Umschalter, nur eins je Bereich,
+    /// Tippen schließt
+    @MainActor func testKartenBereichXObenRechts() {
+        app = XCUIApplication()
+        app.launchArguments = ["-vorschau", "leiste"]
+        app.launch()
+        let leiste = app.tabBars.firstMatch
+        XCTAssertTrue(leiste.waitForExistence(timeout: 15), "Leiste fehlt")
+        sleep(3)
+        let rahmen = leiste.frame
+        let fenster = app.windows.firstMatch.frame
+        for (knopf, name) in [("Suchen", "suche"), ("Gemerkt", "gemerkt"), ("Tagebuch öffnen", "plan")] {
+            guard let k = app.buttons.matching(NSPredicate(format: "label == %@", knopf)).allElementsBoundByIndex
+                .first(where: { $0.exists && $0.frame.maxY < rahmen.minY - 2 }) else { XCTFail("Knopf „\(knopf)“ fehlt"); continue }
+            k.tap()
+            let plan = app.buttons.matching(NSPredicate(format: "label == 'Plan'")).firstMatch
+            XCTAssertTrue(plan.waitForExistence(timeout: 5), "\(name): Bereich öffnet nicht")
+            sleep(1)
+            if app.keyboards.count > 0 { app.swipeDown(); sleep(1) }
+            let xe = app.buttons.matching(NSPredicate(format: "label == 'Schließen'")).allElementsBoundByIndex.filter { $0.exists && $0.isHittable }
+            bild("x-\(name)")
+            XCTAssertEqual(xe.count, 1, "\(name): \(xe.count) ×-Knöpfe statt einem")
+            guard let x = xe.first else { continue }
+            XCTAssertEqual(x.frame.midY, plan.frame.midY, accuracy: 8, "\(name): × steht nicht auf Höhe des Umschalters")
+            XCTAssertGreaterThan(x.frame.minX, fenster.width * 0.75, "\(name): × steht nicht rechts")
+            x.tap()
+            sleep(1)
+            XCTAssertFalse(plan.exists && plan.isHittable, "\(name): × schließt den Bereich nicht")
+        }
+    }
 }

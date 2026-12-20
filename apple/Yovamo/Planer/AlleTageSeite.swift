@@ -14,6 +14,7 @@ struct AlleTageSeite: View {
     var schliessen: (() -> Void)?
 
     @Environment(ReiseModell.self) private var modell: ReiseModell?
+    @Environment(\.xImKopf) private var xImKopf
     @State private var ort: Ort?
     @State private var ortTag = ""
 
@@ -47,7 +48,7 @@ struct AlleTageSeite: View {
                 Text(unter).font(.system(size: 14)).foregroundStyle(Farbe.leise).contentTransition(.numericText())
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            if let schliessen {
+            if let schliessen, !xImKopf {
                 Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }.tint(Farbe.text)
                     .buttonStyle(.glass).buttonBorderShape(.circle).controlSize(.large)
             }

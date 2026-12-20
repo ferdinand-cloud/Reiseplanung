@@ -14,6 +14,8 @@ nonisolated struct Profil: Equatable, Sendable {
     /// Profilbild: neu `st:profiles/{uid}/av_…` (Storage, Feld `photoSt`, hat Vorrang), alt Base64 (`data:image/…`, Feld `photo`)
     var bild: String?
     var creator = false
+    /// Beispielkonto ohne Anmeldung (`demo`, tools/demo-konten, 20.12.2026): Kopf zeigt „Beispielkonto“ statt „Creator“
+    var demo = false
     var versteckt = false
     var geloescht = false
     var bio: String?
@@ -31,6 +33,7 @@ nonisolated struct Profil: Equatable, Sendable {
         let p = st.hasPrefix("st:") ? st : (v["photo"] as? String ?? "")
         bild = p.isEmpty ? nil : p
         creator = v["creator"] as? Bool == true
+        demo = v["demo"] as? Bool == true
         versteckt = v["hide"] as? Bool == true
         geloescht = v["deleted"] as? Bool == true
         let b = (v["bio"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)

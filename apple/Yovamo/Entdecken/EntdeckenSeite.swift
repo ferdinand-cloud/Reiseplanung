@@ -6,7 +6,7 @@ import YovamoKern
 // Zuständig: Thread „Fotos und Profil in der iPhone-App bauen“ (Einstieg aus Hauptseiten: EntdeckenSeite(uid:reisen:)).
 // Wie die Web-App (06-kommentare-entdecken.js, Reels-Feed seit 27.10.2026): Beiträge abonnierter Freunde (`recs`, live),
 // neueste öffentliche (`pub`) und Abos (`pub` abonnierter Creator). Nur lesen: Gefällt mir, Merken, Bewerten folgen,
-// sobald die App schreiben darf. Beispiel-Vorschläge der Web-App gibt es hier nicht (nur lokal dort).
+// sobald die App schreiben darf. Beispiele kommen von Demo-Konten (pub.demo, „Beispielkonto“, 20.12.2026), lokale Web-Beispiele gibt es hier nicht.
 
 @MainActor
 @Observable
@@ -530,6 +530,12 @@ struct VorschlagKarte: View {
                     if b.highlight { Image(systemName: "star.fill").font(.system(size: 11)) }
                 }
             }
+            // Beispielkonto (Web .dc-demo): gelbes Schild über dem Ortsnamen
+            if b.demo {
+                Text("Beispielkonto").font(.system(size: 11, weight: .semibold)).foregroundStyle(Color(hex: 0x1C1C1E))
+                    .padding(.horizontal, 8).padding(.vertical, 2)
+                    .background(Color(hex: 0xFFCC00).opacity(0.9), in: .rect(cornerRadius: 6))
+            }
             NavigationLink(value: b) {
                 HStack(spacing: 9) {
                     Image(systemName: Kategorie.symbol(b.kategorie)).font(.system(size: 15))
@@ -586,6 +592,10 @@ struct VorschlagKarte: View {
                 Button(auf ? "weniger anzeigen" : "mehr anzeigen") { withAnimation(Bewegung.ruhig) { auf.toggle() } }
                     .font(.system(size: 13, weight: .semibold))
                     .opacity(0.9)
+            }
+            // Urheber · Lizenz der Fotos (Web .dc-cr, Demo-Konten mit Wikimedia-Fotos)
+            if !b.fotoNachweis.isEmpty {
+                Text(b.fotoNachweis.joined(separator: " / ")).font(.system(size: 10.5)).opacity(0.72).lineLimit(2)
             }
         }
         .buttonStyle(.plain)
