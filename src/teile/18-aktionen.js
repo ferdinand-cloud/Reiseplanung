@@ -462,6 +462,8 @@ document.addEventListener("click", function(e){
     case "chgrpfg": var cfg = fgGet(t.getAttribute("data-g")); if(cfg && CHGN){ chGrpKeep(); var cfu = cfg.m.filter(function(u){ return FR.friends.some(function(f){ return f.uid===u; }); }), cfon = cfu.every(function(u){ return CHGN.sel[u]; }); cfu.forEach(function(u){ if(cfon) delete CHGN.sel[u]; else CHGN.sel[u] = 1; }); chGrpNewRender(); } break;
     case "chgrpinfo": chGrpInfo(); break;
     case "chinfo": chiOpen(); break;
+    case "chkmenu": chkMenu(t); break;   // ⋯ im Chatkopf (08q-chat-kopfmenue.js)
+    case "chksearch": case "chkmute": case "chkprof": case "chkinfo": case "chkfav": case "chksel": case "chkadd": chkAct(act); break;
     case "chiback": chiClose(); break;
     case "chiup": chiGo("info"); break;
     case "chishared": chiGo("shared", t.getAttribute("data-tab")); break;

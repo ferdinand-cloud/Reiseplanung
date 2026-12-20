@@ -12869,6 +12869,58 @@ await test("Reisechat: Abstimmung über die Alternativen eines Platzhalters, Üb
   ok(await page.locator("#jpMenu [data-act=rcslots]").count()===1, "„Platzhalter abstimmen“ fehlt im Plus-Menü");
   await rp(`closeJpMore(); closeChPage(); delete META.t_test; acct.user = null; CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
+await test("Chatkopf wie WhatsApp (20.12.2026): Glaskapseln ‹ · Name · ⋯, weiche Kante, ⋯-Menü mit Kreisen, Reise und Auswahl", async () => {
+  await seed();
+  await rp(`fbDb = {runTransaction:function(){ return new Promise(function(){}); }, collection:function(){ return {doc:function(){ return {get:function(){ return Promise.resolve({exists:false}); }, update:function(){ return Promise.resolve(); }, set:function(){ return Promise.resolve(); },
+      collection:function(){ var q = {orderBy:function(){ return q; }, limitToLast:function(){ return q; }, where:function(){ return q; }, limit:function(){ return q; }, doc:function(){ return {set:function(){ return Promise.resolve(); }}; }, get:function(){ return Promise.resolve({docs:[]}); }, onSnapshot:function(){ return function(){}; }}; return q; }}; }}; }, batch:function(){ return {set:function(){}, update:function(){}, commit:function(){ return Promise.resolve(); }}; }};
+    acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; acct.user.uid = "u_me";
+    CH.byId = {u1_u_me:{id:"u1_u_me", members:["u1","u_me"], at:1000, names:{u1:"Hannah Zimmermann"}, read:{u_me:Date.now()}}}; CH.list = [CH.byId.u1_u_me]; CH.got = true; CHPROF.u1 = {name:"Hannah Zimmermann"};
+    openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && !!document.querySelector("#chView .ch-head .ch-more")`), null, {timeout:4000});
+  await page.waitForTimeout(450);
+  await shot("chatkopf-whatsapp");
+  const k = await page.evaluate(() => { const hd = document.querySelector("#chView .ch-head"), b = hd.querySelector(".ch-back"), g = hd.querySelector(".ch-gh"), m = hd.querySelector(".ch-more");
+    const r = e => e.getBoundingClientRect(), cs = e => getComputedStyle(e), bf = e => cs(e).backdropFilter || cs(e).webkitBackdropFilter, bm = getComputedStyle(hd, "::before");
+    return {b:[r(b).width, r(b).height, cs(b).borderRadius], g:[r(g).height, parseFloat(cs(g).borderRadius), bf(g)], m:[r(m).width, r(m).height, cs(m).borderRadius, bf(m)], mRight:innerWidth - r(m).right,
+      order:r(b).right <= r(g).left && r(g).right <= r(m).left, edge:bm.backdropFilter || bm.webkitBackdropFilter, edgeMask:bm.maskImage || bm.webkitMaskImage, video:!!hd.querySelector("[data-act=chcall],[data-act=chvideo]")}; });
+  ok(k.b[0]===44 && k.b[1]===44 && k.b[2]==="50%", "‹ ist kein 44-px-Glaskreis: "+JSON.stringify(k));
+  ok(k.g[0]===44 && k.g[1]>=22 && /blur/.test(k.g[2]||""), "Name/Bild nicht in einer Glaskapsel: "+JSON.stringify(k));
+  ok(k.m[0]===44 && k.m[2]==="50%" && /blur/.test(k.m[3]||"") && k.mRight >= 10 && k.mRight <= 14, "⋯ ist kein runder Glasknopf rechts: "+JSON.stringify(k));
+  ok(k.order && !k.video, "Reihenfolge ‹ · Kapsel · ⋯ stimmt nicht: "+JSON.stringify(k));
+  ok(/blur/.test(k.edge||"") && /gradient/.test(k.edgeMask||""), "Kopf ohne weiche Kante (Unschärfe mit Verlauf): "+JSON.stringify(k));
+  // ⋯ öffnet das Menü am Knopf: Kreise Suchen · Stumm · Profil, „Reise“ mit Zu Reise hinzufügen + Tavi, dann Favoriten + Auswählen
+  await page.locator("#chView .ch-more").click(); await page.waitForTimeout(400);
+  await shot("chatkopf-menue");
+  const mn = await page.evaluate(() => { const m = document.getElementById("jpMenu"); if(!m) return null; const r = m.getBoundingClientRect(), k = document.querySelector("#chView .ch-more").getBoundingClientRect();
+    return {kind:m.getAttribute("data-kind"), cs:[].map.call(m.querySelectorAll(".chk-c"), b => b.textContent.trim()), rows:[].map.call(m.querySelectorAll(".chk-r b"), b => b.textContent.trim()),
+      right:Math.round(k.right - r.right), below:r.top >= k.bottom - 1, inView:r.bottom <= innerHeight && r.left >= 0}; });
+  ok(mn && mn.kind==="chkm", "⋯ öffnet kein Menü: "+JSON.stringify(mn));
+  ok(JSON.stringify(mn.cs)===JSON.stringify(["Suchen","Stumm","Profil"]), "Kreise falsch: "+JSON.stringify(mn));
+  ok(JSON.stringify(mn.rows)===JSON.stringify(["Zu Reise hinzufügen","Tavi fragen","Zu Favoriten","Nachrichten auswählen"]), "Zeilen falsch: "+JSON.stringify(mn));
+  ok(Math.abs(mn.right) <= 1 && mn.below && mn.inView, "Menü nicht rechtsbündig unter dem Knopf: "+JSON.stringify(mn));
+  // Tipp daneben schließt nur das Menü; „Nachrichten auswählen“ startet die Auswahl, ⋯ verschwindet dabei
+  await page.mouse.click(30, 500); await page.waitForTimeout(250);
+  ok(await rp(`!$("jpMenu") && chOpen==="u1_u_me"`), "Tipp daneben schließt das Menü nicht (oder den Chat)");
+  await page.locator("#chView .ch-more").click(); await page.waitForTimeout(300);
+  await page.locator("#jpMenu [data-act=chksel]").click(); await page.waitForTimeout(400);
+  ok(await rp(`!!CHSEL && !$("jpMenu") && getComputedStyle(document.querySelector("#chView .ch-more")).display==="none"`), "Nachrichten auswählen startet die Auswahl nicht");
+  await rp(`chSelEnd(); 1`); await page.waitForTimeout(350);
+  // Zu Reise hinzufügen → Liste der Reisen → „Reise teilen“ mit vorgewählter Einladung
+  await page.locator("#chView .ch-more").click(); await page.waitForTimeout(300);
+  await page.locator("#jpMenu [data-act=chkadd]").click(); await page.waitForTimeout(500);
+  ok(await rp(`!!$("chkAdd") && !$("chkAdd").hidden && $("chkAdd").querySelectorAll("[data-chka=go]").length===cxTrips().length && cxTrips().length > 0`), "„Zu Reise hinzufügen“ zeigt die Reisen nicht");
+  await page.locator("#chkAdd [data-chka=go]").first().click(); await page.waitForTimeout(500);
+  ok(await rp(`$("chkAdd").hidden && !!CXT && !$("tsPop").hidden && CXT.sel===(CXT.can[2] ? 2 : CXT.can[1] ? 1 : 0)`), "Reise teilen öffnet nicht mit vorgewählter Einladung");
+  await rp(`cxTripClose(); 1`);
+  // Gruppe: dritter Kreis „Info“, Tavi im Menü statt im Kopf
+  await rp(`CH.byId.g1 = {id:"g1", grp:true, name:"Lissabon-Crew", members:["u_me","u1","u2"], admin:"u_me", at:1000, read:{u_me:Date.now()}}; CH.list.push(CH.byId.g1); chBackToList(); openChPage("g1"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="g1" && !!document.querySelector("#chView .ch-head .ch-more")`), null, {timeout:4000});
+  await page.waitForTimeout(450);
+  ok(await rp(`!document.querySelector("#chView .ch-head .tavi-kn")`), "Gruppenchat hat noch einen Tavi-Knopf im Kopf");
+  await page.locator("#chView .ch-more").click(); await page.waitForTimeout(300);
+  ok(await rp(`[].map.call(document.querySelectorAll("#jpMenu .chk-c"), function(b){ return b.textContent.trim(); }).join(",")==="Suchen,Stumm,Info" && /Lissabon-Crew/.test(tvCtx("chat","g1").sub) && /Hannah/.test(tvCtx("chat","u1_u_me").sub)`), "Gruppe: Kreise oder Tavi-Kontext falsch");
+  await rp(`closeJpMore(); 1`);
+});
 await test("Chat: Kopf ohne Balken, Verlauf scrollt darunter durch und blendet oben weich aus, Knöpfe als Glas-Kreise", async () => {
   await seed();
   await rp(`window.__M = []; for(var i = 0; i < 30; i++) __M.push({id:"m"+String(i).padStart(2,"0"), from:i % 3 ? "u1" : "u_me", t:"Nachricht Nummer "+i+" mit etwas mehr Text, damit sie umbricht", at:Date.now() - (30 - i)*60000});
@@ -12892,7 +12944,8 @@ await test("Chat: Kopf ohne Balken, Verlauf scrollt darunter durch und blendet o
       atEnd:box.scrollHeight - box.scrollTop - box.clientHeight < 4, headH:hb.height}; });
   ok(st.line && /rgba\(0, 0, 0, 0\)|transparent/.test(st.bg), "Chat-Kopf hat noch einen Balken/Trennlinie: "+JSON.stringify(st));
   ok(st.under && st.padTop, "Verlauf läuft nicht unter dem Kopf durch: "+JSON.stringify(st));
-  ok(/gradient/.test(st.mask || ""), "Verlauf blendet oben nicht weich aus: "+JSON.stringify(st));
+  // seit 20.12.2026 (WhatsApp-Kopf): Verlauf scheint durch, die Unschärfe-Schicht des Kopfs läuft weich aus (keine Ausblend-Maske am Verlauf)
+  ok(!/gradient/.test(st.mask || ""), "Verlauf wird oben noch ausgeblendet statt durchzuscheinen: "+JSON.stringify(st));
   ok(/blur/.test(st.blur || "") && st.round==="50%", "Zurück-Knopf ist kein Glas-Kreis: "+JSON.stringify(st));
   ok(st.atEnd, "Chat öffnet nicht an der neuesten Nachricht");
   // ganz nach oben gescrollt: erste Nachricht liegt vollständig unter dem Kopf, nicht verdeckt

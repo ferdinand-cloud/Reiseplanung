@@ -10121,3 +10121,47 @@ body.k2e .lyk-b[aria-pressed="true"] .lyk-c,#body .dkb.on .dkc,body.k2e #body .k
 .chf-it small.chf-fv .chf-star svg{width:10px;height:10px}
 .chf-none{padding-top:40px}
 .ch-page.sq .chf-bar{display:none}
+
+/* ===== Chatkopf wie WhatsApp mit ⋯-Menü (Ferdinand 20.12.2026, IMG_3549/IMG_3552, 08q-chat-kopfmenue.js) =====
+   ‹ Glaskreis · Glaskapsel mit Bild + Name (+ Status) · ⋯ Glaskreis. Aller Text im Glas → weiche Kante wie Apples „soft scroll edge“:
+   Verlauf läuft sichtbar unter dem Kopf durch, wird dort zunehmend unscharf und leicht hell verschleiert (kein Balken, keine Ausblend-Maske mehr). */
+.ch-conv>.ch-head{gap:8px;padding:6px 12px}
+.ch-conv .ch-back,.ch-conv .ch-gh,.ch-conv .ch-more{background:color-mix(in srgb,var(--sheet) 60%,transparent);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);
+  box-shadow:inset 0 .5px 0 rgba(255,255,255,.55),0 0 0 .5px var(--sep,var(--line)),0 4px 14px rgba(0,0,0,.08)}
+.ch-conv .ch-back{width:44px;height:44px;flex:0 0 44px}
+.ch-conv .ch-gh{box-sizing:border-box;flex:0 1 auto;height:44px;padding:0 16px 0 4px;border-radius:22px;gap:9px;max-width:calc(100% - 104px)}
+.ch-conv .ch-head .ch-gh .ch-av.sm{width:36px;height:36px;flex:0 0 36px;font-size:16px}
+.ch-conv .ch-gh>span:last-child{gap:1px}
+.ch-conv .ch-gh b{font:600 16px/1.15 var(--f-body);text-shadow:none}
+.ch-conv .ch-gh small{font:500 12px/1.15 var(--f-body);text-shadow:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch-conv .ch-more{all:unset;box-sizing:border-box;margin-left:auto;flex:0 0 44px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--ink);cursor:pointer;pointer-events:auto;
+  background:color-mix(in srgb,var(--sheet) 60%,transparent);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);box-shadow:inset 0 .5px 0 rgba(255,255,255,.55),0 0 0 .5px var(--sep,var(--line)),0 4px 14px rgba(0,0,0,.08)}
+.ch-conv .ch-more svg{width:20px;height:20px}
+.ch-conv.sel .ch-head .ch-more{display:none}
+/* weiche Kante: Unschärfe + heller Schleier bis unter die Statusleiste, läuft unten über ~46 px aus */
+.ch-conv>.ch-head::before{bottom:-30px;-webkit-backdrop-filter:blur(10px) saturate(150%);backdrop-filter:blur(10px) saturate(150%);
+  background:linear-gradient(color-mix(in srgb,var(--sheet) 52%,transparent),color-mix(in srgb,var(--sheet) 30%,transparent) calc(100% - 46px),transparent);
+  -webkit-mask-image:linear-gradient(#000 calc(100% - 52px),rgba(0,0,0,.55) calc(100% - 26px),transparent);mask-image:linear-gradient(#000 calc(100% - 52px),rgba(0,0,0,.55) calc(100% - 26px),transparent)}
+#chView .ch-conv>.ch-msgs,#chView .ch-conv>.ch-newres,#chView .ch-conv>.ch-newres[hidden] + .ch-msgs{-webkit-mask-image:none;mask-image:none}
+#chView.conv.chlk-dk .ch-head .ch-gh,#chView.conv.chlk-dk .ch-head .ch-more{background:rgba(255,255,255,.12);color:#F2F2F7;box-shadow:none}
+#chView.conv.chlk-dk .ch-head .ch-gh small{color:rgba(242,242,247,.7)}
+#chView.conv.chlk-dk .ch-conv>.ch-head::before{background:linear-gradient(rgba(0,0,0,.35),rgba(0,0,0,.15) calc(100% - 46px),transparent)}
+/* Menü am ⋯: Kreise oben, Zeilen mit Symbol rechts wie iOS */
+#jpMenu[data-kind=chkm]{width:min(300px,calc(100vw - 20px));min-width:0;padding:8px 6px 6px;gap:0;border-radius:22px}
+#jpMenu[data-kind=chkm] .chk-cs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:6px 4px 12px;border-bottom:.5px solid var(--sep)}
+#jpMenu[data-kind=chkm] .chk-c{all:unset;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;font:500 12.5px/1.1 var(--f-body);color:var(--ink);min-width:0}
+#jpMenu[data-kind=chkm] .chk-c>span{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--fill);color:var(--ink)}
+#jpMenu[data-kind=chkm] .chk-c>span svg{width:20px;height:20px;stroke-width:1.5}
+#jpMenu[data-kind=chkm] .chk-c.on>span{background:var(--acglas),var(--accent);color:var(--onac);box-shadow:var(--acsh)}
+#jpMenu[data-kind=chkm] .chk-h{padding:10px 12px 2px;font:600 12.5px/1.2 var(--f-body);color:var(--muted)}
+#jpMenu[data-kind=chkm] .chk-sep{height:0;border-top:.5px solid var(--sep);margin:6px 4px}
+#jpMenu[data-kind=chkm] > button.chk-r{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;font:500 15.5px/1.2 var(--f-body)}
+#jpMenu[data-kind=chkm] > button.chk-r::before{display:none}
+#jpMenu[data-kind=chkm] .chk-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+#jpMenu[data-kind=chkm] .chk-t b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#jpMenu[data-kind=chkm] .chk-t small{margin:0;font:400 12.5px/1.25 var(--f-body);color:var(--muted)}
+#jpMenu[data-kind=chkm] .chk-r>i{flex:0 0 22px;width:22px;height:22px;display:grid;place-items:center;color:var(--ink)}
+#jpMenu[data-kind=chkm] .chk-r>i svg{width:20px;height:20px;stroke-width:1.4}
+#jpMenu[data-kind=chkm] .chk-r>i .tavi-ic{width:22px;height:22px}
+.chk-add .chk-chev{margin-left:auto;color:var(--muted);display:grid}
+.chk-add .chk-chev svg{width:16px;height:16px}
