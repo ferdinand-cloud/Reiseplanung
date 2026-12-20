@@ -316,17 +316,17 @@ function startViaPick(li){
   pick = null; viaPick = {li:li}; legSel = li; layers.route = true; select(null); viaBanner();
   setSheet(desktop.matches ? sheetState : "min"); fitPoints([lp[0], lp[1]].concat(legVia(lp[0], lp[1]).map(function(q){ return {la:q[0], lo:q[1]}; })), 1); scheduleOverlay();
 }
-/* Wegpunkt erneut antippen (Ferdinand 20.12.2026): daneben wachsen zwei Glas-Kreise aus dem Punkt, Mülleimer gedämpft rot links
-   (löscht sofort), × rechts (schließt). Tipp daneben, Karte bewegen oder Esc schließt sie. */
+/* Wegpunkt erneut antippen (Ferdinand 20.12.2026): zwei Glas-Kreise wachsen aus dem Punkt und rahmen ihn ein, Mülleimer
+   gedämpft rot links vom Punkt (löscht sofort), × rechts vom Punkt (schließt). Tipp daneben, Karte bewegen oder Esc schließt sie. */
 function viaAskClose(){ var el = $("viaAsk"); if(el) el.remove(); document.removeEventListener("keydown", viaAskKey, true); }
 function viaAskKey(ev){ if(ev.key==="Escape"){ ev.stopPropagation(); viaAskClose(); } }
 function viaAskOpen(m, li, q){
   viaAskClose(); if(!q) return;
-  var r = map.getContainer().getBoundingClientRect(), x = r.left + m.x, y = r.top + m.y, W = 96, H = 44, G = 14;
-  var left = x + G + W <= innerWidth - 10 ? x + G : x - G - W;   // rechts neben dem Punkt, am Rand links davon
+  var r = map.getContainer().getBoundingClientRect(), x = r.left + m.x, y = r.top + m.y, H = 44, G = 14, W = 44 + 2*G + 44;
+  // Punkt in der Mitte: Mülleimer links vom Punkt, × rechts davon (Ferdinand 20.12.2026, IMG_3570)
   var el = document.createElement("div"); el.id = "viaAsk"; el.setAttribute("role", "group"); el.setAttribute("aria-label", "Wegpunkt");
-  el.style.left = Math.max(10, left)+"px"; el.style.top = Math.max(10, Math.min(innerHeight - H - 10, y - H/2))+"px";
-  el.style.transformOrigin = (left < x ? W + G : -G)+"px 50%";
+  el.style.left = Math.max(10, Math.min(innerWidth - W - 10, x - W/2))+"px"; el.style.top = Math.max(10, Math.min(innerHeight - H - 10, y - H/2))+"px";
+  el.style.gap = (2*G)+"px"; el.style.transformOrigin = (x - Math.max(10, Math.min(innerWidth - W - 10, x - W/2)))+"px 50%";
   el.innerHTML = "<button type=\"button\" class=\"va-del\" aria-label=\"Wegpunkt löschen\">"+ic("del")+"</button><button type=\"button\" class=\"va-x\" aria-label=\"Abbrechen\">"+ic("close")+"</button>";
   el.addEventListener("click", function(ev){ ev.stopPropagation(); var b = ev.target.closest("button"); if(!b) return; viaAskClose();
     if(!b.classList.contains("va-del")) return;
