@@ -339,6 +339,37 @@ final class KarteAblaufTests: XCTestCase {
             sleep(1)
         }
     }
+    /// Ferdinand 20.12.2026: Tag auf der Karte wählen, über die Leiste aufs Profil und zurück – der Tag sprang auf den Starttag.
+    /// Ursache: `.task(id: kopf?.id)` der Kartenseite läuft bei jedem Erscheinen neu und setzte den Tag zurück (`reiseStarten`).
+    @MainActor func testGewaehlterTagBleibtNachReiterwechsel() {
+        app = XCUIApplication()
+        app.launchArguments = ["-vorschau", "leiste"]
+        app.launch()
+        let leiste = app.tabBars.firstMatch
+        XCTAssertTrue(leiste.waitForExistence(timeout: 15), "Leiste fehlt")
+        sleep(3)
+        let kapsel = app.buttons["Tag wählen"]
+        XCTAssertTrue(kapsel.waitForExistence(timeout: 10), "Tageskapsel fehlt")
+        let start = kapsel.value as? String
+        XCTAssertNotEqual(start, "Alle", "Beispielreise sollte mit dem heutigen Tag starten")
+        kapsel.tap()
+        let alle = app.buttons["Alle Tage"]
+        XCTAssertTrue(alle.waitForExistence(timeout: 5), "Tage-Menü öffnet nicht")
+        alle.tap()
+        sleep(1)
+        XCTAssertEqual(kapsel.value as? String, "Alle", "Wahl „Alle Tage“ wirkt nicht")
+        bild("tag-1-gewaehlt")
+        for reiter in ["Profil", "Chats", "Entdecken"] {
+            leiste.buttons[reiter].tap()
+            sleep(1)
+            leiste.buttons["Karte"].tap()
+            XCTAssertTrue(kapsel.waitForExistence(timeout: 5), "Tageskapsel nach Rückkehr von \(reiter) fehlt")
+            sleep(1)
+            bild("tag-2-zurueck-von-\(reiter)")
+            XCTAssertEqual(kapsel.value as? String, "Alle", "Nach Rückkehr von \(reiter) springt der Tag auf \(kapsel.value ?? "?")")
+        }
+    }
+
     /// Ferdinand 20.12.2026: Suche, Gemerkt und Plan rasten „hakelig“ ein. Die Höhe steht jetzt in einer festen Klasse
     /// (`BereichStufe`, nur `.bereich(stufe:)` liest sie) statt im Zustand der Kartenseite. Prüft, dass Hochziehen und
     /// Herunterziehen damit weiter einrasten (groß, dann halbhoch) und der Bereich offen bleibt.
