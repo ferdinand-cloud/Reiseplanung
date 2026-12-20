@@ -13,7 +13,8 @@ struct PlanerVorschau: View {
 
 
     var body: some View {
-        let r = Beispielreise.reise(heute: heute)
+        let b = Beispielreise.reise(heute: heute)
+        let r = seite == "reise-fotos" ? Self.mitFotos(b) : b
         let json = (try? r.roh.jsonText()) ?? "{}"
         let kopf = ReiseKopf(id: r.id, felder: ["json": json, "owner": "u_me", "members": ["u_me"]])
         NavigationStack(path: $pfad) {
@@ -28,6 +29,14 @@ struct PlanerVorschau: View {
             default: break
             }
         }
+    }
+
+    /// Reiseseite mit vielen Fotos (Insel „Erinnerungen“: 4 Kacheln + „+n“) – damit Breite-Prüfungen den Fall sehen,
+    /// der die Seite seitlich verschob (IMG_3603 20.12.2026)
+    static func mitFotos(_ r: Reise) -> Reise {
+        guard case .objekt(var o) = r.roh else { return r }
+        o["photos"] = .objekt(["p1": .liste((1...12).map { .text("ph_vorschau\($0)") })])
+        return Reise(id: r.id, roh: .objekt(o))
     }
 }
 
@@ -105,7 +114,7 @@ func planerVorschau(_ name: String) -> AnyView? {
     let seite = String(name.dropFirst("planer-".count))
     if ["platzhalter", "platzhalter-neu", "ort", "etappe", "tag-karte", "einplanen", "alletage", "rueckblick-tag", "neu"].contains(seite) { return AnyView(PlanerBlattVorschau(blatt: seite)) }
     if seite == "reisen" { return AnyView(ReisenSeiteVorschau()) }
-    guard ["reise", "planer", "tag", "unterkuenfte", "einstellungen"].contains(seite) else { return nil }
+    guard ["reise", "reise-fotos", "planer", "tag", "unterkuenfte", "einstellungen"].contains(seite) else { return nil }
     return AnyView(PlanerVorschau(seite: seite))
     #else
     return nil
@@ -114,6 +123,7 @@ func planerVorschau(_ name: String) -> AnyView? {
 
 #if DEBUG
 #Preview("Reiseseite") { planerVorschau("planer-reise") ?? AnyView(Text("fehlt")) }
+#Preview("Reiseseite mit Fotos") { planerVorschau("planer-reise-fotos") ?? AnyView(Text("fehlt")) }
 #Preview("Planer") { planerVorschau("planer-planer") ?? AnyView(Text("fehlt")) }
 #Preview("Tagesplan") { planerVorschau("planer-tag") ?? AnyView(Text("fehlt")) }
 #Preview("Unterkünfte") { planerVorschau("planer-unterkuenfte") ?? AnyView(Text("fehlt")) }

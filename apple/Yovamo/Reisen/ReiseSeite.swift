@@ -456,22 +456,7 @@ struct ReiseSeite: View {
                             }
                         }
                         .buttonStyle(.plain)
-                        HStack(spacing: 6) {
-                            ForEach(fotos.suffix(4).reversed(), id: \.self) { f in
-                                Button { galerie = GalerieAuswahl(fotos: fotos, start: f) } label: {
-                                    FotoKachel(reise: reise.id, foto: f, kante: 72)
-                                }
-                                .buttonStyle(.plain)
-                            }
-                            if fotos.count > 4 {
-                                Text("+\(fotos.count - 4)")
-                                    .font(.system(size: 15, weight: .semibold))
-                                    .foregroundStyle(Farbe.leise)
-                                    .frame(width: 72, height: 72)
-                                    .background(Farbe.feld, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                            }
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        FotoVorschauReihe(reise: reise.id, fotos: fotos) { f in galerie = GalerieAuswahl(fotos: fotos, start: f) }
                         .padding(.horizontal, 16)
                         .padding(.bottom, hinzufuegen ? 4 : 14)
                         if hinzufuegen { fotosHinzu }
@@ -539,6 +524,46 @@ struct FortschrittRing: View {
         }
         .frame(width: 17, height: 17)
         .accessibilityHidden(true)
+    }
+}
+
+/// Letzte 4 Fotos + „+n“ in der Insel „Erinnerungen“. Kacheln höchstens 72 pt, auf schmalen Geräten kleiner:
+/// feste 72 pt (5 × 72 + Abstände + Ränder = 448 pt) waren breiter als das iPhone und schoben die ganze Reiseseite
+/// seitlich (Titel, Tage, Personen abgeschnitten, IMG_3603 20.12.2026, FALLEN 11).
+struct FotoVorschauReihe: View {
+    let reise: String
+    let fotos: [String]
+    var tippen: (String) -> Void = { _ in }
+    static let kante: CGFloat = 72
+
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(fotos.suffix(4).reversed(), id: \.self) { f in
+                Button { tippen(f) } label: {
+                    kachel { FotoFlaeche(quelle: .reise(reise: reise, foto: f), kante: Self.kante) }
+                }
+                .buttonStyle(.plain)
+            }
+            if fotos.count > 4 {
+                kachel {
+                    Text("+\(fotos.count - 4)")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(Farbe.leise)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(Farbe.feld)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Quadrat, höchstens 72 pt, schrumpft mit dem Platz
+    private func kachel(@ViewBuilder _ inhalt: () -> some View) -> some View {
+        Color.clear
+            .aspectRatio(1, contentMode: .fit)
+            .frame(maxWidth: Self.kante)
+            .overlay { inhalt() }
+            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 }
 

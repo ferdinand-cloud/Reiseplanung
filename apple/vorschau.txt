@@ -35,6 +35,7 @@ leiste-plan
 
 # Planer und Tagesplan
 planer-reise
+planer-reise-fotos
 planer-planer
 planer-tag
 planer-unterkuenfte

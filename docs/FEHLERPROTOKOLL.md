@@ -6,6 +6,14 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 20.12.2026 · iPhone-App: Reiseseite seitlich verschoben (Titel, „Abgeschlossen“, Tage, Personen abgeschnitten)
+
+**Meldung:** Ferdinand 20.12. 21:52 (iPhone-App, IMG_3603, Reise New York): „In der Reiseübersicht ist bei der Darstellung von den Tagen ein Problem“ / „Die Darstellung ist etwas verzogen … Ursache finden und beheben … sicherstellen, dass das nicht wieder passiert.“
+**Ursache:** Nicht die Tage-Reihe, sondern die Fotoreihe in der Insel „Erinnerungen“ weiter unten: 4 Fotos + Kachel „+n“ mit fester Breite 72 pt = 5 × 72 + 4 × 6 + 2 × 16 (Insel) + 2 × 16 (Seite) = 448 pt, das iPhone hat 402 pt. Eine feste Breite lässt sich nicht zusammendrücken, also wurde der ganze Inhalt der ScrollView 448 pt breit und mittig gesetzt – links und rechts fehlten je ~23 pt (Titel ab x≈−3, Tag 1 und „Du, Hannah…“ abgeschnitten). Trifft jede Reise mit mehr als 4 Fotos. Die Beispielreise der Oberflächentests hatte keine Fotos, deshalb fiel es nie auf.
+**Lösung:** `FotoVorschauReihe`: Kacheln quadratisch, höchstens 72 pt, schrumpfen mit dem Platz. Neue Vorschau `planer-reise-fotos` (Beispielreise mit 12 Fotos) und allgemeiner Oberflächentest, der auf Reiseseite (mit/ohne Fotos) und Profil prüft, dass kein Text/Knopf links über den Rand ragt. Lehre in FALLEN 11.
+**Commit/Version:** Zweig `iphone/reiseseite-fotoreihe`.
+**Test:** `ReiseFotoReiheTests` (Breite 311–376 pt), `SeitenBreiteTests.testKeineSeiteRagtSeitlichUeberDenRand`.
+
 ## 20.12.2026 · Tagesleiste: Wischen nach links öffnet Menü an der Zeile statt Rückfrage von unten
 
 **Meldung:** Ferdinand 20.12. 08:43 (iPhone-App, IMG_3557): „Beim Ziehen in der Tagesleiste nach links kann man einen Ort löschen. Das Menü soll von unten kommen und es soll stehen: löschen oder zurück in Gemerkt.“
