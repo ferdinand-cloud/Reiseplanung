@@ -262,8 +262,9 @@ struct TagesLinie: View {
     let ortTippen: (Ort) -> Void
     /// Ein Kartenpunkt wird auf die Linie gezogen: hier geht eine Lücke auf (Web kvDropHint)
     var einfuegeStelle: Int? = nil
-    /// Blättern bei mehr als `sichtbar` Stopps (Web kvOff): erster gezeigter Stopp
-    var versatz: Binding<Int> = .constant(0)
+    /// Bei mehr als `sichtbar` Stopps rollt die Linie flüssig (Ferdinand 20.12.2026, vorher Blättern in Achterschritten):
+    /// Rollstand in Punkten, damit die Kartenseite beim Hineinziehen die Einfügestelle findet
+    var rollen: Binding<CGFloat> = .constant(0)
     /// Dauer der Wege (Sekunden je Weg-ID) für „Name · 12 min“ am nächsten Stopp (Unterwegs, Web kv-nxl)
     var dauer: [String: Double] = [:]
 
@@ -302,44 +303,58 @@ struct TagesLinie: View {
     static let raster: CGFloat = 40
     static let randOben: CGFloat = 8
 
+    /// Platz über und unter den Kreisen im Rollbereich, damit der Ring des nächsten Stopps (38 pt) nicht abgeschnitten wird
+    static let ringRand: CGFloat = 4
+    /// Rollstand und Inhaltshöhe nur für diese kleine View (Hinweis am nächsten Stopp, weiche Kanten) – nie in der Kartenseite lesen (FALLEN 2)
+    @State private var rollY: CGFloat = 0
+    @State private var inhaltH: CGFloat = 0
+
     var body: some View {
         let stopps = reise.stopps(tag.schluessel)
-        let ab = Self.erster(versatz.wrappedValue, anzahl: stopps.count)
-        let zeigen = Array(stopps.dropFirst(ab).prefix(Self.sichtbar))
         let nx = naechster(stopps)
+        let zeilen = stopps.count + (einfuegeStelle != nil ? 1 : 0)
+        let rollbar = zeilen > Self.sichtbar
+        let hoehe = CGFloat(min(zeilen, Self.sichtbar)) * Self.raster - 10 + 2 * Self.ringRand
         VStack(spacing: 10) {
-            if ab > 0 { blaettern("+\(ab)", hoch: true) }
-            if einfuegeStelle == 0 { luecke }
-            ForEach(Array(zeigen.enumerated()), id: \.element.id) { i, o in
-                // Platzhalter (Abendessen …) wie Web kv-st.slot: Kreis in Tagesfarbe mit Punkt, ohne Nummer
-                let zahl = stopps[...(ab + i)].filter { !$0.istPlatzhalter }.count
-                Button { planOffen = true } label: {
-                    Group {
-                        if o.istPlatzhalter {
-                            Circle().fill(Color(.systemBackground))
-                                .overlay(Circle().strokeBorder(Farbe.tag(tag.nummer), lineWidth: 1.5))
-                                .overlay(Circle().fill(Farbe.tag(tag.nummer)).frame(width: 3, height: 3))
-                                .frame(width: 30, height: 30)
-                        } else {
-                            TagKreis(nummer: tag.nummer, groesse: 30, erledigt: reise.erledigt(o.id), zahl: zahl)
+            if zeilen > 0 {
+                ScrollViewReader { proxy in
+                    ScrollView(.vertical, showsIndicators: false) {
+                        VStack(spacing: 10) {
+                            if einfuegeStelle == 0 { luecke }
+                            ForEach(Array(stopps.enumerated()), id: \.element.id) { i, o in
+                                kreis(o, i: i, stopps: stopps, nx: nx)
+                                if einfuegeStelle == i + 1 { luecke }
+                            }
+                        }
+                        .padding(.vertical, Self.ringRand)
+                        .padding(.horizontal, 5)
+                    }
+                    .frame(width: 40, height: hoehe)
+                    .scrollDisabled(!rollbar)
+                    .scrollBounceBehavior(.basedOnSize)
+                    .onScrollGeometryChange(for: CGSize.self) { CGSize(width: $0.contentSize.height, height: $0.contentOffset.y) } action: { _, g in
+                        rollY = g.height; inhaltH = g.width; rollen.wrappedValue = g.height
+                    }
+                    // weiche Kanten nur dort, wo noch etwas kommt
+                    .mask {
+                        VStack(spacing: 0) {
+                            LinearGradient(colors: [rollY > 1 ? .clear : .black, .black], startPoint: .top, endPoint: .bottom).frame(height: 16)
+                            Rectangle()
+                            LinearGradient(colors: [.black, rollbar && rollY < inhaltH - hoehe - 1 ? .clear : .black], startPoint: .top, endPoint: .bottom).frame(height: 16)
                         }
                     }
-                        .overlay {
-                            // nächster Stopp heute: Ring in Tagesfarbe (Web .kv-st.nx)
-                            if nx == ab + i { Circle().strokeBorder(Farbe.tag(tag.nummer), lineWidth: 2).frame(width: 38, height: 38) }
-                        }
+                    // beim Öffnen und Tagwechsel: um den nächsten Stopp (Web kvOff)
+                    .onAppear { if rollbar, let nx, nx > 0 { proxy.scrollTo(stopps[nx - 1].id, anchor: .top) } }
                 }
-                .buttonStyle(.plain)
-                .overlay(alignment: .leading) {
-                    if unterwegs, nx == ab + i { naechsterHinweis(o).offset(x: 46) }
+                .id(tag.schluessel)
+                .overlay(alignment: .topLeading) {
+                    // Unterwegs: Name und Wegzeit neben dem nächsten Stopp (Web kv-nxl), außerhalb des Rollbereichs, folgt ihm
+                    if unterwegs, let nx {
+                        let y = Self.ringRand + CGFloat(nx) * Self.raster - rollY
+                        if y > -10, y < hoehe - 20 { naechsterHinweis(stopps[nx]).offset(x: 46, y: y + 1) }
+                    }
                 }
-                .contextMenu {
-                    Button("Auf der Karte zeigen", systemImage: "map") { ortTippen(o) }
-                }
-                .accessibilityLabel(o.istPlatzhalter ? "Platzhalter \(o.name)" : "\(zahl). \(o.name)")
-                if einfuegeStelle == i + 1 { luecke }
             }
-            if stopps.count > ab + zeigen.count { blaettern("+\(stopps.count - ab - zeigen.count)", hoch: false) }
             if !unterwegs {
                 Button(action: hinzufuegen) {
                     // Web kv-add: „+“ im hellgrauen Kreis wie die Tageskreise
@@ -350,46 +365,40 @@ struct TagesLinie: View {
                         .background(Farbe.feld, in: Circle())
                 }
                 .buttonStyle(.plain)
+                .padding(.horizontal, 5)
                 .accessibilityLabel("Ort hinzufügen")
             }
         }
-        .padding(.vertical, Self.randOben)
-        .padding(.horizontal, 5)
+        .padding(.vertical, Self.randOben - Self.ringRand)
         .glassEffect(.regular, in: Capsule())
-        .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded { g in
-            let n = stopps.count
-            guard n > Self.sichtbar, abs(g.translation.height) > abs(g.translation.width) else { return }
-            let neu = Self.erster(ab + (g.translation.height < 0 ? Self.sichtbar : -Self.sichtbar), anzahl: n)
-            guard neu != ab else { return }
-            withAnimation(Bewegung.bereich) { versatz.wrappedValue = neu }
-            UISelectionFeedbackGenerator().selectionChanged()
-        })
         .animation(Bewegung.bereich, value: einfuegeStelle)
     }
 
-    /// Erster gezeigter Stopp: in Schritten von `sichtbar`, nie über das Ende hinaus
-    static func erster(_ v: Int, anzahl: Int) -> Int {
-        guard anzahl > sichtbar else { return 0 }
-        return max(0, min(v, anzahl - sichtbar))
-    }
-
-    /// „+n“ oben/unten blättert die Kette (Web kvshift); Wischen hoch/runter auf der Linie tut dasselbe
-    private func blaettern(_ text: String, hoch: Bool) -> some View {
-        Button {
-            let n = reise.stopps(tag.schluessel).count
-            withAnimation(Bewegung.bereich) {
-                versatz.wrappedValue = Self.erster(Self.erster(versatz.wrappedValue, anzahl: n) + (hoch ? -Self.sichtbar : Self.sichtbar), anzahl: n)
+    /// Kreis eines Stopps; Tipp öffnet den kompakten Plan, Halten zeigt „Auf der Karte zeigen“
+    @ViewBuilder private func kreis(_ o: Ort, i: Int, stopps: [Ort], nx: Int?) -> some View {
+        // Platzhalter (Abendessen …) wie Web kv-st.slot: Kreis in Tagesfarbe mit Punkt, ohne Nummer
+        let zahl = stopps[...i].filter { !$0.istPlatzhalter }.count
+        Button { planOffen = true } label: {
+            Group {
+                if o.istPlatzhalter {
+                    Circle().fill(Color(.systemBackground))
+                        .overlay(Circle().strokeBorder(Farbe.tag(tag.nummer), lineWidth: 1.5))
+                        .overlay(Circle().fill(Farbe.tag(tag.nummer)).frame(width: 3, height: 3))
+                        .frame(width: 30, height: 30)
+                } else {
+                    TagKreis(nummer: tag.nummer, groesse: 30, erledigt: reise.erledigt(o.id), zahl: zahl)
+                }
             }
-            UISelectionFeedbackGenerator().selectionChanged()
-        } label: {
-            Text(text)
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(Farbe.text)
-                .frame(width: 30, height: 30)
-                .background(Farbe.feld, in: Circle())
+            .overlay {
+                // nächster Stopp heute: Ring in Tagesfarbe (Web .kv-st.nx)
+                if nx == i { Circle().strokeBorder(Farbe.tag(tag.nummer), lineWidth: 2).frame(width: 38, height: 38) }
+            }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(hoch ? "Frühere Stopps zeigen" : "Weitere Stopps zeigen")
+        .contextMenu {
+            Button("Auf der Karte zeigen", systemImage: "map") { ortTippen(o) }
+        }
+        .accessibilityLabel(o.istPlatzhalter ? "Platzhalter \(o.name)" : "\(zahl). \(o.name)")
     }
 
     /// Lücke an der Einfügestelle: gestrichelter Kreis in Tagesfarbe

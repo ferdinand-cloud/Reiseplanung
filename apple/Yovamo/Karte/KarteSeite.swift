@@ -109,7 +109,7 @@ struct KarteSeite: View {
     @State private var sammelListe: SammelListe?
     @AppStorage("karte.leihrad") private var leihradAn = false
     /// Tageslinie geblättert (Web kvOff)
-    @State private var linienVersatz = 0
+    @State private var linienVersatz: CGFloat = 0
     /// Kartenmenü „Cafés, Lokale & Sehenswertes“ (Web: poiOn)
     @AppStorage("karte.orte") private var orteZeigen = false
     @AppStorage("karte.oepnv") private var oepnvZeigen = true
@@ -340,9 +340,9 @@ struct KarteSeite: View {
                       kartenTipp: wegpunkte.etappe == nil ? nil : { la, lo in wegpunktSetzen(la, lo) },
                       kannVerschieben: { id in kannZiehen(id) },
                       verschoben: { id, la, lo, p in
-                          if id.hasPrefix("poi|") { if let i = stelleInLinie(p) { poiInLinie(id, an: linienErster + i) } }
+                          if id.hasPrefix("poi|") { if let i = stelleInLinie(p) { poiInLinie(id, an: i) } }
                           else if let sid = platzhalterUnter(p, fuer: id) { alsAlternative(id, fuer: sid) }
-                          else if let i = stelleInLinie(p) { inLinie(id, an: linienErster + i) }
+                          else if let i = stelleInLinie(p) { inLinie(id, an: i) }
                           else if modell.reise?.kannVerschieben(id) == true { ortVerschieben(id, la, lo) }
                       },
                       ziehtBei: { p in
@@ -890,20 +890,16 @@ struct KarteSeite: View {
     }
 
     /// Fingerstelle über der Tageslinie → Einfügestelle (0 … Anzahl sichtbarer Stopps), sonst nil
-    /// erster gezeigter Stopp der Tageslinie
-    private var linienErster: Int {
-        guard let r = modell.reise, let t = tag else { return 0 }
-        return TagesLinie.erster(linienVersatz, anzahl: r.stopps(t).count)
+    /// Fingerstelle → Zeile der Tageslinie (Rollstand eingerechnet; seit 20.12.2026 rollt die Linie statt zu blättern)
+    private func zeileInLinie(_ p: CGPoint) -> Double {
+        Double((p.y - linienRahmen.minY - TagesLinie.randOben + linienVersatz) / TagesLinie.raster)
     }
 
     private func stelleInLinie(_ p: CGPoint) -> Int? {
         guard tag != nil, !unterwegs, !beobachter, linienRahmen.width > 0,
               linienRahmen.insetBy(dx: -24, dy: -20).contains(p), let r = modell.reise, let t = tag else { return nil }
-        let ab = linienErster
-        let n = min(r.stopps(t).count - ab, TagesLinie.sichtbar)
-        let oben = TagesLinie.randOben + (ab > 0 ? TagesLinie.raster : 0)
-        let i = Int(((p.y - linienRahmen.minY - oben) / TagesLinie.raster).rounded())
-        return max(0, min(n, i))
+        let i = Int(zeileInLinie(p).rounded())
+        return max(0, min(r.stopps(t).count, i))
     }
 
     /// Platzhalter der Tageslinie unter dem Finger (Web kvSlotHit: mittlere Hälfte des Eintrags), nur für gemerkte Orte (kvSlotCan)
@@ -911,10 +907,8 @@ struct KarteSeite: View {
         guard tag != nil, !unterwegs, !beobachter, linienRahmen.width > 0,
               linienRahmen.insetBy(dx: -24, dy: 0).contains(p), let r = modell.reise, let t = tag,
               let o = r.orte[id], !o.istPlatzhalter, o.art != "hotel", o.unterortVon == nil, r.tag(von: id) == nil else { return nil }
-        let ab = linienErster
-        let stopps = Array(r.stopps(t).dropFirst(ab).prefix(TagesLinie.sichtbar))
-        let oben = TagesLinie.randOben + (ab > 0 ? TagesLinie.raster : 0)
-        let y = (p.y - linienRahmen.minY - oben) / TagesLinie.raster
+        let stopps = r.stopps(t)
+        let y = zeileInLinie(p)
         let k = Int(y.rounded(.down)), rest = y - Double(k)
         guard k >= 0, k < stopps.count, rest >= 0.25, rest <= 0.75, stopps[k].istPlatzhalter else { return nil }
         return stopps[k].id
@@ -1191,7 +1185,7 @@ struct KarteSeite: View {
                 }
                 TagesLinie(reise: r, tag: tg, unterwegs: unterwegs || beobachter, planOffen: $planOffen,
                            hinzufuegen: { bereich = .suche }, ortTippen: { o in ortAusLeiste(o) }, einfuegeStelle: einfuegeStelle,
-                           versatz: $linienVersatz, dauer: wegeModell.sekunden)
+                           rollen: $linienVersatz, dauer: wegeModell.sekunden)
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { linienRahmen = $0 }
                     .padding(.leading, 12)
                     .opacity(planOffen ? 0 : 1)
