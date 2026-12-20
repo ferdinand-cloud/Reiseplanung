@@ -2,15 +2,14 @@
 
 _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1202** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
-## Wartet auf deine Entscheidung (5)
+## Wartet auf deine Entscheidung (4)
 
 - [App Check für Web- und iPhone-App vorbereiten](wartet-auf-dich/2026-12-13-app-check.md) – Debug-Token eintragen und App-Check-Metriken (Firestore/Storage) als Screenshot schicken, danach Freigabe zum Erzwingen · Anleitung in docs/APP-CHECK.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2jZfa23fvbFrVSDS5vC6m3)
 - [Repo privat stellen und Mac als Prüfrechner](wartet-auf-dich/2026-12-17-repo-privat-mac-runner.md) – Gesamtplan (Strato entschieden 17.12.) – offen: ÖPNV/Transitous, Freigabe-Weg, Madrid/Chicago · Vorschläge in Projektdatei repo-privat/gesamtplan-2026-12-17.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2UcBiCM9xSu2YEUBwPb6Bi))
 - [Codequalität und Leistung analysieren](wartet-auf-dich/2026-12-19-code-analyse.md) – welche Funde zuerst angegangen werden (Vorschlag Paket 1 „Schnell und billig“) · Vorschläge in docs/analyse-2026-12-19/0-gesamtbericht.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFT6ZuJYVTKvYfo753C5qVV8))
 - [iPhone-App in TestFlight bringen](wartet-auf-dich/2026-12-19-testflight.md) – erst Apple-Mitgliedschaft abschließen (Stand 19.12. 02:21: „Kauf abschließen … bis 48 h“), dann Schritte 2–7 · Anleitung in docs/TESTFLIGHT.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF4sK4LsW6a4MGZ9uouXbrac))
-- [Offline verfügbar als Schalter mit Rückfrage](wartet-auf-dich/2026-12-20-offline-schalter.md) – Entwurf A, B oder C für den Offline-Schalter · Vorschläge in Projektdateien offline-schalter/ · Thread: Offline verfügbar als Schalter mit Rückfrage
 
-## Zu testen am iPhone (124)
+## Zu testen am iPhone (125)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
@@ -126,6 +125,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Mitreisende einladen neu gestalten](zu-testen/2026-12-20-mitreisende-einladen-neu.md) – Reise › Einstellungen › Mitreisende/Beobachter „+“ und „Einladen“ auf der Reiseseite: Bereich von unten, Umschalter, Suche, mehrere auswählen, „Einladung senden“ · Web v1199, iPhone nach dem Sammellauf (Zweig iphone/einladen)
 - [„Nach unten“ im Chat flüssig wie in der Claude-App](zu-testen/2026-12-20-nach-unten-fluessig.md) – Chat weit hochscrollen, „Nach unten“ antippen – gleitet in einer weichen Bewegung ans Ende, ohne Sprung am Anfang und ohne Anhalten (iPhone-App nach Pull/xcodegen und Web) · v1177
 - [Nachrichten auswählen wie WhatsApp (Weiterleiten + Löschen)](zu-testen/2026-12-20-nachrichten-auswaehlen-whatsapp.md)
+- [Offline verfügbar als Schalter mit Rückfrage](zu-testen/2026-12-20-offline-schalter.md) – Reise-Einstellungen › Offline: Schalter an → Rückfrage „Jetzt laden“, Balken, Aktualisieren; Schalter aus → „Entfernen“ · Web v1202, iPhone nach Sammellauf (Zweig iphone/offline-schalter)
 - [Planer: Ziele und Verkehrsmittel, Unterkunft und Tage klar trennen](zu-testen/2026-12-20-planer-ziele-verkehrsmittel.md) – Planer als Reisefaden – Ziel antippen klappt Unterkunft und Tage auf, Fahrt zwischen den Zielen ändern, Hinreise und Abreise einstellen (Flug: „Flugdaten eintragen“), Ziel gedrückt halten und verschieben · v1200 (Web; iPhone-App folgt)
 - [Reisestatus oben mit Bestätigung](zu-testen/2026-12-20-reisestatus-oben-bestaetigung.md) – Reise-Einstellungen › Status unter dem Namen, „Abschließen“/„Wieder öffnen“ fragt nach · v1197
 - [Schieberegler richtig einfärben](zu-testen/2026-12-20-schieberegler-einfaerben.md) – iPhone-App › Reise-Menü › Reise ankündigen: Schalter an = Akzentblau (wie Web), auch in anderen Bereichen von unten · iPhone-App nach Sammellauf
