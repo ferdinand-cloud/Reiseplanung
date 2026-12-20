@@ -11424,7 +11424,7 @@ await test("Tagesleiste › Ort antippen: Ortskarte öffnet, Karte zoomt hinein 
   ok(await rp(`map.getZoom() >= 17.4`), "Bei nahem Ausschnitt herausgezoomt: "+await rp(`map.getZoom()`));
   await rp(`select(null); true`);
 });
-await test("Tagesleiste › Erledigte gestapelt (Entwurf A, Ferdinand 20.12.2026): erledigte Stopps als ein blasser Stapel mit Zahl oben, Antippen fächert sie rechts auf, Kreis antippen zeigt den Ort, Tipp daneben schließt", async () => {
+await test("Tagesleiste › Erledigte gestapelt (Entwurf A, Ferdinand 20.12.2026): erledigte Stopps als ein blasser Stapel mit Zahl oben, Antippen öffnet den Plan (kein Fächer, IMG_3574), beim Weiterblättern verschwindet der Stapel mit", async () => {
   await seed(); await rp(`closeMenus(); kvPlanClose(); select(null); setSheet("min"); true`); await page.waitForTimeout(400);
   const dn = await rp(`(function(){ var a = ord(cur).filter(function(x){ var p = P(x); return p && p.k!=="slot" && p.k!=="hotel" && hasLoc(p); }); if(a.length < 3) return null; var d = a.slice(0, 2); d.forEach(function(x){ T().done[x] = 1; }); renderAll(); kvLineRender(); return d; })()`);
   ok(dn, "Zu wenige Stopps im Testtag"); await page.waitForTimeout(400);
@@ -11434,25 +11434,16 @@ await test("Tagesleiste › Erledigte gestapelt (Entwurf A, Ferdinand 20.12.2026
   ok(a.g && a.n==="2" && /kv-dg/.test(a.first) && a.gh===32, "Kein Stapel oben mit Zahl: "+JSON.stringify(a));
   ok(a.dnInLine===0 && a.dnCls===0, "Erledigte stehen noch einzeln in der Linie: "+JSON.stringify(a));
   await click("#kvLine .kv-dg"); await page.waitForTimeout(450);
-  const f = await page.evaluate(() => { const f = document.getElementById("kvDf"), L = document.getElementById("kvLine").getBoundingClientRect(), g = document.querySelector("#kvLine .kv-dg");
-    if(!f) return null; const r = f.getBoundingClientRect(), gr = g.getBoundingClientRect();
-    return {n:f.querySelectorAll(".kv-dfi").length, x:!!f.querySelector(".kv-dfx"), left:Math.round(r.left - L.right), dy:Math.round((r.top + r.height/2) - (gr.top + gr.height/2)), on:g.classList.contains("on"), plan:!document.getElementById("kvPlan").hidden, bf:getComputedStyle(f).backdropFilter || getComputedStyle(f).webkitBackdropFilter}; });
-  ok(f && f.n===2 && f.x && f.on && !f.plan, "Fächer nicht offen: "+JSON.stringify(f));
-  ok(f.left >= 4 && f.left <= 14 && Math.abs(f.dy) <= 2 && /blur/.test(f.bf||""), "Fächer nicht rechts neben dem Stapel / ohne Glas: "+JSON.stringify(f));
-  await shot("tagesleiste-erledigt-faecher");
-  // Tipp daneben schließt nur den Fächer
-  await page.mouse.click(200, 420); await page.waitForTimeout(300);
-  ok(await rp(`!$("kvDf") && !sel`), "Tipp daneben schließt den Fächer nicht (oder wählt etwas)");
-  // ‹ schließt
-  await click("#kvLine .kv-dg"); await page.waitForTimeout(350); await click("#kvDf .kv-dfx"); await page.waitForTimeout(300);
-  ok(await rp(`!$("kvDf")`), "‹ schließt den Fächer nicht");
-  // Kreis antippen = Ort zeigen
-  await rp(`map.jumpTo({center:[-73.95, 40.75], zoom:11.5}); true`);
-  await click("#kvLine .kv-dg"); await page.waitForTimeout(350);
-  await click(`#kvDf .kv-dfi[data-id="${dn[0]}"]`);
-  await page.waitForFunction(() => window.__rp(`!map.isMoving() && map.getZoom() >= 15.9`), null, {timeout:4000}).catch(()=>{});
-  ok(await rp(`sel==="${dn[0]}" && !$("kvDf") && map.getZoom() >= 15.9`), "Erledigten Ort nicht gezeigt: "+await rp(`[sel, map.getZoom()]`));
-  await rp(`select(null); ${JSON.stringify(dn)}.forEach(function(x){ delete T().done[x]; }); renderAll(); kvLineRender(); true`); await page.waitForTimeout(200);
+  ok(await rp(`!$("kvPlan").hidden && !$("kvDf")`), "Stapel öffnet nicht den Plan (oder zeigt noch den Fächer)");
+  await shot("tagesleiste-erledigt-stapel");
+  await rp(`kvPlanClose(); true`); await page.waitForTimeout(300);
+  // weiterblättern: Stapel gehört zur Liste und verschwindet mit
+  await rp(`(function(){ var base = ord(cur).filter(function(x){ return !T().done[x]; }), src = base.filter(function(x){ return P(x) && P(x).k!=="slot"; })[0]; for(var i = 0; i < 14; i++){ var id = "kvx"+i; T().places[id] = Object.assign({}, P(src), {n:"Extra "+i}); T().order[cur].push(id); } kvOff = null; renderAll(); kvLineRender(); return true; })()`);
+  await page.waitForTimeout(300);
+  ok(await rp(`!!document.querySelector("#kvLine .kv-dg") && !!document.querySelector("#kvLine .kv-more[data-act=kvshift]")`), "Ohne Blättern-Knopf oder Stapel bei langer Liste");
+  await click("#kvLine .kv-more[data-act=kvshift]"); await page.waitForTimeout(300);
+  ok(await rp(`!document.querySelector("#kvLine .kv-dg") && /kv-more/.test(document.querySelector("#kvLine").firstElementChild.className)`), "Stapel bleibt oben fest stehen beim Weiterblättern");
+  await rp(`for(var i = 0; i < 14; i++){ delete T().places["kvx"+i]; } T().order[cur] = T().order[cur].filter(function(x){ return x.indexOf("kvx")!==0; }); ${JSON.stringify(dn)}.forEach(function(x){ delete T().done[x]; }); kvOff = null; renderAll(); kvLineRender(); true`); await page.waitForTimeout(200);
   ok(await rp(`!document.querySelector("#kvLine .kv-dg")`), "Stapel bleibt ohne erledigte Stopps");
 });
 await test("Standort setzen im Design Entwurf A „Kartenausschnitt“ (Punkt 3): kleine Karte mit Punkt, Schildchen, Kapsel-Felder, Tageskreis im Knopf; mit Tastatur Kartenstreifen und Feld + Knopf frei", async () => {
@@ -11744,7 +11735,7 @@ await test("Chat: geteilte Orte des Chats (Info › Orte-Karte) auf einer Karte 
     {id:"m3", from:"u1", t:"", at:Date.now()-100000, day:{dn:2, dt:"Dienstag, 2. Juni", trip:"X", km:0, st:[{n:"Russ & Daughters", c:"essen", la:40.7224, lo:-73.9882}, {n:"Katz Deli", c:"essen", la:40.7223, lo:-73.9874}]}}]; ${CHMOCK} openChPage("u1_u_me"); true`);
   await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && document.querySelectorAll("#chMsgs .ch-msg").length===3`), null, {timeout:4000});
   await page.tap("#chView .ch-head [data-act=chinfo]"); await page.waitForTimeout(400);
-  await page.tap("#chInfo [data-act=chiplaces]"); await page.waitForTimeout(400);
+  await page.tap("#chInfo [data-act=chishared][data-tab=pl]"); await page.waitForTimeout(400);
   const r = await rp(`var rows = [].map.call(document.querySelectorAll("#chInfo [data-act=chplsgo] .chi-rt"), function(b){ return b.firstChild.textContent; }); JSON.stringify({rows:rows, map:!!$("chiMap"), mk:document.querySelectorAll("#chiMap .ch-plsmk").length})`);
   const o = JSON.parse(r);
   ok(o.rows.length===3 && o.rows.includes("Russ & Daughters") && o.rows.includes("Empire State") && o.rows.includes("Katz Deli") && o.map && o.mk===3, "Liste/Karte falsch (doppelte Orte zusammengefasst?): "+r);
@@ -12594,8 +12585,8 @@ await test("Chat-Info: Name antippen öffnet Seite von rechts – Kreise, Geteil
   await page.waitForFunction(() => { const e = document.getElementById("chInfo"); return e && !e.hidden && Math.abs(e.getBoundingClientRect().left) < 1; }, null, {timeout:3000});
   const I = JSON.parse(await rp(`var e = $("chInfo"); JSON.stringify({nm:e.querySelector(".chi-nm").textContent, cs:[].map.call(e.querySelectorAll(".chi-c"), function(b){ return b.textContent; }),
     rows:[].map.call(e.querySelectorAll(".chi-row"), function(b){ return b.textContent; })})`));
-  ok(I.nm==="Anna" && I.cs.join()==="Suchen,Profil,Orte-Karte,Stumm", "Kopf/Kreise falsch: "+JSON.stringify(I));
-  ok(I.rows[0]==="Fotos2" && I.rows[1]==="Orte2" && I.rows[2]==="Links2" && I.rows[3]==="Tage1" && I.rows[4]==="Markierte Nachrichten0" && I.rows[5]==="Zu Favoriten" && I.rows[6]==="Chat-DesignStandard" && I.rows[8]==="Abstimmungen1 offen" && I.rows[9]==="Chat leeren" && I.rows[10]==="Chat löschen", "Zeilen falsch: "+JSON.stringify(I.rows));
+  ok(I.nm==="Anna" && I.cs.join()==="Suchen,Profil,Favorit,Stumm", "Kopf/Kreise falsch: "+JSON.stringify(I));
+  ok(I.rows[0]==="Fotos2" && I.rows[1]==="Orte2" && I.rows[2]==="Links2" && I.rows[3]==="Tage1" && I.rows[4]==="Markierte Nachrichten0" && I.rows[5]==="Chat-DesignStandard" && I.rows[7]==="Abstimmungen1 offen" && I.rows[8]==="Chat leeren" && I.rows[9]==="Chat löschen", "Zeilen falsch: "+JSON.stringify(I.rows));
   // Antippen der Kreise: keine eckige Tipp-Markierung (auch bei all:unset), nur der Kreis selbst ist rund
   const hl = await page.evaluate(() => [].concat([].slice.call(document.querySelectorAll("#chInfo button, #chInfo .chi-c"))).map(b => getComputedStyle(b).webkitTapHighlightColor).filter(c => !/rgba\(0, 0, 0, 0\)|transparent/.test(c)));
   ok(!hl.length, "Knöpfe der Chat-Info zeigen beim Antippen eine eckige Markierung: "+hl.slice(0,3));
@@ -12648,8 +12639,13 @@ await test("Chat-Info: Name antippen öffnet Seite von rechts – Kreise, Geteil
   ok(await rp(`$("chsBar").querySelector(".chs-n").textContent==="2 von 3" && document.querySelector('#chMsgs .ch-msg[data-mid="m4"]').classList.contains("chs-cur") && !document.querySelector('#chMsgs .ch-msg[data-mid="m1"]').classList.contains("chs-cur")`), "↓ springt nicht zum neueren Treffer");
   // Kalender: Tag wählen springt zur ersten Nachricht ab dem Tag
   ok(await rp(`var L = chiMsgs(), d = new Date(L[1].at), v = d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"), x = $("chsDate"); x.value = v; x.dispatchEvent(new Event("change")); !document.querySelector('#chMsgs .ch-msg.chs-cur')`), "Kalender springt nicht");
+  // Tipp in den Chat beendet die Suche (20.12.2026)
+  await page.tap("#chsIn"); await page.waitForTimeout(100);
+  await page.tap("#chMsgs .ch-msg[data-mid=\"m1\"] .ch-bub"); await page.waitForTimeout(250);
+  ok(await rp(`!CHS && !$("chsBar") && !document.querySelector("#chView .ch-head.srch")`), "Tipp in den Chat beendet die Suche nicht");
+  await rp(`chsStart(); true`); await page.waitForTimeout(250);
   await page.tap("#chView .ch-head [data-act=chsx]"); await page.waitForTimeout(150);
-  ok(await rp(`!CHS && !$("chsBar") && !!document.querySelector("#chView .ch-head [data-act=chinfo]") && getComputedStyle(document.querySelector("#chView .ch-comp")).visibility==="visible"`), "Suche endet nicht sauber");
+  ok(await rp(`!CHS && !$("chsBar") && !!document.querySelector("#chView .ch-head [data-act=chinfo]") && getComputedStyle(document.querySelector("#chView .ch-comp")).visibility==="visible"`), "Suche endet nicht sauber: "+await rp(`JSON.stringify([!!CHS, !!$("chsBar"), !!document.querySelector("#chView .ch-head [data-act=chinfo]"), getComputedStyle(document.querySelector("#chView .ch-comp")).visibility])`));
   // Leeren
   await page.tap("#chView .ch-head [data-act=chinfo]"); await page.waitForTimeout(400);
   await page.tap("#chInfo [data-act=chiclear]"); await page.waitForTimeout(150); await page.tap("#cfPop .cf-ok"); await page.waitForTimeout(250);
@@ -19313,8 +19309,8 @@ await test("Chat-Filter (19.12.): Kapseln + Filterknopf rechts, Favoriten nur am
   await shot("chat-filter-fixiert-favorit");
   await rp(`delete CFG["u1_u_me"].fav; delete CFG["u1_u_me"].pin; renderCh(); true`);
   ok(await rp(`chFiltSet("alle", "fav"); [...document.querySelectorAll("#chView .chf-list .ls-row")].map(r => r.getAttribute("data-v")).join(",")==="u2_u_me"`), "Filter Favoriten falsch");
-  // Chat-Info: Zeile „Zu Favoriten“ / „Aus Favoriten entfernen“
-  ok(await rp(`CHI = {cid:"u2_u_me", v:"info"}; /Aus Favoriten entfernen/.test(chiInfoHTML()) && (CHI.cid = "u1_u_me", /Zu Favoriten/.test(chiInfoHTML()))`), "Chat-Info ohne Favoriten-Zeile");
+  // Chat-Info: Kreis „Favorit“ oben (an = blau), keine doppelte Zeile mehr (Ferdinand 20.12.2026, IMG_3573)
+  ok(await rp(`CHI = {cid:"u2_u_me", v:"info"}; var a = chiInfoHTML(); CHI.cid = "u1_u_me"; var b = chiInfoHTML(); /class="chi-c on" data-act="chifav"/.test(a) && /class="chi-c" data-act="chifav"/.test(b) && !/Aus Favoriten entfernen|Zu Favoriten/.test(a + b)`), "Chat-Info: Favorit-Kreis falsch oder Zeile doppelt");
   ok(await rp(`CHI = null; closeChPage(); CHFL==="" && CHFC==="alle"`), "Filter bleibt nach Schließen der Seite stehen");
   // Enge Freunde: im Freund-Menü umschaltbar, Gruppenliste zeigt Enge Freunde zuerst (auch leer)
   ok(await rp(`/Enger Freund/.test(frMenuHTML("u1")) && /aria-checked="true"/.test(frMenuHTML("u1").split("Enger Freund")[0].split("data-g=\\"enge\\"")[1]||"x")`), "Freund-Menü ohne „Enger Freund“ (angehakt)");

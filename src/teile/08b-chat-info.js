@@ -1,5 +1,5 @@
 /* ---------- Chat-Info (Ferdinand 07.12.2026, Entwurf M2): Tipp auf Bild/Name im Chatkopf öffnet eine Seite von rechts.
-   Oben weich unscharf das Profilbild, Bild + Name mittig, vier Kreise (Suchen, Profil bzw. Gruppe, Orte-Karte, Stumm),
+   Oben weich unscharf das Profilbild, Bild + Name mittig, vier Kreise (Suchen, Profil bzw. Gruppe, Favorit an/aus – seit 20.12.2026 statt Orte-Karte, Stumm),
    darunter Inseln: Fotos · Orte · Links · Tage (je mit Anzahl → Seite „Geteilt“ mit Reitern), Gemeinsame Reisen + Abstimmungen,
    Chat leeren + Chat löschen. Gilt für Einzel- und Gruppenchats.
    Felder im Chat-Dokument (je Person, bestehende Regeln erlauben sie): mute.{uid} = true (keine Hinweise),
@@ -50,7 +50,7 @@ function chiInfoHTML(){ var c = CH.byId[CHI.cid] || {id:CHI.cid, members:[]}, gr
   return "<div class=\"chi-bg"+(bg ? "" : " none")+"\""+(bg ? " style=\"--chibg:url('"+bg.replace(/'/g, "%27")+"')\"" : " style=\"--avh:"+chHue(u || CHI.cid)+"\"")+" aria-hidden=\"true\"></div>"+
     "<div class=\"chi-top\"><button type=\"button\" class=\"chi-x\" data-act=\"chiback\" aria-label=\"Zurück zum Chat\">"+ic("back")+"</button></div>"+
     "<div class=\"chi-hd\">"+(grp ? chGrpAv(c, "chi-av") : "<span class=\"pfo-lk\""+pfoA(u)+">"+chAv(u, "chi-av")+"</span>")+"<b class=\"chi-nm\">"+esc(nm)+"</b><small>"+esc(sub)+"</small></div>"+
-    "<div class=\"chi-cs\">"+(rtt ? cir("map", "Karte", "chitripmap")+cir("cal", "Planer", "chitripplan") : "")+cir("search", "Suchen", "chisearch")+(grp ? "" : cir("user", "Profil", "chiprof"))+(c.trip ? "" : cir("map", "Orte-Karte", "chiplaces"))+cir(mu ? "mute" : "bell", mu ? "Stumm" : "Stumm", "chimute", mu)+"</div>"+
+    "<div class=\"chi-cs\">"+(rtt ? cir("map", "Karte", "chitripmap")+cir("cal", "Planer", "chitripplan") : "")+cir("search", "Suchen", "chisearch")+(grp ? "" : cir("user", "Profil", "chiprof"))+(c.trip ? "" : cir("star", "Favorit", "chifav", chFav(c)))+cir(mu ? "mute" : "bell", mu ? "Stumm" : "Stumm", "chimute", mu)+"</div>"+
     "<div class=\"chi-isl\">"+chiRow("camera", "Fotos", chiPhotos().length, "chishared", " data-tab=\"ph\"")+chiRow("pin", "Orte", chPlsList().length, "chishared", " data-tab=\"pl\"")+
       chiRow("link", "Links", chiLinks().length, "chishared", " data-tab=\"ln\"")+chiRow("cal", "Tage", chiDays().length, "chishared", " data-tab=\"dy\"")+chiRow("star", "Markierte Nachrichten", chiStarList().length, "chistar")+"</div>"+
     "<div class=\"chi-isl\">"+chiRow("brush", "Chat-Design", chLookName(chLook(CHI.cid)), "chilook")+"</div>"+
@@ -172,6 +172,8 @@ function chsGo(i){ if(!CHS || !CHS.hits[i]) return; CHS.i = i;
   var m = CHS.hits[i]; chsMarkOff(); chReJump(m.id); var e = document.querySelector("#chMsgs .ch-msg[data-mid=\""+m.id+"\"]");
   if(e){ e.classList.add("chs-cur"); var b = e.querySelector(".ch-bub"); if(b && m.t){ b.__t = b.innerHTML; b.innerHTML = chHl(m.t, norm(CHS.q.trim())).replace(/\n/g, "<br>"); } }
   chsBar(); }
+// Tipp in den Chat beendet die Suche (wie die Tastatur beim Schreiben, Ferdinand 20.12.2026); Blasen reagieren trotzdem
+document.addEventListener("click", function(e){ if(!CHS || !e.target || !e.target.closest || !e.target.closest("#chMsgs")) return; chsEnd(); }, true);
 // ↑ ohne gewählten Treffer = neuester Treffer
 function chsStep(d){ if(!CHS || !CHS.hits.length) return; chsGo(CHS.i < 0 ? 0 : CHS.i + d); }
 // Kalender: erste Nachricht ab diesem Tag (sonst die letzte davor)
@@ -179,7 +181,11 @@ function chsDay(v){ if(!v) return; var p = v.split("-"), t = new Date(+p[0], +p[
   var m = null; for(var k = 0; k < L.length; k++){ if((L[k].at||0) >= t){ m = L[k]; break; } }
   if(!m){ m = L[L.length-1]; toast("Keine Nachrichten ab diesem Tag", false); }
   var i = $("chsIn"); if(i) i.blur(); chsMarkOff(); if(CHS) CHS.i = -1; chsBar(); chReJump(m.id); }
-function chsEnd(silent){ if(!CHS) return; CHS = null; chsMarkOff(); var bar = $("chsBar"); if(bar) bar.remove();
+function chsEnd(silent){ if(!CHS) return;
+  // erst die Tastatur wie beim Schreiben weich wegnehmen (chVV gleitet mit), dann Kopf/Leiste tauschen – sonst fiel der Chat
+  // verspätet und ruckartig nach unten, weil das entfernte Feld die Tastatur erst später schloss (Ferdinand 20.12.2026)
+  var si = $("chsIn"); if(si && document.activeElement===si){ try { si.blur(); } catch(x){} if(typeof chVV==="function") chVV(); }
+  CHS = null; chsMarkOff(); var bar = $("chsBar"); if(bar) bar.remove();
   var cv = document.querySelector("#chView .ch-conv"); if(cv) cv.classList.remove("chs-on");
   if(silent) return; var hd = document.querySelector("#chView .ch-head"); if(hd){ hd.classList.remove("srch"); hd.innerHTML = chHeadIn(chOpen ? chPartner(chOpen) : ""); } }
 /* Herunterziehen am oberen Rand (iOS federt die Seite nach): die ganze Seite darf mitgehen, die Kopfzeile mit Zurück-Knopf bleibt
