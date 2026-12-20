@@ -1155,6 +1155,8 @@ struct KartenUnten: View {
                         .fein(18)
                         .foregroundStyle(Farbe.text)
                         .frame(width: 40, height: 48)
+                        // ganze Fläche antippbar (sonst nur Symbol und Zahl: der Tipp in die Lücke dazwischen ging ins Leere, Oberflächentest im GitHub-Simulator 20.12.2026)
+                        .contentShape(Rectangle())
                         .overlay(alignment: .topTrailing) {
                             if gemerktZahl > 0 {
                                 Text("\(gemerktZahl)")
@@ -1176,6 +1178,7 @@ struct KartenUnten: View {
                         .fein(18)
                         .foregroundStyle(Farbe.text)
                         .frame(width: 44, height: 48)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Tagebuch öffnen")

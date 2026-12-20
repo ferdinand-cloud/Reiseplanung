@@ -239,11 +239,13 @@ final class KarteAblaufTests: XCTestCase {
         }
         func zurueck(_ n: String, _ was: String) {
             XCTAssertTrue(zeile(n).waitForNonExistence(timeout: 4), "\(was): „\(n)“ steht noch in der Leiste")
-            XCTAssertFalse(app.staticTexts["Ort löschen?"].exists, "\(was): es erscheint noch eine Rückfrage")
-            XCTAssertFalse(app.buttons["entfernen-loeschen"].exists, "\(was): das Menü von unten erscheint noch")
+            // erst „Rückgängig“ suchen und antippen, dann die langsamen Abfragen: im GitHub-Simulator dauerten die Abfragen so lange,
+            // dass die Meldung (7 s) schon weg war (20.12.2026: „Meldung ohne Rückgängig“ bzw. Tipp ins Leere)
             XCTAssertTrue(rueck.waitForExistence(timeout: 4), "\(was): Meldung ohne „Rückgängig“")
+            XCTAssertFalse(app.staticTexts["Ort löschen?"].exists, "\(was): es erscheint noch eine Rückfrage")
             bild("wischen-\(was)")
             rueck.tap()
+            XCTAssertFalse(app.buttons["entfernen-loeschen"].exists, "\(was): das Menü von unten erscheint noch")
             XCTAssertTrue(zeile(n).waitForExistence(timeout: 5), "\(was): „Rückgängig“ holt „\(n)“ nicht zurück")
             sleep(1)
             XCTAssertEqual(reihe(), anfang, "\(was): nach „Rückgängig“ stimmt die Reihenfolge nicht")
