@@ -11,6 +11,8 @@ import YovamoKern
 
 struct AnkuendigenKnopf: View {
     let reise: ReiseKopf
+    /// kurze Beschriftung „Ankündigen“ (Reise-Menü, fünf Knöpfe nebeneinander; Ferdinand 20.12.2026 Entwurf B)
+    var kurz = false
     @State private var blatt = false
     @State private var tipps: StoryBereich?
     private var m: AnkuendigenModell { .shared }
@@ -23,7 +25,7 @@ struct AnkuendigenKnopf: View {
                 Button {
                     if k.laeuft || !k.id.isEmpty { tipps = .tipps(k.id) } else { blatt = true }
                 } label: {
-                    Label(k.laeuft ? (k.neu > 0 ? "Tipps · \(k.neu) neu" : "Tipps") : (k.id.isEmpty ? (reise.istZiel ? "Ziel ankündigen" : "Reise ankündigen") : "Tipps"),
+                    Label(k.laeuft ? (k.neu > 0 ? "Tipps · \(k.neu) neu" : "Tipps") : (k.id.isEmpty ? (kurz ? "Ankündigen" : reise.istZiel ? "Ziel ankündigen" : "Reise ankündigen") : "Tipps"),
                           systemImage: k.laeuft || !k.id.isEmpty ? "lightbulb" : "paperplane")
                 }
             }
