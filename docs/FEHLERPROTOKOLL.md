@@ -1769,5 +1769,5 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 ## 20.12.2026 – Web: Planer, Zeile „Nacht n–m · noch keine Unterkunft · Suchen“ am Ziel tut nichts
 - Symptom: Tipp auf die offene Unterkunft-Zeile eines Ziels im Planer (Reisefaden) öffnet nichts. Beim Bau von „Nacht für Nacht“ gefunden.
 - Ursache: `plstay` rief `stayOpen({f, t})` ohne Ort auf; `stayOpen` kennt nur `hid`/`pid`/`poi`/`pt` und kehrte still zurück.
-- Lösung (v1203): Die Zeilen öffnen den Bereich „Unterkunft in <Ziel>“ (`stayZOpen`), offene Nächte sind vorgewählt.
+- Lösung (v1204): Die Zeilen öffnen den Bereich „Unterkunft in <Ziel>“ (`stayZOpen`), offene Nächte sind vorgewählt.
 - Test: „Unterkunft je Ziel „Nacht für Nacht“ …“.
