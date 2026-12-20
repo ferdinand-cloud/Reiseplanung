@@ -44,7 +44,8 @@ Rechte: lesen Mitglieder und Eingeladene. Mitreisende ändern alles außer den P
 | Schlüssel | Inhalt |
 |---|---|
 | `id`, `name`, `start`, `end` | Kennung, Name, Zeitraum (`JJJJ-MM-TT`) |
-| `arr`, `dep`, `flights` | Anreise, Abreise, Flüge |
+| `arr`, `dep`, `flights` | Anreise, Abreise (Uhrzeiten), Flüge |
+| `hinv`, `abv` | Verkehrsmittel der Hinreise (vor dem ersten Ziel) und der Abreise (nach dem letzten Ziel): `car`/`train`/`bus`/`plane`/`ferry` wie `orte[i].v`; fehlt = noch nicht gewählt (Planer „Reisefaden“, 20.12.2026). Ein eingetragener Flug am ersten/letzten Tag wird statt dessen gezeigt |
 | `hotels`, `stayB` | Unterkünfte; `stayB` = Buchungsdaten (**privat**) |
 | `orte`, `ziel` | Ziele der Reise; `ziel` = Eintrag ist ein Ziel statt einer Reise |
 | `places` | Map Ort-ID → Ort `{n, la, lo, c, addr, …, of}` (`of` = Unterort von; `zo` = bei Unterkünften `c:'hotel'` das Ziel aus `orte` (ID), zu dem der Kandidat gehört, Roadtrip 11.12.2026); `k:'photo'` = Fotospot, dazu `rnc` = Ziel-ID aus `orte` bzw. `'*'` (Sammel-Fotospot „Fotos aus …“ beim Fotos zuordnen einer nachgetragenen Reise, ohne Aufnahmeort, Lage = Stadtmitte oder keine, 11.12.2026); `k:'slot'` = Platzhalter im Tagesplan `{n, st, c, alt:[Ort-IDs], pick, vote}` ohne Lage, `vote {m, c, at, end?}` = seine Abstimmung (Nachricht `m` im Reisechat `c`, 11.12.2026; `end` = ohne Übernahme beendet), gewählter Stopp trägt `phx`; Beobachter bekommen Platzhalter nie (`obsHid`) |
@@ -53,7 +54,7 @@ Rechte: lesen Mitglieder und Eingeladene. Mitreisende ändern alles außer den P
 | `rateU`, `overU` | Bewertung je Person (uid → Ort-ID → Wert) |
 | `journal` | Map Tag → `{text, hl}` (Tagebuch, Highlight) |
 | `photos`, `capt` | Map Ort-ID → Foto-ID[]; Bildunterschriften je Foto-ID |
-| `cover` | Titelbild `{ph}` (Foto) oder `{txt:1, col}` (Buchstaben); fehlt = automatisch neuestes Foto |
+| `cover` | Titelbild `{ph}` (Foto der Reise), `{mo}` (gezeichnetes Motiv, Schlüssel = Datei `bilder/titel/<mo>.svg`: paris, newyork, rom, london, barcelona, lissabon, strand, stadt, berge, roadtrip, insel, winter; seit 20.12.2026), `{st:"st:trips/<id>/titel/<hash>"}` (Foto aus der Mediathek, nur Titelbild, kein Foto der Reise; seit 20.12.2026) oder `{txt:1, col}` (Buchstaben); fehlt = automatisch neuestes Foto. Beobachter speichern ihre eigene Wahl nur auf dem Gerät (`localStorage` `rp-cover-<id>`, Mediathek-Foto dort als `{img:"data:…"}`) |
 | `lists`, `groups` | Listen (Gemerkt) und Gruppen von Orten |
 | `legMode`, `legAlt`, `legOpt`, `legLine`, `via` | Wege zwischen zwei Orten (Schlüssel enthält beide Ort-IDs) |
 | `akt` | letzte Aktivitäten |
@@ -110,6 +111,9 @@ Größe (Prüfung 10.12.2026): größte Reise 47 KB öffentlich, 51 KB vollstän
 JPEG, größer 0 und kleiner 2 MB, `contentType image/jpeg`, Foto-ID nur Buchstaben, Ziffern, `_` und `-`.
 Lesen wie das Foto-Dokument (Mitreisende; Beobachter nur, wenn das Foto nicht privat oder ihnen freigegeben ist). Schreiben und löschen nur Mitreisende. Auflisten ist verboten. Alles andere im Bucket ist gesperrt.
 Reihenfolge beim Hochladen: **erst Datei, dann** Dokument `photos/{fotoId}` mit `st: 1`. Beim Löschen: erst Datei, dann Dokument.
+
+### Storage: `trips/{tripId}/titel/{datei}` (seit Storage-Regeln Stand 6, 20.12.2026)
+Titelbild aus der Mediathek (`cover.st`), Name = SHA-256 des Inhalts (32 Zeichen). JPEG < 2 MB, `customMetadata.by` = eigene uid. Lesen alle der Reise (auch Beobachter), hochladen und löschen nur Mitreisende, Überschreiben verboten. Zählt nicht als Foto der Reise.
 
 ### Storage: `trips/{tripId}/belege/{datei}` (seit Storage-Regeln Stand 5, 19.12.2026)
 Belegfotos der Abrechnung, Name `{kostenId}_{n}`. JPEG < 2 MB, `customMetadata.by` = eigene uid. Lesen, hochladen, löschen nur Mitreisende (keine Beobachter), Überschreiben verboten. Wird die Ausgabe gelöscht, löscht die App die Belege mit.

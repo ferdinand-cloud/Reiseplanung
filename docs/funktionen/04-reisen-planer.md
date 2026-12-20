@@ -36,7 +36,7 @@ Nachgetragene Reise (eigene): Checkliste statt Status (Ort nachtragen, Fotos zuo
 ## 4.2 Planer (Vollbild, „Testreise · Planer“)
 
 **Herkunft:** Reise-Menü › Planer · Reiseseite › Planer. **Zurück:** × oben rechts (bzw. ‹) → Herkunft. Laptop darf Karte zeigen, Telefon ohne Karte.
-**Aufbau (G, Bild):** Kopf: Zahnrad links (Einstellungen), Titel Reise + „Planer“, × rechts · „Route“ + „11.–16. Dez. · 5 Nächte“ · **Ziele** als Insel je Ziel (Name, „ganze Reise · Fr 11.12. – Mi 16.12.“, „5 Nächte“, mit − / + für Nächte), zwischen Zielen **Etappe** (Verkehrsmittel + Dauer, Tipp klappt Wahl auf) und **+ Ziel dazwischen** · runde Knöpfe **Reiseziel** · **Flug** · **Unterkünfte** (Zahl = Kandidaten) · **Zeitraum** · je Ziel aufklappbar („New York · 6 Tage ⌄“): Unterkunft („Hotel Test · 5 Nächte gebucht ›“), **Gemerkt · n** (aufklappbar), Tage („1 Fr 11.12. · noch leer ›“, „2 Stopps · Brooklyn Bridge …“).
+**Aufbau („Reiseablauf zum Aufklappen“, Design Reisefaden, Ferdinand 20.12.2026; Bilder Projektdateien `planer-route-trennen/`):** Kopf: Zahnrad links (Einstellungen), Titel Reise + „Planer“, × rechts · „Reiseablauf“ + „11.–16. Dez. · 5 Nächte, alle verteilt“ · **eine Liste in Reihenfolge der Reise** an einer Linie links: **Hinreise** (kleiner Knoten) · je Ziel eine weiße **Karte mit nummeriertem Knoten** (Name, „Fr 11.12. – Mo 14.12.“, Nächte − / +, darunter Angaben „Unterkunft offen · 3 Tage · 6 Stopps“ bzw. Name der Unterkunft, Pfeil ⌄) · zwischen den Karten die **Fahrt** (Knoten mit Symbol, „Zug · ca. 7,5 h ⌄“, rechts **+ Ziel dazwischen**) · **Abreise** · darunter runde Knöpfe **Reiseziel** · **Unterkünfte** (Zahl = Kandidaten) · **Zeitraum** (kein Flug-Knopf mehr). Jedes Ziel steht nur einmal da; aufgeklappt zeigt die Karte **„Unterkunft“** („Hotel Test · 5 Nächte gebucht ›“ bzw. „Nacht 1–2 · noch keine Unterkunft · Suchen“) und **„Tage“** (Gemerkt · n, „1 Fr 11.12. · noch leer ›“) mit eigener Überschrift. Laufendes Ziel und einziges Ziel sind von selbst offen.
 
 | Element / Geste | Wirkung | Web | iPhone |
 | --- | --- | --- | --- |
@@ -44,17 +44,18 @@ Nachgetragene Reise (eigene): Checkliste statt Status (Ort nachtragen, Fotos zuo
 | × | schließt | `18` · C | ✅ |
 | Nächte − / + am Ziel | Nacht weniger/mehr; reicht der Zeitraum nicht: Rückfrage „Woher soll die Nacht kommen?“ (anderes Ziel abgeben / Reise verlängern) | `16` · plnn/plEdit · C | ✅ |
 | + zwischen Zielen | Ziel dazwischen einfügen (Suche Stadt/Region/Land, Abbrechen) | `16` · pladd/pladdx · C | ✅ |
-| Etappe zwischen Zielen | Verkehrsmittel wählen (Flug, Zug, Auto, Bus, Fähre …), Dauer ca. | `16` · plleg/plmode · C | ✅ |
+| Fahrt zwischen Zielen | Verkehrsmittel wählen (Auto, Zug, Bus, Flug, Fähre), Dauer ca.; bei „Flug“ darunter **Flugdaten eintragen** (4.6) | `16` · plleg/plmode/plfl · C | ⚠️ Wahl ✅, „Flugdaten eintragen“ und Knoten am Faden fehlen (Zweig `iphone/planer`, in Arbeit 20.12.) |
+| Hinreise / Abreise (20.12.2026) | Zeile vor dem ersten bzw. nach dem letzten Ziel: Verkehrsmittel wählen („Hinreise · wählen ⌄“ → „Hinreise · Zug“), gespeichert an der Reise (`hinv`/`abv`); bei „Flug“ **Flugdaten eintragen**; ein eingetragener Flug am ersten/letzten Tag steht dort statt der Wahl; Beobachter sehen nur Eingetragenes | `16` · plleg/plmode (data-i hin/ab) · C | ❌ in Arbeit 20.12. |
 | Reiseziel | Reise bearbeiten mit neuem Ziel | `18` · zieladd · C | ✅ „Reiseziel hinzufügen“ |
-| Flug | Flug eintragen (4.6) | `16` · plfl · C | ✅ `FlugBlatt` |
+| Flug (runder Knopf) | entfällt seit 20.12.2026: Flug über Hinreise/Abreise/Fahrt › Flug › „Flugdaten eintragen“; nur ohne Reiseziele steht der Knopf noch da | `16` · plfl · C | ⚠️ Knopf noch da (in Arbeit 20.12.) |
 | Unterkünfte | Unterkünfte-Seite (4.5) | `16` · plstays · G | ✅ `UnterkuenfteSeite` |
 | Zeitraum | Kalender (An-/Abreise), Nächte verteilen | `16` · plrng → rngOpen · C | ✅ |
-| Ziel-Kopf ⌄ | Ziel ein-/ausklappen | `16` · plzt · C | ✅ `PlanerSeite` (Pfeil dreht, „· Unterkunft fehlt“ im eingeklappten Kopf) geprüft 16.12. |
+| Angaben-Zeile am Ziel ⌄ | Ziel auf-/zuklappen: zeigt „Unterkunft“ und „Tage“ in der Karte; zugeklappt „Unterkunft offen“ (Akzent) bzw. Name der Unterkunft · Tage · Stopps | `16` · plzt/plZOpen/plZDef · C | ⚠️ alter Aufbau (Route oben, Abschnitte je Ziel unten) – Umbau in Arbeit 20.12. |
 | Unterkunft-Zeile | Unterkunft öffnen (gebucht/Kandidat) | `16` · plstay · C | ✅ |
 | Gemerkt · n | aufklappen | `16` · plgm · C | ✅ `PlanerSeite` geprüft 16.12. |
 | Tag-Zeile | aufklappen: Stopps + **„Tag auf der Karte planen ›“** (Karte, Plan halbhoch) | `16` · pltog/plday · C | ✅ „Tag auf der Karte planen“ |
 | Ziel entfernen | aus Halten/Menü: Nächte frei, Tagespläne zurück zu Gemerkt | `16` · C | ✅ „Ziel entfernen“ + Rückfrage |
-| Ziel verschieben | Reihenfolge der Ziele | `16` · C | ✅ „Nach oben/Nach unten“ |
+| Ziel verschieben | Reihenfolge der Ziele (Halten, dann ziehen: am Finger der Kopf der Karte, Platz wechselt über der Mitte der anderen Karte; oder Menü Nach oben/unten) | `16` · PLH · C | ✅ „Nach oben/Nach unten“ |
 | Ziel auf der Karte zeigen | Halten-Menü „Auf der Karte zeigen“ (PLH) | `16` · plhMenu · C | ✅ Kontextmenü am Ziel → Karte an der Reise, erster Tag des Ziels (`PlanerSeite`) 14.12. |
 | Leer | Hinweis „Reiseziele eintragen“ | `16` · zielHint · C | ✅ „Noch keine Reiseziele.“ |
 | Beobachter/Ansicht | nur lesen | `16` · isRO · C | ✅ |
@@ -69,7 +70,7 @@ Nachgetragene Reise (eigene): Checkliste statt Status (Ort nachtragen, Fotos zuo
 | Neue Reise mit Kalender / Termin offen / Ziele / Einladen | `17` · nw* · C | ✅ `NeueReiseBlatt` seit 16.12. in zwei Schritten wie Web: 1 großer Name, „Termin steht · Weiß ich noch nicht“, Kalender im Bereich (Anreise, dann Abreise antippen; ‹ › und Wischen blättern), „Weiter“; 2 (Push, Zurückwischen) Reiseziele mit − n Nächte + (Kern `ReiseAnlegen.naechteVorschlag/zeitraeume`), Halten = Nach oben/unten/Entfernen, Mitreisende optional (Freunde mit Haken, Einladung nach dem Anlegen), gemerkte Orte übernehmen, „Anlegen“ |
 | Gemerkte Orte aus Zielen übernehmen | `17` · nwzt · C | ✅ `Planer/NeueReiseBlatt` 16.12.: Abschnitt „Gemerkte Orte“ mit Schalter „n gemerkte Orte übernehmen“ (an, „3 in Lissabon · 2 in Porto“), beim Anlegen gleich in der Reise (Kern `GemerktZiele.angebot/uebernehmen`); sonst Hinweis auf der Reiseseite (`ZieleAngebotHinweis`) |
 | Reise bearbeiten (Ziele, Flüge, Option) | `17` · renderTrip/flFormBlk/topt · C | ✅ Planer + `FlugBlatt`; Option: „Termin wieder offen“ im Bereich „Zeitraum“ (14.12.) |
-| Titelbild wählen | Einstellungen › Titelbild | `09g`/`17` · C | ✅ `TitelbildBlatt`; ohne Foto Fläche in der Farbe der Reise wie `tripColor`/`.rsp-hero.lt` (eigene Farbe, alte Farben als Pastell, sonst aus der ID; Kürzel wie `tripInitials`) 16.12. |
+| Titelbild wählen | Einstellungen › Titelbild: Bereich von unten (Entwurf A „Eine Seite“, Ferdinand 20.12.2026) – oben Vorschau wie die Reise-Kachel (Name, Zeitraum), Zeile **Aus Mediathek wählen** (iOS-Fotoauswahl; Mitreisende: Foto wird nur als Titelbild nach Storage `trips/{id}/titel/` hochgeladen, kein Foto der Reise; Beobachter: nur auf dem Gerät), **Fotos der Reise** als Wisch-Leiste + „Alle n ›“ (Raster als zweite Ebene mit ‹), **Motive** im Postkarten-Stil (passende Stadt zuerst, „Paris passt zum Reiseziel“, dann Strand · Stadt · Berge · Roadtrip · Insel · Winter), **Weitere Reiseziele** als Wisch-Leiste, **Ohne Bild:** Automatisch (Kreis) · Buchstaben › (Farbwahl als zweite Ebene). Tippen zeigt die Wahl sofort in der Vorschau, **Übernehmen** unten speichert („Ist eingestellt“ ohne Änderung) | `09-profil` openCoverPick/renderCoverPick/cvSave, TMO/tmoFor · C | ⚠️ `TitelbildBlatt` noch alter Aufbau (Foto/Buchstaben); Motive (`cover.mo`, Dateien `bilder/titel/*.svg`) und Mediathek-Titelbild (`cover.st`) zeigt die iPhone-App noch nicht (zeigt dann das neueste Foto) |
 
 ## 4.4 Reise-Einstellungen (Vollbild)
 

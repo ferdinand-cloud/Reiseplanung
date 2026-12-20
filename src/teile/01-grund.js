@@ -92,6 +92,7 @@ var IC = {
   roam:"<path d=\"M10 2.5v15M2.5 10h15M7.8 4.7 10 2.5l2.2 2.2M7.8 15.3l2.2 2.2 2.2-2.2M4.7 7.8 2.5 10l2.2 2.2M15.3 7.8l2.2 2.2-2.2 2.2\"/>", // Stöbern: Karte frei, ohne Reise
   compass:"<circle cx=\"10\" cy=\"10\" r=\"7.5\"/><path d=\"m13 7-1.8 4.2L7 13l1.8-4.2z\"/>", // Entdecken, Inspiration
   mail:"<rect x=\"2.5\" y=\"4.5\" width=\"15\" height=\"11\" rx=\"2\"/><path d=\"M2.5 6l7.5 5 7.5-5\"/>", // Einladung
+  bild:"<rect x=\"3\" y=\"4.5\" width=\"14\" height=\"11\" rx=\"2.2\"/><circle cx=\"7.4\" cy=\"8.4\" r=\"1.3\"/><path d=\"M3.4 14l4-3.6 2.9 2.4 2.6-2.2 3.8 3.2\"/>", // Foto aus der Mediathek
   sync:"<path d=\"M16 10a6 6 0 1 1-1.8-4.3M16 3.5v3.2h-3.2\"/>", // Abgleichen
   sort:"<path d=\"M6.5 16.5v-13M3.5 6.5l3-3 3 3M13.5 3.5v13M10.5 13.5l3 3 3-3\"/>", // Sortieren
   filter:"<path d=\"M3 5h14M5.5 10h9M8 15h4\"/>", // Filtern (Kategorien)

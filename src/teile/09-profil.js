@@ -851,7 +851,11 @@ function cvPastel(c){ if(!c) return c; var i = CV_OLD.indexOf(String(c).toUpperC
 function coverOwn(id){ if(!isViewerOf(id)) return null; try { return JSON.parse(lsGet("rp-cover-"+id)||"null"); } catch(e){ return null; } }
 function coverSet(id){ var t = S.trips[id]; if(!t) return null; return coverOwn(id) || t.cover || null; }
 function tripPhotos(id){ var t = S.trips[id], ps = (t && t.photos) || {}, out = []; Object.keys(ps).forEach(function(k){ (ps[k]||[]).forEach(function(x){ if(out.indexOf(x) < 0) out.push(x); }); }); return out; }
-function tripCover(id){ var c = coverSet(id), all = tripPhotos(id); if(c && c.txt) return null; if(c && c.ph && all.indexOf(c.ph) > -1) return c.ph; return all.length ? all[all.length-1] : null; }
+/* Titelbild-Quellen (Ferdinand 20.12.2026, Entwurf A „Eine Seite“): {mo} gezeichnetes Motiv (bilder/titel/<mo>.svg), {st} Foto aus der Mediathek
+   (nur Titelbild, Storage trips/<id>/titel/<hash>), {img} Mediathek-Foto eines Beobachters (nur auf dem Gerät), {ph} Foto der Reise, {txt,col} Buchstaben. */
+function coverSrc(id, c){ var all = tripPhotos(id); if(c && c.txt) return null; if(c && c.mo && TMO[c.mo]) return "mo:"+c.mo; if(c && spIs(c.st)) return c.st;
+  if(c && typeof c.img==="string" && c.img.slice(0, 5)==="data:") return c.img; if(c && c.ph && all.indexOf(c.ph) > -1) return c.ph; return all.length ? all[all.length-1] : null; }
+function tripCover(id){ return coverSrc(id, coverSet(id)); }
 function tripInitials(n){ var w = String(n||"?").trim().split(/[\s\-–]+/).filter(Boolean); return (w.length > 1 ? w[0][0]+w[1][0] : (w[0]||"?")[0]).toUpperCase(); }
 function tripColor(id){ var c = coverSet(id); if(c && c.col) return cvPastel(c.col); var h = 0; String(id).split("").forEach(function(ch){ h = (h*31 + ch.charCodeAt(0)) >>> 0; }); return CV_COLS[h % CV_COLS.length]; }
 function coverSave(id, v){
@@ -860,33 +864,81 @@ function coverSave(id, v){
   fxXfade(function(){ if(profOpen) renderProfile();
     if(PL.open && /^set/.test(PL.v)) plRender(); }, 300);   // neues Titelbild blendet weich über (R4-7)
 }
+/* Gezeichnete Motive (Postkarte, Pastellflächen) – Dateien aus tools/titelmotive/erzeugen.mjs. Städte mit Suchwörtern (Reisename, Ziele). */
+var TMO = {paris:{n:"Paris", w:["paris"]}, newyork:{n:"New York", w:["new york", "nyc", "manhattan", "brooklyn"]}, rom:{n:"Rom", w:["rom", "roma", "rome"]},
+  london:{n:"London", w:["london"]}, barcelona:{n:"Barcelona", w:["barcelona"]}, lissabon:{n:"Lissabon", w:["lissabon", "lisboa", "lisbon"]},
+  strand:{n:"Strand"}, stadt:{n:"Stadt"}, berge:{n:"Berge"}, roadtrip:{n:"Roadtrip"}, insel:{n:"Insel"}, winter:{n:"Winter"}};
+var TMO_ALLG = ["strand", "stadt", "berge", "roadtrip", "insel", "winter"];
+function tmoCities(){ return Object.keys(TMO).filter(function(k){ return TMO[k].w; }); }
+function tmoFile(k){ return "bilder/titel/"+k+".svg"; }
+// passendes Stadt-Motiv zur Reise: Reisename und Ziele (orte) nach Suchwörtern durchsuchen
+function tmoFor(id){ var t = S.trips[id]; if(!t) return null; var txt = " "+[t.name].concat((t.orte||[]).map(function(o){ return o && o.n; })).filter(Boolean).join(" ").toLowerCase().replace(/[^a-z0-9äöüß]+/g, " ")+" ";
+  var hit = null; tmoCities().some(function(k){ return TMO[k].w.some(function(w){ if(txt.indexOf(" "+w+" ") > -1){ hit = k; return true; } return false; }); }); return hit; }
 var CVP = null;
-function openCoverPick(id, mode){
-  closeJpMore(); var t = S.trips[id]; if(!t) return;
-  var c = coverSet(id) || {}; CVP = {id:id, mode:mode || (c.ph ? "photo" : c.txt ? "letters" : "auto"), col:cvPastel(c.col) || tripColor(id)};
-  var el = buPop("cvPop", function(){ el.hidden = true; CVP = null; }); // Bereich von unten (08.12.2026)
+function openCoverPick(id){
+  closeJpMore(); var t = S.trips[id]; if(!t) return; var c = coverSet(id);
+  CVP = {id:id, v:"main", cur:c ? JSON.stringify(c) : "", sel:c ? JSON.parse(JSON.stringify(c)) : null, col:cvPastel(c && c.col) || tripColor(id), busy:false};
+  if(CVP.sel && CVP.sel.txt) CVP.col = cvPastel(CVP.sel.col) || CVP.col;
+  buPop("cvPop", cvClose); // Bereich von unten (08.12.2026)
   renderCoverPick();
 }
+function cvClose(){ var el = $("cvPop"); if(el) el.hidden = true; CVP = null; }
+function cvSame(a, b){ return JSON.stringify(a || null)===JSON.stringify(b || null); }
+// gewählt? je Art: auto (null), ph, mo, st/img (Mediathek), txt
+function cvIs(k, v){ var s = CVP && CVP.sel; if(k==="auto") return !s; if(!s) return false; if(k==="lib") return !!(s.st || s.img); if(k==="txt") return !!s.txt; return s[k]===v; }
+function cvTile(cls, act, attr, inner, on, lbl){ return "<button type=\"button\" class=\""+cls+(on ? " on" : "")+"\" data-act=\""+act+"\" "+attr+" aria-pressed=\""+!!on+"\""+(lbl ? " aria-label=\""+esc(lbl)+"\"" : "")+">"+inner+(on ? "<span class=\"cv-ck\">"+ic("ok")+"</span>" : "")+"</button>"; }
+function cvMo(k, big){ return cvTile("cv-mo"+(big ? "" : " cv-mo-s"), "cvmo", "data-v=\""+k+"\"", "<img src=\""+tmoFile(k)+"\" alt=\"\" decoding=\"async\"><b>"+esc(TMO[k].n)+"</b>", cvIs("mo", k), TMO[k].n); }
+function cvPh(x, cls){ return cvTile(cls, "cvph", "data-ph=\""+esc(x)+"\"", "<img data-cvth=\""+esc(x)+"\" alt=\"\">", cvIs("ph", x), "Foto der Reise"); }
 function renderCoverPick(){
-  var el = $("cvPop"); if(!el || !CVP) return; var t = S.trips[CVP.id], c = coverSet(CVP.id) || {};
-  var h = "<div class=\"pop-card cv-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Titelbild\">"+buHead("Titelbild", "data-act=\"cvclose\"")+
-    "<div class=\"pf-seg cv-seg\" role=\"tablist\"><button type=\"button\" role=\"tab\" data-act=\"cvmode\" data-v=\"auto\" aria-selected=\""+(CVP.mode==="auto")+"\">Automatisch</button><button type=\"button\" role=\"tab\" data-act=\"cvmode\" data-v=\"photo\" aria-selected=\""+(CVP.mode==="photo")+"\">Foto</button><button type=\"button\" role=\"tab\" data-act=\"cvmode\" data-v=\"letters\" aria-selected=\""+(CVP.mode==="letters")+"\">Buchstaben</button></div>";
-  if(CVP.mode==="auto"){
-    var la = tripPhotos(CVP.id).slice(-1)[0], on = !c.ph && !c.txt;
-    h += "<p class=\"note cv-note\">Das Titelbild ist immer das neueste Foto der Reise und wechselt mit jedem neuen Foto.</p>"+
-      (la ? "<div class=\"cv-grid cv-one\"><button type=\"button\" class=\"on\" data-act=\"cvauto\"><img data-cvth=\""+la+"\" alt=\"\"></button></div>" : "<div class=\"cv-prev\" style=\"--cc:"+tripColor(CVP.id)+"\"><i>"+esc(tripInitials(t.name))+"</i><b>Noch keine Fotos – bis dahin Buchstaben</b></div>")+
-      "<div class=\"pop-foot\"><button type=\"button\" class=\"pf-go cv-ok\" data-act=\"cvauto\""+(on ? " disabled" : "")+">"+(on ? "Ist eingestellt" : "Automatisch verwenden")+"</button></div>";
-  } else if(CVP.mode==="photo"){
-    var all = tripPhotos(CVP.id).slice().reverse();
-    h += all.length ? "<div class=\"cv-grid\">"+all.map(function(x){ return "<button type=\"button\" data-act=\"cvph\" data-ph=\""+x+"\""+(c.ph===x ? " class=\"on\"" : "")+"><img data-cvth=\""+x+"\" alt=\"\"></button>"; }).join("")+"</div>"
-      : "<p class=\"note\">In dieser Reise gibt es noch keine Fotos. Wähle stattdessen Buchstaben.</p>";
+  var el = $("cvPop"); if(!el || !CVP) return; var id = CVP.id, t = S.trips[id]; if(!t){ cvClose(); return; }
+  var sc = el.querySelector(".cv-card"), st = sc && !el.hidden && CVP.lv===CVP.v ? sc.scrollTop : 0; CVP.lv = CVP.v;
+  var all = tripPhotos(id).slice().reverse(), sel = CVP.sel, src = coverSrc(id, sel), nm = t.name || "Reise", h = "";
+  var back = CVP.v!=="main" ? "<button type=\"button\" class=\"cv-bk\" data-act=\"cvback\" aria-label=\"Zurück\">"+ic("back")+"</button>" : "";
+  var title = CVP.v==="photos" ? "Fotos der Reise" : CVP.v==="letters" ? "Buchstaben" : "Titelbild";
+  h += "<div class=\"pop-card cv-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Titelbild\"><div class=\"pop-head\">"+back+"<h4>"+title+"</h4><button type=\"button\" class=\"x\" data-act=\"cvclose\" aria-label=\"Schließen\">×</button></div><div class=\"cv-body\">";
+  if(CVP.v==="photos"){
+    h += "<div class=\"cv-grid\">"+all.map(function(x){ return cvPh(x, "cv-g"); }).join("")+"</div>";
   } else {
-    h += "<div class=\"cv-prev\" style=\"--cc:"+CVP.col+"\"><i>"+esc(tripInitials(t.name))+"</i><b>"+esc(t.name||"Reise")+"</b></div>"+
-      "<div class=\"cv-cols\" role=\"radiogroup\" aria-label=\"Farbe\">"+CV_COLS.map(function(k){ return "<button type=\"button\" role=\"radio\" data-act=\"cvcol\" data-v=\""+k+"\" aria-checked=\""+(k===CVP.col)+"\" style=\"background:"+k+"\" aria-label=\"Farbe\"></button>"; }).join("")+"</div>"+
-      "<div class=\"pop-foot\"><button type=\"button\" class=\"pf-go cv-ok\" data-act=\"cvletters\">Übernehmen</button></div>";
+    // Vorschau wie die Reise-Kachel (zeigt die Wahl, bevor sie gespeichert ist)
+    var when = t.start && t.end ? rangeLabel(t.start, t.end) : "", col = sel && sel.txt ? cvPastel(sel.col) || CVP.col : tripColor(id);
+    h += "<div class=\"cv-hero"+(src ? "" : " lt")+"\" style=\"--cc:"+col+"\">"+(src ? "<img "+(src.slice(0, 3)==="mo:" ? "src=\""+tmoFile(src.slice(3))+"\"" : "data-ph=\""+esc(src)+"\"")+" alt=\"\">" : "<i>"+esc(tripInitials(nm))+"</i>")+
+      "<div class=\"cv-tt\"><b>"+esc(nm)+"</b>"+(when ? "<small>"+esc(when)+"</small>" : "")+"</div></div>";
   }
-  buShow(el, h+"</div>"); cvThumbs(el);
+  if(CVP.v==="letters"){
+    h += "<div class=\"cv-cols\" role=\"radiogroup\" aria-label=\"Farbe\">"+CV_COLS.map(function(k){ return "<button type=\"button\" role=\"radio\" data-act=\"cvcol\" data-v=\""+k+"\" aria-checked=\""+(k===CVP.col)+"\" style=\"background:"+k+"\" aria-label=\"Farbe\"></button>"; }).join("")+"</div>"+
+      "<p class=\"cv-note\">Die Anfangsbuchstaben der Reise auf einer Pastellfarbe.</p>";
+  } else if(CVP.v==="main"){
+    var vw = isViewerOf(id);
+    h += "<div class=\"cv-isl\"><label class=\"cv-row cv-lib\"><span class=\"cv-ri\">"+ic("bild")+"</span><span class=\"cv-rt\"><b>Aus Mediathek wählen</b><small>"+(cvIs("lib") ? "Eigenes Foto gewählt" : vw ? "Eigenes Foto, nur auf diesem Gerät" : "Eigenes Foto vom iPhone")+"</small></span>"+
+      (cvIs("lib") ? "<span class=\"cv-o on\">"+ic("ok")+"</span>" : "<span class=\"cv-ch\">"+ic("chev")+"</span>")+"<input type=\"file\" accept=\"image/*\" id=\"cvFile\" hidden></label></div>";
+    if(all.length) h += "<div class=\"cv-sec\"><span>Fotos der Reise</span>"+(all.length > 4 ? "<button type=\"button\" data-act=\"cvall\">Alle "+all.length+ic("chev")+"</button>" : "")+"</div>"+
+      "<div class=\"cv-hr\">"+all.slice(0, 12).map(function(x){ return cvPh(x, "cv-p"); }).join("")+"</div>";
+    var m = tmoFor(id), mo = (m ? [m] : []).concat(TMO_ALLG);
+    h += "<div class=\"cv-sec\"><span>Motive</span>"+(m ? "<em>"+esc(TMO[m].n)+" passt zum Reiseziel</em>" : "")+"</div><div class=\"cv-g2\">"+mo.map(function(k){ return cvMo(k, true); }).join("")+"</div>"+
+      "<div class=\"cv-sec\"><span>Weitere Reiseziele</span></div><div class=\"cv-hr\">"+tmoCities().filter(function(k){ return k!==m; }).map(function(k){ return cvMo(k, false); }).join("")+"</div>";
+    h += "<div class=\"cv-sec\"><span>Ohne Bild</span></div><div class=\"cv-isl\">"+
+      "<button type=\"button\" class=\"cv-row\" data-act=\"cvauto\" aria-pressed=\""+cvIs("auto")+"\"><span class=\"cv-ri\">"+ic("sync")+"</span><span class=\"cv-rt\"><b>Automatisch</b><small>Immer das neueste Foto der Reise</small></span><span class=\"cv-o"+(cvIs("auto") ? " on" : "")+"\">"+(cvIs("auto") ? ic("ok") : "")+"</span></button>"+
+      "<button type=\"button\" class=\"cv-row\" data-act=\"cvletters\"><span class=\"cv-ri cv-bu\" style=\"--cc:"+CVP.col+"\">"+esc(tripInitials(nm))+"</span><span class=\"cv-rt\"><b>Buchstaben</b><small>"+esc(tripInitials(nm))+" auf einer Pastellfarbe</small></span>"+
+        (cvIs("txt") ? "<span class=\"cv-o on\">"+ic("ok")+"</span>" : "<span class=\"cv-ch\">"+ic("chev")+"</span>")+"</button></div>";
+  }
+  var same = cvSame(sel, CVP.cur ? JSON.parse(CVP.cur) : null);
+  h += "</div><div class=\"cv-foot\"><button type=\"button\" class=\"cv-go\" data-act=\"cvok\""+(same || CVP.busy ? " disabled" : "")+">"+(CVP.busy ? "Wird hochgeladen …" : CVP.v==="photos" && !same ? "Übernehmen" : same ? "Ist eingestellt" : "Übernehmen")+"</button></div></div>";
+  buShow(el, h); sc = el.querySelector(".cv-card"); if(sc) sc.scrollTop = st; cvThumbs(el); fillPhotos(el);
 }
+// Wahl übernehmen: Mediathek-Foto zuerst hochladen (nur Titelbild, kein Foto der Reise – Ferdinand 20.12.2026)
+function cvSave(){
+  if(!CVP || CVP.busy) return; var id = CVP.id, sel = CVP.sel;
+  var done = function(v){ cvClose(); coverSave(id, v); toast(v ? "Titelbild gespeichert" : "Titelbild: automatisch", false); };
+  if(!sel || !sel.img || isViewerOf(id)) return done(sel);
+  if(!spOn() || !acct.user){ toast("Das Foto kann gerade nicht hochgeladen werden – bitte mit Internet und angemeldet erneut versuchen.", false); return; }
+  CVP.busy = true; renderCoverPick(); var b = d2blob(sel.img), data = sel.img;
+  spHash(b).then(function(hx){ var p = "trips/"+id+"/titel/"+hx; return spPut(p, b, {contentType:"image/jpeg", customMetadata:{by:acct.user.uid}}).then(function(){ SPU[p] = SPU[p] || URL.createObjectURL(b); PHC["st:"+p] = data; return "st:"+p; }); })
+    .then(function(ref){ if(CVP && CVP.id===id) done({st:ref}); else coverSave(id, {st:ref}); },
+      function(e){ if(CVP && CVP.id===id){ CVP.busy = false; renderCoverPick(); } toast("Hochladen fehlgeschlagen: "+(e && (e.code || e.message) || e), false); });
+}
+// Foto aus der Mediathek (Auswahl von iOS): verkleinern, als Vorschau zeigen; gespeichert wird erst mit „Übernehmen“
+function cvFile(f){ if(!f || !CVP) return; var id = CVP.id;
+  shrink(f).then(function(d){ if(!CVP || CVP.id!==id) return; CVP.sel = {img:d}; renderCoverPick(); }, function(e){ toast(e && e.message || "Bild konnte nicht gelesen werden", false); }); }
 /* Vorschaubilder für die Titelbild-Auswahl: 200 px, höchstens zwei gleichzeitig, nur was sichtbar ist.
    Originalfotos, die nur dafür geladen wurden, werden gleich wieder aus dem Speicher genommen (sonst Absturz bei vielen Fotos). */
 var CVTH = {}, cvQ = [], cvRun = 0, cvIO = null;
@@ -914,7 +966,7 @@ function cvPump(){
 }
 function cvThumbs(root){
   if(cvIO) cvIO.disconnect(); cvQ = [];
-  var imgs = root.querySelectorAll("img[data-cvth]"), grid = root.querySelector(".cv-grid");
+  var imgs = root.querySelectorAll("img[data-cvth]"), grid = root.querySelector(".cv-card") || root.querySelector(".cv-grid");
   imgs.forEach(function(im){ var u = CVTH[im.getAttribute("data-cvth")]; if(u) im.src = u; });
   if(!("IntersectionObserver" in window) || !grid){ imgs.forEach(function(im){ if(!im.getAttribute("src")) cvQ.push(im); }); cvPump(); return; }
   cvIO = new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting && !e.target.getAttribute("src")){ cvQ.push(e.target); cvIO.unobserve(e.target); } }); cvPump(); }, {root:grid, rootMargin:"120px 0px"});
