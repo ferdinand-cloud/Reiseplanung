@@ -215,6 +215,7 @@ Nur die Person selbst. Das Dokument `users/{uid}` selbst gibt es nicht, nur die 
 - `srv/*` – privater VAPID-Schlüssel, Ratenbremse, Notbremse, E-Mail-Versand: kein Zugriff aus Apps.
   - `srv/obs_{reise}` = `{beg, tag, ret, erin, at}` schon geschickte Beobachter-Mitteilungen (losgereist / Tagesrückblick je Tag / zurück) und Abend-Erinnerung an die Reisenden je Tag, schreibt nur `beobachterAbend`.
   - `srv/brevo` = `{key, ping?, pingOk?, pingStatus?}` Brevo-Schlüssel für E-Mails (key legt Ferdinand in der Firestore-Konsole an, nie im Repo; ping = Lebenszeichen der Notbremse höchstens alle 7 Tage, weil Brevo Schlüssel nach 90 Tagen ohne Nutzung sperrt); `srv/ml_{sha}` = `{t:[Zeitstempel]}` Ratenbremse je Konto/Adresse (3/Stunde, Adresse nur als Prüfsumme); `srv/mail_tag` = `{tag, n}` Tagesdeckel (250).
+- `srv/pruefkonto` = `{email, pw, uid, at, hinweis}` Zugang des Prüf-Kontos für Apples App-Prüfung (uid `pruefkonto_apple`, Benutzername `yovamo.review`, seit 21.12.2026), schreibt nur `tools/demo-konten/pruefkonto.mjs` (Action „Firebase Functions“ › pruefkonto-anlegen), lesen nur in der Konsole. Dazu Reise `trips/t_pruef_lissabon`, Freundschaft und Chat mit `demo_jonas`.
 - `errors/{id}` `{by, at, v, msg, stack, ctx, ua}` und `feedback/{id}` `{by, name, kind, text, at, v, ua, st}` – nur anlegen; Feedback liest nur der Besitzer von `usernames/ferdinand`.
 
 ## Altlasten (alt, nur lesen)

@@ -1,13 +1,14 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1211** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1214** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
-## Wartet auf deine Entscheidung (4)
+## Wartet auf deine Entscheidung (5)
 
 - [App Check für Web- und iPhone-App vorbereiten](wartet-auf-dich/2026-12-13-app-check.md) – Debug-Token eintragen und App-Check-Metriken (Firestore/Storage) als Screenshot schicken, danach Freigabe zum Erzwingen · Anleitung in docs/APP-CHECK.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2jZfa23fvbFrVSDS5vC6m3)
 - [Repo privat stellen und Mac als Prüfrechner](wartet-auf-dich/2026-12-17-repo-privat-mac-runner.md) – Gesamtplan (Strato entschieden 17.12.) – offen: ÖPNV/Transitous, Freigabe-Weg, Madrid/Chicago · Vorschläge in Projektdatei repo-privat/gesamtplan-2026-12-17.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2UcBiCM9xSu2YEUBwPb6Bi))
 - [Codequalität und Leistung analysieren](wartet-auf-dich/2026-12-19-code-analyse.md) – welche Funde zuerst angegangen werden (Vorschlag Paket 1 „Schnell und billig“) · Vorschläge in docs/analyse-2026-12-19/0-gesamtbericht.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFT6ZuJYVTKvYfo753C5qVV8))
 - [iPhone-App in TestFlight bringen](wartet-auf-dich/2026-12-19-testflight.md) – erst Apple-Mitgliedschaft abschließen (Stand 19.12. 02:21: „Kauf abschließen … bis 48 h“), dann Schritte 2–7 · Anleitung in docs/TESTFLIGHT.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF4sK4LsW6a4MGZ9uouXbrac))
+- [App-Store-Start vorbereiten (Recherche, Prüfung, Entwürfe)](wartet-auf-dich/2026-12-21-app-store-vorbereitung.md) – Anbieter (Person/Firma) + Anschrift/E-Mail fürs Impressum, Startländer, DSA-Händlerstatus, Abrechnung als Finanzinfo, Prüf-Konto, Adresse der Rechtstexte · Vorschläge in Projektdateien app-store/1-checkliste.md (Abschnitt D) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF93Wk57DwVtwkMdfmLGF75T))
 
 ## Zu testen am iPhone (136)
 
@@ -113,7 +114,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Story-Plus wie bei Instagram gestalten](zu-testen/2026-12-19-story-plus-instagram.md) – Entdecken › „Deine Story“: Plus als dunkler Kreis unten rechts am Bild; ohne eigene Story öffnet Tipp aufs Bild „Neue Story“, mit Story die Story · Web v1160, iPhone-App nach dem nächsten Sammellauf (Zweig iphone/story-plus)
 - [Symbole im Tage-Menü verbessern](zu-testen/2026-12-19-tage-menue-symbole.md) – Tage-Menü der Karte: „Teilen“ mit Apple-Teilen-Symbol, „Alle Tage“ mit vier Tageskreisen; Reise-Menü der iPhone-App: „Erlebt“ mit Listen-Symbol · Web v1154, iPhone nach Prüflauf (Zweig iphone/tage-menue)
 - [Tagesleiste auf der iPhone-Karte reparieren](zu-testen/2026-12-19-tagesleiste-iphone-karte.md) – iPhone-App › Karte › Tageslinie antippen: Leiste scrollen (nichts wird blau), Stopp 0,3 s halten und ziehen (Karte schwebt über dem Finger, andere rücken beiseite), herausziehen = Entfernen-Menü, nach links wischen = rot „Entfernen“ · iphone/tagesleiste
-- [Hänger beim Öffnen eines Chats beheben (iPhone-App)](zu-testen/2026-12-20-chat-oeffnen-haenger.md) – Chat mit Hannah_Zimmermann öffnet ohne Einfrieren, auch „Alle Medien“ und Chat-Info › Links · iPhone-App nach Sammellauf (Zweig iphone/chat-haenger)
+- [Hänger beim Öffnen eines Chats beheben (iPhone-App)](zu-testen/2026-12-20-chat-oeffnen-haenger.md) – Chat mit Hannah_Zimmermann öffnet ohne Einfrieren, Hochscrollen lädt ältere Nachrichten · iPhone-App nach Sammellauf (Zweige iphone/chat-haenger + iphone/chat-langer-verlauf)
 - [Chat-Plus: Fotos hochwischen wie WhatsApp](zu-testen/2026-12-20-chat-plus-fotos-hochwischen.md) – Chat › Plus, im Fotoraster nach oben wischen – Raster steigt schneller als die Oberkante, legt sich über die Kacheln, Kopf × · Fotos|Alben · HD blendet ein; Kachel „Fotos“, Reiter Alben, × · iPhone-App nach Mac-Prüflauf (Zweig iphone/chat-plus-fotos)
 - [Chatkopf wie WhatsApp mit ⋯-Menü](zu-testen/2026-12-20-chatkopf-whatsapp.md) – ⋯-Tafel unter dem Kopf (Kreise mit Text), Suche im Chat wie WhatsApp (Feld oben, ↑/↓ + Kalender unten), weiche Kante sofort beim Öffnen · Web v1191 und iPhone-App (main)
 - [Entdecken mit Demo-Beispielen füllen](zu-testen/2026-12-20-entdecken-demo.md) – Entdecken › Alle/Inspiration zeigt 18 Orte von 4 Beispielkonten (gelbes Schild „Beispielkonto“, Foto-Nachweis unten), Profil einer Demo-Person zeigt „Beispielkonto“ · Web v1180, iPhone nach dem Sammellauf (Zweig iphone/entdecken-demo)
@@ -148,12 +149,15 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Wegpunkt mit Rückfrage löschen](zu-testen/2026-12-20-wegpunkt-mit-rueckfrage-loeschen.md) – Beim „Weg lenken“ einen gesetzten Wegpunkt erneut antippen → daneben Mülleimer (rot) links vom Punkt, × rechts vom Punkt; × oder Tipp daneben behält ihn, Mülleimer löscht ihn · Web v1188 · iPhone nach dem Sammellauf (Zweig iphone/wegpunkt-loeschen)
 - [Zurück ins Reise-Menü ohne Hochfahren](zu-testen/2026-12-20-zurueck-reise-menue.md) – Reise-Menü › Planer bzw. Einstellungen › zurück (‹ und Wischen vom linken Rand) → Menü steht sofort da, fährt nicht hoch · Web v1196 · iPhone nach dem Sammellauf (Zweig iphone/menue-zurueck)
 
-## In Arbeit (4)
+## In Arbeit (7)
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
 - [iPhone-App auf dem Mac bauen und prüfen](in-arbeit/2026-12-13-mac-bauen-pruefen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVW2DNBzX3sB3UjQH5BpQPa))
 - [Native iPhone-App aufbauen](in-arbeit/2026-12-13-native-iphone-app.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF989DzAEc1ZsqAXmiKKZXvd))
 - [Chat-Scrollen flüssig mit 120 Hz (iPhone-App)](in-arbeit/2026-12-20-chat-scrollen-120hz.md) – entschieden: 20.12.2026 – erst messen (Instruments am Mac), dann gezielt beheben · Thread: Chat-Scrollen flüssig mit 120 Hz
+- [Fehler-Rundgang iPhone-App und Abgleich mit Web (Nacht)](in-arbeit/2026-12-21-fehler-rundgang-abgleich.md) · Thread: Fehler in der iPhone-App über Nacht finden
+- [Wackelige Klicktests stabil machen (Nacht)](in-arbeit/2026-12-21-wackelige-tests.md) · Thread: Wackelige Klicktests stabil machen
+- [Web-App live durchklicken und Fehler beheben (Nacht)](in-arbeit/2026-12-21-web-rundgang.md) · Thread: Web-App live durchklicken und Fehler beheben
 
 ## Als Nächstes (0, in dieser Reihenfolge)
 

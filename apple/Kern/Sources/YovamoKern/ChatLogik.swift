@@ -404,6 +404,17 @@ public enum ChatLogik {
         return out
     }
 
+    /// Beim Öffnen nur die neuesten `seite` Nachrichten zeigen, den Rest (aus der dauerhaften Ablage) als Reserve fürs
+    /// Hochscrollen (Ferdinand 20.12.2026: 537 Nachrichten auf einmal im LazyVStack froren die iPhone-App ein).
+    /// Sortiert nach Zeit (gleiche Zeit nach Kennung), doppelte Kennungen nur einmal (die spätere Fassung gewinnt).
+    public static func beimOeffnen(_ alle: [ChatNachricht], seite: Int = seite) -> (zeigen: [ChatNachricht], reserve: [ChatNachricht]) {
+        var je: [String: ChatNachricht] = [:]
+        for m in alle { je[m.id] = m }
+        let s = je.values.sorted { $0.at == $1.at ? $0.id < $1.id : $0.at < $1.at }
+        guard s.count > seite else { return (s, []) }
+        return (Array(s.suffix(seite)), Array(s.dropLast(seite)))
+    }
+
     /// Verlauf aus dem Fenster der letzten Nachrichten mit schon geladenen älteren zusammenführen (`chMerge`)
     public static func zusammenfuehren(alt: [ChatNachricht], neu: [ChatNachricht]) -> [ChatNachricht] {
         guard let erste = neu.first else { return alt.isEmpty ? neu : alt }

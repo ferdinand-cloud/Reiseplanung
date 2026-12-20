@@ -13,8 +13,28 @@ final class GespraechModell {
     let cid: String
     private(set) var nachrichten: [ChatNachricht] = [] {
         // für die Suche in der Übersicht („Nachrichten“ aus dem geladenen Verlauf, wie CHMC der Web-App)
-        didSet { ChatModell.shared.geladen[cid] = nachrichten; stand &+= 1 }
+        // nur bei echter Änderung schreiben: `geladen` lesen die Zeilen der Übersicht hinter dem Chat (UngelesenZahl) – jedes
+        // Schreiben baut sie neu, auch mit gleichem Inhalt (Hänger beim Öffnen, Ferdinand 20.12.2026)
+        didSet {
+            if ChatModell.shared.geladen[cid] != nachrichten { ChatModell.shared.geladen[cid] = nachrichten }
+            stand &+= 1
+        }
     }
+    /// ältere Nachrichten aus der dauerhaften Ablage, die noch NICHT im Verlauf stehen (Ferdinand 20.12.2026: Chat mit
+    /// 537 gespeicherten Nachrichten fror beim Öffnen ein – alle auf einmal im LazyVStack, unten verankert, kam das erste
+    /// Layout nie zu Ende, Watchdog 0x8BADF00D). Beim Öffnen stehen höchstens `ChatLogik.seite` Nachrichten im Verlauf,
+    /// ältere kommen beim Hochscrollen seitenweise erst aus dieser Reserve, dann vom Server.
+    @ObservationIgnored private var reserve: [ChatNachricht] = []
+    /// alles, was dieses iPhone von dem Chat kennt (Reserve + Verlauf) – für die Suche im Chat
+    var bekannt: [ChatNachricht] { reserve.isEmpty ? nachrichten : reserve + nachrichten }
+
+    /// Verlauf aus Ablage/Zwischenspeicher setzen: nur die neuesten `ChatLogik.seite`, der Rest in die Reserve
+    private func setzeBegrenzt(_ alle: [ChatNachricht]) {
+        let t = ChatLogik.beimOeffnen(alle)
+        reserve = t.reserve
+        nachrichten = t.zeigen
+    }
+
     /// zählt jede Änderung am Verlauf – Schlüssel für den Zeilen-Speicher der Ansicht (kein Neuaufbau beim Tippen)
     private(set) var stand = 0
 
@@ -50,10 +70,19 @@ final class GespraechModell {
     static var vorschau: [String: [ChatNachricht]] = [:]
     /// Vorschau/Oberflächentests: „ältere“ Nachrichten, die beim Hochscrollen nachkommen (prüft, dass nichts springt)
     static var vorschauAeltere: [String: [ChatNachricht]] = [:]
+    /// Vorschau/Oberflächentests: Verlauf, wie er aus der dauerhaften Ablage käme (wird beim Öffnen begrenzt)
+    static var vorschauAblage: [String: [ChatNachricht]] = [:]
 
     init(cid: String) {
         self.cid = cid
         if let v = Self.vorschau[cid] { nachrichten = v; laedt = false; aeltereMoeglich = Self.vorschauAeltere[cid] != nil }
+        // Vorschau „gespeicherter langer Verlauf“ (Oberflächentest testLangerVerlaufOeffnet): wie die Ablage beim Start
+        // ohne didSet (`_nachrichten`): init läuft bei jedem Neuaufbau der Chat-Ziel-Hülle, ein Schreiben in ChatModell.geladen
+        // machte den body ungültig → endloser Neuaufbau (Mac-Prüfung 20.12.2026)
+        if let v = Self.vorschauAblage[cid] {
+            let t = ChatLogik.beimOeffnen(v)
+            reserve = t.reserve; _nachrichten = t.zeigen; laedt = false; aeltereMoeglich = !reserve.isEmpty
+        }
     }
 
     var msgs: CollectionReference {
@@ -64,7 +93,7 @@ final class GespraechModell {
         guard FirebaseStart.an, horcher == nil else { return }
         // Wieder geöffneter Chat: zuletzt geladenen Verlauf sofort zeigen, der Horcher gleicht danach ab (kein Ladekreis)
         if nachrichten.isEmpty, let alt = ChatModell.shared.geladen[cid], !alt.isEmpty {
-            nachrichten = alt
+            setzeBegrenzt(alt)
             laedt = false
         }
         // Dauerhafte Ablage (Speicherkonzept 17.12.2026): alles, was dieses iPhone je gesehen hat, sofort zeigen –
@@ -73,10 +102,10 @@ final class GespraechModell {
             ablageGeladen = true
             ablage = ChatAblage.lesen(cid)
             if !ablage.isEmpty {
-                let ids = Set(nachrichten.map(\.id))
+                let ids = Set(bekannt.map(\.id))
                 let dazu = ablage.filter { !ids.contains($0.key) }.map { ChatNachricht(id: $0.key, felder: $0.value) }
                 if !dazu.isEmpty {
-                    nachrichten = (nachrichten + dazu).sorted { $0.at == $1.at ? $0.id < $1.id : $0.at < $1.at }
+                    setzeBegrenzt(bekannt + dazu)
                 }
                 laedt = false
             }
@@ -106,7 +135,7 @@ final class GespraechModell {
                     self.gelesenJe[id] = a.type == .removed ? nil : ChatNachricht(id: id, felder: a.document.data())
                 }
                 let neu = docs.map { d in self.gelesenJe[d.documentID] ?? ChatNachricht(id: d.documentID, felder: d.data()) }
-                if neu.count < ChatLogik.seite { self.aeltereMoeglich = false }
+                if neu.count < ChatLogik.seite && self.reserve.isEmpty { self.aeltereMoeglich = false }
                 let zusammen = ChatLogik.zusammenfuehren(alt: self.nachrichten, neu: neu)
                 // angekommene Foto-Nachricht löst ihre wartende Blase ab – ohne Bewegung, an derselben Stelle
                 let erledigt = ChatLogik.angekommen(self.ausstehend.map(\.id), in: neu.map(\.id))
@@ -135,6 +164,17 @@ final class GespraechModell {
 
     /// Ältere Nachrichten vor der ersten geladenen
     func aeltereLaden() async {
+        // zuerst aus der Reserve (Ablage auf dem iPhone): sofort, ohne Server
+        if !reserve.isEmpty, !laedtAeltere {
+            let n = min(ChatLogik.seite, reserve.count)
+            let alt = Array(reserve.suffix(n))
+            reserve.removeLast(n)
+            let ids = Set(nachrichten.map(\.id))
+            let dazu = alt.filter { !ids.contains($0.id) }
+            if !dazu.isEmpty { nachrichten = dazu + nachrichten }
+            if reserve.isEmpty && !FirebaseStart.an { aeltereMoeglich = Self.vorschauAeltere[cid] != nil }
+            return
+        }
         if !FirebaseStart.an, aeltereMoeglich, !laedtAeltere, let alt = Self.vorschauAeltere[cid] {
             laedtAeltere = true
             try? await Task.sleep(for: .milliseconds(600))

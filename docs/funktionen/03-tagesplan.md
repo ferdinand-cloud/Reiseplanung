@@ -29,7 +29,7 @@ Begriffe: **Planen** = Bearbeiten (`tripmode edit`, `!isRO()`), **Unterwegs/Ansi
 ## 3.2 Kompakter Plan (`#kvPlan`, Tipp auf die Linie)
 
 **Herkunft:** Stopp in der Tageslinie antippen.
-**Aufbau:** Glasinsel rechts neben der Linie, auf Höhe der Linie, höchstens bis zum Tavi-Knopf. Oben links **Tag-Kapsel** (Tagesfarbe, Nummer, „Mo 14. Dez“, „· Ganzer Plan“ bzw. Unterwegs „· Tagebuch“), oben rechts **×**. Darunter die Stopps als Zeilen (Kreis mit Nummer/Haken, Name, kleine Uhrzeit bzw. „2 Alternativen“ bei Platzhaltern). Zwischen zwei Stopps die **Etappe** (Verkehrsmittel-Symbol + Minuten). Unten „+ Ort hinzufügen“ (nur Planen).
+**Aufbau:** Glasinsel rechts neben der Linie, auf Höhe der Linie, höchstens bis zum Tavi-Knopf; bei halb offenem Tagesplan endet sie über der schwebenden Auswahl „Suche · Gemerkt · Plan“ (Web 21.12.2026). Tag-Kapsel und „+ Ort hinzufügen“ behalten ihre Höhe, nur die Stopps scrollen. Oben links **Tag-Kapsel** (Tagesfarbe, Nummer, „Mo 14. Dez“, „· Ganzer Plan“ bzw. Unterwegs „· Tagebuch“), oben rechts **×**. Darunter die Stopps als Zeilen (Kreis mit Nummer/Haken, Name, kleine Uhrzeit bzw. „2 Alternativen“ bei Platzhaltern). Zwischen zwei Stopps die **Etappe** (Verkehrsmittel-Symbol + Minuten). Unten „+ Ort hinzufügen“ (nur Planen).
 
 **iPhone (14.12.2026, Ferdinand IMG_3476/3477):** Die Leiste wächst an derselben Stelle zur Glas-Insel (kein Popover mit Pfeil, Leiste solange ausgeblendet), gestrichelte Linie zwischen den Stopps, Wege als Kapseln mit echter Dauer (Valhalla/OSRM wie Web, lädt „…“, ohne Weg Schätzung), Platzhalter mit leerem Kreis und „n Alternativen“, Kopf mit ⋯ und × als gleich große Kreise.
 

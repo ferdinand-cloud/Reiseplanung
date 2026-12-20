@@ -50,6 +50,21 @@ func chatVorschau(_ name: String) -> AnyView? {
         m.vorschauFuellen(ich: ChatBeispiel.ich, chats: chats, gelesen: m.gelesen)
         ChatModell.shared.geladen = GespraechModell.vorschau
         return AnyView(NavigationStack { GespraechAnsicht(cid: "u2_u_me", modell: m, reisen: []) })
+    case "chat-lang":
+        // Oberflächentest „Langer gespeicherter Verlauf“ (20.12.2026): Ludwig mit 550 Nachrichten aus der Ablage auf dem iPhone,
+        // unterschiedlich lang, Antworten, über 18 Tage – wie der Chat, der die App beim Öffnen einfror. Startet in der Übersicht.
+        let n0 = Int64(Date().timeIntervalSince1970 * 1000) - 18 * 86_400_000
+        GespraechModell.vorschau["u2_u_me"] = nil
+        ChatModell.shared.geladen["u2_u_me"] = nil
+        GespraechModell.vorschauAblage["u2_u_me"] = (0..<550).map { i in
+            var f: [String: Any] = ["from": i % 3 == 0 ? ChatBeispiel.ich : "u2", "at": n0 + Int64(i) * 2_800_000,
+                                    "t": "Lang \(i): " + String(repeating: "Tipp für New York ", count: 1 + (i * 7) % 12)]
+            if i % 11 == 5 { f["re"] = ["id": "lang\(i - 3)", "from": "u2", "t": "Lang \(i - 3)"] }
+            return ChatNachricht(id: "lang\(i)", felder: f)
+        }
+        return AnyView(TabView {
+            Tab("Chats", systemImage: "bubble.left") { ChatSeite(uid: ChatBeispiel.ich, reisen: ReisenModell()) }
+        })
     case "chat-bearbeiten":
         // Oberflächentest „Fotos bearbeiten“ (19.12.2026): großes Foto (2400 × 1800) wie aus der Mediathek, scharf und zoombar
         return AnyView(BearbeitenVorschau())
