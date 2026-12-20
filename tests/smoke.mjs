@@ -15466,7 +15466,7 @@ await test("Filterbereich oben (Punkt 4): Liste und Entdecken eingeklappt nur fe
     tiles:[...p.querySelectorAll(".fb-tile")].map(b => b.querySelector("b").textContent), on:(p.querySelector(".fb-tile.on b")||{}).textContent, acts:[...p.querySelectorAll(".tm-rb .l")].map(b => b.textContent).join("|"),
     seg:[...p.querySelectorAll("[data-act=lstab]")].map(b => b.textContent).join("|"), fertig:/Fertig/.test(p.textContent), dim:getComputedStyle(document.getElementById("fbDim")).backgroundColor}; });
   ok(L.q && L.x && L.tabs==="Aktuell|Ziele|Vergangen|Beobachtet" && L.on==="Testreise" && L.tiles.includes("Stöbern"), "Kopf/Reiter/Kacheln fehlen: "+JSON.stringify(L));
-  ok(/Planer\|Einstellungen\|Reisechat/.test(L.acts) && L.seg==="Alle|Orte|Highlights|Fotos" && !L.fertig, "Knöpfe oder Darstellung falsch (oder „Fertig“): "+JSON.stringify(L));
+  ok(/^Planer\|Übersicht\|Reisechat$/.test(L.acts) && L.seg==="Alle|Orte|Highlights|Fotos" && !L.fertig, "Knöpfe oder Darstellung falsch (oder „Fertig“): "+JSON.stringify(L));
   await shot("filterbereich-liste-auf");
   // Suche filtert die Kacheln über alle Reiter
   await rp(`S.trips.t_rom = newTripObj({id:"t_rom", name:"Rom", start:"2027-05-01", end:"2027-05-05"}); true`);
