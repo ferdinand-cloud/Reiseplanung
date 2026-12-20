@@ -9583,13 +9583,14 @@ await test("Planer: Ziele gedrückt halten (12.12.) – keine Striche mehr, Halt
   await seed();
   await rp(`var t = T(); t.orte = [{id:"oA", n:"Manhattan", la:40.75, lo:-73.98, from:t.start, to:addD(t.start, 2)}, {id:"oB", n:"Boston", la:42.36, lo:-71.06, from:addD(t.start, 2), to:addD(t.start, 4), v:"train"}, {id:"oC", n:"Philadelphia", la:39.95, lo:-75.16, from:addD(t.start, 4), to:t.end}]; save(); renderAll(); plOpen("plan"); t.orte.forEach(function(o){ PL.zo[S.cur+":"+o.id] = false; }); plRender(); true`);   // alle Ziele zugeklappt (das laufende wäre sonst offen und die Seite scrollt)
   await page.waitForTimeout(300);
+  await page.waitForFunction(() => { const e = document.querySelector("#plView .pl-zb .pl-rn"); if(!e) return false; const r = e.getBoundingClientRect(), k = r.left + "|" + r.top, same = window.__plk===k; window.__plk = k; return same && r.left > 0 && r.left < innerWidth; }, null, {polling:150, timeout:5000});   // Seite steht (fährt von rechts ein), sonst trifft der Finger unter Last daneben
   const ord = () => rp(`T().orte.map(function(o){ return o.n; }).join()`);
   ok(await page.locator("#plView .pl-zb .tf-grip").count()===0 && await page.locator("#plView .pl-zb .pl-zh[data-plh]").count()===3, "Striche noch da oder Zeilen nicht zum Halten");
   const cdp = await page.context().newCDPSession(page);
   const mid = async (i) => { const b = await page.locator(`#plView .pl-zb[data-i='${i}'] .pl-rn`).boundingBox(); return {x:b.x + b.width/2, y:b.y + b.height/2}; };
   const T0 = (x, y) => cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x, y}]}), TM = (x, y) => cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x, y}]}), TE = () => cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]});
   // 1) Vor dem Halten bewegt = Scrollen: kein Menü, keine Änderung
-  let a = await mid(0); await T0(a.x, a.y); await page.waitForTimeout(60); await TM(a.x, a.y + 40); await page.waitForTimeout(600);
+  let a = await mid(0); await T0(a.x, a.y); await TM(a.x, a.y + 40);   // sofort bewegen: unter Last darf die Haltezeit (450 ms) nicht vorher ablaufen await page.waitForTimeout(600);
   ok(await rp(`!$("plhM") && !document.querySelector(".plh-drag")`), "Scrollen öffnet Menü oder zieht"); await TE(); await page.waitForTimeout(200);
   ok(await ord()==="Manhattan,Boston,Philadelphia", "Scrollen hat verschoben");
   // 2) Halten ohne Bewegen: Menü an der Zeile, Zeile angehoben; Einträge je Lage
