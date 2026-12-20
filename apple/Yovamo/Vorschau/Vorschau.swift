@@ -57,9 +57,10 @@ func grundVorschau(_ name: String) -> AnyView? {
     switch name {
     case "leer": AnyView(Color.white.ignoresSafeArea())
     case "bausteine": AnyView(BausteineVorschau())
-    case "leiste", "leiste-plan":
-        // Karte in der echten Leiste (Lage der Suchleiste/Knöpfe über Apples Leiste, Web 01-karte mit .bnav)
-        AnyView(LeistenVorschau(start: name == "leiste" ? nil : "plan"))
+    case "leiste", "leiste-plan", "leiste-erledigt":
+        // Karte in der echten Leiste (Lage der Suchleiste/Knöpfe über Apples Leiste, Web 01-karte mit .bnav);
+        // „leiste-erledigt“: Tagesleiste mit zehn Stopps (rollt) – Rollen dort darf die Leiste nicht verkleinern
+        AnyView(LeistenVorschau(start: name == "leiste" ? nil : String(name.dropFirst(7))))
     case "besucht":
         // Liste „Erlebt“ (Web Besucht) mit der Beispielreise, Vergleich mit tests/vergleich/web-bilder.mjs
         AnyView(BesuchtListe(reise: Beispielreise.reise(heute: heuteSchluessel())) { _, _ in })
@@ -101,6 +102,8 @@ struct LeistenVorschau: View {
             Tab("Profil", systemImage: "person.crop.circle", value: "profil") { Color.clear }
         }
         .tabBarMinimizeBehavior(.never)
+        // Kleinwerden beim Scrollen wie in Hauptseiten (Test: Tagesleiste rollen lässt die Leiste groß)
+        .task { try? await Task.sleep(for: .milliseconds(400)); LeisteGroesse.shared.einrichten() }
     }
 }
 
