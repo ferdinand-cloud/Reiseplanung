@@ -65,4 +65,20 @@ struct StatusTests {
         #expect(e.map(\.uid) == ["b"])     // a ist dabei, c eingeladen, d ohne E-Mail
         #expect(e.first?.mail == "b@x.de")
     }
+
+    @Test func einladenSucheUndAdresse() {
+        let kreis = Freundeskreis(zuMir: [Folgen(von: "a", an: "ich", vonMail: "a@x.de"), Folgen(von: "b", an: "ich", vonMail: "b@x.de"),
+                                          Folgen(von: "c", an: "ich", vonMail: "c@x.de")],
+                                  vonMir: [Folgen(von: "ich", an: "a"), Folgen(von: "ich", an: "b"), Folgen(von: "ich", an: "c")])
+        let r = ReiseRollen(besitzer: "ich", mitglieder: ["ich"], einladungen: ["c@x.de"], emails: ["ich": "ich@x.de"])
+        let n: (String) -> String = { ["a": "Zoë", "b": "anna"][$0] ?? $0 }
+        #expect(r.einladenTreffer(kreis, suche: "", name: n).map(\.uid) == ["b", "a"])          // nach Name, c ist eingeladen
+        #expect(r.einladenTreffer(kreis, suche: "zoe", name: n).map(\.uid) == ["a"])            // ohne Akzent
+        #expect(r.einladenTreffer(kreis, suche: "", ohne: ["b@x.de"], name: n).map(\.uid) == ["a"])  // Gewählte stehen oben, nicht doppelt
+        #expect(r.einladenAdresse("neu@test.de", kreis: kreis, meineMail: "ich@x.de")?.gesperrt == nil)
+        #expect(r.einladenAdresse("B@x.de", kreis: kreis, meineMail: nil) == nil)                // Freund steht in der Liste
+        #expect(r.einladenAdresse("c@x.de", kreis: kreis, meineMail: nil)?.gesperrt == "Schon eingeladen.")
+        #expect(r.einladenAdresse("ich@x.de", kreis: kreis, meineMail: "ich@x.de")?.gesperrt == "Das bist du selbst.")
+        #expect(r.einladenAdresse("anna", kreis: kreis, meineMail: nil) == nil)
+    }
 }

@@ -18,6 +18,8 @@ struct NachgetragenInsel: View {
     @State private var zeitHinweis = false
     @State private var meldung: String?
     @State private var taviHinweis = false
+    /// „Wer war dabei?“ (Web rspgo seti → invpOpen mit Titel „Wer war dabei?“, 20.12.2026)
+    @State private var werDabei = false
 
     nonisolated struct BewertenFolge: Identifiable { let ids: [String]; var id: String { ids.joined(separator: ",") } }
 
@@ -77,10 +79,17 @@ struct NachgetragenInsel: View {
                         .buttonStyle(.plain)
                         InselLinie()
                     }
-                    NavigationLink(value: ReiseWeg.einstellungen) {
-                        InselZeile(titel: "Mitreisende", unter: mitreisendeText) { SymbolKreis(symbol: "person.2") }
+                    if modell?.darfVerwalten == true {
+                        Button { werDabei = true } label: {
+                            InselZeile(titel: "Mitreisende", unter: mitreisendeText) { SymbolKreis(symbol: "person.2") }
+                        }
+                        .buttonStyle(.plain)
+                    } else {
+                        NavigationLink(value: ReiseWeg.einstellungen) {
+                            InselZeile(titel: "Mitreisende", unter: mitreisendeText) { SymbolKreis(symbol: "person.2") }
+                        }
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
                 }
             }
             // Tavi „Lücken füllen“ (Kommt bald)
@@ -103,6 +112,9 @@ struct NachgetragenInsel: View {
         }
         .sheet(isPresented: $nachtragen) {
             OrteNachtragenBlatt(reise: aktuell).environment(modell)
+        }
+        .sheet(isPresented: $werDabei) {
+            if let m = modell { EinladenBlatt(modell: m, alsBeobachter: false) }
         }
         // Genaue Zeit ändern wie Web `rnpEdit(id, "zeit")` → `rnTimeOpen(-1)`, gespeichert wie `rnpEditSave`
         .sheet(isPresented: $zeitHinweis) {

@@ -59,6 +59,26 @@ public struct ReiseRollen: Sendable, Equatable {
         }
     }
 
+    /// Bereich „Einladen“ (Web `invpCand`/`invpRes`, Entwurf B 20.12.2026): wählbare Freunde passend zur Suche nach Name oder E-Mail,
+    /// ohne schon Gewählte, nach Name sortiert. Schon Beteiligte und Eingeladene erscheinen nicht (`einladbareFreunde`).
+    public func einladenTreffer(_ kreis: Freundeskreis, suche: String, ohne: Set<String> = [], name: (String) -> String) -> [(uid: String, mail: String)] {
+        var q = Self.normal(suche)
+        if q.hasPrefix("@") { q.removeFirst() }
+        let qn = q.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+        return einladbareFreunde(kreis)
+            .filter { !ohne.contains($0.mail) }
+            .filter { q.isEmpty || name($0.uid).folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil).contains(qn) || $0.mail.contains(q) }
+            .sorted { name($0.uid).localizedCaseInsensitiveCompare(name($1.uid)) == .orderedAscending }
+    }
+
+    /// Eingetippte E-Mail-Adresse als eigene wählbare Zeile (Web: „Noch nicht in deinen Freunden“): nil, wenn keine gültige Adresse
+    /// oder die Adresse einem wählbaren Freund gehört (der steht dann in der Liste); `gesperrt` nennt den Grund (selbst, schon eingeladen, schon dabei).
+    public func einladenAdresse(_ suche: String, kreis: Freundeskreis, meineMail: String?) -> (mail: String, gesperrt: String?)? {
+        let m = Self.normal(suche)
+        guard Self.gueltig(m), !einladbareFreunde(kreis).contains(where: { $0.mail == m }) else { return nil }
+        return (m, einladungPruefen(m, meineMail: meineMail))
+    }
+
     public static func normal(_ mail: String) -> String { mail.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
     /// wie /^[^@\s]+@[^@\s]+\.[^@\s]+$/
     public static func gueltig(_ mail: String) -> Bool {
