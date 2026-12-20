@@ -3,7 +3,7 @@ import YovamoKern
 
 /// Wegpunkte einer Etappe setzen (Web startViaPick/viaBanner/addVia, Datenfeld `via`):
 /// Knopf an der Etappe im kompakten Plan → Karte im Wählmodus. Tipp auf die Karte setzt einen Punkt an der günstigsten Stelle,
-/// Tipp auf einen Wegpunkt fragt von unten „Wegpunkt löschen?“ mit Löschen/Abbrechen (Ferdinand 20.12.2026, Web askConfirm);
+/// Tipp auf einen Wegpunkt zeigt daneben zwei Kreise: Mülleimer rot links (löscht), × rechts (Ferdinand 20.12.2026, Web viaAskOpen);
 /// oben die Glas-Kapsel „Fußweg lenken · A → B“ mit „Fertig“.
 /// Außerhalb des Wählmodus öffnet ein Tipp auf einen Wegpunkt das Menü „Wegpunkt“ (Web openViaPop).
 @MainActor @Observable
@@ -24,7 +24,7 @@ final class WegpunkteWahl {
     var menue: (Etappe, Int)?
     /// Kurze Meldung oben in der Kapsel (Web toast „Wegpunkt gelöscht“)
     var hinweis: String?
-    /// Rückfrage „Wegpunkt löschen?“ im Wählmodus: Etappe und Lage des angetippten Punkts
+    /// Kreise „Löschen“/× neben einem angetippten Wegpunkt im Wählmodus: Etappe und Lage des Punkts
     var loeschFrage: (Etappe, Lage)?
 
     /// Marken-Kennung „v|<Stelle>|<Tag>|><Ziel-ID>“
@@ -98,63 +98,39 @@ struct WegpunkteKapsel: View {
     }
 }
 
-/// Rückfrage von unten vor dem Löschen eines Wegpunkts (Web askConfirm „Schwebende Glasinseln“, BEWEGUNG 2 Nr. 16):
-/// oben Insel mit Symbol im Kreis, Titel/Text und „Löschen“ (gedämpft rot, volle Breite), darunter eigene Insel „Abbrechen“.
-/// Bereich von unten (kein confirmationDialog: iOS 26 zeigt ihn als Blase, FALLEN 4). Wegwischen/Tipp daneben = Abbrechen.
-struct WegpunktLoeschFrage: View {
+/// Zwei runde Glas-Knöpfe neben einem angetippten Wegpunkt (Ferdinand 20.12.2026, BEWEGUNG 4 Nr. 10, Web `#viaAsk`):
+/// Mülleimer gedämpft rot links (löscht sofort), × rechts (schließt). Wachsen leicht federnd aus dem Punkt.
+struct WegpunktKnoepfe: View {
     let loeschen: () -> Void
-    @Environment(\.dismiss) private var schliessen
+    let schliessen: () -> Void
 
     var body: some View {
-        VStack(spacing: 8) {
-            VStack(alignment: .leading, spacing: 16) {
-                HStack(spacing: 12) {
-                    Image(systemName: "trash")
-                        .font(.system(size: 17, weight: .regular))
-                        .foregroundStyle(Farbe.loeschen)
-                        .frame(width: 40, height: 40)
-                        .background(Circle().fill(Farbe.loeschen.opacity(0.14)))
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Wegpunkt löschen?").font(.headline).foregroundStyle(Farbe.text)
-                        Text("Die Route führt dann nicht mehr über diesen Punkt.")
-                            .font(.subheadline).foregroundStyle(Farbe.leise)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    Spacer(minLength: 0)
-                }
-                Button {
-                    loeschen()
-                    schliessen()
-                } label: {
-                    Text("Löschen")
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity, minHeight: 50)
-                        .background(Capsule().fill(Farbe.loeschen))
-                        .contentShape(.capsule)
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("wegpunkt-loeschen")
-            }
-            .padding(16)
-            .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 30))
-            Button { schliessen() } label: {
-                Text("Abbrechen")
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(Farbe.text)
-                    .frame(maxWidth: .infinity, minHeight: 56)
-                    .contentShape(.rect)
+        HStack(spacing: 8) {
+            Button(action: loeschen) {
+                Image(systemName: "trash")
+                    .font(.system(size: 18, weight: .regular))
+                    .foregroundStyle(Farbe.loeschen)
+                    .frame(width: 44, height: 44)
+                    .background(Circle().fill(Farbe.loeschen.opacity(0.14)))
+                    .contentShape(.circle)
             }
             .buttonStyle(.plain)
-            .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 30))
+            .glassEffect(.regular.interactive(), in: .circle)
+            .accessibilityLabel("Wegpunkt löschen")
+            .accessibilityIdentifier("wegpunkt-loeschen")
+            Button(action: schliessen) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 17, weight: .regular))
+                    .foregroundStyle(Farbe.text)
+                    .frame(width: 44, height: 44)
+                    .contentShape(.circle)
+            }
+            .buttonStyle(.plain)
+            .glassEffect(.regular.interactive(), in: .circle)
+            .accessibilityLabel("Abbrechen")
             .accessibilityIdentifier("wegpunkt-abbrechen")
         }
-        .padding(.horizontal, 8)
-        .padding(.bottom, 8)
-        .frame(maxHeight: .infinity, alignment: .bottom)
-        .presentationDetents([.height(236)])
-        .presentationBackground(.clear)
-        .presentationDragIndicator(.hidden)
+        .shadow(color: .black.opacity(0.14), radius: 10, y: 6)
     }
 }
 

@@ -1876,6 +1876,8 @@ extension KarteSeite {
 
     /// Tipp auf die Karte im Wählmodus: Punkt an der günstigsten Stelle einfügen (Web addVia)
     fileprivate func wegpunktSetzen(_ la: Double, _ lo: Double) {
+        // offene Kreise neben einem Wegpunkt: Tipp daneben schließt nur sie (Web viaAskClose)
+        if wegpunkte.loeschFrage != nil { withAnimation(Bewegung.ruhig) { wegpunkte.loeschFrage = nil }; return }
         guard let e = wegpunkte.etappe, let r = modell.reise,
               let a = WegpunkteWahl.lagen(e, []).first, let b = WegpunkteWahl.lagen(e, []).last else { return }
         let v = r.wegpunkte(tag: e.tag, nach: e.nach.id)
@@ -1894,15 +1896,16 @@ extension KarteSeite {
         Task { _ = await modell.aendern(.wegpunkte(tag: k.tag, nach: k.nach, punkte: v)) }
     }
 
-    /// Tipp auf einen Wegpunkt: im Wählmodus Rückfrage von unten „Wegpunkt löschen?“ (Ferdinand 20.12.2026), sonst Menü „Wegpunkt“
+    /// Tipp auf einen Wegpunkt: im Wählmodus daneben Mülleimer/× (Ferdinand 20.12.2026), sonst Menü „Wegpunkt“
     fileprivate func wegpunktGetippt(_ id: String) {
         guard let k = WegpunkteWahl.lesen(id), let r = modell.reise, let e = wpEtappe(zu: k.nach, tag: k.tag) else { return }
         if let laufend = wegpunkte.etappe {
             guard laufend.nach.id == k.nach else { return }
             let v = r.wegpunkte(tag: k.tag, nach: k.nach)
             guard v.indices.contains(k.stelle) else { return }
+            if let f = wegpunkte.loeschFrage, f.1 == v[k.stelle] { withAnimation(Bewegung.ruhig) { wegpunkte.loeschFrage = nil }; return }
             UISelectionFeedbackGenerator().selectionChanged()
-            wegpunkte.loeschFrage = (laufend, v[k.stelle])
+            withAnimation(Bewegung.ploppen) { wegpunkte.loeschFrage = (laufend, v[k.stelle]) }
         } else {
             wegpunkte.menue = (e, k.stelle)
         }
@@ -1953,8 +1956,20 @@ private struct KartenWegpunkte: ViewModifier {
             }
             .animation(Bewegung.bereich, value: wahl.etappe)
             .onChange(of: wahl.etappe) { _, e in if let e { seite.wegpunkteStarten(e) } }
-            .sheet(isPresented: Binding(get: { wahl.loeschFrage != nil }, set: { if !$0 { wahl.loeschFrage = nil } })) {
-                WegpunktLoeschFrage { wegpunktLoeschen() }
+            .overlay {
+                // Mülleimer/× rechts neben dem angetippten Wegpunkt, am rechten Rand links davon (Web viaAskOpen)
+                if let f = wahl.loeschFrage, let p = seite.steuerung.fensterPunkt(f.1) {
+                    GeometryReader { g in
+                        let o = g.frame(in: .global).origin
+                        let x = p.x - o.x, y = p.y - o.y, breite: CGFloat = 96, abstand: CGFloat = 14
+                        let rechts = x + abstand + breite <= g.size.width - 10
+                        WegpunktKnoepfe(loeschen: { wegpunktLoeschen() },
+                                        schliessen: { withAnimation(Bewegung.ruhig) { wahl.loeschFrage = nil } })
+                            .transition(.scale(scale: 0.4, anchor: rechts ? .leading : .trailing).combined(with: .opacity))
+                            .position(x: rechts ? x + abstand + breite / 2 : x - abstand - breite / 2,
+                                      y: min(max(y, 32), g.size.height - 32))
+                    }
+                }
             }
             .confirmationDialog("Wegpunkt", isPresented: Binding(get: { wahl.menue != nil }, set: { if !$0 { wahl.menue = nil } }),
                                 titleVisibility: .visible, presenting: wahl.menue) { m in
@@ -1977,11 +1992,12 @@ private struct KartenWegpunkte: ViewModifier {
 }
 
 extension KartenWegpunkte {
-    /// „Löschen“ in der Rückfrage: Punkt an seiner Lage suchen (Stelle kann sich durch Abgleich verschoben haben) und entfernen
+    /// Mülleimer neben dem Wegpunkt: Punkt an seiner Lage suchen (Stelle kann sich durch Abgleich verschoben haben) und entfernen
     @MainActor fileprivate func wegpunktLoeschen() {
         guard let f = wahl.loeschFrage else { return }
         let e = f.0, lage = f.1
-        wahl.loeschFrage = nil
+        withAnimation(Bewegung.ruhig) { wahl.loeschFrage = nil }
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
         var v = seite.wpModell.reise?.wegpunkte(tag: e.tag, nach: e.nach.id) ?? []
         guard let i = v.firstIndex(where: { abs($0.breite - lage.breite) < 1e-7 && abs($0.laenge - lage.laenge) < 1e-7 }) else { return }
         v.remove(at: i)

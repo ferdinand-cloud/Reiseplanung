@@ -109,6 +109,11 @@ nonisolated struct KartenMarke: Equatable, Identifiable, Sendable {
 @MainActor
 final class KartenSteuerung {
     weak var karte: MLNMapView?
+    /// Bildschirmpunkt (Fensterkoordinaten) einer Lage, z. B. für Knöpfe neben einem Wegpunkt
+    func fensterPunkt(_ l: Lage) -> CGPoint? {
+        guard let m = karte else { return nil }
+        return m.convert(CLLocationCoordinate2D(latitude: l.breite, longitude: l.laenge), toPointTo: nil)
+    }
     /// Freie Fläche für „alles zeigen“ (Kopf oben, Bedienelemente unten)
     var rand = UIEdgeInsets(top: 150, left: 70, bottom: 230, right: 50)
 
@@ -808,6 +813,11 @@ extension MapLibreKarte.Koordinator: @MainActor MLNMapViewDelegate {
 
     func mapView(_ mapView: MLNMapView, regionWillChangeWith reason: MLNCameraChangeReason, animated: Bool) {
         zoomGeste = !reason.intersection([.gesturePinch, .gestureZoomIn, .gestureOneFingerZoom]).isEmpty
+        // Karte selbst bewegt: Mülleimer/× neben einem Wegpunkt schließen (Web viaAskClose bei movestart)
+        if WegpunkteWahl.shared.loeschFrage != nil,
+           !reason.intersection([.gesturePan, .gesturePinch, .gestureRotate, .gestureZoomIn, .gestureZoomOut, .gestureOneFingerZoom, .gestureTilt]).isEmpty {
+            WegpunkteWahl.shared.loeschFrage = nil
+        }
     }
 
     /// Wie Web v3dMoveEnd: ab Zoom 15 kippt die Karte nach einem Finger-Zoom einmal weich (Gebäude), unter 13,5 wieder flach.
