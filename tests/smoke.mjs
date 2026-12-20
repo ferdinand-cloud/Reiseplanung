@@ -7065,6 +7065,7 @@ await test("Weg lenken: erneuter Tipp auf einen Wegpunkt fragt von unten „Lös
   let xy = await mk(); ok(xy, "Wegpunkt-Marke fehlt");
   await rp(`tap(${xy[0]}, ${xy[1]})`);
   await page.locator("#cfPop .cfc").waitFor({state:"visible", timeout:3000});
+  await page.waitForTimeout(500); await shot("wegpunkt-rueckfrage");
   ok((await page.locator("#cfT").innerText()).includes("Wegpunkt löschen"), "Rückfrage-Titel falsch");
   ok(await page.locator("#cfPop .cf-ok.del").innerText()==="Löschen", "roter Knopf „Löschen“ fehlt");
   ok(await rp(`legVia(dayLegs(cur)[${li}][0], dayLegs(cur)[${li}][1]).length`)===1, "Wegpunkt wurde ohne Rückfrage gelöscht");
