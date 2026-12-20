@@ -8357,7 +8357,8 @@ await test("Unterkunft je Ziel „Nacht für Nacht“ (20.12.2026): Planer öffn
   ok(await rp(`nightWay(addD(T().start, 3)) && !stayUOn(addD(T().start, 3))`), "Nachtflug macht die Nacht nicht zu „Unterwegs“");
   await rp(`stayZOpen(1); true`); await page.waitForTimeout(500);
   ok((await page.locator("#stayPop .sy-ng").first().locator("small").innerText()).includes("Unterwegs · Flug BOS → FRA"), "Nacht zeigt den Flug nicht: "+await page.locator("#stayPop .sy-ngs").innerText());
-  await rp(`stayClose(); true`);
+  await rp(`stayClose(); true`); await page.waitForTimeout(400);
+  await rp(`$("plView").scrollTop = 0; true`); await shot("unterkunft-ziel-planer");
 });
 await test("Roadtrip-Unterkünfte (11.12.2026): Ziel beim Merken vorgewählt und änderbar, Kandidaten nach Ziel gruppiert mit km zu diesem Ziel, neues Ziel behält bisheriges", async () => {
   await seed();
