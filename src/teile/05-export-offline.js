@@ -530,22 +530,37 @@ function offStart(){
 function offStop(){ if(OFF.run) OFF.run.stop = true; }
 function offDel(){
   var tid = S.cur; if(!window.caches) return;
-  caches.delete(offCacheName(tid)).then(function(){ try { localStorage.removeItem(offKey(tid)); } catch(e){} offShow(); toast("Offline-Karte gelöscht", false); });
+  caches.delete(offCacheName(tid)).then(function(){ try { localStorage.removeItem(offKey(tid)); } catch(e){} offShow(); toast("Offline-Daten entfernt", false); });
 }
+/* Reise-Einstellungen › Offline: Schalter mit Rückfrage (Entwurf A, Ferdinand 20.12.2026). Der Schalter steht an, solange ein Paket gespeichert ist
+   oder gerade lädt, und springt erst nach der Bestätigung um (Einschalten „Jetzt laden“, Ausschalten „Entfernen“). Fortschritt als Balken in der Zeile. */
 function offHTML(){
   if(!window.caches) return "";
-  var m = offMeta(S.cur), b = offBox(), P0 = b ? offPlan(b) : null, run = OFF.run && OFF.run.tid===S.cur;
+  var m = offMeta(S.cur), b = offBox(), P0 = b ? offPlan(b) : null, run = OFF.run && OFF.run.tid===S.cur, on = !!(m || run);
   var tl = m ? [m.nyc ? "New York (eingebaut)" : ""].concat(m.dst || []).filter(Boolean) : [];
-  var sub = run ? (OFF.ph==="ÖPNV" ? "Lädt ÖPNV … " : "Lädt Karte … ")+Math.round(OFF.done*100/Math.max(1, OFF.all))+" % ("+OFF.done+" von "+OFF.all+")"
-    : m ? "Gespeichert am "+new Date(m.at).toLocaleDateString("de-DE", {day:"numeric", month:"short"})+" · "+m.n+" Kacheln"+(m.mb ? " · "+String(m.mb).replace(".", ",")+" MB" : "")+" · bis Zoom "+m.z+
-      (tl.length ? " · ÖPNV: "+tl.join(", ") : m.dst ? "" : " · ÖPNV noch nicht geladen")+(m.terr ? " · ÖPNV unvollständig" : "")
-    : P0 ? "Karte und ÖPNV des Reisegebiets ohne Netz nutzen · ca. "+P0.n+" Kacheln (~"+Math.max(1, Math.round(P0.n*0.05))+" MB)" : "Erst Orte mit Adresse anlegen";
-  var btn = run ? "<button type=\"button\" class=\"btn g s\" data-act=\"offstop\">Abbrechen</button>"
-    : (P0 ? "<button type=\"button\" class=\"btn s"+(m ? " g" : "")+"\" data-act=\"offload\">"+(m ? "Aktualisieren" : "Laden")+"</button>" : "")+(m ? "<button type=\"button\" class=\"btn g s\" data-act=\"offdel\">Löschen</button>" : "");
-  return "<div class=\"sec offm\" id=\"offBox\"><h4>Offline verfügbar</h4><div class=\"offrow\"><p class=\"note\">"+esc(sub)+"</p><div class=\"offacts\">"+btn+"</div></div>"+
-    "<p class=\"note offna\">Ohne Netz gehen Plan, GPS-Standort, Fotospots und Fotos weiter; Fotos werden hochgeladen, sobald wieder Internet da ist. Laden im Hintergrund bei geschlossener App ist noch nicht verfügbar (erst in der iPhone-App).</p></div>";
+  var pc = run ? Math.round(OFF.done*100/Math.max(1, OFF.all)) : 0;
+  var sub = run ? (OFF.ph==="ÖPNV" ? "Lädt ÖPNV … " : "Lädt Karte … ")+pc+" % · "+OFF.done+" von "+OFF.all
+    : m ? "Gespeichert am "+new Date(m.at).toLocaleDateString("de-DE", {day:"numeric", month:"short"})+(m.mb ? " · "+String(m.mb).replace(".", ",")+"\u00a0MB" : " · "+m.n+" Kacheln")+(m.terr ? " · ÖPNV unvollständig" : "")
+    : P0 ? "Karte und ÖPNV · ca. "+Math.max(1, Math.round(P0.n*0.05))+"\u00a0MB" : "Erst Orte mit Adresse anlegen";
+  var dis = !on && !P0;
+  var h = "<div class=\"rs-isl offm"+(run ? " run" : "")+"\" id=\"offBox\">"+
+    "<button type=\"button\" class=\"rs-li off-sw\" data-act=\"offtgl\" role=\"switch\" aria-checked=\""+on+"\""+(dis ? " disabled" : "")+">"+rsIc("download")+
+      "<span class=\"rs-tx\"><b>Offline verfügbar</b><small>"+esc(sub)+"</small></span><em class=\"sw-mini"+(on ? " on" : "")+"\" aria-hidden=\"true\"></em></button>";
+  if(run) h += "<div class=\"off-run\"><span class=\"off-bar\"><i style=\"width:"+pc+"%\"></i></span><button type=\"button\" class=\"off-stop\" data-act=\"offstop\">Abbrechen</button></div>";
+  else if(m && P0) h += rsLi("offload", "", rsIc("sync"), "Aktualisieren", esc(m.n+" Kacheln · bis Zoom "+m.z+(tl.length ? " · ÖPNV: "+tl.join(", ") : m.dst ? "" : " · ÖPNV noch nicht geladen")), "");
+  return h+"</div><p class=\"note off-fn\">Plan, Orte und Fotos funktionieren immer ohne Netz. Mit dem Schalter kommen Karte und ÖPNV dazu. Laden im Hintergrund bei geschlossener App ist noch nicht verfügbar (erst in der iPhone-App).</p>";
 }
-function offShow(){ var el = $("offBox"); if(el) el.outerHTML = offHTML(); }
+/* Schalter: Ein- und Ausschalten nur nach Rückfrage (schwebende Glasinseln) */
+function offToggle(){
+  var tid = S.cur, m = offMeta(tid), run = OFF.run && OFF.run.tid===tid, t = S.trips[tid] || {}, nm = t.name ? " für "+t.name : "";
+  if(m || run){
+    askConfirm("Offline-Daten entfernen?", "Karte und ÖPNV"+nm+" werden von diesem Gerät gelöscht"+(m && m.mb ? ", "+String(m.mb).replace(".", ",")+"\u00a0MB werden frei" : "")+". Plan, Orte und Fotos bleiben.", "Entfernen", function(){ offStop(); offDel(); });
+    return;
+  }
+  var b = offBox(), P0 = b ? offPlan(b) : null; if(!P0){ offStart(); return; }
+  askConfirm("Offline verfügbar machen?", "Karte und ÖPNV"+nm+" werden auf diesem Gerät gespeichert: ca. "+P0.n+" Kacheln, etwa "+Math.max(1, Math.round(P0.n*0.05))+"\u00a0MB. WLAN empfohlen.", "Jetzt laden", offStart);
+}
+function offShow(){ var el = $("offBox"); if(!el) return; var d = document.createElement("div"); d.innerHTML = offHTML(); var n = d.querySelector("#offBox"); if(n) el.replaceWith(n); }   // nur die Insel ersetzen, die Fußnote bleibt
 function shareBlock(){
   var id = S.cur, m = META[id];
   var h = "<div class=\"sec share\">";

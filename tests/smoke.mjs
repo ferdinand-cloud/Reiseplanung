@@ -3677,31 +3677,43 @@ await test("App-Demo: Mini-Bildschirme entsprechen den echten Ansichten", async 
 
 await test("Profil: Reise über Reiseseite › Reise-Einstellungen abschließen und wieder öffnen (vor dem Enddatum, bleibt bearbeitbar)", async () => {
   await seed();
+  const stWechsel = async () => { await click("#plView .rs-stbtn[data-act=pffin]"); await page.waitForSelector("#cfPop .cf-ok"); ok(/^Reise (abschließen|wieder öffnen)\?$/.test(await page.locator("#cfPop #cfT").innerText()), "Rückfrage beim Statuswechsel fehlt"); await click("#cfPop .cf-ok"); await page.waitForTimeout(200); };
   await rp(`(function(){ S.trips.t_mal = newTripObj({id:"t_mal", name:"Mallorca", start:"2027-05-01", end:"2027-05-05"}); PROF = {name:"tester"}; save(); openProfile(); })()`);
   await page.waitForTimeout(300);
   ok(await rp(`tripStatus(T())`)==="now", "Ausgangslage: Testreise nicht aktuell");
   await pfSet("t_test");
-  ok(await page.locator("#plView .pl-stb[data-act=pffin] b").innerText()==="Abgeschlossen", "Status „Abgeschlossen“ fehlt in den Reise-Einstellungen");
+  // Status direkt unter Bild und Name (Ferdinand 20.12.2026)
+  ok(await rp(`(function(){ var l = [...document.querySelectorAll("#plView .rs-lbl")].map(function(e){ return e.textContent; }); return l[0]==="Name" && l[1]==="Status"; })()`), "Status steht nicht direkt unter dem Namen");
+  ok(await rp(`!!document.querySelector("#plView .rs-hero") && (document.querySelector("#plView .rs-hero").compareDocumentPosition(document.querySelector("#plView .rs-st")) & 4)`), "Status steht nicht unter dem Titelbild");
+  ok(await page.locator("#plView .rs-st .rs-tx b").innerText()==="Aktiv", "Status „Aktiv“ wird nicht angezeigt");
+  // Abbrechen ändert nichts
+  await click("#plView .rs-stbtn[data-act=pffin]"); await page.waitForSelector("#cfPop .cf-ok");
+  ok((await page.locator("#cfPop #cfT").innerText())==="Reise abschließen?", "Rückfrage beim Abschließen fehlt");
+  await shot("reise-abschliessen-rueckfrage");
+  await click("#cfPop .cf-no"); await page.waitForTimeout(400);
+  ok(await rp(`!T().fin && tripStatus(T())==="now"`), "Abbrechen hat den Status trotzdem geändert");
+  ok(await page.locator("#plView .rs-stbtn[data-act=pffin]").innerText()==="Abschließen", "Knopf „Abschließen“ fehlt in den Reise-Einstellungen");
   await shot("reise-abschliessen-menue");
-  await click("#plView .pl-stb[data-act=pffin]"); await page.waitForTimeout(150);
+  await stWechsel();
   ok(await rp(`T().fin===1 && tripStatus(T())==="done" && TSTAT[tripStatus(T())]==="Abgeschlossen"`), "Reise nicht abgeschlossen");
+  ok(await page.locator("#plView .rs-st .rs-tx b").innerText()==="Abgeschlossen", "Status „Abgeschlossen“ wird nicht angezeigt");
   ok(await rp(`scopePast("map").indexOf("t_test") > -1 && scopeNow("map").indexOf("t_test") < 0`), "Abgeschlossene Reise steht nicht unter „Vergangene Reisen“");
   ok(await rp(`T().start <= todayKey() && T().end >= todayKey()`), "Zeitraum wurde verändert");
-  ok(await page.locator("#plView .pl-stb[data-act=pffin] b").innerText()==="Aktiv", "„Aktiv“ (wieder öffnen) fehlt");
+  ok(await page.locator("#plView .rs-stbtn[data-act=pffin]").innerText()==="Wieder öffnen", "„Wieder öffnen“ fehlt");
   ok(await visible("#plView .pl-del [data-act=pfdel]"), "Reise löschen fehlt bei abgeschlossener Reise in den Reise-Einstellungen");
-  await click("#plView .pl-stb[data-act=pffin]"); await page.waitForTimeout(150);
+  await stWechsel();
   ok(await rp(`!T().fin && tripStatus(T())==="now"`), "Wieder öffnen klappt nicht");
   await pfSetClose();
   // Reise mit vergangenem Enddatum: kein „abschließen“ nötig
   await rp(`S.trips.t_alt = newTripObj({id:"t_alt", name:"Alt", start:"2020-05-01", end:"2020-05-05"}); save(); renderProfile(); true`); await page.waitForTimeout(200);
   await pfSet("t_alt");
-  ok(await page.locator("#plView .pl-stb[data-act=pffin] b").innerText()==="Aktiv", "Reise mit vergangenem Enddatum bietet kein „Wieder öffnen“");
+  ok(await page.locator("#plView .rs-stbtn[data-act=pffin]").innerText()==="Wieder öffnen", "Reise mit vergangenem Enddatum bietet kein „Wieder öffnen“");
   // Fehler 29.10.: nach „Wieder öffnen“ blieb sie abgeschlossen und das Menü bot nichts mehr an
-  await click("#plView .pl-stb[data-act=pffin]"); await page.waitForTimeout(150);
+  await stWechsel();
   ok(await rp(`S.trips.t_alt.reo===1 && !S.trips.t_alt.fin && tripStatus(S.trips.t_alt)!=="done"`), "Wieder geöffnete vergangene Reise gilt weiter als abgeschlossen");
   ok(await rp(`scopePast("map").indexOf("t_alt") < 0`), "Wieder geöffnete Reise steht noch unter „Vergangene Reisen“");
-  ok(await page.locator("#plView .pl-stb[data-act=pffin] b").innerText()==="Abgeschlossen", "Wieder geöffnete Reise lässt sich nicht abschließen");
-  await click("#plView .pl-stb[data-act=pffin]"); await page.waitForTimeout(150);
+  ok(await page.locator("#plView .rs-stbtn[data-act=pffin]").innerText()==="Abschließen", "Wieder geöffnete Reise lässt sich nicht abschließen");
+  await stWechsel();
   ok(await rp(`S.trips.t_alt.fin===1 && !S.trips.t_alt.reo && tripStatus(S.trips.t_alt)==="done"`), "Wieder geöffnete Reise lässt sich nicht erneut abschließen");
   ok(await rp(`S.trips.t_alt.start==="2020-05-01" && S.trips.t_alt.end==="2020-05-05"`), "Zeitraum wurde verändert");
 });
@@ -7430,6 +7442,7 @@ await test("Regel BEWEGUNG.md Block 2 (10.12.): EIN Weg für alle Flächen von u
     ["Alle Bewertungen", `DC.items = [1, 2, 6, 3].map(function(v, i){ return {key:"u_f"+i+"/r", by:"u_f"+i, fname:"f"+i, n:"MoMA", la:40.7614, lo:-73.9776, rating:v, photos:[], note:"", cm:[], at:Date.now()}; }); DC.at = Date.now(); select("p3"); rvAllOpen(0); true`, "#rvPop > .pop-card", `rvAllClose(); DC.items = []; select(null)`, 1],
     ["Gruppe bearbeiten", `FG = [{id:"g1", n:"Familie", m:["u_anna"]}]; closeCatPop(); openFgEd("g1"); true`, "#catPop > .pop-card", `FGED = null; closeCatPop()`, 1],
     ["Personen hinzufügen", `FG = [{id:"g1", n:"Familie", m:["u_anna"]}]; openFgEd("g1"); gbAddOpen(); true`, "#gbAddPop > .pop-card", `gbAddClose(); FGED = null; closeCatPop(); FG = []`, 1],
+    ["Einladen", `META[S.cur] = {owner:"u_me", members:["u_me"], admins:[], invites:[], viewInvites:[]}; invpOpen("member"); true`, "#invPop > .pop-card", `invpClose()`, 1],
     ["Mitteilungen je Art", `ntkOpen("cmt"); true`, "#ntkPop > .pop-card", `ntkClose()`, 1],
     ["Reise-Menü", `$("k2trip").click(); true`, "#tripMenu", `closeMenus()`, 0],
     ["Werkzeuge", `$("layersBtn").click(); true`, "#layers", `$("layers").hidden = true; document.body.classList.remove("k2lay")`, 0],
@@ -9737,7 +9750,7 @@ await test("Reise bearbeiten: „Reise löschen“ ganz unten, volle Breite, ged
   await page.locator("#tripPop [data-act=deltrip]").scrollIntoViewIfNeeded(); await shot("reise-loeschen-unten");
 });
 
-await test("Reise-Einstellungen (Entwurf A): Übersicht als Zeilen, Personen je Bereich, Rolle per Menü, Einladen mit einem Feld, Rechte je Rolle", async () => {
+await test("Reise-Einstellungen (Entwurf A): Übersicht als Zeilen, Personen je Bereich, Rolle per Menü, Einladen als Bereich mit Auswahl, Rechte je Rolle", async () => {
   await seed();
   const stub = `window.__upd = []; tripRef = function(){ return {update:function(u){ window.__upd.push(u); return Promise.resolve(); }}; };
     if(!(window.firebase && window.firebase.firestore && window.firebase.firestore.FieldValue)){ window.firebase = window.firebase || {}; window.firebase.firestore = window.firebase.firestore || {}; window.firebase.firestore.FieldValue = {arrayUnion:function(x){ return {u:x}; }, arrayRemove:function(x){ return {r:x}; }, delete:function(){ return {d:1}; }}; }`;
@@ -9769,15 +9782,23 @@ await test("Reise-Einstellungen (Entwurf A): Übersicht als Zeilen, Personen je 
   ok(await visible("#cfPop") && (await page.locator("#cfPop p").innerText()).includes("bleiben"), "Entfernen ohne Rückfrage/Hinweis");
   await click("#cfPop .cf-ok"); await page.waitForTimeout(200);
   ok(await rp(`META[S.cur].members.indexOf("u_v") < 0`), "Beobachter nicht entfernt");
-  // Einladen: ein Feld, E-Mail-Zeile
-  await click("#plView .rs-plus"); await page.waitForTimeout(150);
-  ok(await rp(`PL.v==="seti" && PL.ir==="viewer"`) && await page.locator("#plView #rsQ").count()===1, "Einladen öffnet nicht");
-  await page.fill("#plView #rsQ", "neu@test.de"); await page.waitForTimeout(100);
-  ok((await page.locator("#rsMailSub").innerText())==="neu@test.de", "E-Mail-Zeile zeigt die Adresse nicht");
+  // Einladen (Entwurf B, 20.12.2026): Bereich von unten, Umschalter, Suche filtert, mehrere auswählen, eine Einladung für alle
+  await rp(`FR.friends = [{uid:"u_x", name:"xaver", email:"x@test.de"}, {uid:"u_y", name:"yvonne", email:"y@test.de"}, {uid:"u_b", name:"bert", email:"u_b@test.de"}, {uid:"u_z", name:"zora", email:"c@test.de"}]; true`);
+  await click("#plView .rs-plus"); await page.waitForTimeout(450);
+  ok(await visible("#invPop") && await rp(`INVP.role==="viewer" && document.querySelector("#invPop [data-act=invprole][data-v=viewer]").getAttribute("aria-pressed")==="true"`), "Einladen öffnet nicht als Bereich mit Beobachter gewählt");
+  ok(await rp(`[].map.call(document.querySelectorAll("#invPop .ivp-fr .ivp-row b"), function(b){ return b.textContent; }).join("|")`)==="xaver|yvonne", "Schon Beteiligte/Eingeladene werden angeboten: "+await rp(`$("invPop").textContent`));
+  ok(await rp(`document.querySelector("#invPop [data-act=invpsend]").disabled`), "Senden ohne Auswahl antippbar");
+  await page.fill("#ivpQ", "yv"); await page.waitForTimeout(120);
+  ok(await page.locator("#invPop .ivp-fr .ivp-row").count()===1, "Suche filtert die Freunde nicht");
+  await click('#invPop .ivp-row[data-mail="y@test.de"]'); await page.waitForTimeout(120);
+  await page.fill("#ivpQ", "neu@test.de"); await page.waitForTimeout(120);
+  ok(await page.locator('#invPop .ivp-sel .ivp-row[data-mail="y@test.de"]').count()===1, "Gewählte bleiben beim Suchen nicht oben unter „Ausgewählt“");
+  await click('#invPop .ivp-row[data-mail="neu@test.de"]'); await page.waitForTimeout(120);
+  ok(await page.locator("#invPop .ivp-sel .ivp-row.on").count()===2 && (await page.locator("#invPop .ivp-sum").innerText()).includes("2 Personen als Beobachter"), "Auswahl/Zusammenfassung falsch");
   await shot("reise-einstellungen-einladen");
-  await click("#plView [data-act=rsmail]"); await page.waitForTimeout(200);
-  ok(await rp(`META[S.cur].invites.indexOf("neu@test.de") > -1 && META[S.cur].viewInvites.indexOf("neu@test.de") > -1`), "E-Mail-Einladung als Beobachter nicht gesendet");
-  await back(); ok(await rp(`PL.v`)==="setv", "Zurück aus Einladen nicht zur Liste");
+  await click("#invPop [data-act=invpsend]"); await page.waitForTimeout(250);
+  ok(await rp(`var m = META[S.cur]; ["y@test.de","neu@test.de"].every(function(x){ return m.invites.indexOf(x) > -1 && m.viewInvites.indexOf(x) > -1; })`), "Einladung als Beobachter nicht für beide gesendet");
+  ok(await rp(`$("invPop").hidden && PL.v==="setv"`), "Bereich bleibt offen oder Liste verlassen");
   // Admin
   await rp(stub+meta("u_a")); await page.waitForTimeout(250);
   ok(await page.locator("#plView [data-act=pfdel]").count()===0 && await page.locator("#plView [data-act=mleave]").count()===1 && await page.locator("#plView [data-act=pffin]").count()===1, "Admin: Löschen/Verlassen/Status falsch");
@@ -9788,6 +9809,9 @@ await test("Reise-Einstellungen (Entwurf A): Übersicht als Zeilen, Personen je 
   ok(await rp(`document.querySelector("#plView [data-plname]").disabled`) && await page.locator("#plView [data-act=pffin]").count()===0 && await page.locator("#plView [data-act=mleave]").count()===1, "Normale Mitreisende: Name/Status/Verlassen falsch");
   await go("setm"); ok(await page.locator("#plView .rs-plus, #plView [data-act=rsrole]").count()===0, "Normale Mitreisende dürfen Mitreisende verwalten");
   await back(); await go("setv"); ok(await page.locator("#plView .rs-plus").count()===1, "Normale Mitreisende können keine Beobachter einladen");
+  await click("#plView .rs-plus"); await page.waitForTimeout(300);
+  ok(await rp(`INVP.role==="viewer" && document.querySelector("#invPop [data-act=invprole][data-v=member]").disabled && /nur Admins/.test($("invPop").textContent)`), "Normale Mitreisende können Mitreisende wählen");
+  await rp(`invpClose(); true`);
   // Beobachter
   await rp(stub+meta("u_v")); await page.waitForTimeout(250);
   ok(await page.locator("#plView [data-act=mleave]").count()===1, "Beobachter: Verlassen fehlt");
@@ -10260,8 +10284,9 @@ await test("Offline-Paket: ÖPNV und Bezirke aller Ziele der Reise mitladen (Lis
     S.trips.t_pt = t; S.cur = "t_pt"; DL = {}; OFFTPL = "https://tiles.test/{z}/{x}/{y}.pbf"; OFFMAX = 60; renderAll(); plOpen("set"); })()`);   // Offline-Paket steht seit 08.12.2026 in den Reise-Einstellungen
   await page.waitForTimeout(200);
   ok((await page.locator("#offBox").innerText()).includes("ÖPNV"), "Knopf erklärt ÖPNV nicht");
-  ok((await page.locator("#offBox").innerText()).includes("noch nicht verfügbar"), "Hinweis auf die iPhone-App fehlt");
-  await click("#offBox [data-act=offload]");
+  ok((await page.locator("#plView .off-fn").innerText()).includes("noch nicht verfügbar"), "Hinweis auf die iPhone-App fehlt");
+  await click("#offBox [data-act=offtgl]"); ok(await visible("#cfPop"), "Einschalten ohne Rückfrage");
+  await click("#cfPop .cf-ok");
   await page.waitForFunction(() => window.__rp("!!offMeta(S.cur)"), null, {timeout:20000});
   const ks = await rp(`destAll().map(function(d){ return d.k; })`);
   ok(ks.length===2, "nicht beide Ziele erkannt: "+ks);
@@ -10304,13 +10329,21 @@ await test("Offline-Modus: Fotospot ohne Netz setzen, Fotos warten, Adresse komm
   ok(!(await visible("#offline")), "Offline-Hinweis bleibt online stehen");
 });
 
-await test("Offline-Karte: Kacheln des Reisegebiets laden, anzeigen und löschen", async () => {
+await test("Offline-Karte: Schalter mit Rückfrage – Kacheln des Reisegebiets laden, anzeigen und entfernen", async () => {
   await seed();
   let tiles = 0;
   await page.route(/tiles\.test/, rt => { tiles++; return rt.fulfill({ contentType: "application/x-protobuf", headers: {"access-control-allow-origin":"*"}, body: "x".repeat(500) }); });
   await rp(`OFFTPL = "https://tiles.test/{z}/{x}/{y}.pbf"; OFFMAX = 120; renderSheet(); plOpen("set"); true`); await page.waitForTimeout(200);
-  ok((await page.locator("#offBox").innerText()).includes("Kacheln"), "Offline-Bereich fehlt in den Reise-Einstellungen");
-  await click("#offBox [data-act=offload]");
+  ok((await page.locator("#offBox").innerText()).includes("MB"), "Offline-Bereich fehlt in den Reise-Einstellungen");
+  // Schalter (Entwurf A, 20.12.2026): springt erst nach der Bestätigung um, Abbrechen lädt nichts
+  ok(await page.locator("#offBox [data-act=offtgl][role=switch][aria-checked=false]").count()===1, "Schalter fehlt oder steht an");
+  if(SHOTS){ await page.evaluate(() => document.getElementById("offBox").scrollIntoView({block:"center"})); await shot("offline-1-aus"); }
+  await click("#offBox [data-act=offtgl]"); ok(await visible("#cfPop"), "Einschalten ohne Rückfrage");
+  await page.waitForTimeout(SHOTS ? 600 : 0); await shot("offline-2-einschalten");
+  ok((await page.locator("#cfPop").innerText()).includes("WLAN"), "Rückfrage nennt Größe/WLAN nicht");
+  await click("#cfPop .cf-no"); await page.waitForTimeout(150);
+  ok(tiles===0 && await rp(`!OFF.run`) && await page.locator("#offBox [aria-checked=false]").count()===1, "Abbrechen hat trotzdem geladen");
+  await click("#offBox [data-act=offtgl]"); await click("#cfPop .cf-ok");
   await page.waitForFunction(() => window.__rp("!!offMeta(S.cur)"), null, {timeout:15000});
   ok(tiles > 20, "Kacheln nicht geladen");
   ok(await page.evaluate(async () => (await (await caches.open(window.__rp("offCacheName(S.cur)"))).keys()).length) === tiles, "Kacheln nicht im Offline-Speicher");
@@ -10318,10 +10351,16 @@ await test("Offline-Karte: Kacheln des Reisegebiets laden, anzeigen und löschen
   // New York: ÖPNV ist eingebaut, Citi-Bike-Stationen kommen mit
   ok(await rp(`offMeta(S.cur).nyc && JSON.parse(lsGet("rp-cb-info")).s.length===3`), "ÖPNV/Citi Bike nicht im Offline-Paket");
   ok((await page.locator("#offBox").innerText()).includes("ÖPNV: New York"), "ÖPNV-Stand nicht angezeigt");
-  await shot("offline-karte");
-  await click("#offBox [data-act=offdel]"); ok(await visible("#cfPop"), "Löschen ohne Rückfrage");
+  ok(await page.locator("#offBox [data-act=offtgl][aria-checked=true]").count()===1 && await page.locator("#offBox [data-act=offload]").count()===1, "Schalter nicht an oder Aktualisieren fehlt");
+  ok(await page.locator("#plView .off-fn").count()===1, "Fußnote doppelt oder fehlt");
+  if(SHOTS){ await page.evaluate(() => document.getElementById("offBox").scrollIntoView({block:"center"})); await shot("offline-4-an");
+    await rp(`OFF.run = {tid:S.cur, stop:false}; OFF.done = 126; OFF.all = 300; OFF.ph = "Karte"; offShow(); true`); await shot("offline-3-laedt"); await rp(`OFF.run = null; offShow(); true`); }
+  await click("#offBox [data-act=offtgl]"); ok(await visible("#cfPop"), "Ausschalten ohne Rückfrage");
+  ok((await page.locator("#cfPop .cf-ok.del").innerText()).includes("Entfernen"), "Ausschalten nicht rot „Entfernen“");
+  await page.waitForTimeout(SHOTS ? 600 : 0); await shot("offline-5-ausschalten");
   await click("#cfPop .cf-ok"); await page.waitForTimeout(300);
   ok(await rp(`!offMeta(S.cur)`) && !(await page.evaluate(() => caches.has(window.__rp("offCacheName(S.cur)")))), "Offline-Karte nicht gelöscht");
+  ok(await page.locator("#offBox [data-act=offtgl][aria-checked=false]").count()===1, "Schalter nach dem Entfernen nicht aus");
 });
 
 await test("Social: „3 Freunde empfehlen das“ an Ort, in Entdecken und Wunschliste", async () => {

@@ -4,4 +4,4 @@ Eingang: Projektchat 20.12.2026 · Thread: [Ziele und Verkehrsmittel im Planer k
 
 Entschieden: 20.12.2026 – G Reiseablauf zum Aufklappen (Projektdateien planer-route-trennen/entwurf-g.png)
 
-Prüfen: Planer als Reisefaden – Ziel antippen klappt Unterkunft und Tage auf, Fahrt zwischen den Zielen ändern, Hinreise und Abreise einstellen (Flug: „Flugdaten eintragen“), Ziel gedrückt halten und verschieben · v1197 (Web; iPhone-App folgt)
+Prüfen: Planer als Reisefaden – Ziel antippen klappt Unterkunft und Tage auf, Fahrt zwischen den Zielen ändern, Hinreise und Abreise einstellen (Flug: „Flugdaten eintragen“), Ziel gedrückt halten und verschieben · v1200 (Web; iPhone-App folgt)
