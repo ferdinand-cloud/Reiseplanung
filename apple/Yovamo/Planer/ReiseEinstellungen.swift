@@ -251,6 +251,8 @@ struct PersonenListe: View {
     @State private var entfernen: String?
     @State private var meldung: String?
     @State private var frage: Rueckfrage?
+    /// Bereich „Einladen“ von unten über „+“ (Entwurf B, 20.12.2026; Web `.rs-plus` → invpOpen)
+    @State private var einladen = false
 
     private var beobachterListe: Bool { titel == "Beobachter" }
     private var p: ReiseModell.Personen { modell?.personen ?? personen }
@@ -275,10 +277,9 @@ struct PersonenListe: View {
 
     var body: some View {
         List {
-            if darfEinladen, let m = modell { EinladenFeld(modell: m, alsBeobachter: beobachterListe) }
             Section {
                 if liveUids.isEmpty && liveEinladungen.isEmpty {
-                    Text(beobachterListe ? "Noch keine Beobachter." : "Noch keine Mitreisenden.")
+                    Text((beobachterListe ? "Noch keine Beobachter." : "Noch keine Mitreisenden.") + (darfEinladen ? " Mit + lädst du jemanden ein." : ""))
                         .foregroundStyle(Farbe.leise)
                 }
                 ForEach(liveUids, id: \.self) { u in
@@ -319,6 +320,17 @@ struct PersonenListe: View {
         .listStyle(.insetGrouped)
         .navigationTitle(titel)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if darfEinladen {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { einladen = true } label: { Image(systemName: "plus") }
+                        .accessibilityLabel(beobachterListe ? "Beobachter einladen" : "Mitreisende einladen")
+                }
+            }
+        }
+        .sheet(isPresented: $einladen) {
+            if let m = modell { EinladenBlatt(modell: m, alsBeobachter: beobachterListe) }
+        }
         .alert(entfernen.map { "\(name($0)) entfernen?" } ?? "", isPresented: Binding(get: { entfernen != nil }, set: { if !$0 { entfernen = nil } }), presenting: entfernen) { u in
             Button("Entfernen", role: .destructive) {
                 let admin = p.admins.contains(u)

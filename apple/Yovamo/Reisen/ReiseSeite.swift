@@ -17,6 +17,8 @@ struct ReiseSeite: View {
     @State private var gemerkt = false
     /// Abrechnung je Reise (Thread „Kosten mit Mitreisenden abrechnen“, 19.12.2026, Web `kstopen`)
     @State private var abrechnung = false
+    /// Bereich „Einladen“ (Entwurf B, 20.12.2026; Web rspgo seti → invpOpen)
+    @State private var einladen = false
     @State private var alleFragen = false
     @State private var frage: Rueckfrage?
     @State private var meldung: String?
@@ -72,6 +74,9 @@ struct ReiseSeite: View {
         }
         .sheet(isPresented: $gemerkt) {
             GemerktListe(reise: reise) { _ in }.environment(modell)
+        }
+        .sheet(isPresented: $einladen) {
+            if let m = modell { EinladenBlatt(modell: m, alsBeobachter: !m.darfVerwalten) }
         }
         .sheet(isPresented: $abrechnung) {
             if let m = modell { AbrechnungBlatt(reise: reise, personen: m.personen, ich: m.ich) }
@@ -227,7 +232,7 @@ struct ReiseSeite: View {
                 NavigationLink(value: ReiseWeg.planer) { BeschrifteterKnopf(symbol: "calendar", text: "Planer", haupt: status != .jetzt) }
                     .frame(maxWidth: .infinity)
                 if chat { chatKnopf }
-                NavigationLink(value: ReiseWeg.einladen) { BeschrifteterKnopf(symbol: "person.badge.plus", text: "Einladen") }
+                Button { einladen = true } label: { BeschrifteterKnopf(symbol: "person.badge.plus", text: "Einladen") }
                     .frame(maxWidth: .infinity)
             }
         }

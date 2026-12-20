@@ -17,6 +17,15 @@ enum PersonenVerwalten {
         ])
     }
 
+    /// Mehrere auf einmal einladen (Bereich „Einladen“, Web `invpSend`): ein Schreibvorgang für alle Adressen
+    static func einladen(reise: String, mails: [String], alsBeobachter: Bool) async throws {
+        let m = mails.map(ReiseRollen.normal)
+        try await ref(reise).updateData([
+            "invites": FieldValue.arrayUnion(m),
+            "viewInvites": alsBeobachter ? FieldValue.arrayUnion(m) : FieldValue.arrayRemove(m)
+        ])
+    }
+
     static func zurueckziehen(reise: String, mail: String) async throws {
         try await ref(reise).updateData(["invites": FieldValue.arrayRemove([mail]), "viewInvites": FieldValue.arrayRemove([mail])])
     }
@@ -54,89 +63,162 @@ extension ReiseModell {
     }
 }
 
-/// Einladen per E-Mail (Bereich oben in der Personenliste)
-struct EinladenFeld: View {
+/// Einladen als Bereich von unten (Entwurf B, Ferdinand 20.12.2026; Web `invp*` in 16-tagesplan-planer-fotos.js):
+/// Umschalter Mitreisende | Beobachter (normale Mitreisende nur Beobachter), Suche nach Name oder E-Mail filtert live,
+/// Antippen wählt aus (mehrere, Kreis rechts), „Ausgewählt“ bleibt beim Suchen oben, eingetippte Adresse als eigene Zeile,
+/// schon Beteiligte/Eingeladene erscheinen nicht, „Einladung senden“ unten lädt alle mit einem Schreibvorgang ein.
+struct EinladenBlatt: View {
     let modell: ReiseModell
-    let alsBeobachter: Bool
-    @State private var mail = ""
+    @State var alsBeobachter: Bool
+    @State private var suche = ""
+    /// gewählte E-Mail-Adressen in Reihenfolge des Antippens, mit uid (leer = nur Adresse)
+    @State private var gewaehlt: [(mail: String, uid: String)] = []
     @State private var laeuft = false
     @State private var meldung: String?
     @State private var erfolg = 0
-    @State private var laeuftFuer: String?
     @State private var freundeModell = FreundeModell.shared
+    @Environment(\.dismiss) private var schliessen
 
-    private var freunde: [(uid: String, mail: String)] { modell.rollen.einladbareFreunde(freundeModell.kreis) }
-    @FocusState private var fokus: Bool
+    private var rollen: ReiseRollen { modell.rollen }
+    private var darfMitreisende: Bool { rollen.darfVerwalten(modell.ich) }
+    private var gewaehltMails: Set<String> { Set(gewaehlt.map(\.mail)) }
+    private func name(_ u: String, _ mail: String) -> String { let n = ProfilLader.shared.name(u); return u.isEmpty || n.isEmpty ? mail : n }
 
     var body: some View {
-        Section {
-            HStack(spacing: 10) {
-                TextField("E-Mail der Person", text: $mail)
-                    .keyboardType(.emailAddress)
-                    .textContentType(.emailAddress)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .submitLabel(.send)
-                    .focused($fokus)
-                    .onSubmit(senden)
-                Button(action: senden) {
-                    if laeuft { ProgressView() } else { Text("Einladen").font(.system(size: 15, weight: .semibold)) }
-                }
-                .buttonStyle(.borderless)
-                .disabled(laeuft || !ReiseRollen.gueltig(ReiseRollen.normal(mail)))
-            }
-            // Freunde mit einem Tipp einladen (wie die Freunde-Auswahl der Web-App)
-            ForEach(freunde, id: \.uid) { f in
-                HStack(spacing: 12) {
-                    ProfilBild(uid: f.uid, groesse: 32)
-                    Text(ProfilLader.shared.name(f.uid).isEmpty ? f.mail : ProfilLader.shared.name(f.uid))
-                        .font(.system(size: 15.5)).foregroundStyle(Farbe.text).lineLimit(1)
-                    Spacer()
-                    Button {
-                        einladen(f.mail)
-                    } label: {
-                        if laeuftFuer == f.mail { ProgressView() } else { Text("Einladen").font(.system(size: 15, weight: .semibold)) }
+        let treffer = rollen.einladenTreffer(freundeModell.kreis, suche: suche, ohne: gewaehltMails) { ProfilLader.shared.name($0) }
+        let adresse = rollen.einladenAdresse(suche, kreis: freundeModell.kreis, meineMail: Auth.auth().currentUser?.email)
+        let alle = rollen.einladbareFreunde(freundeModell.kreis)
+        VStack(spacing: 0) {
+            BereichKopf(titel: "Einladen")
+            List {
+                Section {
+                    Picker("Einladen als", selection: $alsBeobachter) {
+                        Text("Mitreisende").tag(false)
+                        Text("Beobachter").tag(true)
                     }
-                    .buttonStyle(.borderless)
-                    .disabled(laeuftFuer != nil)
+                    .pickerStyle(.segmented)
+                    .disabled(!darfMitreisende)
+                    .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 6, trailing: 16))
+                    if !darfMitreisende {
+                        Label("Mitreisende können nur Admins einladen.", systemImage: "lock")
+                            .font(.footnote).foregroundStyle(Farbe.leise)
+                            .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 6, trailing: 16))
+                    }
+                    Suchfeld(prompt: "Name oder E-Mail-Adresse", text: $suche)
+                        .keyboardType(.emailAddress)
+                        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                }
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+                if !gewaehlt.isEmpty {
+                    Section {
+                        ForEach(gewaehlt, id: \.mail) { g in zeile(mail: g.mail, uid: g.uid, unter: g.uid.isEmpty ? "Noch nicht in deinen Freunden" : nil) }
+                    } header: {
+                        HStack { Text("Ausgewählt"); Spacer(); Text("\(gewaehlt.count)").monospacedDigit() }
+                    }
+                }
+                if let a = adresse, !gewaehltMails.contains(a.mail) {
+                    Section("E-Mail-Adresse") {
+                        if let grund = a.gesperrt {
+                            HStack(spacing: 12) {
+                                mailKreis
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(a.mail).font(.system(size: 15.5, weight: .medium)).foregroundStyle(Farbe.text).lineLimit(1)
+                                    Text(grund).font(.system(size: 13.5)).foregroundStyle(Farbe.leise)
+                                }
+                            }
+                            .opacity(0.6)
+                        } else {
+                            zeile(mail: a.mail, uid: "", unter: "Noch nicht in deinen Freunden")
+                        }
+                    }
+                }
+                if !treffer.isEmpty {
+                    Section {
+                        ForEach(treffer, id: \.mail) { f in zeile(mail: f.mail, uid: f.uid, unter: nil) }
+                    } header: {
+                        HStack { Text("Freunde"); Spacer(); if !suche.isEmpty { Text("\(treffer.count) Treffer") } }
+                    } footer: {
+                        Text(hinweis)
+                    }
+                } else {
+                    Section {
+                    } footer: {
+                        Text((!suche.isEmpty && adresse == nil ? "Kein Freund passt zu dieser Eingabe. Du kannst auch eine E-Mail-Adresse eintippen.\n\n"
+                              : suche.isEmpty && alle.isEmpty ? (freundeModell.kreis.freunde.isEmpty ? "Noch keine Freunde. Tippe oben eine E-Mail-Adresse ein.\n\n" : "Alle deine Freunde sind schon dabei oder eingeladen. Tippe oben eine E-Mail-Adresse ein.\n\n") : "") + hinweis)
+                    }
                 }
             }
-        } header: {
-            Text(alsBeobachter ? "Beobachter einladen" : "Mitreisende einladen")
-        } footer: {
-            Text("Per E-Mail-Adresse oder aus deinen Freunden. Es wird keine E-Mail verschickt: Die Einladung erscheint in der App bei den Mitteilungen und oben im Profil.")
+            .listStyle(.insetGrouped)
+            .scrollDismissesKeyboard(.interactively)
         }
+        .hauptAktionUnten {
+            VStack(spacing: 6) {
+                Text(gewaehlt.isEmpty ? " " : "\(gewaehlt.count == 1 ? "1 Person" : "\(gewaehlt.count) Personen") als \(alsBeobachter ? "Beobachter" : "Mitreisende")")
+                    .font(.footnote).foregroundStyle(Farbe.leise)
+                HauptAktion(titel: "Einladung senden") { senden() }
+                    .disabled(gewaehlt.isEmpty || laeuft)
+                    .opacity(gewaehlt.isEmpty ? 0.5 : 1)
+            }
+        }
+        .bereich(nurHoch: true)
+        .onAppear { if !darfMitreisende { alsBeobachter = true } }
         .alert(meldung ?? "", isPresented: Binding(get: { meldung != nil }, set: { if !$0 { meldung = nil } })) {
             Button("OK", role: .cancel) {}
         }
         .sensoryFeedback(.success, trigger: erfolg)
     }
 
-    private func einladen(_ m: String) {
-        guard let id = modell.reise?.id else { return }
-        laeuftFuer = m
-        Task {
-            defer { laeuftFuer = nil }
-            do {
-                try await PersonenVerwalten.einladen(reise: id, mail: m, alsBeobachter: alsBeobachter)
-                erfolg += 1
-            } catch {
-                meldung = PersonenVerwalten.meldung(error, "Einladen")
+    private let hinweis = "Wer schon dabei oder eingeladen ist, erscheint hier nicht. Es wird keine E-Mail verschickt: Die Einladung erscheint in der App bei den Mitteilungen und oben im Profil."
+
+    private var mailKreis: some View {
+        Image(systemName: "envelope").font(.system(size: 16, weight: .light)).foregroundStyle(Farbe.leise)
+            .frame(width: 40, height: 40).background(Color(.tertiarySystemFill), in: Circle())
+    }
+
+    private func zeile(mail: String, uid: String, unter: String?) -> some View {
+        let an = gewaehltMails.contains(mail)
+        return Button { umschalten(mail, uid) } label: {
+            HStack(spacing: 12) {
+                if uid.isEmpty { mailKreis } else { ProfilBild(uid: uid, groesse: 40) }
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(name(uid, mail)).font(.system(size: 15.5, weight: .medium)).foregroundStyle(Farbe.text).lineLimit(1)
+                    if let unter { Text(unter).font(.system(size: 13.5)).foregroundStyle(Farbe.leise).lineLimit(1) }
+                }
+                Spacer()
+                ZStack {
+                    if an { Image(systemName: "checkmark").font(.system(size: 12, weight: .semibold)).foregroundStyle(Farbe.aufAkzent) }
+                }
+                .frame(width: 26, height: 26)
+                .akzentWahl(an, sonst: .clear, in: Circle())
+                .overlay { if !an { Circle().strokeBorder(Farbe.leise.opacity(0.7), lineWidth: 1.25) } }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(an ? .isSelected : [])
+    }
+
+    private func umschalten(_ mail: String, _ uid: String) {
+        withAnimation(.smooth(duration: 0.25)) {
+            if let i = gewaehlt.firstIndex(where: { $0.mail == mail }) { gewaehlt.remove(at: i) }
+            else {
+                gewaehlt.append((mail, uid))
+                if uid.isEmpty, ReiseRollen.normal(suche) == mail { suche = "" }
             }
         }
     }
 
     private func senden() {
-        let m = ReiseRollen.normal(mail)
-        if let f = modell.rollen.einladungPruefen(m, meineMail: Auth.auth().currentUser?.email) { meldung = f; return }
-        guard let id = modell.reise?.id else { return }
+        guard let id = modell.reise?.id, !gewaehlt.isEmpty else { return }
         laeuft = true
+        let mails = gewaehlt.map(\.mail), beob = alsBeobachter
         Task {
             defer { laeuft = false }
             do {
-                try await PersonenVerwalten.einladen(reise: id, mail: m, alsBeobachter: alsBeobachter)
-                mail = ""
+                try await PersonenVerwalten.einladen(reise: id, mails: mails, alsBeobachter: beob)
                 erfolg += 1
+                schliessen()
             } catch {
                 meldung = PersonenVerwalten.meldung(error, "Einladen")
             }
