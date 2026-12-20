@@ -1734,9 +1734,25 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Ursache: Die Linie folgt beim Wischen dem Finger (`offset`). Der Kreis-Knopf bleibt dadurch unter dem Finger, SwiftUI zählt das Loslassen als Tipp und öffnet den Plan; die eingeklappte Punktlinie liegt dann unsichtbar unter dem offenen Plan. Die Web-App ist nicht betroffen (kein `click` nach einem Zug, zusätzlich Sperre `kvSwT`, Test prüft „Plan bleibt zu“).
 - Lösung (iphone/tagesleiste-einklappen): `WischSperre` – während eines seitlichen Zugs und 0,45 s danach zählen Tipps auf Kreise, Stapel und „+“ nicht (Plan öffnen, Ort zeigen, Hinzufügen).
 - Test: Oberflächentest prüft nach dem Wischen, dass „kplan-name“ fehlt und die Punktlinie da ist.
+<<<<<<< HEAD
 
 ## 20.12.2026 – iPhone: Entdecken-Vollbild öffnen/schließen verschiebt den Beitrag
 - Symptom (Ferdinand, IMG_3577/IMG_3578): Im Vollbild beginnt der Beitrag erst in der Mitte, oben scheint der vorige mit Person/Nachweis durch, × und 1/3 sitzen mitten im Bild. Nach dem Schließen ist das Foto oben abgeschnitten, darunter schwarz, der nächste Beitrag schon im Bild.
 - Ursache: Vollbild an/aus ändert die Höhe des seitenweise einrastenden ScrollViews (jede Seite = Feldhöhe). Der Versatz bleibt dabei in alten Punkten (Index × alte Höhe), passt also nicht mehr zu den neuen Seiten. Das `scrollTo` im `onChange` der Höhe lief vor dem Neu-Layout (der Wechsel war animiert) und wirkte nicht; zusätzlich sprang `aktuell` (scrollPosition) auf den vorigen Beitrag. Web nicht betroffen (`dcFs` setzt `scrollTop = i·Höhe` nach dem Klassenwechsel, Test prüft das).
 - Lösung (iphone/entdecken-vollbild): angetippten Beitrag merken (`vollbildZiel`), Wechsel ohne Animation, `scrollPosition(id:anchor: .top)`, `scrollTo` sofort, nach dem nächsten Layout und 0,15 s später, immer ohne Bewegung. Regel docs/FALLEN.md 6.
 - Test: `ProfilAblaufTests.testEntdeckenVollbildScrollen` prüft × oben, Name im Bild, nach dem Schließen nur eine Karte im Bild unter der Auswahl.
+=======
+- Test: Oberflächentest `ChatAblaufTests.testFavoritImChatOhneSpaetenHinweis` (Chat-Info › Favorit an/aus, zurück zur Übersicht, kein Alert).
+
+## 20.12.2026 – iPhone: Kreis „Favorit“ schaltet erst nach der Server-Meldung um
+- Symptom (Mac-Prüfer, testFavoritImChatOhneSpaetenHinweis rot): Tipp auf den Kreis „Favorit“ in der Chat-Info ändert ihn nicht (bleibt „aus“), in der App erst nach der Firestore-Rückmeldung.
+- Ursache: `ChatModell.einstellen` übernimmt Änderungen „sofort anzeigen“ nur für bekannte Felder; `fav` fehlte (beim Bau von Favoriten am 19.12. nicht ergänzt) – ohne Firebase (Vorschau/Tests) schaltet er nie.
+- Lösung: `case "fav": e.favorit = (v as? Bool) ?? false` im Sofort-Block.
+- Test: `ChatAblaufTests.testFavoritImChatOhneSpaetenHinweis`.
+>>>>>>> origin/main
+
+## 20.12.2026 – iPhone: × im Entdecken-Vollbild meldet 34 statt 44 pt (Mac-Prüflauf)
+- Symptom: `testEntdeckenVollbildScrollen` rot, „× im Vollbild kleiner als 44 pt“ (gemessen 34); im Bild ist das × richtig groß.
+- Ursache: Seit dem Wechsel ohne Animation (791e58ee) behält der Bedienungshilfen-Rahmen des Knopfs nach dem Größenwechsel die alte Größe.
+- Lösung (iphone/entdecken-vollbild, Vorschlag Mac-Prüfer): `.id(vollbild)` am Knopf, SwiftUI legt ihn je Zustand neu an; `contentTransition` entfernt. Regel docs/FALLEN.md 6.
+- Test: derselbe Oberflächentest, auf dem Mac mit dieser Zeile grün.

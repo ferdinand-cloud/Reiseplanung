@@ -21,6 +21,21 @@ struct ChatLoeschenTests {
         #expect(ChatLoeschen.leiste(2) == "2 ausgewählt")
     }
 
+    /// Weiterleiten mit Auswahl (IMG_3579, 20.12.2026): wählbar, Reihenfolge, Teilen-Text
+    @Test func weiterleitenAuswahl() {
+        let a = ChatNachricht(id: "m1", felder: ["from": ich, "at": 1, "t": "Hallo"])
+        let f = ChatNachricht(id: "m2", felder: ["from": du, "at": 2, "t": "", "al": [["id": "f1", "th": "x", "w": 1, "h": 1]]])
+        let v = ChatNachricht(id: "m3", felder: ["from": du, "at": 3, "t": "", "vo": ["d": 3, "n": 0]])
+        let weg = ChatNachricht(id: "m4", felder: ["from": ich, "at": 4, "del": true])
+        let o = ChatNachricht(id: "m5", felder: ["from": du, "at": 5, "t": "Hier", "place": ["n": "Café Lisboa", "c": "essen"]])
+        #expect(ChatLoeschen.waehlbar(a, art: .weiterleiten) && ChatLoeschen.waehlbar(f, art: .weiterleiten) && ChatLoeschen.waehlbar(o, art: .weiterleiten))
+        #expect(!ChatLoeschen.waehlbar(v, art: .weiterleiten) && !ChatLoeschen.waehlbar(weg, art: .weiterleiten))
+        #expect(ChatLoeschen.waehlbar(v, art: .loeschen) && ChatLoeschen.waehlbar(v, art: .alle))
+        let r = ChatLoeschen.inReihenfolge([a, f, v, weg, o], ["m5", "m1", "m3"], art: .weiterleiten)
+        #expect(r.map(\.id) == ["m1", "m5"])
+        #expect(ChatLoeschen.teilenText([a, o]) == "Hallo\n\nHier\nCafé Lisboa")
+    }
+
     @Test func hinweisUndDateien() {
         let m = ChatNachricht(id: "m1", felder: ["from": ich, "at": 42, "t": "Fotos",
                                                  "al": [["id": "f1", "th": "x", "w": 1, "h": 1, "st": 1], ["id": "f2", "th": "x", "w": 1, "h": 1]],

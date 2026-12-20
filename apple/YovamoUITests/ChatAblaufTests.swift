@@ -531,6 +531,31 @@ final class ChatAblaufTests: XCTestCase {
         XCTAssertTrue(app.buttons["chat-kopf-name"].firstMatch.waitForExistence(timeout: 3), "Tipp in den Chat beendet die Suche nicht")
     }
 
+    /// Favorit im Chat setzen (Chat-Info-Kreis) und zurück: in der Übersicht erscheint KEIN verspäteter Hinweis
+    /// „Zu Favoriten hinzugefügt“ (Fehlerprotokoll 20.12.2026); der Kreis zeigt den Zustand.
+    @MainActor func testFavoritImChatOhneSpaetenHinweis() throws {
+        starten()
+        oeffne("anna")
+        let name = app.buttons["chat-kopf-name"].firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 4))
+        name.tap()
+        let fav = app.buttons["chat-info-favorit"].firstMatch
+        XCTAssertTrue(fav.waitForExistence(timeout: 4), "Kreis „Favorit“ in der Chat-Info fehlt")
+        let vorher = fav.value as? String
+        fav.tap()
+        sleep(1)
+        XCTAssertNotEqual(fav.value as? String, vorher, "Kreis „Favorit“ schaltet nicht um")
+        XCTAssertFalse(app.alerts.firstMatch.exists, "Hinweis erscheint schon in der Chat-Info")
+        fav.tap()   // zurückstellen, damit andere Tests gleich bleiben
+        sleep(1)
+        app.navigationBars.buttons.element(boundBy: 0).tap()   // Chat-Info → Chat
+        XCTAssertTrue(name.waitForExistence(timeout: 3))
+        app.navigationBars.buttons.element(boundBy: 0).tap()   // Chat → Übersicht
+        pruefeZurueck(auf: "Chats", "Favorit im Chat, zurück")
+        sleep(1)
+        XCTAssertFalse(app.alerts.firstMatch.exists, "verspäteter Favoriten-Hinweis in der Übersicht: \(app.alerts.firstMatch.label)")
+    }
+
     /// Löschen wie IMG_3528/3529 (Ferdinand 19.12.2026): Halten › Löschen startet die Auswahl ohne Einfliegen (Nachricht bleibt
     /// auf ihrer Höhe), oben ×, unten „N ausgewählt“; Antippen wählt/abwählt; Papierkorb öffnet „Nachricht löschen?“ von unten
     /// mit „Für alle“ (eigene) und „Für mich“; × im Bereich lässt die Auswahl stehen; „Für mich löschen“ blendet aus und beendet sie.
@@ -585,6 +610,43 @@ final class ChatAblaufTests: XCTestCase {
         XCTAssertFalse(app.staticTexts[text].firstMatch.exists, "Nachricht ist nach „Für mich löschen“ noch da")
         XCTAssertFalse(ende.exists, "Auswahl endet nach dem Löschen nicht")
         XCTAssertTrue(eingabe.isHittable, "Eingabe kommt nach dem Löschen nicht zurück")
+    }
+
+    /// Weiterleiten wie IMG_3579 (Ferdinand 20.12.2026): Halten › Weiterleiten startet dieselbe Auswahl (gehaltene gewählt),
+    /// Leiste Weiterleiten · „N ausgewählt“ mittig · Teilen; der Pfeil öffnet „Weiterleiten an“; × beendet die Auswahl.
+    @MainActor func testWeiterleitenMitAuswahl() throws {
+        starten()
+        oeffne("anna")
+        let text = "Samstag passt perfekt"
+        let m = app.staticTexts[text].firstMatch
+        XCTAssertTrue(m.waitForExistence(timeout: 3))
+        if !m.isHittable { if m.frame.minY < app.frame.midY { app.swipeDown(velocity: .slow) } else { app.swipeUp() }; sleep(1) }
+        sleep(1)
+        m.press(forDuration: 1.0)
+        sleep(1)
+        let weiter = app.buttons["Weiterleiten"].firstMatch
+        guard weiter.waitForExistence(timeout: 3), weiter.isHittable else { throw XCTSkip("Halten-Menü zeigt „Weiterleiten“ im Simulator nicht antippbar") }
+        weiter.tap()
+        let ende = app.buttons["chat-auswahl-ende"].firstMatch
+        XCTAssertTrue(ende.waitForExistence(timeout: 4), "Auswahl startet nicht (× oben fehlt)")
+        sleep(1); bild("weiterleiten-1-auswahl")
+        let zahl = app.staticTexts["chat-auswahl-zahl"].firstMatch
+        XCTAssertTrue(zahl.waitForExistence(timeout: 2))
+        XCTAssertEqual(zahl.label, "1 ausgewählt")
+        let pfeil = app.buttons["chat-auswahl-weiterleiten"].firstMatch, teilen = app.buttons["chat-auswahl-teilen"].firstMatch
+        XCTAssertTrue(pfeil.exists && teilen.exists, "Leiste ohne Weiterleiten/Teilen")
+        XCTAssertFalse(app.buttons["chat-auswahl-loeschen"].firstMatch.exists, "Papierkorb in der Weiterleiten-Auswahl")
+        XCTAssertLessThan(pfeil.frame.midX, zahl.frame.minX, "Weiterleiten nicht links")
+        XCTAssertGreaterThan(teilen.frame.midX, zahl.frame.maxX, "Teilen nicht rechts")
+        XCTAssertEqual(zahl.frame.midX, app.frame.midX, accuracy: 12, "Zahl nicht mittig")
+        pfeil.tap()
+        XCTAssertTrue(app.navigationBars["Weiterleiten an"].firstMatch.waitForExistence(timeout: 4) || app.staticTexts["Weiterleiten an"].firstMatch.waitForExistence(timeout: 1),
+                      "„Weiterleiten an“ erscheint nicht")
+        sleep(1); bild("weiterleiten-2-an")
+        app.swipeDown(velocity: .fast); sleep(1)
+        XCTAssertTrue(ende.exists, "Auswahl endet beim Schließen von „Weiterleiten an“")
+        ende.tap(); sleep(1)
+        XCTAssertFalse(ende.exists, "× beendet die Auswahl nicht")
     }
 
     /// „Für alle löschen“ (19.12.2026): eigene Nachricht wird zum Hinweis „Du hast diese Nachricht gelöscht.“, die Auswahl endet

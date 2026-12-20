@@ -499,11 +499,13 @@ struct VorschlagKarte: View {
                         .font(.system(size: vollbild ? 17 : 13, weight: vollbild ? .semibold : .medium))
                         .frame(width: vollbild ? 44 : 34, height: vollbild ? 44 : 34)
                         .glassEffect(.regular.tint(.black.opacity(0.15)).interactive(), in: .circle)
-                        .contentTransition(.symbolEffect(.replace))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(vollbild ? "Vollbild schließen" : "Vollbild")
                 .accessibilityIdentifier("entdecken.vollbild")
+                // eigene Identität je Zustand: ohne Animation behielt der Bedienungshilfen-Rahmen nach dem Wechsel die alte
+                // Größe 34 pt, obwohl das × 44 pt groß gezeichnet war (Mac-Prüflauf 20.12.2026, FALLEN 6)
+                .id(vollbild)
             }
             .foregroundStyle(.white)
             // in der Kartenecke; im Vollbild unter der Statusleiste (Web `top: safe-area + 6px; right: 10px`)
