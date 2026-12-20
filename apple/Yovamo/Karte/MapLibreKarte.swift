@@ -416,6 +416,11 @@ struct MapLibreKarte: UIViewRepresentable {
             guard let m = g.view as? MLNMapView, stilFertig else { return }
             let p = g.location(in: m)
             if let t = eltern?.kartenTipp {
+                // Wählmodus „Weg lenken“: Tipp auf eine Marke (Wegpunkt) geht an die Marke, nicht als Kartentipp
+                // (der eigene Tipp-Erkenner gewinnt, MapLibre meldet didSelect hier nicht; 20.12.2026)
+                var v = m.hitTest(p, with: nil)
+                while let w = v, !(w is MLNAnnotationView) { v = w.superview }
+                if let mk = ((v as? MLNAnnotationView)?.annotation as? MarkenPunkt)?.marke { eltern?.markeGetippt(mk); return }
                 let k = m.convert(p, toCoordinateFrom: m)
                 t(k.latitude, k.longitude)
                 return
