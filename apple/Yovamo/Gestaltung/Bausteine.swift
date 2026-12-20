@@ -190,6 +190,45 @@ extension View {
     }
 }
 
+/// Einheitliches Suchfeld (Ferdinand 20.12.2026: „überall das graue Apple-Suchfeld“, Vorbild Kartensuche):
+/// graue Kapsel (`tertiarySystemFill`), ohne Rand und ohne Glas, Lupe links, Löschen-Kreis rechts sobald Text da ist.
+/// Eigene Suchfelder mit besonderem Inhalt nehmen nur die Form `.suchfeldKapsel()`.
+struct Suchfeld: View {
+    let prompt: String
+    @Binding var text: String
+    var fokus: FocusState<Bool>.Binding?
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass").font(.system(size: 17, weight: .light)).foregroundStyle(Farbe.leise)
+            feld
+            if !text.isEmpty {
+                Button { text = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Farbe.leise) }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Suche leeren")
+            }
+        }
+        .suchfeldKapsel()
+    }
+
+    @ViewBuilder private var feld: some View {
+        let t = TextField(prompt, text: $text)
+            .submitLabel(.search)
+            .autocorrectionDisabled()
+            .textInputAutocapitalization(.never)
+        if let fokus { t.focused(fokus) } else { t }
+    }
+}
+
+extension View {
+    /// Form des einheitlichen Suchfelds (siehe `Suchfeld`)
+    func suchfeldKapsel(hoehe: CGFloat = 46) -> some View {
+        padding(.horizontal, 14)
+            .frame(height: hoehe)
+            .background(Color(.tertiarySystemFill), in: Capsule())
+    }
+}
+
 /// Kopf eines Bereichs von unten: Titel mittig, × rechts (Web-Regel 08.12.: × immer rechts), optional links ein Knopf
 struct BereichKopf<Links: View>: View {
     let titel: String

@@ -270,9 +270,7 @@ struct EmojiWahl: View {
                         .accessibilityAddTraits(.isButton)
                 }
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
-            .background(Farbe.feld, in: .capsule)
+            .suchfeldKapsel()
             .padding(.horizontal, 16)
             .padding(.top, 18)
             .padding(.bottom, 8)

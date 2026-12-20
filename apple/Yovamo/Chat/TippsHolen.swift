@@ -83,9 +83,7 @@ struct TippsHolenBlatt: View {
                 }
                 if wen == .auswahl {
                     Section {
-                        TextField("Freunde suchen", text: $suche)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
+                        Suchfeld(prompt: "Freunde suchen", text: $suche)
                         let q = suche.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "@", with: "")
                         ForEach(freunde.map { ($0, modell.name($0)) }.sorted { $0.1.localizedCompare($1.1) == .orderedAscending }
                                     .filter { q.isEmpty || ChatLogik.passt($0.1, suche: q) }, id: \.0) { u, nm in

@@ -89,8 +89,7 @@ struct EntdeckenFilterBereich: View {
                         .buttonStyle(.plain).accessibilityLabel("Suche leeren")
                 }
             }
-            .padding(.horizontal, 14).frame(height: 44)
-            .background(Farbe.feld, in: Capsule())
+            .suchfeldKapsel()
             // × wie in allen Bereichen (Ferdinand 17.12.: war grau hinterlegt – `role: .close` + eigenes Glas am Etikett)
             SchliessenKnopf { schliessen() }
         }

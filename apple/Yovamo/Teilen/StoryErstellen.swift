@@ -359,10 +359,7 @@ struct StoryErstellen: View {
     @ViewBuilder private var ortSuche: some View {
         let q = ortFrage.trimmingCharacters(in: .whitespaces).lowercased()
         let l = orteAusReisen.filter { q.isEmpty || $0.name.lowercased().contains(q) }.prefix(40)
-        TextField("Ort aus deinen Reisen suchen", text: $ortFrage)
-            .textInputAutocapitalization(.never)
-            .padding(.horizontal, 12).frame(height: 38)
-            .background(Farbe.feld, in: Capsule())
+        Suchfeld(prompt: "Ort aus deinen Reisen suchen", text: $ortFrage)
         if ort != nil {
             Button { ort = nil } label: { Label("Keinen Ort anheften", systemImage: "xmark").foregroundStyle(Farbe.text) }
         }

@@ -112,6 +112,7 @@ Wer welchen Ordner baut: `ZUSTAENDIGKEIT.md`.
 - **App Check:** Wird es erzwungen, braucht die iPhone-App App Attest (bezahltes Konto) oder einen Debug-Token aus der Konsole – vorher prüfen, sonst ist die App ausgesperrt.
 - Gestaltung: „Helles Glas, Pastell-Tage“ (`Gestaltung/Farbe.swift`), gemeinsame Bausteine in `Gestaltung/Bausteine.swift`. Formel (Ferdinand 13.12.2026): **Aufbau = Web-App; Glas, Farben, Tempo und Gesten = Apple.** Designvorschläge nur mit Bild + Entscheidungskarte, bauen erst nach Freigabe.
 - **Bereiche von unten im ÖPNV-Stil** (Ferdinand 20.12.2026: „auf den ÖPNV-Stil vereinheitlichen“): fester hellgrauer Apple-Grund, weiße Blöcke mit Trennlinien, graue Abschnittsüberschriften, × oben rechts – kein Glas. Zentral in `.bereich()` (`BlattGrund`); Blätter mit eigenen Höhen nehmen `.blattGrund()`, eigene Inseln `.blattBlock()`. Ausnahmen mit Glas: Bereiche über der Karte (`karteFrei`), `.bereich(glas: true)` (Ortskarte, Chat-Plus – Klärung offen).
+- **Suchfelder einheitlich** (Ferdinand 20.12.2026): überall das graue Apple-Suchfeld wie in der Kartensuche – `Suchfeld(prompt:text:fokus:)`, eigene Felder nur mit `.suchfeldKapsel()` (graue Kapsel `tertiarySystemFill`, 46 hoch, ohne Rand/Glas).
 
 ### Prüfliste für jede Seite (Ferdinand 13.12.2026: „denk dran die Regeln einzuhalten“)
 

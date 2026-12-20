@@ -209,9 +209,7 @@ struct ReiseMenueBlatt: View {
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
             }
-            .padding(.horizontal, 14)
-            .frame(height: 44)
-            .background(Farbe.feld, in: Capsule())
+            .suchfeldKapsel()
             if !suche.isEmpty {
                 Button("Abbrechen") { suche = ""; sucheAktiv = false }
                     .font(.system(size: 15.5)).foregroundStyle(Farbe.akzent)

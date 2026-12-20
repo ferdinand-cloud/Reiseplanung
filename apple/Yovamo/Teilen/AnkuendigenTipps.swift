@@ -384,8 +384,7 @@ struct TippSchicken: View {
                 }
             } else {
                 Section {
-                    TextField("Ort in \(gebiet) suchen", text: $suche.text)
-                        .textInputAutocapitalization(.never)
+                    Suchfeld(prompt: "Ort in \(gebiet) suchen", text: $suche.text)
                         .onChange(of: suche.text) { suche.suchen(umgebung: Self.region(x.orte)) }
                     if suche.text.trimmingCharacters(in: .whitespaces).count >= 2 {
                         if suche.laedt && suche.treffer.isEmpty { Text("Sucht …").foregroundStyle(Farbe.leise) }
@@ -523,7 +522,7 @@ struct WeiterleitenBlatt: View {
             BereichKopf(titel: "Weiterleiten", untertitel: "Fährt nach " + ankuendigung.ziel)
             List {
                 Section {
-                    TextField("Freunde suchen", text: $suche).textInputAutocapitalization(.never)
+                    Suchfeld(prompt: "Freunde suchen", text: $suche)
                 } footer: {
                     Text("Deine Freunde sehen die Ankündigung mit „Geteilt von dir“ und können Tipps schicken. Weiterleiten können sie sie nicht.")
                 }
