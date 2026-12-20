@@ -176,12 +176,19 @@ struct ReiseSeite: View {
                     .foregroundStyle(Farbe.leise)
             } else {
                 NavigationLink(value: ReiseWeg.personen) {
-                    Label(werText, systemImage: "person.2")
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundStyle(Farbe.leise)
-                        .lineLimit(1)
+                    if mitreisende.isEmpty {
+                        Label(werText, systemImage: "person.2")
+                            .font(.system(size: 14, weight: .medium))
+                            .foregroundStyle(Farbe.leise)
+                            .lineLimit(1)
+                    } else {
+                        // Gesichter-Stapel statt Text (Entwurf A, Ferdinand 20.12.2026)
+                        ReisendeStapel(ich: ich, mitreisende: mitreisende)
+                    }
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(mitreisende.isEmpty ? werText : "Reisende: " + werAlle)
+                .accessibilityIdentifier("reise-reisende")
             }
         }
     }
@@ -222,6 +229,11 @@ struct ReiseSeite: View {
         guard !m.isEmpty else { return "Nur du" }
         let namen = m.prefix(2).map { u in (FirebaseStart.an ? ProfilLader.shared.profil(u)?.name : nil) ?? modell?.personen.emails[u] ?? "Unbekannt" }
         return "Du, " + namen.joined(separator: ", ") + (m.count > 2 ? " +\(m.count - 2)" : "")
+    }
+
+    /// alle Namen für die Vorlese-Beschriftung des Gesichter-Stapels („Du, Anna, Ben, Clara“)
+    private var werAlle: String {
+        (["Du"] + mitreisende.map { u in (FirebaseStart.an ? ProfilLader.shared.profil(u)?.name : nil) ?? modell?.personen.emails[u] ?? "Unbekannt" }).joined(separator: ", ")
     }
 
     // MARK: Runde Knöpfe

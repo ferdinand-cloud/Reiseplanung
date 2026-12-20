@@ -992,7 +992,6 @@ document.addEventListener("click", function(e){
     case "wzf": wZiel = t.getAttribute("data-z") || ""; renderSheet(); scheduleOverlay(); if(!$("catPop").hidden) closeCatPop(); break;
     case "wgrp": grpSel = t.getAttribute("data-g"); renderSheet(); scheduleOverlay(); if(wfiltK==="grp" && !$("catPop").hidden) closeCatPop(); break;
     case "wfilt": openWFilt(t.getAttribute("data-k")); break;
-    case "dsopen": closeMenus(); openDaySug(); break;
     case "askopen": { var az = t.getAttribute("data-z"); openAsk(az && Z(az) ? Z(az).name : (T().orte[0] && T().orte[0].n) || T().name || "meine Reise", az || ""); break; }
     case "askpick": askKeep(); if(ASK){ var au = t.getAttribute("data-uid"); if(ASK.sel[au]) delete ASK.sel[au]; else ASK.sel[au] = 1; renderAsk(); } break;
     case "askaud": askKeep(); if(ASK){ ASK.aud = t.getAttribute("data-v") || "all"; renderAsk(); } break;
@@ -1004,7 +1003,6 @@ document.addEventListener("click", function(e){
     case "lkclose": LKIN = null; closeCatPop(); break;
     case "lkwish": lkTake(false); break;
     case "lkziel": lkTake(true); break;
-    case "dsapply": dsApply(); break;
     case "offload": offStart(); break;
     case "offstop": offStop(); break;
     case "offtgl": offToggle(); break;
@@ -1267,7 +1265,6 @@ document.addEventListener("click", function(e){
     case "zisave": ziSave(); break;
     case "zicancel": ziClose(); break;
     case "gmcat": var gc = t.getAttribute("data-cat"); delete catFilter._none; if(!gc) catFilter = {}; else if(catFilter[gc]) delete catFilter[gc]; else catFilter[gc] = 1; renderSheet(); scheduleOverlay(); renderWishCats(); break; // Gemerkt: Mehrfachauswahl, „Alle“ setzt zurück
-    case "gmstpick": jpPopover("gmst", t, gmStMenu(), "gmst"); break;
     case "gmst": gmStat = t.getAttribute("data-v") || "open"; renderSheet(); break;
     case "gmsortpick": jpPopover("gmsort", t, gmSortMenu(), "gmsort"); break;
     case "gmsort": gmView = t.getAttribute("data-v") || "nb"; lsSet("rp-gmview", gmView); renderSheet(); break;

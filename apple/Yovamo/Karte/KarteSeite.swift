@@ -85,6 +85,8 @@ struct KarteSeite: View {
     @State private var mediathekOffen = false
     @State private var kameraOffen = false
     @State private var standortOffen = false
+    /// Plus › „Ausgabe hinzufügen“: Abrechnung mit neuer Ausgabe darüber (Web kstquick)
+    @State private var ausgabeOffen = false
     /// Lange gehaltene Stelle der Karte (Web „Markierter Punkt“)
     @State private var markiert: MarkierterPunkt?
     /// Meldung unten mit Rückgängig (Verschieben)
@@ -216,6 +218,9 @@ struct KarteSeite: View {
                 }
                 .sheet(item: $markiert) { p in
                     MarkierterPunktBlatt(punkt: p, modell: modell, tag: tag, nurAnsicht: unterwegs && !beobachter) { f in plusStand = f }
+                }
+                .sheet(isPresented: $ausgabeOffen) {
+                    if let r = modell.reise { AbrechnungBlatt(reise: r, personen: modell.personen, ich: modell.ich, neueAusgabe: true) }
                 }
                 .sheet(isPresented: $standortOffen) {
                     StandortSetzenBlatt(modell: modell) { t in plusStand = FotoFortschritt(text: t, fertig: true) }
@@ -1289,6 +1294,8 @@ struct KarteSeite: View {
             mediathekOffen = true
         case .standort:
             standortOffen = true
+        case .ausgabe:
+            ausgabeOffen = true
         }
     }
 
@@ -1327,7 +1334,9 @@ struct KarteSeite: View {
         KartenUnten(gemerktZahl: modell.reise?.gemerkt.count ?? 0,
                     gemerktZeigen: !weltAn && zielAnsicht == nil && !beobachter && modell.reise != nil,
                     suchen: { bereich = .suche }, gemerkt: { bereich = .gemerkt }, tagebuch: { bereich = .plan },
-                    plusAktion: plusAktion, tavi: { blattOeffnen(.tavi) })
+                    plusAktion: plusAktion,
+                    ausgabeZeigen: !weltAn && zielAnsicht == nil && !beobachter && modell.reise != nil && modell.darfSchreiben,
+                    tavi: { blattOeffnen(.tavi) })
             .padding(.horizontal, 12)
             .padding(.bottom, 6)
             .opacity(NavigationModell.shared.laeuft ? 0 : 1)
@@ -1398,7 +1407,8 @@ extension KarteSeite {
             if let k = kopf { return AnyView(ReiseWegZiel(weg: w, kopf: k, modell: modell, beobachter: beobachter)) }
             return AnyView(ProgressView())
         case .details(let k):
-            return AnyView(ReiseAnsicht(kopf: k, uid: uid))
+            // Vorschau/Oberflächentest ohne Firebase: Beispielreise mitgeben, sonst greift die Reiseseite auf Firestore zu (Absturz 20.12.2026)
+            return AnyView(ReiseAnsicht(kopf: k, uid: uid, vorschau: vorschau.flatMap { $0.id == k.id ? $0 : nil }))
         }
     }
     var reiseModell: ReiseModell { modell }

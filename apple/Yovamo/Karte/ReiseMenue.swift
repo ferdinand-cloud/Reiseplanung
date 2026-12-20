@@ -221,18 +221,14 @@ struct ReiseMenueBlatt: View {
                 rund("person.2", "Reise-Details") { seiteOeffnen(.details(a)) }.frame(maxWidth: .infinity)
             } else {
                 rund("calendar", "Planer") { seiteOeffnen(.weg(.planer)) }.frame(maxWidth: .infinity)
-                rund("gearshape", "Einstellungen") { seiteOeffnen(.weg(.einstellungen)) }.frame(maxWidth: .infinity)
-                // Listen-Symbol wie der Reiter „Besucht“ der Web-Leiste (Ferdinand 19.12.2026, IMG_3514), nicht mehr der Haken
-                rund("list.bullet", "Erlebt") { schliessen(); erlebt() }.frame(maxWidth: .infinity)
+                // Ferdinand 20.12.2026 (IMG_3597): nur noch drei Kreise Planer · Übersicht · Reisechat.
+                // „Übersicht“ = Reiseseite (wie Tipp auf die Reise-Kachel, Web tmrsp); Einstellungen, Erlebtes und Ankündigen liegen dort.
+                rund("suitcase", "Übersicht") { seiteOeffnen(.details(a)) }.frame(maxWidth: .infinity)
                 if !vorschau {
                     ReisechatKnopf(reise: a, uid: uid).labelStyle(RundInKarte()).buttonStyle(.plain).tint(Farbe.text).frame(maxWidth: .infinity)
-                    if a.status(heute: heute) != .vorbei {
-                        AnkuendigenKnopf(reise: a, kurz: true).labelStyle(RundInKarte()).buttonStyle(.plain).tint(Farbe.text).frame(maxWidth: .infinity)
-                    }
                 } else {
-                    // Bildvergleich ohne Firebase: gleiche Knöpfe ohne Aktion, damit der Aufbau wie in der App aussieht
+                    // Bildvergleich ohne Firebase: gleicher Knopf ohne Aktion, damit der Aufbau wie in der App aussieht
                     rund("bubble.left", "Reisechat") {}.frame(maxWidth: .infinity)
-                    rund("paperplane", "Ankündigen") {}.frame(maxWidth: .infinity)
                 }
             }
         }
