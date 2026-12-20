@@ -33,6 +33,7 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 
 | Element | Wirkung | Web | iPhone |
 | --- | --- | --- | --- |
+| Suchfeld oben (20.12.2026) | steht fest, zieht sich beim Herunterziehen nicht mit; beim Runterscrollen der Treffer gleitet es weg, beim Hochscrollen (auch weit unten) sofort wieder herein; oben und mit Tastatur bleibt es (BEWEGUNG 6 Nr. 13) | `07` · gsfScroll/`.gs-weg` · C | ✅ eigenes graues Feld in `.safeAreaBar` statt `.searchable` mit großem Titel (der zog sich samt Feld mit), „Abbrechen“ daneben beim Tippen; Kern `SuchfeldScrollen` |
 | Personen-Treffer | fremdes Profil | `07` · gsPeopleSearch/pfoopen · C | ✅ `Haupt/SucheSeite.swift` (ab 2 Zeichen, ohne Blockierte/Versteckte) |
 | Reise-Treffer | Reise öffnen | `07` · gstrip · C | ✅ öffnet die Reiseseite |
 | Ort-Treffer | Ort in seiner Reise auf der Karte | `07` · gsplace · C | ✅ Ort auf der Karte (Kern `AppSuche`) |

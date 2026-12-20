@@ -12338,6 +12338,40 @@ await test("Regel: fester Kopf oben wackelt beim Überscrollen nicht – Behält
   await rp(`PROF = window.__p0; true`);
 });
 
+await test("Suche: Suchfeld steht oben fest, beim Runterscrollen weg, beim Hochscrollen wieder da (Ferdinand 20.12.2026, BEWEGUNG 6 Nr. 13)", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; PROF = PROF || {name:"Ich"}; fbDb = null; window.__dc0 = DC.items; DC.items = [];
+    for(var i = 0; i < 30; i++) DC.items.push({n:"Café "+i, c:"cafe", fname:"anna", photos:[], also:[], cm:[]});
+    openGsPage(); gsQ = "caf"; gsPeople = []; renderGs(true); true`);
+  await page.waitForTimeout(400);
+  const lage = () => rp(`var h = document.querySelector("#gsView .gs-page>.ls-head"); [Math.round(h.getBoundingClientRect().top), h.classList.contains("gs-weg"), getComputedStyle(h).opacity, $("gsView").scrollHeight - $("gsView").clientHeight]`);
+  const [top0, weg0, , max] = await lage();
+  ok(!weg0 && max > 800, "Ausgangslage falsch (Treffer zu kurz?): "+max);
+  // Herunterziehen: Behälter federt oben nicht (fester Kopf), Feld bleibt stehen
+  await page.tap("#gsIn");
+  ok(await rp(`getComputedStyle($("gsView")).overscrollBehaviorY`)==="none", "Suchseite federt oben nach – Feld zieht sich mit");
+  await rp(`document.activeElement && document.activeElement.blur(); true`);
+  const zu = async y => { await rp(`$("gsView").scrollTop = ${y}; true`); await page.waitForTimeout(120); };
+  const ruhe = op => page.waitForFunction(o => window.__rp(`getComputedStyle(document.querySelector("#gsView .gs-page>.ls-head")).opacity==="${o}"`), op, {timeout:3000}).catch(() => {});
+  for(const y of [150, 300, 500]) await zu(y);
+  await ruhe("0");
+  let L = await lage();
+  ok(L[1] && L[2]==="0" && L[0] < top0, "Feld verschwindet beim Runterscrollen nicht: "+JSON.stringify(L));
+  await shot("suche-feld-weg");
+  await zu(495);   // Zittern unter der Schwelle
+  ok((await lage())[1], "Kleines Zittern holt das Feld schon zurück");
+  await zu(470); await ruhe("1");
+  L = await lage();
+  ok(!L[1] && L[2]==="1" && Math.abs(L[0] - top0) <= 2, "Feld erscheint beim Hochscrollen nicht an seiner Stelle: "+JSON.stringify(L)+" statt "+top0);
+  await zu(700); await zu(900); ok((await lage())[1], "Feld verschwindet beim erneuten Runterscrollen nicht");
+  // Zurückfedern am Ende zählt nicht als Hochscrollen
+  await zu(max + 80); await zu(max); ok((await lage())[1], "Ende: Zurückfedern holt das Feld zurück");
+  await zu(0); await ruhe("1");
+  ok(!(await lage())[1], "Oben ist das Feld nicht da");
+  await shot("suche-feld-fest");
+  await rp(`DC.items = window.__dc0; closeGsPage(); true`);
+});
+
 await test("Profil anderer Personen: Profilbild antippen öffnet es groß, Schließen führt aufs Profil zurück", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; PROF = PROF || {name:"Ich"}; CHPROF.u_bild = {name:"bildperson", photo:"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Crect width='40' height='40' fill='red'/%3E%3C/svg%3E"}; fbDb = null; pfoOpen("u_bild"); true`); await page.waitForTimeout(800);
