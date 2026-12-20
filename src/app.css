@@ -9445,6 +9445,36 @@ button.gb-row{cursor:pointer}
 .gba-card .chg-ck svg{width:13px;height:13px}
 .gba-card .on .chg-ck{background:var(--acglas),var(--accent);box-shadow:none}
 .gba-card .gb-none{margin:6px 4px 4px;text-align:center}
+/* Einladen (Entwurf B, 20.12.2026): Umschalter Mitreisende/Beobachter, Suche, „Ausgewählt“ über den Freunden, Auswahlkreis rechts, „Einladung senden“ unten */
+.ivp-card .ivp-seg{margin:0 0 10px}
+.ivp-card .ivp-seg .pl-stb b{display:inline-flex;align-items:center;gap:5px}
+.ivp-card .ivp-seg .pl-stb svg{width:14px;height:14px;stroke-width:1.1}
+.ivp-card .ivp-why{margin:-4px 4px 10px;font-size:12.5px}
+.ivp-card .ivp-q{display:flex;align-items:center;gap:8px;min-height:46px;border-radius:23px;padding:0 16px;background:rgba(118,118,128,.12);margin:0 0 4px;color:var(--muted)}
+.ivp-card .ivp-q svg{width:18px;height:18px;flex:0 0 18px;stroke-width:1.25}
+.ivp-card .ivp-q input{flex:1;min-width:0;border:0;background:none;outline:0;font:inherit;font-size:16px;color:var(--ink);padding:0}
+.ivp-card .ivp-res{max-height:min(48vh,440px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+.ivp-card .ivp-lbl{display:flex;justify-content:space-between;margin:14px 4px 6px}
+.ivp-card .ivp-isl{border-radius:16px;background:var(--pg-isl,rgba(255,255,255,.78));box-shadow:0 0 0 .5px var(--hair,var(--line));overflow:hidden}
+.ivp-card .ivp-row{position:relative;display:flex;align-items:center;gap:12px;width:100%;height:56px;padding:0 14px;border:0;border-radius:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.ivp-card .ivp-row + .ivp-row::before{content:"";position:absolute;top:0;left:66px;right:0;height:.5px;background:var(--hair,var(--line))}
+.ivp-card .ivp-tx{flex:1;min-width:0;display:flex;flex-direction:column}
+.ivp-card .ivp-tx b{font-weight:500;font-size:15.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ivp-card .ivp-tx small{font-size:13.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ivp-card .ivp-av{width:40px;height:40px;flex:0 0 40px;font-size:16px;font-weight:600}
+.ivp-card .frs-av.init{background:hsl(var(--avh,212) 45% 92%);color:hsl(var(--avh,212) 32% 44%)}
+.ivp-card .ivp-mail{display:grid;place-items:center;border-radius:50%;background:rgba(118,118,128,.12);color:var(--muted)}
+.ivp-card .ivp-mail svg{width:19px;height:19px;stroke-width:1.1}
+.ivp-card .ivp-off{cursor:default;opacity:.6}
+.ivp-card .chg-ck{width:26px;height:26px;flex:none;border-radius:50%;box-shadow:inset 0 0 0 1.25px rgba(60,60,67,.3);display:grid;place-items:center;color:var(--onac,#fff)}
+.ivp-card .chg-ck svg{width:13px;height:13px}
+.ivp-card .on .chg-ck{background:var(--acglas),var(--accent);box-shadow:none}
+.ivp-card .ivp-none{margin:14px 6px 0;text-align:center}
+.ivp-card .ivp-hint{margin:12px 6px 4px;font-size:12.5px}
+.ivp-card .ivp-foot{display:flex;flex-direction:column;gap:6px}
+.ivp-card .ivp-sum{min-height:15px;text-align:center;font-size:12.5px;color:var(--muted)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .ivp-card .frs-av.init{background:hsl(var(--avh,212) 22% 26%);color:hsl(var(--avh,212) 40% 78%)} }
+:root[data-theme="dark"] .ivp-card .frs-av.init{background:hsl(var(--avh,212) 22% 26%);color:hsl(var(--avh,212) 40% 78%)}
 
 
 /* ===== Rückfrage „Schwebende Glasinseln“ (Entwurf C, Ferdinand 11.12.2026; BEWEGUNG.md Block 2 Nr. 16) – askConfirm/askChoice (cfShow).

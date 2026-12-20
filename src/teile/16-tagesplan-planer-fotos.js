@@ -66,7 +66,7 @@ function plRender(){
   if(PLHM || (PLH && PLH.d)){ PLHDIRTY = true; return; }   // Menü/Ziehen am Ziel liegt in #plView: erst danach neu zeichnen
   var t = T(); if(!t || t.ziel || noTrip()){ closePl(); return; }
   var ae = document.activeElement, gp = ae && el.contains(ae) && ae.getAttribute && ae.getAttribute("data-geo"), gv = gp ? ae.value : "", gr = gp && $("geo-"+gp.replace(".","-")) ? $("geo-"+gp.replace(".","-")).innerHTML : "";
-  el.classList.toggle("plb", PL.v==="plan"); var st = el.scrollTop; el.innerHTML = "<div class=\"pf pl\">"+(/^set/.test(PL.v) ? plSetHTML(t) : PL.v==="stay" ? plStayHTML(t) : plHTML(t))+"</div>"; el.scrollTop = st; fillPhotos(el); if(PL.v==="seti") rsFilter();
+  el.classList.toggle("plb", PL.v==="plan"); var st = el.scrollTop; el.innerHTML = "<div class=\"pf pl\">"+(/^set/.test(PL.v) ? plSetHTML(t) : PL.v==="stay" ? plStayHTML(t) : plHTML(t))+"</div>"; el.scrollTop = st; fillPhotos(el);
   if(gp){ var g2 = el.querySelector("[data-geo='"+gp+"']"); if(g2){ g2.value = gv; var r2 = $("geo-"+gp.replace(".","-")); if(r2) r2.innerHTML = gr; try { g2.focus({preventScroll:true}); } catch(e){ g2.focus(); } } }
 }
 function plHead(t, title, sub, gear){
@@ -254,20 +254,6 @@ function plSetHTML(t){
     if(!mv && !RO) h += obsvHTML(t);
     return h;
   }
-  if(PL.v==="seti"){
-    var iv = PL.ir==="viewer", mm = META[id] || {};
-    var h2 = shHead(back, iv ? "Beobachter einladen" : t && t.nach ? "Wer war dabei?" : "Mitreisende einladen", sub, "");   // nachgetragene Reise: Frage „Warst du dabei?“ (B7, 11.12.)
-    h2 += "<form class=\"rs-fld\" id=\"rsForm\" autocomplete=\"off\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"8.5\" cy=\"8.5\" r=\"5.5\"/><path d=\"M13 13l4 4\"/></svg>"+"<input type=\"search\" id=\"rsQ\" inputmode=\"email\" placeholder=\"Name oder E-Mail\" value=\""+esc(PL.q||"")+"\" autocomplete=\"off\" enterkeyhint=\"send\" aria-label=\"Name oder E-Mail\"></form>";
-    var cand = FR.friends.filter(function(f){ return f.email; });
-    h2 += "<div class=\"ag-lbl rs-lbl rs-flbl\">Freunde</div><div class=\"rs-isl rs-list rs-fr\">"+cand.map(function(f){
-      var inT = (mm.members||[]).indexOf(f.uid) > -1, inv0 = (mm.invites||[]).indexOf(f.email) > -1;
-      return rsLi(inT || inv0 ? "" : "invfriend", inT || inv0 ? "" : " data-mail=\""+esc(f.email)+"\" data-name=\""+esc(f.name||"")+"\"", rsAv(atn(f.name||"?")), esc(atn(f.name||f.email)), inT ? "schon in der Reise" : inv0 ? "eingeladen" : "",
-        inT || inv0 ? "<span class=\"rs-ok\">"+ic("ok")+"</span>" : "<span class=\"rs-add\">"+ic("plus")+"</span>").replace("class=\"rs-li\"", "class=\"rs-li\" data-q=\""+esc((f.name||"")+" "+f.email).toLowerCase()+"\""); }).join("")+"</div>";
-    if(!cand.length) h2 += "<p class=\"note rs-nofr\">Noch keine Freunde – lade per E-Mail ein.</p>";
-    h2 += "<div class=\"ag-lbl rs-lbl\">Per E-Mail</div><div class=\"rs-isl\">"+rsLi("rsmail", "", rsIc("mail"), "An E-Mail einladen", "<span id=\"rsMailSub\">Tippe oben eine E-Mail-Adresse ein</span>", "")+"</div>";
-    h2 += "<p class=\"note\">Es wird keine E-Mail verschickt: Die Einladung erscheint in der App bei den Mitteilungen und oben im Profil.</p>";
-    return h2;
-  }
   if(PL.v==="setl"){ return shHead(back, "Link zum Mitverfolgen", sub, "")+(m && isOwnerOf(id) ? vlBlock(id, m) : ""); }
   // Übersicht
   var h3 = shHead(shBtn("plclose", PL.from==="plan"), "Reise-Einstellungen", sub, "");
@@ -293,13 +279,6 @@ function plSetHTML(t){
   else if(share && m.owner && !isOwnerOf(id)) h3 += "<div class=\"row tf-del pl-del\"><button type=\"button\" class=\"btn deltrip\" data-act=\"mleave\" data-trip=\""+esc(id)+"\">Reise verlassen</button></div>";
   return h3;
 }
-/* Einladen: Freunde nach Name/E-Mail filtern, E-Mail-Zeile zeigt die getippte Adresse */
-function rsFilter(){ var q = $("rsQ"); if(!q) return; var v = (q.value||"").trim().toLowerCase(); PL.q = q.value;
-  document.querySelectorAll("#plView .rs-fr .rs-li").forEach(function(r){ r.hidden = !!v && (r.getAttribute("data-q")||"").indexOf(v) < 0; });
-  var fr = document.querySelector("#plView .rs-fr"), any = fr && fr.querySelector(".rs-li:not([hidden])"), fl = document.querySelector("#plView .rs-flbl"); if(fr) fr.hidden = !any; if(fl) fl.hidden = !any;
-  var ok = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v), sub = $("rsMailSub"); if(sub) sub.textContent = ok ? v : "Tippe oben eine E-Mail-Adresse ein";
-  var b = document.querySelector("#plView [data-act=rsmail]"); if(b) b.classList.toggle("rs-on", ok); }
-document.addEventListener("input", function(e){ if(e.target && e.target.id==="rsQ") rsFilter(); });
 /* Menü an einer Person: Rolle (nur Mitreisende) und Entfernen */
 function rsRoleMenu(u, btn){
   var id = S.cur, m = META[id] || {}, r = roleOf(id, u), it = function(act, lbl, on, x){ return "<button type=\"button\" role=\"menuitem\" data-act=\""+act+"\" data-uid=\""+esc(u)+"\""+(x||"")+"><span class=\"cm-t\"><b>"+lbl+"</b></span>"+(on ? "<b class=\"ck\">✓</b>" : "")+"</button>"; };
@@ -308,6 +287,63 @@ function rsRoleMenu(u, btn){
   jpPopover(id, btn, h, "rsrole");
 }
 function rsInvMenu(mail, btn){ jpPopover(S.cur, btn, "<button type=\"button\" role=\"menuitem\" data-act=\"minvdel\" data-mail=\""+esc(mail)+"\"><span class=\"cm-t\"><b>Einladung zurückziehen</b></span></button>", "rsinv"); }
+/* Einladen als Bereich von unten (Entwurf B, Ferdinand 20.12.2026): Umschalter Mitreisende/Beobachter, Suche nach Name oder E-Mail,
+   Personen antippen = auswählen (mehrere), Abschnitt „Ausgewählt“ bleibt auch beim Suchen oben, „Einladung senden“ lädt alle auf einmal ein.
+   Schon Beteiligte und Eingeladene erscheinen nicht. Normale Mitreisende laden nur Beobachter ein (F2, 07.12.). */
+var INVP = null, IVPMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+function invpOpen(role){ var id = S.cur; if(!META[id] || isViewerOf(id)) return; var t = T();
+  INVP = {id:id, role:role==="viewer" || !canManage(id) ? "viewer" : "member", sel:{}, ord:[], q:"", nach:!!(t && t.nach)}; if(INVP.nach) INVP.role = "member"; invpRender(true); }
+function invpClose(){ INVP = null; var el = $("invPop"); if(el) el.hidden = true; }
+function invpTaken(mail, uid){ var m = META[INVP.id] || {}; return mail===myMail() || (m.invites||[]).indexOf(mail) > -1 || !!uid && ((m.members||[]).indexOf(uid) > -1 || (m.viewers||[]).indexOf(uid) > -1 || m.owner===uid); }
+function invpCand(){ return FR.friends.filter(function(f){ return f.email && !invpTaken(f.email, f.uid); }).map(function(f){ return {mail:f.email, uid:f.uid||"", name:f.name||f.email}; })
+  .sort(function(a, b){ return a.name.localeCompare(b.name); }); }
+function invpRow(p){ var on = !!INVP.sel[p.mail];
+  return "<button type=\"button\" class=\"ivp-row"+(on ? " on" : "")+"\" data-act=\"invpsel\" data-mail=\""+esc(p.mail)+"\" data-name=\""+esc(p.name)+"\" data-uid=\""+esc(p.uid||"")+"\" aria-pressed=\""+on+"\">"+
+    (p.uid ? chAv(p.uid, "frs-av ivp-av") : "<span class=\"ivp-av ivp-mail\">"+ic("mail")+"</span>")+"<span class=\"ivp-tx\"><b>"+esc(p.name)+"</b>"+(p.sub ? "<small>"+p.sub+"</small>" : "")+"</span><span class=\"chg-ck\">"+(on ? CHGCK : "")+"</span></button>"; }
+function invpRes(){ if(!INVP) return ""; var q = INVP.q.trim().toLowerCase().replace(/^@/, ""), h = "";
+  if(INVP.ord.length) h += "<div class=\"ag-lbl ivp-lbl\"><span>Ausgewählt</span><span>"+INVP.ord.length+"</span></div><div class=\"ivp-isl ivp-sel\">"+INVP.ord.map(function(k){ return invpRow(INVP.sel[k]); }).join("")+"</div>";
+  var all = invpCand(), hit = all.filter(function(p){ return !INVP.sel[p.mail] && (!q || norm(p.name).indexOf(norm(q)) > -1 || p.mail.indexOf(q) > -1); });
+  if(IVPMAIL.test(q) && !INVP.sel[q] && !all.some(function(p){ return p.mail===q; })){
+    var tk = invpTaken(q, "");
+    h += "<div class=\"ag-lbl ivp-lbl\"><span>E-Mail-Adresse</span></div><div class=\"ivp-isl\">"+(tk ? "<div class=\"ivp-row ivp-off\"><span class=\"ivp-av ivp-mail\">"+ic("mail")+"</span><span class=\"ivp-tx\"><b>"+esc(q)+"</b><small>"+(q===myMail() ? "Das bist du selbst" : "Schon eingeladen")+"</small></span></div>"
+      : invpRow({mail:q, uid:"", name:q, sub:"Noch nicht in deinen Freunden"}))+"</div>"; }
+  if(hit.length) h += "<div class=\"ag-lbl ivp-lbl\"><span>Freunde</span>"+(q ? "<span>"+hit.length+(hit.length===1 ? " Treffer" : " Treffer")+"</span>" : "")+"</div><div class=\"ivp-isl ivp-fr\">"+hit.map(invpRow).join("")+"</div>";
+  else if(q && !IVPMAIL.test(q)) h += "<p class=\"note ivp-none\">Kein Freund passt zu dieser Eingabe. Du kannst auch eine E-Mail-Adresse eintippen.</p>";
+  else if(!q && !all.length) h += "<p class=\"note ivp-none\">"+(FR.friends.length ? "Alle deine Freunde sind schon dabei oder eingeladen." : "Noch keine Freunde.")+" Tippe oben eine E-Mail-Adresse ein.</p>";
+  return h+"<p class=\"note ivp-hint\">Wer schon dabei oder eingeladen ist, erscheint hier nicht. Es wird keine E-Mail verschickt: Die Einladung erscheint in der App bei den Mitteilungen und oben im Profil.</p>"; }
+function invpFoot(){ var n = INVP ? INVP.ord.length : 0, vw = INVP && INVP.role==="viewer";
+  return "<div class=\"pop-foot ivp-foot\"><small class=\"ivp-sum\">"+(n ? (n===1 ? "1 Person" : n+" Personen")+(INVP.nach ? "" : " als "+(vw ? "Beobachter" : "Mitreisende")) : "")+"</small>"+
+    "<button type=\"button\" class=\"pf-go\" data-act=\"invpsend\""+(n && !INVP.busy ? "" : " disabled")+">"+(INVP && INVP.nach ? "Fragen senden" : "Einladung senden")+"</button></div>"; }
+function invpRender(first){
+  if(!INVP) return; var el = buPop("invPop", invpClose), man = canManage(INVP.id), vw = INVP.role==="viewer", ttl = INVP.nach ? "Wer war dabei?" : "Einladen";
+  var sb = function(v, lbl){ var on = INVP.role===v, lk = v==="member" && !man;
+    return "<button type=\"button\" class=\"pl-stb"+(lk ? " ivp-lk" : "")+"\" data-act=\"invprole\" data-v=\""+v+"\" aria-pressed=\""+on+"\""+(lk ? " disabled" : "")+"><b>"+(lk ? ic("lock") : "")+lbl+"</b></button>"; };
+  var h = "<div class=\"pop-card ivp-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\""+ttl+"\">"+buHead(ttl, "data-act=\"invpx\"")+
+    (INVP.nach ? "" : "<div class=\"pl-stseg ivp-seg\" role=\"group\" aria-label=\"Einladen als\">"+sb("member", "Mitreisende")+sb("viewer", "Beobachter")+"</div>"+
+      (man ? "" : "<p class=\"note ivp-why\">Mitreisende können nur Admins einladen.</p>"))+
+    "<label class=\"frs-q ivp-q\">"+FRSICO+"<input type=\"search\" id=\"ivpQ\" value=\""+esc(INVP.q)+"\" placeholder=\"Name oder E-Mail-Adresse\" aria-label=\"Name oder E-Mail-Adresse\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\" enterkeyhint=\"search\"></label>"+
+    "<div class=\"ivp-res\">"+invpRes()+"</div>"+invpFoot()+"</div>";
+  if(first || el.hidden) buShow(el, h);
+  else { var r = el.querySelector(".ivp-res"), st = r ? r.scrollTop : 0; el.innerHTML = h; var r2 = el.querySelector(".ivp-res"); if(r2) r2.scrollTop = st; }
+}
+/* Nur Liste und Fuß neu (Suchfeld behält Fokus und Tastatur) */
+function invpUpd(){ var el = $("invPop"); if(!el || !INVP) return; var r = el.querySelector(".ivp-res"), f = el.querySelector(".ivp-foot"), q = $("ivpQ");
+  var go = function(){ if(r){ var st = r.scrollTop; r.innerHTML = invpRes(); r.scrollTop = st; } if(f) f.outerHTML = invpFoot(); };
+  if(q && document.activeElement===q) kbHold(q, go); else go(); }
+function invpTog(t){ if(!INVP) return; var k = t.getAttribute("data-mail"); if(!k) return;
+  if(INVP.sel[k]){ delete INVP.sel[k]; INVP.ord = INVP.ord.filter(function(x){ return x!==k; }); }
+  else { INVP.sel[k] = {mail:k, uid:t.getAttribute("data-uid")||"", name:t.getAttribute("data-name")||k, sub:t.getAttribute("data-uid") ? "" : "Noch nicht in deinen Freunden"}; INVP.ord.push(k);
+    if(!t.getAttribute("data-uid") && INVP.q.trim().toLowerCase()===k){ INVP.q = ""; var q = $("ivpQ"); if(q) q.value = ""; } }
+  invpUpd(); }
+function invpRole(v){ if(!INVP || INVP.nach) return; if(v==="member" && !canManage(INVP.id)) return; INVP.role = v==="viewer" ? "viewer" : "member";
+  var el = $("invPop"); if(!el) return; [].forEach.call(el.querySelectorAll("[data-act=invprole]"), function(b){ b.setAttribute("aria-pressed", b.getAttribute("data-v")===INVP.role); }); invpUpd(); }
+function invpSend(){ if(!INVP || INVP.busy || !INVP.ord.length) return; var P = INVP, ms = P.ord.slice(), FV = window.firebase.firestore.FieldValue;
+  var u = {invites:FV.arrayUnion.apply(FV, ms)}; u.viewInvites = P.role==="viewer" ? FV.arrayUnion.apply(FV, ms) : FV.arrayRemove.apply(FV, ms);
+  P.busy = 1; invpUpd();
+  tripRef(P.id).update(u).then(function(){ invRole = P.role; ms.forEach(invLocal); var n = ms.length;
+    toast(n===1 ? P.sel[ms[0]].name+(P.nach ? " gefragt" : " eingeladen") : n+" Personen "+(P.nach ? "gefragt" : "eingeladen"), false); invpClose(); shRefresh(); },
+    function(e2){ P.busy = 0; invpUpd(); toast("Einladen fehlgeschlagen"+(e2 && e2.message ? ": "+e2.message : ""), false); }); }
+document.addEventListener("input", function(e){ if(e.target && e.target.id==="ivpQ" && INVP){ INVP.q = e.target.value; invpUpd(); } });
 /* Änderung im Planer: Entwurf aus der Reise, ändern, wie „Speichern“ übernehmen (Tagespläne/Unterkünfte wandern mit, vorher Rückfrage) */
 function plEdit(fn){
   var t = T(); if(!t || isRO()) return; var d = tripToDraft(t, "edit"); ortInit(d);

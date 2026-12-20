@@ -7430,6 +7430,7 @@ await test("Regel BEWEGUNG.md Block 2 (10.12.): EIN Weg für alle Flächen von u
     ["Alle Bewertungen", `DC.items = [1, 2, 6, 3].map(function(v, i){ return {key:"u_f"+i+"/r", by:"u_f"+i, fname:"f"+i, n:"MoMA", la:40.7614, lo:-73.9776, rating:v, photos:[], note:"", cm:[], at:Date.now()}; }); DC.at = Date.now(); select("p3"); rvAllOpen(0); true`, "#rvPop > .pop-card", `rvAllClose(); DC.items = []; select(null)`, 1],
     ["Gruppe bearbeiten", `FG = [{id:"g1", n:"Familie", m:["u_anna"]}]; closeCatPop(); openFgEd("g1"); true`, "#catPop > .pop-card", `FGED = null; closeCatPop()`, 1],
     ["Personen hinzufügen", `FG = [{id:"g1", n:"Familie", m:["u_anna"]}]; openFgEd("g1"); gbAddOpen(); true`, "#gbAddPop > .pop-card", `gbAddClose(); FGED = null; closeCatPop(); FG = []`, 1],
+    ["Einladen", `META[S.cur] = {owner:"u_me", members:["u_me"], admins:[], invites:[], viewInvites:[]}; invpOpen("member"); true`, "#invPop > .pop-card", `invpClose()`, 1],
     ["Mitteilungen je Art", `ntkOpen("cmt"); true`, "#ntkPop > .pop-card", `ntkClose()`, 1],
     ["Reise-Menü", `$("k2trip").click(); true`, "#tripMenu", `closeMenus()`, 0],
     ["Werkzeuge", `$("layersBtn").click(); true`, "#layers", `$("layers").hidden = true; document.body.classList.remove("k2lay")`, 0],
@@ -9686,7 +9687,7 @@ await test("Reise bearbeiten: „Reise löschen“ ganz unten, volle Breite, ged
   await page.locator("#tripPop [data-act=deltrip]").scrollIntoViewIfNeeded(); await shot("reise-loeschen-unten");
 });
 
-await test("Reise-Einstellungen (Entwurf A): Übersicht als Zeilen, Personen je Bereich, Rolle per Menü, Einladen mit einem Feld, Rechte je Rolle", async () => {
+await test("Reise-Einstellungen (Entwurf A): Übersicht als Zeilen, Personen je Bereich, Rolle per Menü, Einladen als Bereich mit Auswahl, Rechte je Rolle", async () => {
   await seed();
   const stub = `window.__upd = []; tripRef = function(){ return {update:function(u){ window.__upd.push(u); return Promise.resolve(); }}; };
     if(!(window.firebase && window.firebase.firestore && window.firebase.firestore.FieldValue)){ window.firebase = window.firebase || {}; window.firebase.firestore = window.firebase.firestore || {}; window.firebase.firestore.FieldValue = {arrayUnion:function(x){ return {u:x}; }, arrayRemove:function(x){ return {r:x}; }, delete:function(){ return {d:1}; }}; }`;
@@ -9718,15 +9719,23 @@ await test("Reise-Einstellungen (Entwurf A): Übersicht als Zeilen, Personen je 
   ok(await visible("#cfPop") && (await page.locator("#cfPop p").innerText()).includes("bleiben"), "Entfernen ohne Rückfrage/Hinweis");
   await click("#cfPop .cf-ok"); await page.waitForTimeout(200);
   ok(await rp(`META[S.cur].members.indexOf("u_v") < 0`), "Beobachter nicht entfernt");
-  // Einladen: ein Feld, E-Mail-Zeile
-  await click("#plView .rs-plus"); await page.waitForTimeout(150);
-  ok(await rp(`PL.v==="seti" && PL.ir==="viewer"`) && await page.locator("#plView #rsQ").count()===1, "Einladen öffnet nicht");
-  await page.fill("#plView #rsQ", "neu@test.de"); await page.waitForTimeout(100);
-  ok((await page.locator("#rsMailSub").innerText())==="neu@test.de", "E-Mail-Zeile zeigt die Adresse nicht");
+  // Einladen (Entwurf B, 20.12.2026): Bereich von unten, Umschalter, Suche filtert, mehrere auswählen, eine Einladung für alle
+  await rp(`FR.friends = [{uid:"u_x", name:"xaver", email:"x@test.de"}, {uid:"u_y", name:"yvonne", email:"y@test.de"}, {uid:"u_b", name:"bert", email:"u_b@test.de"}, {uid:"u_z", name:"zora", email:"c@test.de"}]; true`);
+  await click("#plView .rs-plus"); await page.waitForTimeout(450);
+  ok(await visible("#invPop") && await rp(`INVP.role==="viewer" && document.querySelector("#invPop [data-act=invprole][data-v=viewer]").getAttribute("aria-pressed")==="true"`), "Einladen öffnet nicht als Bereich mit Beobachter gewählt");
+  ok(await rp(`[].map.call(document.querySelectorAll("#invPop .ivp-fr .ivp-row b"), function(b){ return b.textContent; }).join("|")`)==="xaver|yvonne", "Schon Beteiligte/Eingeladene werden angeboten: "+await rp(`$("invPop").textContent`));
+  ok(await rp(`document.querySelector("#invPop [data-act=invpsend]").disabled`), "Senden ohne Auswahl antippbar");
+  await page.fill("#ivpQ", "yv"); await page.waitForTimeout(120);
+  ok(await page.locator("#invPop .ivp-fr .ivp-row").count()===1, "Suche filtert die Freunde nicht");
+  await click('#invPop .ivp-row[data-mail="y@test.de"]'); await page.waitForTimeout(120);
+  await page.fill("#ivpQ", "neu@test.de"); await page.waitForTimeout(120);
+  ok(await page.locator('#invPop .ivp-sel .ivp-row[data-mail="y@test.de"]').count()===1, "Gewählte bleiben beim Suchen nicht oben unter „Ausgewählt“");
+  await click('#invPop .ivp-row[data-mail="neu@test.de"]'); await page.waitForTimeout(120);
+  ok(await page.locator("#invPop .ivp-sel .ivp-row.on").count()===2 && (await page.locator("#invPop .ivp-sum").innerText()).includes("2 Personen als Beobachter"), "Auswahl/Zusammenfassung falsch");
   await shot("reise-einstellungen-einladen");
-  await click("#plView [data-act=rsmail]"); await page.waitForTimeout(200);
-  ok(await rp(`META[S.cur].invites.indexOf("neu@test.de") > -1 && META[S.cur].viewInvites.indexOf("neu@test.de") > -1`), "E-Mail-Einladung als Beobachter nicht gesendet");
-  await back(); ok(await rp(`PL.v`)==="setv", "Zurück aus Einladen nicht zur Liste");
+  await click("#invPop [data-act=invpsend]"); await page.waitForTimeout(250);
+  ok(await rp(`var m = META[S.cur]; ["y@test.de","neu@test.de"].every(function(x){ return m.invites.indexOf(x) > -1 && m.viewInvites.indexOf(x) > -1; })`), "Einladung als Beobachter nicht für beide gesendet");
+  ok(await rp(`$("invPop").hidden && PL.v==="setv"`), "Bereich bleibt offen oder Liste verlassen");
   // Admin
   await rp(stub+meta("u_a")); await page.waitForTimeout(250);
   ok(await page.locator("#plView [data-act=pfdel]").count()===0 && await page.locator("#plView [data-act=mleave]").count()===1 && await page.locator("#plView [data-act=pffin]").count()===1, "Admin: Löschen/Verlassen/Status falsch");
@@ -9737,6 +9746,9 @@ await test("Reise-Einstellungen (Entwurf A): Übersicht als Zeilen, Personen je 
   ok(await rp(`document.querySelector("#plView [data-plname]").disabled`) && await page.locator("#plView [data-act=pffin]").count()===0 && await page.locator("#plView [data-act=mleave]").count()===1, "Normale Mitreisende: Name/Status/Verlassen falsch");
   await go("setm"); ok(await page.locator("#plView .rs-plus, #plView [data-act=rsrole]").count()===0, "Normale Mitreisende dürfen Mitreisende verwalten");
   await back(); await go("setv"); ok(await page.locator("#plView .rs-plus").count()===1, "Normale Mitreisende können keine Beobachter einladen");
+  await click("#plView .rs-plus"); await page.waitForTimeout(300);
+  ok(await rp(`INVP.role==="viewer" && document.querySelector("#invPop [data-act=invprole][data-v=member]").disabled && /nur Admins/.test($("invPop").textContent)`), "Normale Mitreisende können Mitreisende wählen");
+  await rp(`invpClose(); true`);
   // Beobachter
   await rp(stub+meta("u_v")); await page.waitForTimeout(250);
   ok(await page.locator("#plView [data-act=mleave]").count()===1, "Beobachter: Verlassen fehlt");

@@ -18,7 +18,7 @@ Nachgetragene Reise (eigene): Checkliste statt Status (Ort nachtragen, Fotos zuo
 | Karte | Karte an der Reise (heute bzw. erster Tag) | `09g` · rspmap · G | ✅ |
 | Planer | Planer (4.2) | `09g` · rspgo plan · G | ✅ |
 | Reisechat | Reisechat (05) – nur bei mehr als einer Person | `09g` · rspchat · C | ✅ |
-| Einladen | Einstellungen › Personen einladen (Mitreisende bzw. Beobachter) | `09g` · rspgo seti · C | ✅ |
+| Einladen | Bereich von unten „Einladen“ (4.4, Mitreisende bzw. Beobachter) | `09g` · rspgo seti → invpOpen · C | ✅ |
 | Reise ankündigen / Tipps | Ankündigen-Bereich bzw. Tipps-Liste (06) | `09e` · C | ✅ `Teilen/AnkuendigenBlatt` |
 | Tageskreis | Karte an diesem Tag | `09g` · rspday · G | ✅ |
 | Heute › Tagesplan | Plan-Bereich des Tages | `09g` · C | ✅ |
@@ -78,7 +78,7 @@ Nachgetragene Reise (eigene): Checkliste statt Status (Ort nachtragen, Fotos zuo
 | Funktion | Web | iPhone |
 | --- | --- | --- |
 | Name ändern | `16` · plSetHTML · G | ✅ |
-| Mitreisende/Beobachter einladen (E-Mail oder Freunde), Rolle, entfernen, zurückziehen | `16`/`05` · rsinv/madmin/mremove/minvdel · C | ✅ `PersonenVerwalten` |
+| Mitreisende/Beobachter einladen: **Bereich von unten „Einladen“** (Entwurf B, 20.12.2026) mit Umschalter Mitreisende | Beobachter (normale Mitreisende: „Mitreisende“ mit Schloss gesperrt, „nur Admins“), Suche nach Name oder E-Mail filtert live, Antippen wählt aus (mehrere, Kreis rechts), Abschnitt „Ausgewählt“ bleibt beim Suchen oben, eingetippte E-Mail als eigene wählbare Zeile, schon Beteiligte/Eingeladene erscheinen nicht, „Einladung senden“ unten lädt alle auf einmal ein; nachgetragene Reise: Titel „Wer war dabei?“ ohne Umschalter, „Fragen senden“. Rolle, entfernen, zurückziehen wie bisher | `16`/`05` · rsinv → invpOpen/invpsel/invprole/invpsend, madmin/mremove/minvdel · C | 🟡 `PersonenVerwalten` (iPhone noch altes Feld mit „Einladen“ je Zeile, Umbau folgt) |
 | Wer sieht die Reise | `09m` · rnfreiopen · C | ✅ |
 | Status Aktiv/Abgeschlossen | `18` · pffin · G | ✅ |
 | Offline | `05` · offload/offdel/offstop · G | ✅ `OfflineKarteAbschnitt` nach dem Status (nicht für Beobachter): „Offline verfügbar“, Stand/Fortschritt, Laden/Aktualisieren, Abbrechen, Löschen mit Rückfrage, Hinweis was ohne Netz geht |
