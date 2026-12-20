@@ -114,6 +114,7 @@ struct AnkuendigenBlatt: View {
                 }
                 .padding(16)
             }
+            .scrollGrundAus()
             .toolbar(.hidden, for: .navigationBar)
             .safeAreaInset(edge: .top, spacing: 0) {
                 BereichKopf(titel: bearbeiten == nil ? "Reise ankündigen" : "Ankündigung ändern")
@@ -363,6 +364,7 @@ struct AnkuendigenAuswahl: View {
                             }
                         }
                     }
+                    .scrollGrundAus()
                     .scrollIndicators(.hidden)
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))

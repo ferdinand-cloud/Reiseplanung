@@ -39,6 +39,17 @@ final class KarteAblaufTests: XCTestCase {
     }
 
     /// Antippen; kommt der Tipp nicht an (Glas-Knopf, Karte lädt noch), nach kurzer Pause ein längerer Druck
+    /// Farbe eines Bildpunkts der Aufnahme (Lage in Punkten), auf 8 Stufen je Kanal gerundet
+    private func farbe(_ bild: UIImage, x: CGFloat, y: CGFloat) -> [Int] {
+        guard let cg = bild.cgImage else { return [] }
+        var p = [UInt8](repeating: 0, count: 4)
+        guard let k = CGContext(data: &p, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return [] }
+        let m = bild.scale
+        k.draw(cg, in: CGRect(x: -x * m, y: -(CGFloat(cg.height) - y * m - 1), width: CGFloat(cg.width), height: CGFloat(cg.height)))
+        return p.prefix(3).map { Int($0) / 8 }
+    }
+
     @MainActor private func tippen(_ e: XCUIElement, bis ziel: XCUIElement, name: String) -> Bool {
         e.tap()
         if ziel.waitForExistence(timeout: 4) { return true }
@@ -61,6 +72,17 @@ final class KarteAblaufTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Verkehrsmittel"].waitForExistence(timeout: 5), "Filter-Bereich ÖPNV öffnet nicht")
         XCTAssertTrue(app.buttons["Keine"].exists, "„Keine“ fehlt")
         bild("oepnv-filter")
+        // Ein Grund ohne harte Kante (Ferdinand 20.12.2026, IMG_3583): der Rand links neben dem weißen Block hat dieselbe
+        // Farbe wie der Kopf (vorher Kopf grau, Scrollfläche weiß); „Alle · Keine“ stehen in der Zeile der Überschrift
+        let ueberschrift = app.staticTexts["Verkehrsmittel"].firstMatch.frame, keine = app.buttons["Keine"].firstMatch.frame
+        let zeile = app.staticTexts["U-Bahn"].firstMatch
+        if zeile.exists {
+            let aufnahme = XCUIScreen.main.screenshot().image
+            // Kopf: knapp über der Überschrift; Rand: links neben dem Block auf Höhe der ersten Zeile (Block beginnt 16 pt im Blatt)
+            let kopfFarbe = farbe(aufnahme, x: 18, y: ueberschrift.minY - 24), randFarbe = farbe(aufnahme, x: 18, y: zeile.frame.midY)
+            XCTAssertEqual(kopfFarbe, randFarbe, "Kopf und Inhalt des ÖPNV-Bereichs haben verschiedene Gründe (harte Kante)")
+        }
+        XCTAssertLessThan(abs(ueberschrift.midY - keine.midY), 8, "„Alle · Keine“ stehen nicht neben der Überschrift")
         app.buttons["Keine"].tap()
         bild("oepnv-filter-keine")
         app.buttons["Alle"].tap()

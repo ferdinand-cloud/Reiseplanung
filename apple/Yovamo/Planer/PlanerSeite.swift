@@ -43,6 +43,7 @@ struct PlanerSeite: View {
             .padding(.horizontal, 16)
             .padding(.bottom, 92)   // Luft unter dem letzten Tag (wie v1080)
         }
+        .scrollGrundAus()
         .background(Farbe.grund)
         .speicherMeldung($meldung)
         .rueckfrage($frage, meldung: $meldung, modell: modell)

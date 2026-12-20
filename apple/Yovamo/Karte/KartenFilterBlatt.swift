@@ -94,9 +94,11 @@ struct KartenFilterBlatt: View {
                     }
                 }
                 .padding(.horizontal, 16)
+                .padding(.top, 6)   // Überschrift klebte am Kopf (IMG_3583)
                 .padding(.bottom, 16)
                 .transition(.opacity)
             }
+            .weicheKante()
         }
         .background(Color(.systemGroupedBackground))
         .presentationDetents([.medium])
@@ -106,17 +108,22 @@ struct KartenFilterBlatt: View {
 
     private func abschnitt(titel: String, hinweis: String?, eintraege: [KartenFilterDaten.Eintrag], schalter: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 7) {
-            Text(titel).font(.system(size: 13.5, weight: .semibold)).foregroundStyle(Farbe.leise).padding(.horizontal, 4)
+            // Ohne Hinweistext stehen „Alle · Keine“ rechts neben der Überschrift (Ferdinand 20.12.2026, IMG_3583: allein in der
+            // ersten Zeile des Blocks wirkten sie verrutscht); mit Hinweis wie Web in der ersten Zeile des Blocks
+            HStack(alignment: .firstTextBaseline, spacing: 16) {
+                Text(titel).font(.system(size: 13.5, weight: .semibold)).foregroundStyle(Farbe.leise)
+                Spacer(minLength: 0)
+                if hinweis == nil { alleKeine(eintraege) }
+            }
+            .padding(.horizontal, 4)
             VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 16) {
-                    if let hinweis { Text(hinweis).font(.system(size: 13.5)).foregroundStyle(Farbe.leise) }
-                    Spacer(minLength: 0)
-                    Button("Alle") { setzen(aus.subtracting(eintraege.flatMap(\.teile))) }
-                    Button("Keine") { setzen(aus.union(eintraege.flatMap(\.teile))) }
+                if let hinweis {
+                    HStack(spacing: 16) {
+                        Text(hinweis).font(.system(size: 13.5)).foregroundStyle(Farbe.leise)
+                        Spacer(minLength: 0)
+                        alleKeine(eintraege)
+                    }
                 }
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(Farbe.akzent)
-                .buttonStyle(.plain)
                 if eintraege.isEmpty {
                     Text("Näher heranzoomen, um den ÖPNV in diesem Kartenausschnitt zu sehen.")
                         .font(.system(size: 13.5)).foregroundStyle(Farbe.leise)
@@ -136,6 +143,16 @@ struct KartenFilterBlatt: View {
             .padding(14)
             .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18))
         }
+    }
+
+    @ViewBuilder private func alleKeine(_ eintraege: [KartenFilterDaten.Eintrag]) -> some View {
+        Group {
+            Button("Alle") { setzen(aus.subtracting(eintraege.flatMap(\.teile))) }
+            Button("Keine") { setzen(aus.union(eintraege.flatMap(\.teile))) }
+        }
+        .font(.system(size: 15, weight: .semibold))
+        .foregroundStyle(Farbe.akzent)
+        .buttonStyle(.plain)
     }
 
     /// Zeile mit Farbpunkt, Name, Anzahl und Schalter Ein/Aus (Apple-Einstellungen-Art)

@@ -80,6 +80,7 @@ struct PlatzhalterNeuBlatt: View {
                 .padding(.horizontal, 16)
                 .padding(.bottom, 20)
             }
+            .scrollGrundAus()
             .background(Farbe.grund)
             .toolbar(.hidden, for: .navigationBar)
             // Web: Bereich mit Titel mittig, × rechts, Hauptaktion „Hinzufügen“ unten volle Breite

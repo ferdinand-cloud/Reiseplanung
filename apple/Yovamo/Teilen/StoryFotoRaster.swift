@@ -390,6 +390,7 @@ struct StoryReisenReiter: View {
             }
             .padding(.horizontal, 16).padding(.vertical, 6)
         }
+        .scrollGrundAus()
         .scrollIndicators(.hidden)
         .sensoryFeedback(.selection, trigger: tag)
     }

@@ -86,6 +86,7 @@ struct GruppeAmTagBlatt: View {
                 .padding(.horizontal, 16)
                 .padding(.bottom, 20)
             }
+            .scrollGrundAus()
             .scrollDismissesKeyboard(.interactively)
             .background(Farbe.grund)
             .toolbar(.hidden, for: .navigationBar)

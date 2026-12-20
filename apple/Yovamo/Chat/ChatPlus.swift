@@ -252,6 +252,7 @@ struct ChatPlusBereich: View {
                     MediathekRaster(gewaehlt: $gewaehlt, album: id)
                 }
             }
+            .scrollGrundAus()
             .scrollIndicators(.hidden)
             .contentMargins(.bottom, anzahl > 0 ? 96 : 34, for: .scrollContent)
             .accessibilityIdentifier("chat-plus-raster")

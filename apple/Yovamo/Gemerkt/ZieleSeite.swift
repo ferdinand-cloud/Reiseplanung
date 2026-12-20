@@ -56,6 +56,7 @@ struct ZieleSeite: View {
             }
             .padding(16)
         }
+        .scrollGrundAus()
         .background(Farbe.grund)
         .overlay {
             if vorschau == nil && ziele.laedt && ziele.ziele.isEmpty { ProgressView() }
@@ -298,6 +299,7 @@ struct ZielDetail: View {
                 }
             }
         }
+        .scrollGrundAus()
         .background(Farbe.grund)
         .ignoresSafeArea(edges: .top)
         .overlay {
@@ -484,6 +486,7 @@ struct ZielDetail: View {
                         }
                     }
                 }
+                .scrollGrundAus()
             }
         }
     }

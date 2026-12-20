@@ -113,6 +113,7 @@ struct HighlightErstellen: View {
                     }
                     .padding(.horizontal, 16)
                 }
+                .scrollGrundAus()
                 .scrollIndicators(.hidden)
                 if laedt { ProgressView().frame(maxWidth: .infinity).padding(.top, 40) }
                 else if alle.isEmpty {
@@ -144,6 +145,7 @@ struct HighlightErstellen: View {
             }
             .padding(.vertical, 8)
         }
+        .scrollGrundAus()
     }
 
     private func passt(_ r: ReiseKopf, _ f: Sichtbarkeit.ReiseFoto) -> Bool {
@@ -252,6 +254,7 @@ struct HighlightErstellen: View {
                         }
                         .padding(.vertical, 3).padding(.horizontal, 2)
                     }
+                    .scrollGrundAus()
                     .scrollIndicators(.hidden)
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))

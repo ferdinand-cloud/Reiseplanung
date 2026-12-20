@@ -83,6 +83,7 @@ struct AusgabeBlatt: View {
                 .padding(.bottom, 16)
                 .disabled(nurLesen)
             }
+            .weicheKante()
             .scrollDismissesKeyboard(.interactively)
         }
         .hauptAktionUnten {
@@ -236,6 +237,7 @@ struct AusgabeBlatt: View {
                     }
                     .padding(.horizontal, 16).padding(.vertical, 10)
                 }
+                .scrollGrundAus()
             }
         }
     }

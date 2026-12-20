@@ -17,6 +17,7 @@ func gemerktRueckblickVorschau(_ name: String) -> AnyView? {
     case "nachgetragen-seite":
         return AnyView(NavigationStack {
             ScrollView { NachgetragenInsel(reise: VorschauDaten.nachgetragen) {}.padding(.horizontal, 16) }
+            .scrollGrundAus()
                 .background(Farbe.grund)
                 .navigationTitle("Portugal 2015").navigationBarTitleDisplayMode(.inline)
         })

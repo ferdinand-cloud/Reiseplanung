@@ -33,6 +33,7 @@ struct UnterkuenfteSeite: View {
             .padding(.horizontal, 16)
             .padding(.bottom, 24)
         }
+        .scrollGrundAus()
         .background(Farbe.grund)
         .navigationTitle("Unterkünfte")
         .navigationBarTitleDisplayMode(.inline)

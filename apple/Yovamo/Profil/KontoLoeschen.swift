@@ -78,6 +78,7 @@ struct KontoLoeschenBereich: View {
                 .font(.subheadline)
                 .padding(20)
             }
+            .scrollGrundAus()
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle("Konto endgültig löschen?")
             .navigationBarTitleDisplayMode(.inline)

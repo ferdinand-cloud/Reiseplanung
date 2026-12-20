@@ -108,6 +108,7 @@ struct StoryAnsicht: View {
                     }
                     .scrollTargetLayout()
                 }
+                .scrollGrundAus()
                 .scrollTargetBehavior(.paging)
                 .scrollPosition(id: $aktuell)
                 .scrollIndicators(.hidden)
