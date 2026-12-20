@@ -262,6 +262,12 @@ function plSetHTML(t){
   h3 += "<div class=\"rs-hero"+(cvp ? "" : " lt")+"\" style=\"--cc:"+tripColor(id)+"\">"+(cvp ? "<img data-ph=\""+esc(cvp)+"\" alt=\"\">" : "<i>"+esc(tripInitials(t.name))+"</i>")+
     "<button type=\"button\" class=\"rs-cvchg\" data-act=\"pfcvopen\" data-trip=\""+esc(id)+"\" aria-label=\"Titelbild ändern\">"+ic("camera")+"<span>Ändern</span></button></div>";
   h3 += "<div class=\"ag-lbl rs-lbl\">Name</div><label class=\"nw-name pl-nm\"><input type=\"text\" data-plname=\"1\" value=\""+esc(t.name)+"\" maxlength=\"60\" autocomplete=\"off\" enterkeyhint=\"done\" aria-label=\"Name der Reise\""+(man ? "" : " disabled")+"></label>";
+  // Status direkt unter Bild und Name, als Statuszeile mit Knopf; Wechsel nur nach Rückfrage (Ferdinand 20.12.2026)
+  var stn = tripStatus(t), dn = stn==="done";
+  h3 += "<div class=\"ag-lbl rs-lbl\">Status</div><div class=\"rs-isl rs-st\"><div class=\"rs-li\"><span class=\"rs-ic rs-sti"+(dn ? "" : " on")+"\">"+ic(dn ? "ok" : "plane")+"</span>"+
+    "<span class=\"rs-tx\"><b>"+(dn ? "Abgeschlossen" : "Aktiv")+"</b><small>"+(dn ? "Bei den vergangenen Reisen" : stn==="now" ? "Läuft gerade" : TSTAT[stn] || "Aktuell")+"</small></span>"+
+    (man ? "<button type=\"button\" class=\"rs-stbtn\" data-act=\"pffin\" data-trip=\""+esc(id)+"\">"+(dn ? "Wieder öffnen" : "Abschließen")+"</button>" : "")+"</div></div>";
+  if(!man && !RO) h3 += "<p class=\"note\">Name und Status ändern nur Admins und der Besitzer.</p>";
   h3 += "<div class=\"ag-lbl rs-lbl\">Personen</div><div class=\"rs-isl\">"+
     rsLi("rsgo", " data-v=\"setm\"", rsIc("friends"), "Mitreisende", share ? rsCount(P.mates.length, P.invM.length) : "Melde dich an, um Reisen zu teilen", stack(P.mates)+RSCH)+
     rsLi("rsgo", " data-v=\"setv\"", rsIc("eye"), "Beobachter", share ? (P.obs.length || P.invV.length ? rsCount(P.obs.length, P.invV.length) : "Noch niemand") : "Sehen mit, ändern nichts", stack(P.obs)+RSCH)+"</div>";
@@ -269,10 +275,6 @@ function plSetHTML(t){
   if(RO) h3 += "<p class=\"note\">Du bist <b>Beobachter</b>: Du siehst Plan, Tagebuch und Fotos und kannst kommentieren, aber nichts ändern.</p>";
   if(share && isOwnerOf(id)){ var nrq = VL.req.filter(function(r){ return r.trip===id; }).length;
     h3 += "<div class=\"ag-lbl rs-lbl\">Teilen</div><div class=\"rs-isl\">"+rsLi("rsgo", " data-v=\"setl\"", rsIc("share"), "Link zum Mitverfolgen", m.vlink ? "An"+(nrq ? " · "+nrq+(nrq===1 ? " Anfrage" : " Anfragen") : "") : "Aus", RSCH)+"</div>"; }
-  var dn = tripStatus(t)==="done", sb = function(v, lbl){ var on = (v==="done")===dn;
-    return "<button type=\"button\" class=\"pl-stb\""+(on || !man ? "" : " data-act=\"pffin\" data-trip=\""+esc(id)+"\"")+" aria-pressed=\""+on+"\""+(man ? "" : " disabled")+"><b>"+lbl+"</b></button>"; };
-  h3 += "<div class=\"ag-lbl rs-lbl\">Status</div><div class=\"pl-stseg\" role=\"group\" aria-label=\"Status der Reise\">"+sb("act", "Aktiv")+sb("done", "Abgeschlossen")+"</div>";
-  if(!man && !RO) h3 += "<p class=\"note\">Name und Status ändern nur Admins und der Besitzer.</p>";
   // Offline-Paket (früher in der alten Reise-Detailkarte, die am 08.12.2026 entfiel)
   if(!RO && id===S.cur) h3 += "<div class=\"ag-lbl rs-lbl\">Offline</div>"+offHTML();
   if(canDelTrip(id)) h3 += "<div class=\"row tf-del pl-del\"><button type=\"button\" class=\"btn deltrip\" data-act=\"pfdel\" data-trip=\""+esc(id)+"\">"+ic("del")+"Reise löschen</button></div>";
