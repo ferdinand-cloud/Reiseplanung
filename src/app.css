@@ -8325,7 +8325,6 @@ body.chfdrag,body.chfdrag *{-webkit-user-select:none !important;user-select:none
 :is(#kvRm,#plhM) .kvrm-i:active{background:var(--fxp-row,rgba(118,118,128,.16))}
 :is(#kvRm,#plhM) .kvrm-sep{display:block;height:1px;margin:2px 12px;background:var(--line,rgba(0,0,0,.07))}
 :is(#kvRm,#plhM) .kvrm-gap{display:block;height:7px;margin:4px -6px;background:rgba(118,118,128,.08)}
-#kvPlan .kvp-r.kvrm-src{visibility:hidden}
 /* Neue Gruppe – Entwurf B (Ferdinand 09.12.2026, Punkt 8): Profilbild-Reihe, Umschalter Freunde | Gruppen, Insel mit Kreis-Häkchen */
 .ch-grpc .chg-avr{display:flex;align-items:center;gap:8px;margin:0 0 12px}
 .ch-grpc .chg-avs{display:flex;gap:6px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;padding:3px 2px 0}
@@ -9435,6 +9434,7 @@ button.gb-row{cursor:pointer}
 .cfc .cf-ok.del,.cfc .cf-alt.del{background:var(--del);color:#fff}
 .cfc .cf-alt{background:rgba(118,118,128,.12);color:var(--ink)}
 .cfc .cf-row button small{display:block;margin-top:2px;font:500 12px/1.25 var(--f-body);opacity:.85}
+.cfc .cf-row button.del small{color:inherit}   /* Unterzeile auf rotem Knopf weiß (vorher rot auf rot, 20.12.2026) */
 .cfc .cf-no.cfc-i2{flex:none;width:100%;min-height:54px;margin:0;padding:8px 16px;border:0;border-radius:27px;color:var(--ink);font:600 16px/1.2 var(--f-body);cursor:pointer}
 .cfc .cf-no.cfc-i2 small{display:block;margin-top:2px;font:500 12px/1.25 var(--f-body);color:var(--muted)}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #cfPop:has(> .cfc){background:rgba(0,0,0,.45)}
