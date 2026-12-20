@@ -43,6 +43,7 @@ struct KartenSuche: View {
     @State private var artTreffer: [OrtTreffer] = []
     @FocusState private var fokus: Bool
     @Environment(\.dismiss) private var schliessen
+    @Environment(\.xImKopf) private var xImKopf
 
     /// Web: SRRAD
     static let umkreise: [(Int, String)] = [(500, "500 m"), (1000, "1 km"), (2000, "2 km"), (5000, "5 km"),
@@ -108,7 +109,7 @@ struct KartenSuche: View {
             .padding(.horizontal, 14)
             .frame(height: 46)
             .background(Color(.tertiarySystemFill), in: Capsule())
-            SchliessenKnopf { schliessen() }
+            if !xImKopf { SchliessenKnopf { schliessen() } }
         }
     }
 

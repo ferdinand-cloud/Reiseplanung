@@ -82,6 +82,9 @@ private struct BereichHoehen: ViewModifier {
 extension EnvironmentValues {
     /// liegt in einem Bereich von unten mit mehreren Höhen (fester Wert, ändert sich beim Ziehen nie)
     @Entry var imBereich: Bool = false
+    /// × steht schon im Kopf des umgebenden Bereichs (Suche · Gemerkt · Plan über der Karte, Ferdinand 20.12.2026):
+    /// der Inhalt zeigt dann kein eigenes ×
+    @Entry var xImKopf: Bool = false
     /// liegt in einem Bereich von unten (jede Höhe): dort blendet `ohneLeiste()` die Leiste darunter nicht aus
     @Entry var imBlatt: Bool = false
     /// gewählte Stufe des umgebenden Bereichs, nur bei `.bereich(stufeMelden: true)`

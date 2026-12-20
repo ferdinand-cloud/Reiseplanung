@@ -22,6 +22,7 @@ struct GemerktListe: View {
 
     @Environment(ReiseModell.self) private var modell: ReiseModell?
     @Environment(\.dismiss) private var schliessen
+    @Environment(\.xImKopf) private var xImKopf
     @AppStorage("gemerkt.ordnung") private var ordnungRoh = GemerktOrdnung.bezirk.rawValue
     @State private var stand = GemerktStand.offen
     @State private var kategorien: Set<String> = []
@@ -230,9 +231,11 @@ struct GemerktListe: View {
                 .glassEffect(.regular.interactive(), in: Circle())
                 .accessibilityLabel("Ort merken")
             }
-            Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }.tint(Farbe.text)
-                .buttonStyle(.glass).buttonBorderShape(.circle)
-                .accessibilityLabel("Schließen")
+            if !xImKopf {
+                Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }.tint(Farbe.text)
+                    .buttonStyle(.glass).buttonBorderShape(.circle)
+                    .accessibilityLabel("Schließen")
+            }
         }
         .foregroundStyle(Farbe.text)
         .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 4)
