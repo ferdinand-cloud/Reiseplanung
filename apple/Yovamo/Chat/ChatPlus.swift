@@ -44,6 +44,20 @@ enum PlusAlbum: Hashable {
     case reisefotos
 }
 
+/// Zweite Stufe im selben Bereich (Web `cxOpen` Stufe 2 mit Titel): Ort teilen, Reise teilen, Kontakt.
+/// Früher als Seite von rechts im Bereich – das sah unschön aus und sprang nach dem Hereinschieben kurz nach unten
+/// (Ferdinand 20.12.2026, IMG_3550: die Seite brachte ihre eigene Kopfleiste mit Suche, die erst nach dem Übergang erschien).
+enum PlusSeite: Hashable {
+    case ort, reise, kontakt
+    var titel: String {
+        switch self {
+        case .ort: "Ort teilen"
+        case .reise: "Reise teilen"
+        case .kontakt: "Kontakt teilen"
+        }
+    }
+}
+
 /// Beispiel-Raster für Vorschau und Oberflächentests (ohne Fotozugriff, ohne Rückfrage von iOS)
 enum ChatPlusVorschau {
     static var beispiel = false
@@ -71,6 +85,7 @@ struct ChatPlusBereich: View {
     @Environment(\.dismiss) private var schliessen
     @State private var reiter: PlusReiter = .fotos
     @State private var album: PlusAlbum?
+    @State private var seite: PlusSeite?
     @State private var auswahl: [PhotosPickerItem] = []
     /// gewählte Fotos im eigenen Raster (Kennungen der Mediathek, in Reihenfolge)
     @State private var gewaehlt: [String] = []
@@ -109,7 +124,7 @@ struct ChatPlusBereich: View {
             }
             // Untere Zeile wie WhatsApp (19.12.2026): Bearbeiten · Bildunterschrift · Senden mit Anzahl
             .safeAreaInset(edge: .bottom) {
-                if anzahl > 0 && album != .reisefotos {
+                if anzahl > 0 && album != .reisefotos && seite == nil {
                     MediathekSendeLeiste(anzahl: anzahl, unterschrift: $unterschrift,
                                          bearbeiten: { weiter(bearbeiten: true) },
                                          senden: { weiter(bearbeiten: false) })
@@ -120,6 +135,8 @@ struct ChatPlusBereich: View {
             .animation(.snappy(duration: 0.25), value: anzahl > 0)
         }
         .bereich(hoehe: $hoehe)
+        // zurück auf halbhoch gezogen: wieder Kacheln + Fotos (die Teilen-Stufe gehört zur hohen Stufe)
+        .onChange(of: hoehe) { _, h in if h == .medium, seite != nil { withAnimation(Bewegung.ruhig) { seite = nil } } }
         .alert(fotoFehler ?? "", isPresented: Binding(get: { fotoFehler != nil }, set: { if !$0 { fotoFehler = nil } })) {
             Button("OK", role: .cancel) {}
         }
@@ -132,16 +149,11 @@ struct ChatPlusBereich: View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 18) {
             kachel("photo", "Fotos") { fotosOeffnen() }
             kachel("camera", "Kamera", aus: !kamera) { fertig(.kamera) }
-            NavigationLink { OrtTeilenListe(reisen: reisen, ich: modell.ich, senden: gesendet) } label: { kachelBild("mappin.and.ellipse", "Ort teilen") }
-                .buttonStyle(.plain)
+            kachel("mappin.and.ellipse", "Ort teilen") { seiteOeffnen(.ort) }
             kachel("dot.radiowaves.left.and.right", "Live-Standort", aus: true, bald: true) {}
             kachel("chart.bar", "Abstimmung") { fertig(.abstimmung) }
-            NavigationLink {
-                ReiseTeilenListe(reisen: reisen, ich: modell.ich, chatMitglieder: chatMitglieder, name: { modell.name($0) }) { m, l in gesendet(m, l, l) }
-            } label: { kachelBild("suitcase", "Reise teilen") }
-                .buttonStyle(.plain)
-            NavigationLink { KontaktTeilenListe(modell: modell, senden: gesendet) } label: { kachelBild("person.crop.circle", "Kontakt") }
-                .buttonStyle(.plain)
+            kachel("suitcase", "Reise teilen") { seiteOeffnen(.reise) }
+            kachel("person.crop.circle", "Kontakt") { seiteOeffnen(.kontakt) }
             kachel("doc", "Dokument") { fertig(.dokument) }
         }
         .padding(.horizontal, 12)
@@ -161,15 +173,24 @@ struct ChatPlusBereich: View {
             .accessibilityLabel("Schließen")
             .accessibilityIdentifier("chat-plus-schliessen")
             Spacer(minLength: 12)
-            Picker("Ansicht", selection: Binding(get: { reiter }, set: { r in reiter = r; album = nil })) {
-                Text("Fotos").tag(PlusReiter.fotos)
-                Text("Alben").tag(PlusReiter.alben)
+            if let seite {
+                // Stufe 2 mit Titel statt Umschalter (Web: „Reise teilen“/„Kontakt teilen“ als Titel)
+                Text(seite.titel).font(.headline).foregroundStyle(Farbe.text)
+                    .accessibilityIdentifier("chat-plus-titel")
+            } else {
+                Picker("Ansicht", selection: Binding(get: { reiter }, set: { r in reiter = r; album = nil })) {
+                    Text("Fotos").tag(PlusReiter.fotos)
+                    Text("Alben").tag(PlusReiter.alben)
+                }
+                .pickerStyle(.segmented)
+                .frame(width: 180)
+                .accessibilityIdentifier("chat-plus-reiter")
             }
-            .pickerStyle(.segmented)
-            .frame(width: 180)
-            .accessibilityIdentifier("chat-plus-reiter")
             Spacer(minLength: 12)
-            // HD wie beim Entwurf über dem Feld (2048 statt 1600 px), gilt bis zum Senden
+            // HD wie beim Entwurf über dem Feld (2048 statt 1600 px), gilt bis zum Senden; auf den Teilen-Stufen ohne
+            if seite != nil {
+                Color.clear.frame(width: 44, height: 44)
+            } else {
             Button { hdUmschalten() } label: {
                 Text("HD").font(.system(size: 13, weight: .bold))
                     .foregroundStyle(hd ? Farbe.aufAkzent : Farbe.text)
@@ -181,6 +202,7 @@ struct ChatPlusBereich: View {
             .sensoryFeedback(.selection, trigger: hd)
             .accessibilityLabel(hd ? "HD an" : "HD aus")
             .accessibilityIdentifier("chat-plus-hd")
+            }
         }
         .padding(.horizontal, 14)
         .padding(.top, 14)
@@ -188,7 +210,19 @@ struct ChatPlusBereich: View {
 
     /// Fotoraster unter den Kacheln (halbhoch) bzw. unter dem Kopf (hoch)
     @ViewBuilder private var rasterFlaeche: some View {
-        if reiter == .fotos && !mitRaster && !(zugriff == .notDetermined && MediathekZugriff.moeglich) {
+        if let seite {
+            // Teilen-Stufe im selben Bereich, ohne eigene Kopfleiste (kein Sprung nach dem Öffnen)
+            Group {
+                switch seite {
+                case .ort: OrtTeilenListe(reisen: reisen, ich: modell.ich, eingebettet: true, senden: gesendet)
+                case .reise:
+                    ReiseTeilenListe(reisen: reisen, ich: modell.ich, chatMitglieder: chatMitglieder, name: { modell.name($0) },
+                                     eingebettet: true) { m, l in gesendet(m, l, l) }
+                case .kontakt: KontaktTeilenListe(modell: modell, eingebettet: true, senden: gesendet)
+                }
+            }
+            .transition(.opacity)
+        } else if reiter == .fotos && !mitRaster && !(zugriff == .notDetermined && MediathekZugriff.moeglich) {
             // ohne Fotozugriff: Auswahl von Apple (braucht keinen Zugriff), scrollt selbst
             PhotosPicker(selection: $auswahl, maxSelectionCount: ChatSenden.albumMax, selectionBehavior: .ordered,
                          matching: .images, photoLibrary: .shared()) {
@@ -269,8 +303,15 @@ struct ChatPlusBereich: View {
         return ChatTeilen.neuesteFotos(eigene.map { ($0.id, $0.fotos) })
     }
 
+    /// Ort/Reise/Kontakt: zweite Stufe im selben Bereich, zieht ihn hoch (Web: Stufe 2 mit Titel), nie eine Seite von rechts
+    private func seiteOeffnen(_ s: PlusSeite) {
+        withAnimation(Bewegung.ruhig) { seite = s }
+        withAnimation(Bewegung.bereich) { hoehe = .large }
+    }
+
     /// Kachel „Fotos“ wie WhatsApp: zieht den Bereich hoch auf das Raster (Reiter Fotos); ohne Fotozugriff die Auswahl von Apple
     private func fotosOeffnen() {
+        seite = nil
         if mitRaster || (zugriff == .notDetermined && MediathekZugriff.moeglich) {
             reiter = .fotos
             album = nil
@@ -435,6 +476,8 @@ struct PlusAufzug<Kacheln: View, Raster: View, Kopf: View>: View {
 struct OrtTeilenListe: View {
     let reisen: [ReiseKopf]
     let ich: String
+    /// im Plus-Bereich ohne eigene Kopfleiste: Suchfeld steht im Inhalt
+    var eingebettet = false
     let senden: ([String: Any], String, String) -> Void
     @State private var orte: [(reise: ReiseKopf, ort: Ort)] = []
     @State private var laedt = true
@@ -443,7 +486,8 @@ struct OrtTeilenListe: View {
     var body: some View {
         let q = suche.trimmingCharacters(in: .whitespaces).folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
         let L = q.isEmpty ? orte : orte.filter { $0.ort.name.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current).contains(q) }
-        List {
+        let liste = List {
+            if eingebettet { PlusSuchfeld(text: $suche, prompt: "Orte in deinen Reisen suchen") }
             if laedt { ProgressView().frame(maxWidth: .infinity) }
             if !laedt && L.isEmpty { Text(q.isEmpty ? "Noch keine Orte in deinen Reisen." : "Keine Treffer.").foregroundStyle(Farbe.leise) }
             ForEach(Array(L.enumerated()), id: \.offset) { _, x in
@@ -458,9 +502,16 @@ struct OrtTeilenListe: View {
                 }
             }
         }
-        .searchable(text: $suche, placement: .navigationBarDrawer(displayMode: .always), prompt: "Orte in deinen Reisen suchen")
-        .navigationTitle("Ort teilen")
-        .navigationBarTitleDisplayMode(.inline)
+        Group {
+            if eingebettet {
+                liste
+            } else {
+                liste
+                    .searchable(text: $suche, placement: .navigationBarDrawer(displayMode: .always), prompt: "Orte in deinen Reisen suchen")
+                    .navigationTitle("Ort teilen")
+                    .navigationBarTitleDisplayMode(.inline)
+            }
+        }
         .task { await laden() }
     }
 
@@ -492,10 +543,11 @@ struct OrtTeilenListe: View {
 /// Kontakt teilen (cxCtBox): Freunde, antippen schickt die Profilkarte `ct`
 struct KontaktTeilenListe: View {
     let modell: ChatModell
+    var eingebettet = false
     let senden: ([String: Any], String, String) -> Void
 
     var body: some View {
-        FreundWahlListe(modell: modell) { u in
+        FreundWahlListe(modell: modell, eingebettet: eingebettet) { u in
             let n = modell.name(u)
             senden(ChatTeilen.kontakt(uid: u, name: n), "", ChatTeilen.kontaktLetzte(n))
         }
@@ -548,6 +600,8 @@ struct WeiterleitenWahl: View {
 struct FreundWahlListe: View {
     let modell: ChatModell
     var prompt = "Freunde suchen"
+    /// im Plus-Bereich ohne eigene Kopfleiste: Suchfeld steht im Inhalt
+    var eingebettet = false
     let waehlen: (String) -> Void
     @State private var suche = ""
     private var freunde: FreundeModell { .shared }
@@ -557,7 +611,8 @@ struct FreundWahlListe: View {
         let L = freunde.kreis.freunde.filter { !Sicherheit.shared.istBlockiert($0) }
             .filter { q.isEmpty || ChatLogik.passt(modell.name($0), suche: q) }
             .sorted { modell.name($0).localizedCaseInsensitiveCompare(modell.name($1)) == .orderedAscending }
-        List {
+        let liste = List {
+            if eingebettet { PlusSuchfeld(text: $suche, prompt: prompt) }
             if L.isEmpty {
                 Text(q.isEmpty ? "Werdet zuerst Freunde (Freundschaftsanfrage)." : "Keine Treffer.").foregroundStyle(Farbe.leise)
             }
@@ -570,8 +625,35 @@ struct FreundWahlListe: View {
                 }
             }
         }
-        .searchable(text: $suche, placement: .navigationBarDrawer(displayMode: .always), prompt: prompt)
+        Group {
+            if eingebettet { liste } else { liste.searchable(text: $suche, placement: .navigationBarDrawer(displayMode: .always), prompt: prompt) }
+        }
         .task { freunde.starten(uid: modell.ich) }
         .onChange(of: freunde.kreis.freunde, initial: true) { modell.personen.beobachten(freunde.kreis.freunde) }
+    }
+}
+
+/// Suchfeld im Inhalt einer Teilen-Stufe des Plus-Bereichs (dort gibt es keine Kopfleiste für `.searchable`)
+struct PlusSuchfeld: View {
+    @Binding var text: String
+    let prompt: String
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass").fein(15).foregroundStyle(Farbe.leise)
+            TextField(prompt, text: $text)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .accessibilityIdentifier("chat-plus-suche")
+            if !text.isEmpty {
+                Button { text = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Farbe.leise) }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Suche leeren")
+            }
+        }
+        .padding(.horizontal, 12)
+        .frame(height: 38)
+        .background(Farbe.feld, in: .capsule)
+        .listRowSeparator(.hidden)
     }
 }
