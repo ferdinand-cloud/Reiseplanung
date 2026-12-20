@@ -3677,31 +3677,43 @@ await test("App-Demo: Mini-Bildschirme entsprechen den echten Ansichten", async 
 
 await test("Profil: Reise über Reiseseite › Reise-Einstellungen abschließen und wieder öffnen (vor dem Enddatum, bleibt bearbeitbar)", async () => {
   await seed();
+  const stWechsel = async () => { await click("#plView .rs-stbtn[data-act=pffin]"); await page.waitForSelector("#cfPop .cf-ok"); ok(/^Reise (abschließen|wieder öffnen)\?$/.test(await page.locator("#cfPop #cfT").innerText()), "Rückfrage beim Statuswechsel fehlt"); await click("#cfPop .cf-ok"); await page.waitForTimeout(200); };
   await rp(`(function(){ S.trips.t_mal = newTripObj({id:"t_mal", name:"Mallorca", start:"2027-05-01", end:"2027-05-05"}); PROF = {name:"tester"}; save(); openProfile(); })()`);
   await page.waitForTimeout(300);
   ok(await rp(`tripStatus(T())`)==="now", "Ausgangslage: Testreise nicht aktuell");
   await pfSet("t_test");
-  ok(await page.locator("#plView .pl-stb[data-act=pffin] b").innerText()==="Abgeschlossen", "Status „Abgeschlossen“ fehlt in den Reise-Einstellungen");
+  // Status direkt unter Bild und Name (Ferdinand 20.12.2026)
+  ok(await rp(`(function(){ var l = [...document.querySelectorAll("#plView .rs-lbl")].map(function(e){ return e.textContent; }); return l[0]==="Name" && l[1]==="Status"; })()`), "Status steht nicht direkt unter dem Namen");
+  ok(await rp(`!!document.querySelector("#plView .rs-hero") && (document.querySelector("#plView .rs-hero").compareDocumentPosition(document.querySelector("#plView .rs-st")) & 4)`), "Status steht nicht unter dem Titelbild");
+  ok(await page.locator("#plView .rs-st .rs-tx b").innerText()==="Aktiv", "Status „Aktiv“ wird nicht angezeigt");
+  // Abbrechen ändert nichts
+  await click("#plView .rs-stbtn[data-act=pffin]"); await page.waitForSelector("#cfPop .cf-ok");
+  ok((await page.locator("#cfPop #cfT").innerText())==="Reise abschließen?", "Rückfrage beim Abschließen fehlt");
+  await shot("reise-abschliessen-rueckfrage");
+  await click("#cfPop .cf-no"); await page.waitForTimeout(400);
+  ok(await rp(`!T().fin && tripStatus(T())==="now"`), "Abbrechen hat den Status trotzdem geändert");
+  ok(await page.locator("#plView .rs-stbtn[data-act=pffin]").innerText()==="Abschließen", "Knopf „Abschließen“ fehlt in den Reise-Einstellungen");
   await shot("reise-abschliessen-menue");
-  await click("#plView .pl-stb[data-act=pffin]"); await page.waitForTimeout(150);
+  await stWechsel();
   ok(await rp(`T().fin===1 && tripStatus(T())==="done" && TSTAT[tripStatus(T())]==="Abgeschlossen"`), "Reise nicht abgeschlossen");
+  ok(await page.locator("#plView .rs-st .rs-tx b").innerText()==="Abgeschlossen", "Status „Abgeschlossen“ wird nicht angezeigt");
   ok(await rp(`scopePast("map").indexOf("t_test") > -1 && scopeNow("map").indexOf("t_test") < 0`), "Abgeschlossene Reise steht nicht unter „Vergangene Reisen“");
   ok(await rp(`T().start <= todayKey() && T().end >= todayKey()`), "Zeitraum wurde verändert");
-  ok(await page.locator("#plView .pl-stb[data-act=pffin] b").innerText()==="Aktiv", "„Aktiv“ (wieder öffnen) fehlt");
+  ok(await page.locator("#plView .rs-stbtn[data-act=pffin]").innerText()==="Wieder öffnen", "„Wieder öffnen“ fehlt");
   ok(await visible("#plView .pl-del [data-act=pfdel]"), "Reise löschen fehlt bei abgeschlossener Reise in den Reise-Einstellungen");
-  await click("#plView .pl-stb[data-act=pffin]"); await page.waitForTimeout(150);
+  await stWechsel();
   ok(await rp(`!T().fin && tripStatus(T())==="now"`), "Wieder öffnen klappt nicht");
   await pfSetClose();
   // Reise mit vergangenem Enddatum: kein „abschließen“ nötig
   await rp(`S.trips.t_alt = newTripObj({id:"t_alt", name:"Alt", start:"2020-05-01", end:"2020-05-05"}); save(); renderProfile(); true`); await page.waitForTimeout(200);
   await pfSet("t_alt");
-  ok(await page.locator("#plView .pl-stb[data-act=pffin] b").innerText()==="Aktiv", "Reise mit vergangenem Enddatum bietet kein „Wieder öffnen“");
+  ok(await page.locator("#plView .rs-stbtn[data-act=pffin]").innerText()==="Wieder öffnen", "Reise mit vergangenem Enddatum bietet kein „Wieder öffnen“");
   // Fehler 29.10.: nach „Wieder öffnen“ blieb sie abgeschlossen und das Menü bot nichts mehr an
-  await click("#plView .pl-stb[data-act=pffin]"); await page.waitForTimeout(150);
+  await stWechsel();
   ok(await rp(`S.trips.t_alt.reo===1 && !S.trips.t_alt.fin && tripStatus(S.trips.t_alt)!=="done"`), "Wieder geöffnete vergangene Reise gilt weiter als abgeschlossen");
   ok(await rp(`scopePast("map").indexOf("t_alt") < 0`), "Wieder geöffnete Reise steht noch unter „Vergangene Reisen“");
-  ok(await page.locator("#plView .pl-stb[data-act=pffin] b").innerText()==="Abgeschlossen", "Wieder geöffnete Reise lässt sich nicht abschließen");
-  await click("#plView .pl-stb[data-act=pffin]"); await page.waitForTimeout(150);
+  ok(await page.locator("#plView .rs-stbtn[data-act=pffin]").innerText()==="Abschließen", "Wieder geöffnete Reise lässt sich nicht abschließen");
+  await stWechsel();
   ok(await rp(`S.trips.t_alt.fin===1 && !S.trips.t_alt.reo && tripStatus(S.trips.t_alt)==="done"`), "Wieder geöffnete Reise lässt sich nicht erneut abschließen");
   ok(await rp(`S.trips.t_alt.start==="2020-05-01" && S.trips.t_alt.end==="2020-05-05"`), "Zeitraum wurde verändert");
 });
