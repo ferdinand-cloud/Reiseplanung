@@ -5,3 +5,4 @@ Entscheiden: Anbieter (Person/Firma) + Anschrift/E-Mail fürs Impressum, Startl�
 Entschieden: 2026-12-21 – Startländer weltweit inkl. USA (Altersabfrage Declared Age Range vor dem Start bauen)
 Entschieden: 2026-12-21 – Anbieter ist eine Firma (Impressum Variante B, Apple-Konto auf Organisation umstellen, DSA-Händler)
 Entschieden: 2026-12-21 – Abrechnung als „Andere Finanzinfos“ angeben
+Entschieden: 2026-12-21 – Prüf-Konto als eigenes Konto mit Beispielreise (Skript gebaut, Anlegen per Action mit Freigabe)
