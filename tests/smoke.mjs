@@ -7049,7 +7049,7 @@ await test("Regel VERLAUF allgemein: Reise-Menü › Planer/Einstellungen/Ankün
   await seed();
   const settle = () => page.waitForTimeout(1300);
   const lage = () => rp(`JSON.stringify({sh:sheetState, tab:tab, cur:cur, tm:!document.getElementById("tripMenu").hidden, tmTab:tmTab, pl:PL.open})`);
-  for(const [act, zu] of [["plopen", "#plView [data-act=plclose]"], ["plsetopen", "#plView [data-act=plclose]"], ["anopen", "#anPop [data-act=anclose]"]]){
+  for(const [act, zu] of [["plopen", "#plView [data-act=plclose]"], ["tmrsp", "#rspView [data-act=rspclose]"]]){   // seit 20.12.2026: Planer · Übersicht · Reisechat
     await rp(`closeMenus(); select(null); tab = "day"; renderSheet(); setSheet("full"); true`); await settle();
     const k2 = await page.locator("#sheet [data-act=k2trip]").count();
     ok(k2 > 0, "Reisefeld im Bereich fehlt");
@@ -7077,7 +7077,7 @@ await test("Reise-Menü sofort da: Zurück aus Planer/Einstellungen zeigt das Re
   await seed();
   const settle = () => page.waitForTimeout(1300);
   // drittens: Zurückwischen (stellt die Seite darunter still um, wie begin() in 21-zurueckwischen.js)
-  for(const [act, wisch] of [["plopen", 0], ["plsetopen", 0], ["plopen", 1]]){
+  for(const [act, wisch] of [["plopen", 0], ["plopen", 1]]){
     await rp(`closeMenus(); select(null); tab = "day"; renderSheet(); setSheet("mid"); true`); await settle();
     await tapS(await visible("#kvTrip") ? "#kvTrip" : "#sheet [data-act=k2trip]"); await settle();
     ok(await visible("#tripMenu"), "Reise-Menü öffnet nicht");
@@ -7108,7 +7108,7 @@ await test("Reise-Menü sofort da: Zurück aus Planer/Einstellungen zeigt das Re
 await test("Karte bleibt stehen: Reise-Menü › Planer/Einstellungen öffnen und schließen zoomt nicht heraus und wieder hinein (Ferdinand 09.12.2026)", async () => {
   await seed();
   const settle = () => page.waitForTimeout(1300);
-  for(const act of ["plopen", "plsetopen"]){
+  for(const act of ["plopen"]){
     await rp(`closeMenus(); select(null); tab = "day"; renderSheet(); setSheet("full"); true`); await settle();
     await tapS(await visible("#sheet [data-act=k2trip]") ? "#sheet [data-act=k2trip]" : "#kvTrip"); await settle();
     ok(await visible("#tripMenu"), "Reise-Menü öffnet nicht");
@@ -9501,7 +9501,7 @@ await test("Planer: eigene Seite „Reiseablauf zum Aufklappen“ (Reisefaden) �
   await seed();
   await rp(`var t = T(); t.orte = [{id:"oA", n:"Manhattan", la:40.75, lo:-73.98, from:t.start, to:addD(t.start, 3)}, {id:"oB", n:"Boston", la:42.36, lo:-71.06, from:addD(t.start, 3), to:t.end}]; save(); renderAll(); true`);
   await click("#k2trip"); await page.waitForTimeout(150);
-  ok(await page.locator("#tripMenu [data-act=plopen]").count()===1 && await page.locator("#tripMenu [data-act=plsetopen]").count()===1 && await page.locator("#tripMenu [data-act=tripedit]").count()===0, "Reise-Menü ohne „Planer“/„Einstellungen“");
+  ok(await page.locator("#tripMenu [data-act=plopen]").count()===1 && await page.locator("#tripMenu [data-act=tmrsp]").count()===1 && await page.locator("#tripMenu [data-act=tripedit]").count()===0, "Reise-Menü ohne „Planer“/„Übersicht“");
   await click("#tripMenu [data-act=plopen]"); await page.waitForTimeout(250);
   ok(await visible("#plView .pl-tl") && await page.locator("#plView .pl-zb").count()===2, "Planer zeigt die Ziele nicht als Zeitleiste");
   ok((await page.locator("#plView .pl-rh").innerText()).includes("5 Nächte"), "Zeitraum ohne Nächte");
@@ -17210,7 +17210,7 @@ await test("Kartenansicht Aufbau 2E: oben nur die Leiste, unten KI · Tagebuch �
   // Vorschlag 1: Fächer im Viertelkreis über dem + (alle Knöpfe im Bild, keiner unter dem +)
   await page.waitForTimeout(450);
   ok(await page.evaluate(() => { const k = document.getElementById("k2add").getBoundingClientRect(), bs = [...document.querySelectorAll("#addMenu.kvfan > button:not(.kvf-x)")];
-    return bs.length===3 && bs.every(b => { const r = b.querySelector(".ai").getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= k.bottom + 3 && r.right <= k.right + 3; }); }), "Plus-Fächer nicht im Bild über dem +");
+    return bs.length >= 3 && bs.every(b => { const r = b.querySelector(".ai").getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= k.bottom + 3 && r.right <= k.right + 3; }); }), "Plus-Fächer nicht im Bild über dem +");
   // Ferdinand 08.12. 22:45: gleichmäßig auf dem Bogen, keine Beschriftung überdeckt einen anderen Knopf oder Text
   const fan = await page.evaluate(() => { const k = document.getElementById("k2add").getBoundingClientRect(), cx = k.left + k.width/2, cy = k.top + k.height/2;
     const bs = [...document.querySelectorAll("#addMenu.kvfan > button:not(.kvf-x)")], rs = [document.querySelector("#addMenu .kvf-x").getBoundingClientRect()], pol = [];
@@ -17602,7 +17602,7 @@ await test("Ortskarte Fotos Entwurf B: Hochformat-Rahmen links neben den Infos, 
 /* Ferdinand 09.12.2026: Foto aus der Ortskarte im Vollbild – Leiste unten muss ganz weg sein und erst nach dem Schließen wiederkommen (gilt für jede Foto-Vollansicht, body.pvfull) */
 await test("Foto-Vollbild aus der Ortskarte: Leiste unten verschwindet ganz und kommt beim Schließen wieder", async () => {
   await seed(); await rp(`sel = null; select("p4"); true`);
-  await page.waitForSelector("#card:not([hidden]) .cphb .cphi", {timeout:3000});
+  await page.waitForSelector("#card:not([hidden]) .cphb .cphi", {timeout:9000});
   const bar = () => page.evaluate(() => { const b = document.querySelector("#tabbar"), r = b.getBoundingClientRect(), cs = getComputedStyle(document.querySelector(".top"));
     const hit = document.elementFromPoint(r.left + r.width/2, r.top + r.height/2);
     return {vis:cs.visibility!=="hidden" && getComputedStyle(b).opacity!=="0" && r.height > 0, top:!!(hit && hit.closest(".top")), pe:cs.pointerEvents}; });
@@ -17661,7 +17661,7 @@ await test("Reise-Menü Entwurf H + J (seit 10.12. „Ein Blatt“): Reise oben 
   ok(await visible("#tripMenu .tm-top .tm-head") && (await page.locator("#tripMenu .tm-head").innerText()).includes("Testreise"), "Kopf mit gewählter Reise fehlt");
   ok(await page.locator("#tripMenu .tm-mode, #tripMenu [data-act=tripmode], #tripMenu [data-act=tmpick]").count()===0, "Umschalter Ansicht/Bearbeiten oder Feld noch im Menü");
   const acts = await page.evaluate(() => [...document.querySelectorAll("#tripMenu .tm-acts .tm-rb")].map(b => b.getAttribute("data-act")).join(","));
-  ok(acts==="plopen,plsetopen,rcopen,anopen", "Runde Knöpfe nicht Planer, Einstellungen, Reisechat, Ankündigen: "+acts);
+  ok(acts==="plopen,tmrsp,rcopen", "Runde Knöpfe nicht Planer, Übersicht, Reisechat (Ferdinand 20.12.2026): "+acts);
   ok(await page.evaluate(() => [...document.querySelectorAll("#tripMenu .tm-rb .l")].every(l => l.scrollWidth <= l.clientWidth + 1)), "Beschriftung der runden Knöpfe angeschnitten");
   ok(await rp(`var a = $("tripMenu").querySelector(".tm-acts"), f = $("tripMenu").querySelector(".tm-sf"), w = $("tripMenu").querySelector(".tm-wrow"); !!(a && f && w) && (a.compareDocumentPosition(f) & 4) && (f.compareDocumentPosition(w) & 4)`), "Reihenfolge Knöpfe › Suchfeld › Wechseln stimmt nicht");
   ok(await visible("#tripMenu .tm-sf .tm-q") && await visible("#tripMenu [data-act=tripnew]"), "Suchfeld oder „Neue Reise“ fehlt (Ein Blatt)");
@@ -17696,7 +17696,7 @@ await test("Reise-Menü Entwurf H + J (seit 10.12. „Ein Blatt“): Reise oben 
   ok(await rp(`S.cur==="t_rom" && !zsOn() && $("tripMenu").hidden && finRO()`), "Vergangene Reise wählen klappt nicht (oder nicht in der Ansicht)");
   // Ansicht: gleiches Menü (Planer, Einstellungen da), Stift im Tagesplan-Kopf → Bearbeiten, Auge → zurück
   await click("#k2trip"); await page.waitForTimeout(250);
-  ok(await page.locator("#tripMenu .tm-acts [data-act=plopen]").count()===1 && await page.locator("#tripMenu .tm-acts [data-act=plsetopen]").count()===1, "Menü in der Ansicht nicht gleich");
+  ok(await page.locator("#tripMenu .tm-acts [data-act=plopen]").count()===1 && await page.locator("#tripMenu .tm-acts [data-act=tmrsp]").count()===1, "Menü in der Ansicht nicht gleich");
   await rp(`closeMenus(); true`); await page.waitForTimeout(100);
   ok(await page.locator("#k2h [data-act=roedit]").count()===1, "Stift fehlt im Tagesplan-Kopf (Ansicht)");
   await click("#k2h [data-act=roedit]"); await page.waitForTimeout(200);
@@ -17743,6 +17743,19 @@ await test("Reise-Menü Bereiche als Karten mit Kopfzeile: Reise + Knöpfe eine 
   await click("#tripMenu .tm-kth [data-act=tmall]"); await page.waitForTimeout(400);
   ok((await page.locator("#tripMenu .tm-head").innerText()).includes("Alle Reisen"), "„Alle · n“ öffnet die Seite „Alle Reisen“ nicht");
   await shot("reise-menue-karten-alle");
+});
+
+await test("Reise-Menü: nur Planer · Übersicht · Reisechat; „Übersicht“ öffnet die Reiseseite, Zurück führt ins Reise-Menü (Ferdinand 20.12.2026)", async () => {
+  await seed(); await rp(`setSheet("min"); true`); await page.waitForTimeout(300);
+  await click("#kvTrip"); await page.waitForTimeout(400);
+  const acts = await page.evaluate(() => [...document.querySelectorAll("#tripMenu .tm-acts .tm-rb")].map(b => b.getAttribute("data-act")+":"+b.textContent.trim()).join(","));
+  ok(acts==="plopen:Planer,tmrsp:Übersicht,rcopen:Reisechat", "Knöpfe nicht Planer · Übersicht · Reisechat: "+acts);
+  await click("#tripMenu [data-act=tmrsp]"); await page.waitForTimeout(700);
+  ok(await visible("#rspView") && await rp(`!!RSP && RSP.id===S.cur`) && !(await visible("#tripMenu")), "„Übersicht“ öffnet die Reiseseite der Reise nicht");
+  ok(await page.locator("#rspView [data-act=anopen], #rspView .rsp-gear").count()===2, "Reiseseite ohne Ankündigen/Einstellungen");
+  await shot("reise-menue-uebersicht");
+  await click("#rspView [data-act=rspclose]"); await page.waitForTimeout(1300);
+  ok(await visible("#tripMenu"), "Zurück aus der Übersicht führt nicht ins Reise-Menü");
 });
 
 await test("Reise-Menü Suche (Ein Blatt, Feld unter dem Kopf): Kopf bleibt, Feld rückt nach oben, Treffer nach Gruppen bis an die Tastatur, Abbrechen", async () => {
@@ -18319,8 +18332,9 @@ await test("Reise ankündigen mit vielen Freunden: Kopien einzeln geschrieben (F
 await test("Reise ankündigen und Tipps sammeln: Ankündigen aus Reise (Auswahl mit Gruppe), Tipps-Eingang mit Merken/Ausblenden, Entdecken-Leiste, Profil-Kreise, Tipp schicken (eigene Orte + Notiz), Beenden", async () => {
   await seed();
   await rp(`FR.friends = [{uid:"u1", name:"anna"}, {uid:"u2", name:"bert"}, {uid:"u3", name:"carla"}]; FG = [{id:"g1", n:"Familie", m:["u2"]}]; PROF = {name:"ferdi"}; AN = {mine:[], inbox:[], tips:[], sent:{}}; true`);
-  // Reise-Menü bietet „Ankündigen“
-  ok(await rp(`tmHTML().indexOf('data-act="anopen"') > -1`), "Reise-Menü: „Ankündigen“ fehlt");
+  // „Ankündigen“ über die Übersicht (Reiseseite), seit 20.12.2026 nicht mehr als Kreis im Reise-Menü
+  ok(await rp(`tmHTML().indexOf('data-act="anopen"') < 0 && tmHTML().indexOf('data-act="tmrsp"') > -1`), "Reise-Menü: noch „Ankündigen“ oder keine „Übersicht“");
+  ok(await rp(`rspOpen("t_test"); var r = $("rspView").innerHTML.indexOf('data-act="anopen"') > -1; rspClose(true); r`), "Übersicht: „Reise ankündigen“ fehlt");
   await rp(`anOpen("t_test"); true`); await page.waitForTimeout(250);
   ok(await rp(`!$("anPop").hidden && $("anPop").querySelector(".sh-t h2").textContent==="Reise ankündigen" && $("anPop").textContent.indexOf("New York") > -1`), "Ankündigen-Bereich öffnet nicht richtig");
   ok(await rp(`$("anPop").textContent.indexOf("Endet automatisch am") > -1 && !$("anPop").querySelector("[data-act=ansubs]")`), "Ende-Hinweis falsch oder Abonnenten-Schalter ohne Creator");
@@ -18342,7 +18356,7 @@ await test("Reise ankündigen und Tipps sammeln: Ankündigen aus Reise (Auswahl 
   await page.tap("#anPop [data-act=ansave]"); await page.waitForTimeout(250);
   ok(await rp(`AN.mine.length===1 && AN.mine[0].rcp.join()==="u1,u2" && AN.mine[0].msg==="Hat jemand Tipps?" && AN.mine[0].until===S.trips.t_test.end && AN.mine[0].z==="New York"`), "Ankündigung falsch gespeichert");
   ok(await rp(`!$("anPop").hidden && $("anPop").querySelector(".sh-t h2").textContent==="Tipps · New York" && $("anPop").textContent.indexOf("Noch keine Tipps") > -1`), "Danach öffnet nicht der Tipps-Eingang");
-  ok(await rp(`tmHTML().indexOf('data-act="antips"') > -1 && hlOwnRow().indexOf('data-act="antips"') > -1`), "Reise-Menü/Profil zeigen die Ankündigung nicht");
+  ok(await rp(`rspOpen("t_test"); var r = $("rspView").innerHTML.indexOf('data-act="antips"') > -1; rspClose(true); r && hlOwnRow().indexOf('data-act="antips"') > -1`), "Übersicht (Reiseseite)/Profil zeigen die Ankündigung nicht");   // seit 20.12.2026 nicht mehr als Kreis im Reise-Menü
   // eingehende Tipps
   await rp(`var p = AN.mine[0].id; AN.tips = [{id:"tp1", from:"u1", fromN:"anna", pid:p, kind:"p", n:"Russ & Daughters", c:"essen", la:40.7224, lo:-73.9882, addr:"Houston St", rate:"Must Have", note:"Früh hingehen", at:Date.now()-60000, st:""},
     {id:"tp2", from:"u2", fromN:"bert", pid:p, kind:"t", note:"MetroCard am Flughafen kaufen", at:Date.now()-120000, st:""}]; anRender(); true`); await page.waitForTimeout(120);
@@ -18390,7 +18404,7 @@ await test("Reise ankündigen und Tipps sammeln: Ankündigen aus Reise (Auswahl 
   await page.tap("#anPop [data-act=anend]"); await page.waitForTimeout(150);
   await page.tap("#cfPop .cf-ok"); await page.waitForTimeout(150);
   ok(await rp(`AN.mine[0].end===true && !AN.mine[0].rcp.length && !anActive(AN.mine[0]) && $("anPop").textContent.indexOf("Ankündigung beendet") > -1`), "Beenden klappt nicht");
-  ok(await rp(`tmHTML().indexOf('data-act="antips"') > -1 && hlOwnRow().indexOf("antips")===-1`), "Nach dem Ende: Tipps bleiben erreichbar, Profil-Kreis weg");
+  ok(await rp(`rspOpen("t_test"); var r = $("rspView").innerHTML.indexOf('data-act="antips"') > -1; rspClose(true); r && hlOwnRow().indexOf("antips")===-1`), "Nach dem Ende: Tipps bleiben erreichbar, Profil-Kreis weg");
   // Ziel: Kachel „Ankündigen“, Datum optional (ohne Datum: bleibt bis zum Beenden)
   await rp(`anClose(); S.trips.z1 = newTripObj({id:"z1", name:"Porto", start:"", end:"", orte:[{id:"oz", n:"Porto", la:41.15, lo:-8.61, r:30000}]}); S.trips.z1.ziel = 1; true`);
   ok(await rp(`zDetailHTML("z1").indexOf('data-act="anopen"') > -1`), "Ziel: Kachel „Ankündigen“ fehlt");

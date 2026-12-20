@@ -24,6 +24,8 @@ struct PlanerSeite: View {
     @State private var entfernen: PlanZiel?
     @State private var flugOffen: FlugWahl?
     @State private var zeitraumOffen = false
+    /// Bereich „Unterkunft in <Ziel>“ (Nacht für Nacht, 20.12.2026)
+    @State private var unterkunftZiel: UnterkunftZielWahl?
     /// wohin das gesuchte Reiseziel kommt (Web `pladd` mit data-i: Ende oder zwischen zwei Zielen)
     @State private var zielIndex = 0
     @Environment(\.reiseAufKarte) private var aufKarte
@@ -76,6 +78,9 @@ struct PlanerSeite: View {
             Text("Die Nächte werden wieder frei. Tagespläne dieses Ziels kommen zurück zu Gemerkt.")
         }
         .sensoryFeedback(.selection, trigger: reise.naechteJeZiel)
+        .sheet(item: $unterkunftZiel) { w in
+            UnterkunftZielBlatt(reise: modell?.reise ?? reise, zielIndex: w.index, modell: modell, beobachter: beobachter, vorwahl: (w.von, w.bis))
+        }
         .sheet(isPresented: $zeitraumOffen) {
             ZeitraumBlatt(start: reise.start, ende: reise.ende,
                           terminOffen: reise.istOption ? nil : { reiseAendern(.terminOffen, modell, frage: $frage, meldung: $meldung) }) { s, e in
@@ -206,8 +211,8 @@ struct PlanerSeite: View {
     /// Ziel als Karte am Faden: Knoten mit Nummer, Kopf (Name, Zeitraum, Nächte), Angaben-Zeile, aufgeklappt Unterkunft und Tage
     private func zielKarte(_ z: PlanZiel, fluege: [Flug]) -> some View {
         let tage = reise.istOption ? [] : reise.tage(von: z)
-        let alleNaechte = reise.nachtAbschnitte(z)
-        let nachts = beobachter ? alleNaechte.filter { $0.unterkunft != nil } : alleNaechte
+        let alleNaechte = reise.zielNachtAbschnitte(z)
+        let nachts = beobachter ? alleNaechte.filter { $0.abschnitt.unterkunft != nil } : alleNaechte
         let gemerkt = beobachter ? [] : reise.gemerkt(bei: z)
         let inhalt = !tage.isEmpty || !nachts.isEmpty || !gemerkt.isEmpty || !fluege.isEmpty
         let auf = inhalt && (zielOffen[z.id] ?? standardOffen(z))
@@ -229,7 +234,7 @@ struct PlanerSeite: View {
                         InselLinie()
                         abschnittTitel("Unterkunft")
                         ForEach(nachts) { s in
-                            nachtZeile(s)
+                            nachtZeile(s, z)
                             if s.id != nachts.last?.id { InselLinie() }
                         }
                     }
@@ -274,10 +279,11 @@ struct PlanerSeite: View {
     }
 
     /// Angaben-Zeile des Ziels (Web `.pl-zsum`): „Unterkunft offen“ bzw. Name der Unterkunft · Tage · Stopps; Tipp klappt auf/zu
-    private func angabenZeile(_ z: PlanZiel, tage: [Tag], nachts: [NachtAbschnitt], auf: Bool) -> some View {
-        let fehlt = !beobachter && nachts.contains { $0.unterkunft == nil }
+    private func angabenZeile(_ z: PlanZiel, tage: [Tag], nachts: [ZielNachtAbschnitt], auf: Bool) -> some View {
+        // „Unterwegs“ (Nachtflug oder von Hand) zählt nicht als offen
+        let fehlt = !beobachter && nachts.contains { $0.offen }
         var namen: [String] = []
-        for s in nachts { if let h = s.unterkunft, !namen.contains(h.name) { namen.append(h.name) } }
+        for s in nachts { if let h = s.abschnitt.unterkunft, !namen.contains(h.name) { namen.append(h.name) } }
         let stopps = tage.reduce(0) { n, t in n + reise.stopps(t.schluessel).filter { $0.art != "hotel" && $0.kategorie != "hotel" }.count }
         var rest: [String] = []
         if !fehlt && !namen.isEmpty { rest.append(namen.joined(separator: ", ")) }
@@ -439,48 +445,56 @@ struct PlanerSeite: View {
         }
     }
 
-    /// Hinreise vor dem ersten und Abreise nach dem letzten Ziel (Ferdinand 20.12.2026; Web `.pl-end`): eingetragene Flüge
-    /// stehen hier, sonst wählbares Verkehrsmittel (`hinv`/`abv`). Wer nicht ändern darf, sieht nur Eingetragenes.
+    /// Hinreise vor dem ersten und Abreise nach dem letzten Ziel (Ferdinand 20.12.2026; Web `.pl-end`): eigene Karte am Anfang
+    /// bzw. Ende des Fadens mit zartem Akzentton, abgesetzt vom Weiß der Ziele (Vorschlag 1 · Hintergrund C). Eingetragene Flüge
+    /// stehen hier, sonst wählbares Verkehrsmittel (`hinv`/`abv`); ohne Wahl gestrichelter Rahmen mit „wählen“.
+    /// Wer nicht ändern darf, sieht nur Eingetragenes.
     @ViewBuilder private func endZeile(abreise: Bool, fluege: [Flug]) -> some View {
         let name = abreise ? "Abreise" : "Hinreise"
         let key = abreise ? "ab" : "hin"
         let v = abreise ? reise.abVerkehr : reise.hinVerkehr
         if !fluege.isEmpty {
             HStack(alignment: .top, spacing: 10) {
-                kleinerKnoten("airplane").padding(.top, 2)
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(name).font(.system(size: 14.5, weight: .medium)).foregroundStyle(Farbe.text)
-                        .frame(minHeight: 28)
-                    Insel {
-                        ForEach(fluege) { f in
-                            flugZeile(f)
-                            if f.id != fluege.last?.id { InselLinie() }
-                        }
+                endKnoten("airplane").padding(.top, 13)
+                VStack(alignment: .leading, spacing: 0) {
+                    endName(name).padding(.horizontal, 16).padding(.top, 12)
+                    ForEach(fluege) { f in
+                        flugZeile(f)
+                        if f.id != fluege.last?.id { InselLinie() }
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(endTon, in: endForm)
             }
         } else if kannAendern || v != nil {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 10) {
-                    kleinerKnoten(v.map(WegSymbol.ziel))
+                    endKnoten(v.map(WegSymbol.ziel) ?? "plus")
                     Button {
                         withAnimation(.smooth(duration: 0.3)) { wahlOffen = wahlOffen == key ? nil : key }
                     } label: {
-                        HStack(spacing: 6) {
-                            Text(name).font(.system(size: 14.5, weight: .medium)).foregroundStyle(Farbe.text)
-                            Text("·").font(.system(size: 14.5)).foregroundStyle(Farbe.leise)
-                            Text(v?.name ?? "wählen").font(.system(size: 14.5))
-                                .foregroundStyle(v == nil ? Farbe.akzent : Farbe.leise)
+                        HStack(spacing: 8) {
+                            endName(name).frame(width: 62, alignment: .leading)
+                            Text(v?.name ?? "wählen").font(.system(size: 15.5, weight: .medium))
+                                .foregroundStyle(v == nil ? Farbe.akzent : Farbe.text)
+                            Spacer(minLength: 8)
                             if kannAendern { wahlPfeil(wahlOffen == key) }
                         }
-                        .frame(minHeight: 32)
-                        .contentShape(Rectangle())
+                        .padding(.horizontal, 16)
+                        .frame(minHeight: 52)
+                        .background {
+                            if v == nil {
+                                endForm.strokeBorder(Farbe.akzent.opacity(0.6), style: StrokeStyle(lineWidth: 1.25, dash: [4, 3]))
+                            } else {
+                                endForm.fill(endTon)
+                            }
+                        }
+                        .contentShape(endForm)
                     }
                     .buttonStyle(.plain)
                     .disabled(!kannAendern)
                     .accessibilityLabel(name + ": " + (v?.name ?? "wählen"))
                     .accessibilityIdentifier("planer-\(key)")
-                    Spacer()
                 }
                 if wahlOffen == key {
                     verkehrWahl(aktuell: v, gewaehlt: v != nil) { neu in
@@ -491,6 +505,25 @@ struct PlanerSeite: View {
                 }
             }
         }
+    }
+
+    /// Zarter Akzentton der Karten Hinreise/Abreise (Web: 11 % Akzent)
+    private var endTon: Color { Farbe.akzent.opacity(0.11) }
+    private var endForm: RoundedRectangle { RoundedRectangle(cornerRadius: 22, style: .continuous) }
+
+    private func endName(_ name: String) -> some View {
+        Text(name).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Farbe.akzent)
+    }
+
+    /// Knoten von Hinreise/Abreise: so groß wie der Knoten eines Ziels, Ring und Symbol in Akzent
+    private func endKnoten(_ symbol: String) -> some View {
+        ZStack {
+            Circle().fill(Farbe.grund)
+            Circle().strokeBorder(Farbe.akzent, lineWidth: 1.5)
+            Image(systemName: symbol).font(.system(size: 11)).foregroundStyle(Farbe.akzent)
+        }
+        .frame(width: knotenBreite, height: knotenBreite)
+        .accessibilityHidden(true)
     }
 
     private func wahlPfeil(_ auf: Bool) -> some View {
@@ -616,26 +649,40 @@ struct PlanerSeite: View {
 
     // MARK: Ziele
 
-    private func nachtZeile(_ s: NachtAbschnitt) -> some View {
-        Group {
-            if let h = s.unterkunft {
-                NavigationLink(value: ReiseWeg.unterkuenfte) {
-                    InselZeile(titel: h.name, unter: Datum.naechteText(s.naechte) + " gebucht") { SymbolKreis(symbol: "bed.double") }
+    /// Unterkunft-Zeile eines Ziels: gebucht, unterwegs oder noch offen. Tipp öffnet den Bereich „Unterkunft in <Ziel>“
+    /// (Nacht für Nacht, Web `plstay` → `stayZOpen`); Beobachter sehen nur Gebuchtes und kommen zur Unterkünfte-Seite.
+    private func nachtZeile(_ a: ZielNachtAbschnitt, _ z: PlanZiel) -> some View {
+        let s = a.abschnitt
+        return Group {
+            if beobachter {
+                if let h = s.unterkunft {
+                    NavigationLink(value: ReiseWeg.unterkuenfte) {
+                        InselZeile(titel: h.name, unter: Datum.naechteText(s.naechte) + " gebucht") { SymbolKreis(symbol: "bed.double") }
+                    }
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
-            } else if beobachter {
-                EmptyView()
             } else {
-                NavigationLink(value: ReiseWeg.unterkuenfte) {
-                    InselZeile(titel: s.nachtText, unter: "noch keine Unterkunft", wert: "Suchen", wertFarbe: Farbe.akzent, pfeil: false) {
-                        Image(systemName: "bed.double")
-                            .font(.system(size: 13))
-                            .foregroundStyle(Farbe.leise)
-                            .frame(width: 32, height: 32)
-                            .overlay(Circle().strokeBorder(Farbe.leise.opacity(0.5), lineWidth: 1))
+                Button {
+                    unterkunftZiel = UnterkunftZielWahl(index: z.index, von: s.von, bis: s.bis)
+                } label: {
+                    if let h = s.unterkunft {
+                        InselZeile(titel: h.name, unter: Datum.naechteText(s.naechte) + " gebucht") { SymbolKreis(symbol: "bed.double") }
+                    } else if a.unterwegs {
+                        InselZeile(titel: "Unterwegs", unter: "\(s.nachtText) · keine Unterkunft nötig") {
+                            SymbolKreis(symbol: "point.topleft.down.to.point.bottomright.curvepath")
+                        }
+                    } else {
+                        InselZeile(titel: s.nachtText, unter: "noch keine Unterkunft", wert: "Suchen", wertFarbe: Farbe.akzent, pfeil: false) {
+                            Image(systemName: "bed.double")
+                                .font(.system(size: 13))
+                                .foregroundStyle(Farbe.leise)
+                                .frame(width: 32, height: 32)
+                                .overlay(Circle().strokeBorder(Farbe.leise.opacity(0.5), lineWidth: 1))
+                        }
                     }
                 }
                 .buttonStyle(.plain)
+                .accessibilityIdentifier("planer-unterkunft-\(z.index)-\(s.von)")
             }
         }
     }
@@ -744,4 +791,12 @@ struct PlanerSeite: View {
 struct FlugWahl: Identifiable {
     let id = UUID()
     let flug: Flug?
+}
+
+/// Welches Ziel der Bereich „Unterkunft in <Ziel>“ zeigt; `von`/`bis` = Nächte der angetippten Zeile
+struct UnterkunftZielWahl: Identifiable {
+    let id = UUID()
+    let index: Int
+    let von: String
+    let bis: String
 }

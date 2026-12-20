@@ -85,6 +85,49 @@ final class PlanerAblaufTests: XCTestCase {
         bild("planer-reisefaden-3-abreise")
     }
 
+    /// Unterkunft je Ziel „Nacht für Nacht“ (Ferdinand 20.12.2026): Tipp auf die offene Unterkunft-Zeile eines Ziels öffnet den
+    /// Bereich von unten, die offenen Nächte sind angewählt; gemerkte Unterkunft wählen, danach eine Nacht auf „Unterwegs“
+    @MainActor func testUnterkunftNachtFuerNacht() {
+        starten("planer-planer")
+        warte(knopf("Reiseziel"), "Planer öffnet sich nicht (Knopf „Reiseziel“ fehlt)", 10)
+        let angaben = app.buttons["planer-angaben-1"]
+        warte(angaben, "Angaben-Zeile des zweiten Ziels fehlt")
+        angaben.tap()
+        let zeile = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "planer-unterkunft-1-")).firstMatch
+        warte(zeile, "Unterkunft-Zeile von Porto fehlt")
+        XCTAssertTrue(zeile.label.contains("noch keine Unterkunft"), "Porto sollte noch offen sein: \(zeile.label)")
+        zeile.tap()
+
+        warte(app.staticTexts["Unterkunft in Porto"], "Bereich „Unterkunft in Porto“ öffnet sich nicht")
+        let n0 = app.buttons["unterkunft-nacht-0"], n1 = app.buttons["unterkunft-nacht-1"]
+        warte(n0, "Zeile der ersten Nacht fehlt")
+        XCTAssertEqual(n0.value as? String, "gewählt", "Offene Nächte sind beim Öffnen nicht angewählt")
+        XCTAssertEqual(n1.value as? String, "gewählt", "Zweite offene Nacht ist nicht angewählt")
+        XCTAssertFalse(app.navigationBars["Unterkünfte"].exists, "Alte Unterkünfte-Seite statt Bereich von unten")
+        bild("unterkunft-ziel-1-offen")
+
+        let hostel = knopf("Porto Hostel")
+        warte(hostel, "Gemerkte Unterkunft „Porto Hostel“ steht nicht zur Wahl")
+        hostel.tap()
+        let gebucht = NSPredicate(format: "label CONTAINS %@", "Porto Hostel")
+        expectation(for: gebucht, evaluatedWith: n0)
+        expectation(for: gebucht, evaluatedWith: n1)
+        waitForExpectations(timeout: 6)
+        XCTAssertNotEqual(n0.value as? String, "gewählt", "Auswahl bleibt nach dem Einplanen stehen")
+        warte(app.buttons["unterkunft-aufenthalt-0"], "Eingeplante Unterkunft steht nicht unter „Unterkünfte“")
+        bild("unterkunft-ziel-2-gebucht")
+
+        // zweite Nacht doch unterwegs: die Unterkunft behält nur die erste Nacht
+        n1.tap()
+        let unterwegs = knopf("Unterwegs")
+        warte(unterwegs, "„Unterwegs“ steht nicht zur Wahl")
+        unterwegs.tap()
+        expectation(for: NSPredicate(format: "label CONTAINS %@", "Unterwegs"), evaluatedWith: n1)
+        waitForExpectations(timeout: 6)
+        XCTAssertTrue(n0.label.contains("Porto Hostel"), "Erste Nacht hat die Unterkunft verloren: \(n0.label)")
+        bild("unterkunft-ziel-3-unterwegs")
+    }
+
     /// Reiseseite › Planer › Zurück, dann Tag-Kreis › Tagesplan › Zurückwischen – jede Seite genau einmal
     @MainActor func testReiseseitePlanerTagesplanZurueck() {
         starten("planer-reise")
