@@ -942,7 +942,8 @@ final class ChatAblaufTests: XCTestCase {
     }
 
     /// Plus › Ort teilen / Reise teilen / Kontakt: zweite Stufe im selben Bereich (Titel statt Umschalter, Suchfeld im Inhalt),
-    /// keine Seite von rechts und kein Nachrutschen nach dem Öffnen (Ferdinand 20.12.2026, IMG_3550)
+    /// keine Seite von rechts, kein Nachrutschen (Ferdinand 20.12.2026, IMG_3550). Öffnet in derselben Höhe (nicht gleich
+    /// groß); Tippen ins Suchfeld zieht hoch, Kacheln kommen dabei nicht zurück und der Titel bleibt (IMG_3553/3554).
     @MainActor func testPlusTeilenImBereichOhneSprung() {
         app = XCUIApplication()
         app.launchArguments = ["-vorschau", "chat-plus"]
@@ -950,14 +951,11 @@ final class ChatAblaufTests: XCTestCase {
         XCTAssertTrue(eingabe.waitForExistence(timeout: 10), "Chat öffnet nicht")
         sleep(1)
         let aufzug = app.descendants(matching: .any).matching(identifier: "chat-plus-aufzug").firstMatch
-        let hoch = NSPredicate(format: "value == '100'")
         for (kachel, titel) in [("chat-plus-Reise teilen", "Reise teilen"), ("chat-plus-Kontakt", "Kontakt teilen"), ("chat-plus-Ort teilen", "Ort teilen")] {
             app.buttons["Anhängen"].tap()
             XCTAssertTrue(app.buttons[kachel].waitForExistence(timeout: 5), "Kachel \(titel) fehlt")
             sleep(1)
             app.buttons[kachel].tap()
-            expectation(for: hoch, evaluatedWith: aufzug)
-            waitForExpectations(timeout: 6)
             let t = app.staticTexts["chat-plus-titel"]
             XCTAssertTrue(t.waitForExistence(timeout: 3), "\(titel): Titel im Kopf fehlt")
             XCTAssertEqual(t.label, titel)
@@ -966,8 +964,20 @@ final class ChatAblaufTests: XCTestCase {
             XCTAssertTrue(suche.waitForExistence(timeout: 3), "\(titel): Suchfeld fehlt")
             let y0 = suche.frame.minY
             sleep(1)
-            bild("plus-teilen-" + titel)
+            XCTAssertEqual(aufzug.value as? String, "0", "\(titel): öffnet gleich groß statt in derselben Höhe")
             XCTAssertEqual(suche.frame.minY, y0, accuracy: 1, "\(titel): Inhalt rutscht nach dem Öffnen nach")
+            let kachelKnopf = app.buttons["chat-plus-Abstimmung"]
+            XCTAssertFalse(kachelKnopf.exists && kachelKnopf.isHittable, "\(titel): Kacheln stehen noch über der Liste")
+            bild("plus-teilen-" + titel)
+            // Suchfeld: Bereich zieht hoch, Titel bleibt, Kacheln kommen nicht zurück
+            let titelOben0 = t.frame.minY
+            suche.tap()
+            sleep(2)
+            bild("plus-teilen-suche-" + titel)
+            XCTAssertTrue(t.exists, "\(titel): Titel weg nach Tipp ins Suchfeld")
+            XCTAssertLessThan(t.frame.minY, titelOben0 - 100, "\(titel): Tipp ins Suchfeld zieht den Bereich nicht hoch")
+            XCTAssertTrue(t.frame.minY >= 0 && t.frame.maxY < suche.frame.minY, "\(titel): Titel nicht über dem Suchfeld")
+            XCTAssertFalse(kachelKnopf.exists && kachelKnopf.isHittable, "\(titel): Kacheln kommen mit der Tastatur zurück")
             app.buttons["chat-plus-schliessen"].tap()
             expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: aufzug)
             waitForExpectations(timeout: 5)
