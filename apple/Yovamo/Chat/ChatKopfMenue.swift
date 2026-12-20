@@ -28,19 +28,16 @@ struct ChatKopfMenue: View {
             .controlGroupStyle(.compactMenu)
             Section("Reise") {
                 if !reisechat {
+                    // zweite Zeile: iOS zeigt sie im Menü nur als eigenes Text direkt im Button-Label (in Label{} geht sie verloren)
                     Button(action: zuReise) {
-                        Label {
-                            Text("Zu Reise hinzufügen")
-                            Text(gruppe ? "Alle hier als Mitreisende oder Beobachter" : "als Mitreisende oder Beobachter")
-                        } icon: { Image(systemName: "person.badge.plus") }
+                        Label("Zu Reise hinzufügen", systemImage: "person.badge.plus")
+                        Text(gruppe ? "Alle hier als Mitreisende oder Beobachter" : "als Mitreisende oder Beobachter")
                     }
                     .accessibilityIdentifier("chat-kopf-reise")
                 }
                 Button(action: tavi) {
-                    Label {
-                        Text("Tavi fragen")
-                        Text(gruppe ? "Was habe ich verpasst?" : "Ideen für eure nächste Reise")
-                    } icon: { Image("tavi").renderingMode(.original) }
+                    Label { Text("Tavi fragen") } icon: { Image("tavi").renderingMode(.original) }
+                    Text(gruppe ? "Was habe ich verpasst?" : "Ideen für eure nächste Reise")
                 }
                 .accessibilityIdentifier("chat-kopf-tavi")
             }
@@ -52,11 +49,10 @@ struct ChatKopfMenue: View {
                     .accessibilityIdentifier("chat-kopf-auswaehlen")
             }
         } label: {
+            // ohne eigenen Rahmen: die Kopfleiste gibt dem einzelnen Symbol den runden Glaskreis wie dem Zurück-Knopf
+            // (mit .frame(44) legte iOS seinen Innenabstand dazu → breite Kapsel, Mac-Lauf 20.12.2026)
             Image(systemName: "ellipsis")
-                .font(.system(size: 17, weight: .medium))
                 .foregroundStyle(Farbe.text)
-                .frame(width: 44, height: 44)
-                .contentShape(Circle())
         }
         .tint(Farbe.text)
         .accessibilityLabel("Weitere Optionen")

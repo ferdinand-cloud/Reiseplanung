@@ -478,11 +478,13 @@ final class ChatAblaufTests: XCTestCase {
         XCTAssertTrue(mehr.waitForExistence(timeout: 3), "⋯ im Chatkopf fehlt")
         sleep(1); bild("chatkopf")
         mehr.tap()
-        let waehlen = app.buttons["chat-kopf-auswaehlen"].firstMatch
+        // Kennungen kommen im Systemmenü nicht an → über die Beschriftung suchen (Mac-Lauf 20.12.2026)
+        func knopf(_ t: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", t)).firstMatch }
+        let waehlen = knopf("Nachrichten auswählen")
         XCTAssertTrue(waehlen.waitForExistence(timeout: 3), "Menü zeigt „Nachrichten auswählen“ nicht")
-        for t in ["Suchen", "Stumm", "Profil"] { XCTAssertTrue(app.buttons[t].firstMatch.exists, "Kreis „\(t)“ fehlt") }
-        XCTAssertTrue(app.buttons["chat-kopf-reise"].firstMatch.exists, "„Zu Reise hinzufügen“ fehlt")
-        XCTAssertTrue(app.buttons["chat-kopf-tavi"].firstMatch.exists, "„Tavi fragen“ fehlt")
+        for t in ["Suchen", "Stumm", "Profil"] { XCTAssertTrue(knopf(t).exists, "Kreis „\(t)“ fehlt") }
+        XCTAssertTrue(knopf("Zu Reise hinzufügen").exists, "„Zu Reise hinzufügen“ fehlt")
+        XCTAssertTrue(knopf("Tavi fragen").exists, "„Tavi fragen“ fehlt")
         sleep(1); bild("chatkopf-menue")
         waehlen.tap()
         XCTAssertTrue(app.buttons["chat-auswahl-ende"].firstMatch.waitForExistence(timeout: 4), "Auswahl startet nicht")
