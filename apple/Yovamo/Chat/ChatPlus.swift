@@ -408,10 +408,10 @@ struct PlusAufzug<Kacheln: View, Raster: View, Kopf: View>: View {
         hoehe = h
         // Halbhoch nicht aus der ersten Messung nehmen: beim Einfahren meldet SwiftUI zuerst eine kleinere Höhe
         // (Mac-Prüflauf 20.12.2026: erst 314, dann 436 pt → p blieb in Ruhe 0,25 und das Raster verdeckte die
-        // Kachel-Beschriftungen). Apples Stufe „halbhoch“ ist die halbe Fensterhöhe; kleine Abweichungen in Ruhe
-        // (halbhoch gewählt, höchstens 8 pt) gleicht die nächste Messung aus – ohne Zeitgeber, ohne Sprung.
-        if halb == 0 { halb = Self.fenster().map { $0.height / 2 } ?? h }
-        if stufe == .medium, abs(h - halb) <= 8 { halb = h }
+        // Kachel-Beschriftungen). Apples Stufe „halbhoch“ ist die halbe Fensterhöhe; gemessen wird bis an den unteren
+        // Rand (ignoresSafeArea), also kommt der Home-Balken dazu. Nie aus laufenden Messungen nachführen (wanderte beim
+        // langsamen Ziehen mit) – ohne Zeitgeber, ohne Sprung; auf dem 18 Pro gemessen (Mac 20.12.2026).
+        if halb == 0 { halb = Self.fenster().map { $0.height / 2 + $0.unten } ?? h }
         if hoch == 0 { hoch = Self.fenster().map { $0.height - $0.oben - 10 } ?? h }
         if h > hoch { hoch = h }
         let neu = ChatPlusAufzug.fortschritt(hoehe: Double(h), halb: Double(halb), hoch: Double(hoch))
@@ -424,9 +424,9 @@ struct PlusAufzug<Kacheln: View, Raster: View, Kopf: View>: View {
 
     /// Fensterhöhe und Statusleiste: daraus halbhoch (halbe Höhe) und hoch (bis knapp unter die Statusleiste), bevor
     /// die hohe Stufe einmal erreicht und gemessen wurde
-    private static func fenster() -> (height: CGFloat, oben: CGFloat)? {
+    private static func fenster() -> (height: CGFloat, oben: CGFloat, unten: CGFloat)? {
         guard let w = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first else { return nil }
-        return (w.bounds.height, w.safeAreaInsets.top)
+        return (w.bounds.height, w.safeAreaInsets.top, w.safeAreaInsets.bottom)
     }
 }
 
