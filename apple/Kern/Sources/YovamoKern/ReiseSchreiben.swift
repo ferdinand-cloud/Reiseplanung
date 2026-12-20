@@ -9,7 +9,7 @@ public enum ReiseAbgleich {
     public static let jeEintrag: Set<String> = [
         "hfree", "hsIn", "dg", "places", "done", "times", "journal", "order", "legMode", "legAlt", "legOpt", "legLine", "via",
         "rating", "rateU", "overU", "notes", "photos", "groups", "privP", "privN", "privPh", "privTo", "capt", "tickets",
-        "stayB", "flB", "akt"
+        "stayB", "stayU", "flB", "akt"
     ]
 
     /// Fehlend und `null` gelten als gleich (wie `jeq` mit JSON.stringify)
@@ -151,6 +151,9 @@ public enum ReiseAenderung: Sendable, Equatable {
     case unterkunftSpeichern(UnterkunftEntwurf)
     /// Nicht mehr gebucht, bleibt Kandidat (`stayUnbook`); `neueOrtId` falls kein Quell-Ort da ist
     case unterkunftEntfernen(id: String, neueOrtId: String)
+    /// Unterkunft je Ziel „Nacht für Nacht“ (`stayZAssign`): gewählte Nächte bekommen eine Unterkunft, werden „Unterwegs“ (`stayU`)
+    /// oder wieder offen; `ziel` = ID des Ziels, `idStamm` = Grundlage neuer IDs (siehe `UnterkunftNaechte.swift`)
+    case naechteBelegen(naechte: [String], belegung: NachtBelegung, ziel: String?, idStamm: String)
     /// Reise löschen = Papierkorb für alle (`pfdel`: `arch` = Zeitpunkt, wiederherstellbar unter „Gelöschte Reisen“)
     case loeschen
     /// Gelöschte Reise wiederherstellen (`triprestore`: `arch` entfernen) – erscheint wieder für alle Mitreisenden
