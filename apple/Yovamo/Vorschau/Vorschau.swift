@@ -93,10 +93,14 @@ struct KartenVorschau: View {
     let start: String?
     @State private var reisen = ReisenModell()
     @State private var ziel: OrtTreffer?
+    // feste Bindungen wie `Hauptseiten` ($kartenZiel/$kartenZielId): `.constant(nil)` wäre bei jedem Neuzeichnen neu und
+    // rechnete die Kartenseite mit (Mac-Messung 20.12.2026: „KarteSeite: reiseZiel, zielKarte changed“ nach dem Einrasten)
+    @State private var reiseZiel: ReiseAufKarteZiel?
+    @State private var zielKarte: String?
     private let reise = Beispielreise.reise(heute: heuteSchluessel())
 
     var body: some View {
-        KarteSeite(uid: "u_me", reisen: reisen, suchZiel: $ziel, vorschau: reise, vorschauStart: start)
+        KarteSeite(uid: "u_me", reisen: reisen, suchZiel: $ziel, reiseZiel: $reiseZiel, zielKarte: $zielKarte, vorschau: reise, vorschauStart: start)
             .onAppear {
                 let json = (try? reise.roh.jsonText()) ?? "{}"
                 reisen.vorschau([ReiseKopf(id: reise.id, felder: ["json": json, "owner": "u_me", "members": ["u_me"]])])
