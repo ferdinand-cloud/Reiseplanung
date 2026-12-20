@@ -110,6 +110,8 @@ struct GespraechAnsicht: View {
     @State private var untenGleiter = NachUntenGleiter()
     /// schon einmal erschienen: zweites onAppear = abgebrochenes Zurückwischen
     @State private var erschienen = false
+    /// Nutzer hat den Verlauf selbst bewegt: erst dann lädt der Ladekreis oben ältere Nachrichten
+    @State private var selbstGerollt = false
     @State private var gesehenBis: Int64 = 0
     /// Entwurf: Antwort-Bezug, bis der Verlauf geladen ist
     @State private var entwurfAntwort: String?
@@ -154,7 +156,9 @@ struct GespraechAnsicht: View {
                 if g.aeltereMoeglich && !g.nachrichten.isEmpty {
                     ProgressView()
                         .padding(12)
-                        .task { await g.aeltereLaden() }
+                        // erst nachladen, wenn der Nutzer selbst gerollt hat: beim Öffnen legt der LazyVStack den Ladekreis oben
+                        // oft schon an, dann kamen sofort 100 weitere dazu (200 statt 100 beim Öffnen, Messung 20.12.2026)
+                        .task(id: selbstGerollt) { if selbstGerollt { await g.aeltereLaden() } }
                 }
                 if let c, let a = c.anfrage {
                     // Chat-Anfrage zu einer Ankündigung (Web anRqBanner): Empfänger nimmt an/blockiert/meldet, Absender sieht den Hinweis
@@ -225,6 +229,7 @@ struct GespraechAnsicht: View {
         } action: { _, w in untenRest.y = w[0]; untenRest.echt = w[1]; untenRest.oben = w[2] }
         .onScrollPhaseChange { _, p in
             rollPhase.wert = p
+            if !selbstGerollt && (p == .tracking || p == .interacting || p == .decelerating) { selbstGerollt = true }
             // Finger fasst den Verlauf an: laufendes „Nach unten“ sofort abbrechen – auch bei kurzem Wischen zwischen zwei
             // Schritten der Schleife, sonst zöge sie den Verlauf danach wieder ans Ende
             if p == .tracking || p == .interacting { untenAufgabe?.cancel(); untenGleiter.stopp() }

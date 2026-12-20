@@ -13,7 +13,12 @@ final class GespraechModell {
     let cid: String
     private(set) var nachrichten: [ChatNachricht] = [] {
         // für die Suche in der Übersicht („Nachrichten“ aus dem geladenen Verlauf, wie CHMC der Web-App)
-        didSet { ChatModell.shared.geladen[cid] = nachrichten; stand &+= 1 }
+        // nur bei echter Änderung schreiben: `geladen` lesen die Zeilen der Übersicht hinter dem Chat (UngelesenZahl) – jedes
+        // Schreiben baut sie neu, auch mit gleichem Inhalt (Hänger beim Öffnen, Ferdinand 20.12.2026)
+        didSet {
+            if ChatModell.shared.geladen[cid] != nachrichten { ChatModell.shared.geladen[cid] = nachrichten }
+            stand &+= 1
+        }
     }
     /// ältere Nachrichten aus der dauerhaften Ablage, die noch NICHT im Verlauf stehen (Ferdinand 20.12.2026: Chat mit
     /// 537 gespeicherten Nachrichten fror beim Öffnen ein – alle auf einmal im LazyVStack, unten verankert, kam das erste
