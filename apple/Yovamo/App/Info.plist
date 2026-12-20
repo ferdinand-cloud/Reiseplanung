@@ -15,5 +15,9 @@
 	<!-- Fotozugriff (MediathekZugriff): keine automatische iOS-Rückfrage „Auswahl ändern“ bei eingeschränktem Zugriff -->
 	<key>PHPhotoLibraryPreventAutomaticLimitedAccessAlert</key>
 	<true/>
+	<!-- Eigene Bewegungen per CADisplayLink (z. B. „Nach unten“ im Chat) mit bis zu 120 Bildern/s auf ProMotion-iPhones;
+	     ohne diesen Schlüssel deckelt iOS sie auf 60, während das System-Scrollen mit 120 läuft (Apple: Optimizing ProMotion refresh rates) -->
+	<key>CADisableMinimumFrameDurationOnPhone</key>
+	<true/>
 </dict>
 </plist>
