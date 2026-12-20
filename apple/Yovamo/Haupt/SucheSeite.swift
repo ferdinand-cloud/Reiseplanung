@@ -5,6 +5,10 @@ import YovamoKern
 
 /// Such-Reiter (runder Knopf der iOS-26-Leiste). Fotos-Thread (docs/funktionen/07 Nr. 2, 7.2) nach renderGs der Web-App:
 /// Personen (Benutzername), Reisen, Orte in deinen Reisen – darunter Orte über Apples Suche (Treffer auf der Karte).
+///
+/// Suchfeld (Ferdinand 20.12.2026): steht oben fest (eigenes Feld in `.safeAreaBar` statt `.searchable` mit großem Titel –
+/// das zog sich beim Herunterziehen samt Titel mit nach unten). Beim Scrollen der Treffer nach unten gleitet es weg,
+/// beim Scrollen nach oben sofort wieder herein (Kern `SuchfeldScrollen`, BEWEGUNG.md Block 6 Nr. 13).
 struct SucheSeite: View {
     let uid: String
     let reisen: ReisenModell
@@ -13,6 +17,12 @@ struct SucheSeite: View {
     @State private var personen: [String] = []
     @State private var personenLaedt = false
     @Environment(\.reiseAufKarte) private var reiseAufKarte
+    @Environment(\.accessibilityReduceMotion) private var wenigBewegung
+    @FocusState private var fokus: Bool
+    /// nur bei Wechsel geändert – die Scroll-Lage selbst liegt außerhalb von SwiftUI (`lauf`), sonst rechnete die Seite je Bild neu
+    @State private var feldDa = true
+    @State private var lauf = SuchfeldLauf()
+    @State private var feldHoehe: CGFloat = 60
 
     var body: some View {
         let q = modell.text.trimmingCharacters(in: .whitespaces)
@@ -109,7 +119,28 @@ struct SucheSeite: View {
                 }
             }
             .navigationTitle("Suche")
-            .searchable(text: $modell.text, prompt: "Personen, Reisen, Orte …")
+            .toolbar(.hidden, for: .navigationBar)
+            .scrollDismissesKeyboard(.immediately)
+            .scrollBounceBehavior(.basedOnSize)   // kurze Trefferliste federt nicht; das Feld steht ohnehin fest
+            .onScrollGeometryChange(for: SuchLage.self) { g in
+                SuchLage(y: g.contentOffset.y + g.contentInsets.top,
+                         ende: g.contentSize.height + g.contentInsets.top + g.contentInsets.bottom - g.containerSize.height)
+            } action: { _, l in
+                lauf.stand.lage(l.y, ende: l.ende, feldHoehe: feldHoehe, fokus: fokus)
+                feldZeigen(lauf.stand.sichtbar)
+            }
+            .onChange(of: fokus) { if fokus { feldZeigen(true) } }
+            .safeAreaBar(edge: .top, spacing: 0) {
+                suchfeld
+                    .padding(.horizontal, 16)
+                    .padding(.top, 6)
+                    .padding(.bottom, 8)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { feldHoehe = $0 }
+                    .offset(y: feldDa ? 0 : -feldHoehe)
+                    .opacity(feldDa ? 1 : 0)
+                    .allowsHitTesting(feldDa)
+                    .accessibilityHidden(!feldDa)
+            }
             .onChange(of: modell.text) { modell.suchen(umgebung: nil) }
             .task(id: q) { await personenSuchen(q) }
             .task(id: uid) {
@@ -124,6 +155,43 @@ struct SucheSeite: View {
             .navigationDestination(for: ReiseKopf.self) { kopf in ReiseAnsicht(kopf: kopf, uid: uid) }
             .navigationDestination(for: ZielZiel.self) { z in ZielDetail(id: z.id) }
         }
+    }
+
+    /// Graues Apple-Suchfeld wie die Kartensuche (46 hoch, tertiarySystemFill) – hier deckend unterlegt, weil die Treffer
+    /// beim Scrollen darunter durchlaufen
+    private var suchfeld: some View {
+        HStack(spacing: 10) {
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass").font(.system(size: 17, weight: .light)).foregroundStyle(Farbe.leise)
+                TextField("Personen, Reisen, Orte …", text: $modell.text)
+                    .focused($fokus)
+                    .submitLabel(.search)
+                    .autocorrectionDisabled()
+                    .textInputAutocapitalization(.never)
+                    .accessibilityIdentifier("suche-feld")
+                if !modell.text.isEmpty {
+                    Button { modell.text = "" } label: {
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(Farbe.leise)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Suchbegriff löschen")
+                }
+            }
+            .padding(.horizontal, 14)
+            .frame(height: 46)
+            .background(Color(.tertiarySystemFill), in: Capsule())
+            .background(Color(.systemGroupedBackground), in: Capsule())
+            if fokus {
+                Button("Abbrechen") { modell.text = ""; fokus = false }
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
+            }
+        }
+        .animation(wenigBewegung ? nil : .smooth(duration: 0.25), value: fokus)
+    }
+
+    private func feldZeigen(_ da: Bool) {
+        guard da != feldDa else { return }
+        withAnimation(wenigBewegung ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.3)) { feldDa = da }   // Kurve „Ruhig“
     }
 
     /// Empfehlungen der Freunde (DC.items): Name, Adresse, Notiz, Person, Reise, Kategorie; höchstens 30
@@ -156,4 +224,15 @@ struct SucheSeite: View {
             return d.documentID
         }
     }
+}
+
+/// Scroll-Lage der Trefferliste (0 = ganz oben) und größte Lage
+nonisolated private struct SuchLage: Equatable {
+    let y: Double
+    let ende: Double
+}
+
+/// Hält den Zustand von `SuchfeldScrollen` außerhalb der Beobachtung von SwiftUI (Lage ändert sich je Bild)
+private final class SuchfeldLauf {
+    var stand = SuchfeldScrollen()
 }
