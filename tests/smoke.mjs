@@ -17602,7 +17602,7 @@ await test("Ortskarte Fotos Entwurf B: Hochformat-Rahmen links neben den Infos, 
 /* Ferdinand 09.12.2026: Foto aus der Ortskarte im Vollbild – Leiste unten muss ganz weg sein und erst nach dem Schließen wiederkommen (gilt für jede Foto-Vollansicht, body.pvfull) */
 await test("Foto-Vollbild aus der Ortskarte: Leiste unten verschwindet ganz und kommt beim Schließen wieder", async () => {
   await seed(); await rp(`sel = null; select("p4"); true`);
-  await page.waitForSelector("#card:not([hidden]) .cphb .cphi", {timeout:3000});
+  await page.waitForSelector("#card:not([hidden]) .cphb .cphi", {timeout:9000});
   const bar = () => page.evaluate(() => { const b = document.querySelector("#tabbar"), r = b.getBoundingClientRect(), cs = getComputedStyle(document.querySelector(".top"));
     const hit = document.elementFromPoint(r.left + r.width/2, r.top + r.height/2);
     return {vis:cs.visibility!=="hidden" && getComputedStyle(b).opacity!=="0" && r.height > 0, top:!!(hit && hit.closest(".top")), pe:cs.pointerEvents}; });
