@@ -96,6 +96,7 @@ struct GespraechAnsicht: View {
     @State private var rollFlaeche = RollFlaeche()
     /// laufendes „Nach unten“ (Nachsehen nach der Bewegung)
     @State private var untenAufgabe: Task<Void, Never>?
+    @State private var untenGleiter = NachUntenGleiter()
     /// schon einmal erschienen: zweites onAppear = abgebrochenes Zurückwischen
     @State private var erschienen = false
     @State private var gesehenBis: Int64 = 0
@@ -206,7 +207,7 @@ struct GespraechAnsicht: View {
             rollPhase.wert = p
             // Finger fasst den Verlauf an: laufendes „Nach unten“ sofort abbrechen – auch bei kurzem Wischen zwischen zwei
             // Schritten der Schleife, sonst zöge sie den Verlauf danach wieder ans Ende
-            if p == .tracking || p == .interacting { untenAufgabe?.cancel() }
+            if p == .tracking || p == .interacting { untenAufgabe?.cancel(); untenGleiter.stopp() }
             if p == .idle { ueberEndeZurueck() }
         }
         .onScrollTargetVisibilityChange(idType: String.self, threshold: 0.3) { sichtbarMerken($0) }
@@ -574,53 +575,18 @@ struct GespraechAnsicht: View {
         loeschAuswahl = a
     }
 
-    /// Ans Ende wie bei WhatsApp (Ferdinand 19.12.2026 abends: „sehr unflüssig, gibt es keine fertige Apple-Funktion?“).
-    /// Die fertige Apple-Funktion ist `UIScrollView.setContentOffset(_:animated: true)`: Das System führt die Bewegung selbst
-    /// im Takt des Bildschirms („animate the transition at a constant velocity“, Apple-Doku) – dieselbe Bewegung wie in jeder
-    /// UIKit-Liste. SwiftUI hat dafür nichts Verlässliches: `scrollTo` wirkt nicht, solange der Verlauf rollt (Apple-Technik
-    /// im Entwicklerforum, Thread 838588), und sprang hier im LazyVStack in einem Bild ans Ende. Die eigene Bewegung Bild für
-    /// Bild (8-ms-Schleife mit `scrollTo(y:)`) ruckelte am Gerät, weil sie nicht im Bildtakt läuft und jeder Schritt den
-    /// ganzen SwiftUI-Verlauf neu auslegt. Darum: die UIScrollView hinter dem SwiftUI-Verlauf direkt ansteuern (`RollFinder`).
-    /// Ablauf: Schwung anhalten (`stopScrollingAndZooming`), bei weiter Strecke ohne Bewegung bis 1,5 Bildschirme vor das Ende
-    /// setzen (sonst müsste das System in 0,3 s durch dutzende Bildschirme fahren und jede Zeile unterwegs aufbauen), dann
-    /// gleitet das System ans Ende. Danach einmal nachsehen, ob das Ende stimmt (LazyVStack schätzt Höhen).
-    /// Fasst der Finger den Verlauf an, bricht UIKit die Bewegung selbst ab; onScrollPhaseChange bricht die Aufgabe ab.
+    /// Ans Ende wie in der Claude-App (Ferdinand 20.12.2026: „noch nicht flüssig genug“): EINE weiche Bewegung im Bildtakt
+    /// über die UIScrollView hinter dem SwiftUI-Verlauf (`RollFinder`), siehe `NachUntenGleiter` und Kern `ChatNachUntenKurve`.
+    /// Kein Sprung vorab, kein Neuansatz am Ende (vorher `setContentOffset(animated:)` mit bis zu drei Neuansätzen, FALLEN 3).
+    /// SwiftUI-`scrollTo` taugt dafür nicht: wirkt nicht, solange der Verlauf rollt (Apple DTS, Forum 838588), und sprang im
+    /// LazyVStack in einem Bild ans Ende. Fasst der Finger an, endet die Bewegung (isTracking bzw. onScrollPhaseChange).
     private func ganzNachUnten() {
         untenAufgabe?.cancel()
         guard let sv = rollFlaeche.scroll else { ganzNachUntenErsatz(); return }
         // nur isTracking (Finger liegt an): beim Ausrollen meldet UIKit isDragging weiter als wahr (am Mac gemessen, 9 von 9) –
         // mit isDragging blieb der Tipp aus dem Rollen wirkungslos
         if sv.isTracking { return }
-        sv.stopScrollingAndZooming()
-        let ende = Self.endeStelle(sv), h = sv.bounds.height
-        if ende.y - sv.contentOffset.y > h * 3 {
-            sv.setContentOffset(CGPoint(x: ende.x, y: ende.y - h * 1.5), animated: false)
-            sv.layoutIfNeeded()
-        }
-        var ziel = Self.endeStelle(sv)
-        sv.setContentOffset(ziel, animated: true)
-        // Die geschätzte Inhaltshöhe wächst unterwegs (LazyVStack): sobald das Ziel erreicht ist, sofort zum wirklichen Ende
-        // weitergleiten (höchstens dreimal). Mit einmal Nachsehen nach 420 ms stand der Verlauf sichtbar 0,15 s kurz vor dem Ende.
-        untenAufgabe = Task { @MainActor in
-            let start = ContinuousClock.now
-            var nach = 0, ruhig = 0
-            while ContinuousClock.now - start < .milliseconds(1600) {
-                try? await Task.sleep(for: .milliseconds(16))
-                if Task.isCancelled || sv.isTracking { return }
-                guard abs(sv.contentOffset.y - ziel.y) < 1 else { ruhig = 0; continue }
-                let e = Self.endeStelle(sv)
-                if abs(e.y - ziel.y) > 1 {
-                    guard nach < 3 else { return }
-                    nach += 1
-                    ruhig = 0
-                    ziel = e
-                    sv.setContentOffset(e, animated: true)
-                } else {
-                    ruhig += 1
-                    if ruhig >= 8 { return }   // etwa 130 ms am Ziel, Höhe ändert sich nicht mehr
-                }
-            }
-        }
+        untenGleiter.los(sv)
     }
 
     /// Zu einer Nachricht springen (fixierte Nachricht oben), auch während der Verlauf noch ausrollt (Ferdinand 19.12.2026:
@@ -630,6 +596,7 @@ struct GespraechAnsicht: View {
     /// hält der Finger den Verlauf), auf `.idle` warten (höchstens 0,3 s), dann mittig zeigen.
     private func zeigeNachricht(_ id: String) {
         untenAufgabe?.cancel()
+        untenGleiter.stopp()
         if let sv = rollFlaeche.scroll {
             if sv.isTracking { return }
             sv.stopScrollingAndZooming()
@@ -646,12 +613,6 @@ struct GespraechAnsicht: View {
             if Task.isCancelled || rollPhase.wert != .idle { return }
             withAnimation(.smooth(duration: 0.2)) { position.scrollTo(id: id, anchor: .center) }
         }
-    }
-
-    /// Stelle, an der der Verlauf ganz unten steht (Inhalt minus sichtbare Höhe plus unterer Rand der Eingabeleiste)
-    private static func endeStelle(_ sv: UIScrollView) -> CGPoint {
-        let y = sv.contentSize.height - sv.bounds.height + sv.adjustedContentInset.bottom
-        return CGPoint(x: sv.contentOffset.x, y: max(-sv.adjustedContentInset.top, y))
     }
 
     /// Ersatz, falls die UIScrollView nicht gefunden wurde: Bewegung Bild für Bild (Stand 19.12.2026 nachmittags,
