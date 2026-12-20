@@ -466,6 +466,30 @@ final class ChatAblaufTests: XCTestCase {
         XCTAssertTrue(eingabe.exists, "Chat ist nach der Nachrichteninfo nicht mehr offen")
     }
 
+    /// Chatkopf wie WhatsApp (Ferdinand 20.12.2026, Entwurf C1): Name in einer Glaskapsel, rechts ⋯ statt Video/Anruf.
+    /// ⋯ öffnet das Menü mit Suchen · Stumm · Profil, „Zu Reise hinzufügen“, „Tavi fragen“, Favoriten und „Nachrichten auswählen“;
+    /// Auswählen startet die Auswahl (× oben), das ⋯ ist dabei weg.
+    @MainActor func testChatkopfMenue() throws {
+        starten()
+        oeffne("anna")
+        XCTAssertTrue(app.buttons["chat-kopf-name"].firstMatch.waitForExistence(timeout: 4), "Kapsel mit Name fehlt")
+        let mehr = app.buttons["chat-kopf-mehr"].firstMatch
+        XCTAssertTrue(mehr.waitForExistence(timeout: 3), "⋯ im Chatkopf fehlt")
+        sleep(1); bild("chatkopf")
+        mehr.tap()
+        let waehlen = app.buttons["chat-kopf-auswaehlen"].firstMatch
+        XCTAssertTrue(waehlen.waitForExistence(timeout: 3), "Menü zeigt „Nachrichten auswählen“ nicht")
+        for t in ["Suchen", "Stumm", "Profil"] { XCTAssertTrue(app.buttons[t].firstMatch.exists, "Kreis „\(t)“ fehlt") }
+        XCTAssertTrue(app.buttons["chat-kopf-reise"].firstMatch.exists, "„Zu Reise hinzufügen“ fehlt")
+        XCTAssertTrue(app.buttons["chat-kopf-tavi"].firstMatch.exists, "„Tavi fragen“ fehlt")
+        sleep(1); bild("chatkopf-menue")
+        waehlen.tap()
+        XCTAssertTrue(app.buttons["chat-auswahl-ende"].firstMatch.waitForExistence(timeout: 4), "Auswahl startet nicht")
+        XCTAssertFalse(app.buttons["chat-kopf-mehr"].firstMatch.exists, "⋯ bleibt in der Auswahl stehen")
+        app.buttons["chat-auswahl-ende"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["chat-kopf-mehr"].firstMatch.waitForExistence(timeout: 3), "⋯ kommt nach der Auswahl nicht zurück")
+    }
+
     /// Löschen wie IMG_3528/3529 (Ferdinand 19.12.2026): Halten › Löschen startet die Auswahl ohne Einfliegen (Nachricht bleibt
     /// auf ihrer Höhe), oben ×, unten „N ausgewählt“; Antippen wählt/abwählt; Papierkorb öffnet „Nachricht löschen?“ von unten
     /// mit „Für alle“ (eigene) und „Für mich“; × im Bereich lässt die Auswahl stehen; „Für mich löschen“ blendet aus und beendet sie.

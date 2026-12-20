@@ -198,12 +198,14 @@ struct ReiseTeilenWahl: View {
     var name: (String) -> String = { _ in "" }
     /// nur für Vorschau-Bilder: Reise schon gewählt (zweiter Schritt sichtbar)
     var vorgewaehlt: ReiseKopf? = nil
+    /// aus dem ⋯-Menü „Zu Reise hinzufügen“ (20.12.2026): Titel so, Einladung vorgewählt (Mitreisende, sonst Beobachter)
+    var einladen = false
     let senden: ([String: Any], String) -> Void
     @Environment(\.dismiss) private var schliessen
 
     var body: some View {
         NavigationStack {
-            ReiseTeilenListe(reisen: reisen, ich: ich, chatMitglieder: chatMitglieder, name: name, vorgewaehlt: vorgewaehlt) { m, l in
+            ReiseTeilenListe(reisen: reisen, ich: ich, chatMitglieder: chatMitglieder, name: name, vorgewaehlt: vorgewaehlt, einladen: einladen) { m, l in
                 senden(m, l)
                 schliessen()
             }
@@ -219,12 +221,13 @@ struct ReiseTeilenListe: View {
     let ich: String
     var chatMitglieder: [String] = []
     var name: (String) -> String = { _ in "" }
+    var einladen = false
     let senden: ([String: Any], String) -> Void
     @State private var gewaehlt: ReiseKopf?
 
     init(reisen: [ReiseKopf], ich: String, chatMitglieder: [String] = [], name: @escaping (String) -> String = { _ in "" },
-         vorgewaehlt: ReiseKopf? = nil, senden: @escaping ([String: Any], String) -> Void) {
-        self.reisen = reisen; self.ich = ich; self.chatMitglieder = chatMitglieder; self.name = name; self.senden = senden
+         vorgewaehlt: ReiseKopf? = nil, einladen: Bool = false, senden: @escaping ([String: Any], String) -> Void) {
+        self.reisen = reisen; self.ich = ich; self.chatMitglieder = chatMitglieder; self.name = name; self.einladen = einladen; self.senden = senden
         _gewaehlt = State(initialValue: vorgewaehlt)
     }
 
@@ -251,11 +254,11 @@ struct ReiseTeilenListe: View {
                 }
             }
         }
-        .navigationTitle("Reise teilen")
+        .navigationTitle(einladen ? "Zu Reise hinzufügen" : "Reise teilen")
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(item: $gewaehlt) { k in
             // Seite mit Zurück links: kein × (Ferdinand 13.12.2026 20:44)
-            ReiseTeilenRolleSeite(kopf: k, ich: ich, chatMitglieder: chatMitglieder, name: name, senden: senden)
+            ReiseTeilenRolleSeite(kopf: k, ich: ich, chatMitglieder: chatMitglieder, name: name, einladen: einladen, senden: senden)
         }
     }
 }
@@ -266,6 +269,8 @@ struct ReiseTeilenRolleSeite: View {
     let ich: String
     let chatMitglieder: [String]
     let name: (String) -> String
+    /// „Zu Reise hinzufügen“: sobald die Rechte bekannt sind, die stärkste erlaubte Einladung vorwählen
+    var einladen = false
     let senden: ([String: Any], String) -> Void
     @State private var reise: Reise?
     @State private var recht: ReiseTeilenRecht?
@@ -387,6 +392,9 @@ struct ReiseTeilenRolleSeite: View {
         let k = freunde.kreis
         recht = ReiseTeilenRecht(rollen: rollen, ich: ich, chatMitglieder: chatMitglieder, freunde: k.freunde, mails: k.mails)
         if let recht, !recht.erlaubt(wahl) { wahl = .ansehen }
+        if einladen, wahl == .ansehen, let recht {
+            wahl = recht.erlaubt(.mitreisend) ? .mitreisend : recht.erlaubt(.beobachter) ? .beobachter : .ansehen
+        }
     }
 
     private func los() {
