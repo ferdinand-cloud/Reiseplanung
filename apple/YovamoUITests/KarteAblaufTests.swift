@@ -186,6 +186,56 @@ final class KarteAblaufTests: XCTestCase {
         bild("wegpunkt-1-geloescht")
     }
 
+    /// Ferdinand 20.12.2026: Ort in der Tagesleiste antippen öffnet die Ortskarte, die Karte zoomt aber nicht hin.
+    /// Jetzt: mindestens Zoom 16 und der Punkt liegt frei über der Ortskarte (Mac-Prüfung: vorher y 437 unter Oberkante 415, Zoom 15,64)
+    @MainActor func testOrtAusTagesleisteZoomtUndBleibtSichtbar() {
+        starten()
+        let stopp = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '1. '")).firstMatch
+        XCTAssertTrue(stopp.waitForExistence(timeout: 5), "Tageslinie fehlt")
+        let namen = app.staticTexts.matching(identifier: "kplan-name")
+        XCTAssertTrue(tippen(stopp, bis: namen.firstMatch, name: "ort-zoom"), "Tagesleiste öffnet nicht")
+        namen.element(boundBy: min(1, namen.count - 1)).tap()
+        let lage = app.descendants(matching: .any)["karte-ort-lage"]
+        XCTAssertTrue(lage.waitForExistence(timeout: 5), "Messpunkt fehlt")
+        let ende = Date().addingTimeInterval(8)
+        var wert = ""
+        while Date() < ende {
+            wert = (lage.value as? String) ?? ""
+            if !wert.isEmpty { break }
+            usleep(300_000)
+        }
+        bild("ort-aus-tagesleiste")
+        let t = wert.split(separator: ";").compactMap { Double($0) }
+        XCTAssertEqual(t.count, 3, "Keine Lage gemessen: \(wert)")
+        guard t.count == 3 else { return }
+        XCTAssertGreaterThan(t[1], 0, "Ortskarte nicht offen: \(wert)")
+        XCTAssertLessThan(t[0], t[1] - 16, "Punkt liegt unter der Ortskarte: \(wert)")
+        XCTAssertGreaterThan(t[0], 100, "Punkt liegt unter der Kopfleiste: \(wert)")
+        XCTAssertGreaterThanOrEqual(t[2], 15.9, "Karte zoomt nicht hinein: \(wert)")
+    }
+
+    /// Erledigte Stopps als blasser Stapel oben in der Tagesleiste, Antippen fächert sie rechts auf (Ferdinand 20.12.2026, Entwurf A)
+    @MainActor func testErledigteGestapeltUndAufgefaechert() {
+        app = XCUIApplication()
+        app.launchArguments = ["-vorschau", "karte-erledigt"]
+        app.launch()
+        XCTAssertTrue(app.buttons["Kartenebenen"].waitForExistence(timeout: 15), "Kartenseite erscheint nicht")
+        sleep(2)
+        let stapel = app.buttons["tageslinie-erledigt"]
+        XCTAssertTrue(stapel.waitForExistence(timeout: 5), "Kein Stapel der erledigten Stopps")
+        XCTAssertEqual(stapel.label, "2 erledigte Stopps zeigen")
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH '1. '")).firstMatch.exists, "Erledigter Stopp steht noch einzeln in der Linie")
+        stapel.tap()
+        let zu = app.buttons["Erledigte zuklappen"]
+        XCTAssertTrue(zu.waitForExistence(timeout: 3), "Fächer öffnet nicht")
+        let kreise = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Stopp ' AND label ENDSWITH '(erledigt)'"))
+        XCTAssertEqual(kreise.count, 2, "Fächer zeigt nicht beide erledigten Stopps")
+        XCTAssertGreaterThan(kreise.firstMatch.frame.minX, stapel.frame.maxX, "Fächer liegt nicht rechts neben dem Stapel")
+        bild("erledigt-faecher")
+        zu.tap()
+        XCTAssertTrue(zu.waitForNonExistence(timeout: 3), "‹ klappt nicht zu")
+    }
+
     /// Etappe aufklappen › Stern öffnet „Vorschläge auf dem Weg“ mit den Reitern wie Web (Gemerkt · Ziele · Freunde · Öffentlich)
     @MainActor func testVorschlaegeAufDemWegReiter() {
         starten()
@@ -324,6 +374,36 @@ final class KarteAblaufTests: XCTestCase {
             XCTAssertEqual(plan.frame.minY, halb0, accuracy: 30, "\(name): rastet nicht wieder halbhoch ein (\(plan.frame.minY) statt \(halb0))")
             bereichWegwischen(ab: 0.5)
             sleep(2)
+        }
+    }
+    /// Ferdinand 20.12.2026 (IMG_3556): × für Suche, Gemerkt und Plan oben rechts neben dem Umschalter, nur eins je Bereich,
+    /// Tippen schließt
+    @MainActor func testKartenBereichXObenRechts() {
+        app = XCUIApplication()
+        app.launchArguments = ["-vorschau", "leiste"]
+        app.launch()
+        let leiste = app.tabBars.firstMatch
+        XCTAssertTrue(leiste.waitForExistence(timeout: 15), "Leiste fehlt")
+        sleep(3)
+        let rahmen = leiste.frame
+        let fenster = app.windows.firstMatch.frame
+        for (knopf, name) in [("Suchen", "suche"), ("Gemerkt", "gemerkt"), ("Tagebuch öffnen", "plan")] {
+            guard let k = app.buttons.matching(NSPredicate(format: "label == %@", knopf)).allElementsBoundByIndex
+                .first(where: { $0.exists && $0.frame.maxY < rahmen.minY - 2 }) else { XCTFail("Knopf „\(knopf)“ fehlt"); continue }
+            k.tap()
+            let plan = app.buttons.matching(NSPredicate(format: "label == 'Plan'")).firstMatch
+            XCTAssertTrue(plan.waitForExistence(timeout: 5), "\(name): Bereich öffnet nicht")
+            sleep(1)
+            if app.keyboards.count > 0 { app.swipeDown(); sleep(1) }
+            let xe = app.buttons.matching(NSPredicate(format: "label == 'Schließen'")).allElementsBoundByIndex.filter { $0.exists && $0.isHittable }
+            bild("x-\(name)")
+            XCTAssertEqual(xe.count, 1, "\(name): \(xe.count) ×-Knöpfe statt einem")
+            guard let x = xe.first else { continue }
+            XCTAssertEqual(x.frame.midY, plan.frame.midY, accuracy: 8, "\(name): × steht nicht auf Höhe des Umschalters")
+            XCTAssertGreaterThan(x.frame.minX, fenster.width * 0.75, "\(name): × steht nicht rechts")
+            x.tap()
+            sleep(1)
+            XCTAssertFalse(plan.exists && plan.isHittable, "\(name): × schließt den Bereich nicht")
         }
     }
 }

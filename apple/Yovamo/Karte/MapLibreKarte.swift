@@ -204,6 +204,36 @@ final class KartenSteuerung {
         ausfuehren(.punkt(k, meter), animiert: true)
     }
 
+    /// Ort zeigen, den gleich eine Ortskarte von unten halb verdeckt (Web kvgo → revealPoint(p, 16, true), Ferdinand 20.12.2026:
+    /// Tipp in der Tagesleiste öffnete die Ortskarte, die Karte zoomte nicht hin). Mindestens Zoom `zoom` (näher bleibt),
+    /// der Punkt kommt in die Mitte der freien Fläche zwischen Kopfleiste und Oberkante des Bereichs `blattY` (globale Punkte;
+    /// nil = Ortskarte noch nicht da → halbe Höhe, ihre Öffnungsstufe).
+    func ortZeigen(_ k: CLLocationCoordinate2D, zoom: Double, blattY: CGFloat?) {
+        guard let m = karte, bereit, m.bounds.width > 50 else { fliegen(zu: k, meter: 900); return }
+        let z0 = min(18, max(m.zoomLevel, zoom))
+        let h = m.bounds.height
+        let oben = m.safeAreaInsets.top + 64
+        var unten = h * 0.5
+        if let y = blattY { unten = max(0, h - m.convert(CGPoint(x: 0, y: y), from: nil).y) }
+        if h - oben - unten < 80 { unten = max(0, h - oben - 80) }
+        // Mitte so weit verschieben, dass der Punkt `ab` über der Bildmitte liegt (Mercator, 512er-Kacheln; Drehung beachtet).
+        // camera(_:fitting:edgePadding:) verschob die Mitte nicht (Mac-Prüfung 20.12.2026: Punkt blieb in der Bildmitte unter der Ortskarte, Zoom 15,64)
+        let ab = Double(h / 2 - (oben + h - unten) / 2)
+        let welt = 512 * pow(2, z0), dir = m.direction * .pi / 180
+        let x = (k.longitude + 180) / 360 * welt - ab * sin(dir)
+        let r = k.latitude * .pi / 180
+        let y = (1 - log(tan(r) + 1 / cos(r)) / .pi) / 2 * welt + ab * cos(dir)
+        let mitte = CLLocationCoordinate2D(latitude: atan(sinh(.pi * (1 - 2 * y / welt))) * 180 / .pi, longitude: x / welt * 360 - 180)
+        let c = MLNMapCamera(lookingAtCenter: mitte, altitude: MLNAltitudeForZoomLevel(z0, 0, mitte.latitude, m.bounds.size), pitch: 0, heading: m.direction)
+        flug(m, c)
+    }
+
+    /// Lage eines Orts auf dem Bildschirm (global) und Zoom, für den Oberflächentest „Ort aus der Tagesleiste“
+    func lageAufBild(_ k: CLLocationCoordinate2D) -> (punkt: CGPoint, zoom: Double)? {
+        guard let m = karte, bereit else { return nil }
+        return (m.convert(m.convert(k, toPointTo: m), to: nil), m.zoomLevel)
+    }
+
     /// Mindestmaßstab beim Einpassen (Web fitPoints minM: 1,6 für Reise/Tag, 1,2 für Sammelkreise)
     private var minM = 1.6
 
