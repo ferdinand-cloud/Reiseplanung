@@ -486,6 +486,10 @@ final class ChatAblaufTests: XCTestCase {
         XCTAssertTrue(knopf("Zu Reise hinzufügen").exists, "„Zu Reise hinzufügen“ fehlt")
         XCTAssertTrue(knopf("Tavi fragen").exists, "„Tavi fragen“ fehlt")
         sleep(1); bild("chatkopf-menue")
+        // Tafel UNTER Kapsel und ⋯ (Ferdinand 20.12.2026, IMG_3555)
+        let tafel = app.otherElements["chat-kopf-tafel"].firstMatch
+        if tafel.exists { XCTAssertGreaterThanOrEqual(tafel.frame.minY, mehr.frame.maxY - 2, "⋯-Tafel liegt über dem Kopf") }
+        XCTAssertGreaterThan(knopf("Suchen").frame.minY, mehr.frame.maxY, "Kreise liegen über dem Kopf")
         waehlen.tap()
         XCTAssertTrue(app.buttons["chat-auswahl-ende"].firstMatch.waitForExistence(timeout: 4), "Auswahl startet nicht")
         XCTAssertFalse(app.buttons["chat-kopf-mehr"].firstMatch.exists, "⋯ bleibt in der Auswahl stehen")
