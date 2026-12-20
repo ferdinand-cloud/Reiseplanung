@@ -3998,7 +3998,8 @@ await test("Profil: Reisen ohne ⋯ (Reiseseite), Titelbild in den Reise-Einstel
   ok(await page.locator("#cvPop .cv-p[data-act=cvph]").count() > 0, "Titelbild: Fotos der Reise fehlen");
   ok(await page.locator("#cvPop [data-act=cvmo]").count()===12, "Titelbild: Motive fehlen (6 allgemein + 6 Städte): "+await page.locator("#cvPop .cv-g2 [data-act=cvmo]").count()+"/"+await page.locator("#cvPop .cv-hr [data-act=cvmo]").count()+" "+await rp(`T().name+" "+JSON.stringify(T().orte)`));
   ok(await page.locator("#cvPop [data-act=cvauto] .cv-o.on").count()===1 && await rp(`$("cvPop").querySelector(".cv-go").disabled`), "Titelbild: Automatisch nicht als eingestellt markiert");
-  const fb = await page.locator("#cvPop .cv-go").boundingBox(); ok(fb && fb.y + fb.height <= 844, "Übernehmen liegt nicht im Bild");
+  // erst nach dem Einfahren messen (im Volllauf lief der Bereich beim Messen noch von unten herein)
+  ok(await page.waitForFunction(() => { const b = document.querySelector("#cvPop .cv-go"); return b && b.getBoundingClientRect().bottom <= innerHeight; }, null, {timeout:3000}).then(() => true).catch(() => false), "Übernehmen liegt nicht im Bild");
   await shot("titelbild-auswahl");
   // Motiv: Vorschau ändert sich sofort, gespeichert erst mit „Übernehmen“
   await click("#cvPop .cv-g2 [data-act=cvmo][data-v=strand]");
@@ -4149,7 +4150,7 @@ await test("Titelbild-Auswahl: viele Fotos als sauberes Raster, nur sichtbare ge
   await rp(`(function(){ var t = S.trips.t_test, ids = []; for(var i = 0; i < 90; i++){ var id = "phx"+i; ids.push(id); PHC[id] = PHC["ph_"+["a","b","c"][i%3]]; } t.photos.p4 = t.photos.p4.concat(ids); PROF = {name:"tester"}; openProfile(); })()`);
   await page.waitForTimeout(300);
   await pfSet("t_test");
-  await click("#plView .rs-cvchg"); await click("#cvPop [data-act=cvmode][data-v=photo]");
+  await click("#plView .rs-cvchg"); await click("#cvPop [data-act=cvall]");   // Entwurf A (20.12.2026): „Alle n“ öffnet das Raster
   await page.waitForTimeout(900);
   const g = await page.evaluate(() => { const b = [...document.querySelectorAll("#cvPop .cv-grid button")].slice(0, 6).map(x => x.getBoundingClientRect());
     return {n: document.querySelectorAll("#cvPop .cv-grid button").length, w: b[0].width, h: b[0].height, row2: b[3].top - b[0].top, loaded: document.querySelectorAll("#cvPop .cv-grid img[src]").length}; });
@@ -6037,7 +6038,7 @@ await test("REGELN 08.12.: frühere Mitte-Pop-ups von unten, × rechts, Hauptakt
   await seed();
   // Geometrie des offenen Bereichs: unten bündig, volle Breite, × in der rechten Hälfte, Hauptaktion (pf-go/sh-go/.row .btn) unten, volle Breite, blau
   const geo = (root) => rp(`(function(){ var c = document.querySelector(${JSON.stringify(root)}); if(!c) return null; var r = c.getBoundingClientRect();
-    var x = c.querySelector(".pop-head .x, .sh-head .sh-x[aria-label=Schließen], :scope > .ag-x"), go = c.querySelector(".pop-foot .pf-go, .sh-foot .sh-go, .row > .btn:not(.g)");
+    var x = c.querySelector(".pop-head .x, .sh-head .sh-x[aria-label=Schließen], :scope > .ag-x"), go = c.querySelector(".pop-foot .pf-go, .sh-foot .sh-go, .cv-foot .cv-go, .row > .btn:not(.g)");
     var xr = x ? x.getBoundingClientRect() : null, gr = go ? go.getBoundingClientRect() : null;
     return JSON.stringify({b:Math.round(innerHeight - r.bottom), w:Math.round(r.width), iw:innerWidth, x:xr ? Math.round((xr.left + xr.right)/2 - (r.left + r.right)/2) : null,
       go:gr ? {w:Math.round(gr.width), cw:Math.round(r.width), bot:Math.round(r.bottom - gr.bottom), bg:getComputedStyle(go).backgroundColor} : null, acc:getComputedStyle(document.documentElement).getPropertyValue("--accent").trim()}); })()`).then(JSON.parse);
@@ -6045,7 +6046,7 @@ await test("REGELN 08.12.: frühere Mitte-Pop-ups von unten, × rechts, Hauptakt
   const cases = [
     ["PDF", `pdfAsk()`, "#pdfPop > .pop-card", true, `$("pdfPop").hidden = true`],
     ["Passwort", `pwOpen("")`, "#pwPop > .pop-card", true, `pwClose()`],
-    ["Titelbild", `openCoverPick("t_test", "trip"); CVP.mode = "letters"; renderCoverPick()`, "#cvPop > .pop-card", true, `$("cvPop").hidden = true; CVP = null`],
+    ["Titelbild", `openCoverPick("t_test", "trip")`, "#cvPop > .pop-card", true, `cvClose()`],
     ["Text zum Foto", `captPrompt(["ph_a"], true)`, "#capPop > .pop-card", true, `$("capPop").hidden = true; $("capPop").innerHTML = ""`],
     ["Einplanen", `PLANCTX = {pid:"p6", name:"Joe's Pizza"}; planAsk()`, "#planPop > .pop-card", false, `planPopClose(); PLANCTX = null`],
     ["Mitreisende", `shOpen("t_test")`, "#shPop > .ag-card", false, `shClose()`],
@@ -16534,7 +16535,7 @@ await test("Reise-Menü „Ein Blatt“: Kopf fest, Suchfeld klebt, Suche über 
   await shot("menue-reise");
   // Suchfeld klebt beim Scrollen oben, Kopf bleibt stehen
   await rp(`(function(){ for(var i = 0; i < 8; i++){ var id = "t_x"+i; S.trips[id] = newTripObj({id:id, name:"Altreise "+i, start:"202"+(i%4)+"-05-01", end:"202"+(i%4)+"-05-04"}); } tmRefresh(); return true; })()`); await page.waitForTimeout(200);
-  await rp(`$("tripMenu").style.setProperty("top", "380px", "important"); true`); await page.waitForTimeout(100);
+  await rp(`$("tripMenu").style.setProperty("top", "460px", "important"); true`); await page.waitForTimeout(100);   // 460: seit Entwurf B (Karten, 20.12.) ist der Inhalt kürzer
   await page.evaluate(() => Promise.all(document.getElementById("tripMenu").getAnimations({subtree:true}).map(a => a.finished.catch(() => {})))); await page.waitForTimeout(100);
   const hd0 = await page.evaluate(() => document.querySelector("#tripMenu .tm-head").getBoundingClientRect().top);
   await rp(`$("tripMenu").querySelector(".tm-body").scrollTop = 400; true`); await page.waitForTimeout(150);
@@ -17656,6 +17657,31 @@ await test("Reise-Menü Entwurf H + J (seit 10.12. „Ein Blatt“): Reise oben 
   ok(await rp(`$("tripMenu").hidden`), "× schließt das Menü nicht");
   ok(await rp(`KBFLOAT.indexOf(".tripmenu") > -1`), "Reise-Menü nicht in der Tastaturlogik");
   if(SHOTS){ await page.emulateMedia({colorScheme:"dark"}); await click("#k2trip"); await page.waitForTimeout(200); await shot("reisemenue-hj-dunkel"); await page.emulateMedia({colorScheme:"light"}); }
+});
+
+/* Reise-Menü in klar abgesetzte Bereiche (Ferdinand 20.12.2026, IMG_3590, Entwurf B „Karten mit Kopfzeile“) */
+await test("Reise-Menü Bereiche als Karten mit Kopfzeile: Reise + Knöpfe eine Karte, Freunde/Ziele als Kapseln, „Alle · n“ im Kopf von Wechseln", async () => {
+  await seed();
+  await rp(`(function(){ S.trips.t_cal = newTripObj({id:"t_cal", name:"Californian Roadtrip", start:"2027-01-12", end:"2027-01-26"}); S.trips.t_ny = newTripObj({id:"t_ny", name:"New York 2", start:"2027-03-01", end:"2027-03-08"});
+    ["Lissabon","Tokio","Bremen","London","Las Vegas"].forEach(function(n, i){ zielNew(n, {id:"o"+i, n:n, la:40 + i, lo:i, r:20000}); });
+    FR.friends = [{uid:"u_1", email:"1@x.de", name:"Hannah"}]; FRL.got = true; FRL.cfg = FRL.cfg || {}; FRL.cfg.hid = {};
+    FRL.list = [{uid:"u_1", la:53.55, lo:10, g:"e", city:"Hamburg", at:Date.now(), ex:Date.now() + 36e5}]; save(); renderAll(); return true; })()`);
+  await rp(`setSheet("min"); true`); await page.waitForTimeout(300);
+  await click("#kvTrip"); await page.waitForTimeout(400);
+  const r = await page.evaluate(() => { const m = document.getElementById("tripMenu"), bg = e => getComputedStyle(e).backgroundColor, q = s => m.querySelector(s);
+    const k = [...m.querySelectorAll("section.tm-kt")].map(x => [...x.classList].join(" ")+":"+(x.querySelector(".tm-kth b")||{}).textContent);
+    const h = q(".tm-head").getBoundingClientRect(), a = q(".tm-acts").getBoundingClientRect(), fr = q(".tm-kf .tm-fr"), fa = fr.querySelector(".tm-fa").getBoundingClientRect(), fb = fr.querySelector("b").getBoundingClientRect();
+    return {k, grund:bg(m), karte:bg(q("section.tm-kt")), kopf:bg(q(".tm-head")), knoepfe:bg(q(".tm-acts")), naht:Math.round(a.top - h.bottom),
+      alle:(q(".tm-kw .tm-kth [data-act=tmall]")||{}).textContent||"", frNeben: fb.left > fa.right, frKapsel:getComputedStyle(fr).borderTopLeftRadius, zx:getComputedStyle(q(".tm-kz .tm-zs")).overflowX, zKachel:getComputedStyle(q(".tm-kz .tm-z")).boxShadow}; });
+  ok(r.k.join("|")==="tm-kt tm-kf:Freunde unterwegs|tm-kt tm-kw:Wechseln|tm-kt tm-kz:Ziele", "Karten fehlen oder Überschrift nicht in der Karte: "+r.k.join("|"));
+  ok(r.grund!==r.karte && r.kopf===r.karte && r.knoepfe===r.karte && Math.abs(r.naht) <= 1, "Reise-Kopf und Knöpfe nicht eine Karte auf grauem Grund: "+JSON.stringify(r));
+  ok(/Alle · 3/.test(r.alle) && await page.locator("#tripMenu .tm-res > button.tm-all").count()===0, "„Alle · n“ nicht rechts im Kopf von Wechseln: "+r.alle);
+  ok(r.frNeben && parseFloat(r.frKapsel) >= 20 && r.zx==="auto" && r.zKachel==="none", "Freunde/Ziele nicht als Kapseln in einer Wischreihe: "+JSON.stringify(r));
+  ok(await page.evaluate(() => { const b = document.querySelector("#tripMenu .tm-body"); return b.scrollWidth <= b.clientWidth + 1; }), "Menü lässt sich seitlich verschieben");
+  await shot("reise-menue-karten");
+  await click("#tripMenu .tm-kth [data-act=tmall]"); await page.waitForTimeout(400);
+  ok((await page.locator("#tripMenu .tm-head").innerText()).includes("Alle Reisen"), "„Alle · n“ öffnet die Seite „Alle Reisen“ nicht");
+  await shot("reise-menue-karten-alle");
 });
 
 await test("Reise-Menü Suche (Ein Blatt, Feld unter dem Kopf): Kopf bleibt, Feld rückt nach oben, Treffer nach Gruppen bis an die Tastatur, Abbrechen", async () => {
