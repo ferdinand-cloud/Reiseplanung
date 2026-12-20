@@ -393,7 +393,7 @@ struct ChatInfo: View {
 
     /// Links aus Texten (wie chiLinks: http/https), neueste zuerst, ohne Doppelte
     static func links(_ L: [ChatNachricht]) -> [String] {
-        guard let d = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) else { return [] }
+        guard let d = ChatGeteilt.linkErkenner else { return [] }
         var aus: [String] = []
         for m in L.reversed() where !m.text.isEmpty {
             for r in d.matches(in: m.text, range: NSRange(m.text.startIndex..., in: m.text)) {

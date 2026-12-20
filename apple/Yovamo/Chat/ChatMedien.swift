@@ -19,8 +19,13 @@ final class ChatBilder {
 
     /// Schon entpacktes Vorschaubild oder nil (entpackt nicht selbst)
     func bereit(_ datenURL: String) -> UIImage? {
-        datenURL.isEmpty ? nil : speicher.object(forKey: "v\(datenURL.count)|\(datenURL.suffix(48))" as NSString)
+        datenURL.isEmpty ? nil : speicher.object(forKey: Self.schluessel(datenURL))
     }
+
+    /// Schlüssel einer Vorschau im Zwischenspeicher. `utf8.count` statt `count`: `String.count` zählt Zeichen und läuft dafür
+    /// durch den ganzen Base64-Text (O(n), bei jedem Aufbau einer Foto-Blase beim Scrollen); die UTF-8-Länge kennt der
+    /// String sofort. Base64 ist ASCII, der Schlüssel bleibt damit derselbe (Messung 20.12.2026, Chat-Scrollen).
+    nonisolated static func schluessel(_ datenURL: String) -> NSString { "v\(datenURL.utf8.count)|\(datenURL.suffix(48))" as NSString }
 
     /// Speicherkosten = entpackte Größe (Breite × Höhe × 4 Byte), nicht die gepackten Bytes – sonst hält der
     /// Zwischenspeicher ein Vielfaches seiner Grenze (Apple NSCache: Kosten sollen den Speicherbedarf abbilden)
@@ -29,7 +34,7 @@ final class ChatBilder {
     /// data-URL → Bild (kleine Vorschau, im Speicher gemerkt)
     func vorschau(_ datenURL: String) -> UIImage? {
         guard !datenURL.isEmpty else { return nil }
-        let k = "v\(datenURL.count)|\(datenURL.suffix(48))" as NSString
+        let k = Self.schluessel(datenURL)
         if let b = speicher.object(forKey: k) { return b }
         guard let d = DatenURL.daten(datenURL), let b = UIImage(data: d) else { return nil }
         speicher.setObject(b, forKey: k, cost: Self.kosten(b))
@@ -41,7 +46,7 @@ final class ChatBilder {
     /// (Fehlerprotokoll 16.12.2026: erstes Öffnen eines Chats mit Fotos ruckelte).
     func vorbereiten(_ urls: [String]) async {
         for u in urls where !u.isEmpty {
-            let k = "v\(u.count)|\(u.suffix(48))" as NSString
+            let k = Self.schluessel(u)
             if speicher.object(forKey: k) != nil { continue }
             let b = await Task.detached(priority: .utility) { () -> (UIImage, Int)? in
                 guard let d = DatenURL.daten(u), let b = UIImage(data: d) else { return nil }
@@ -56,7 +61,7 @@ final class ChatBilder {
     /// Nachricht zeigen es sofort und scharf (≤ 720 px statt der 260-px-Vorschau), ohne Nachladen (WhatsApp-Art, 17.12.2026)
     func merkeVorschau(_ datenURL: String, _ bild: UIImage) {
         guard !datenURL.isEmpty else { return }
-        let k = "v\(datenURL.count)|\(datenURL.suffix(48))" as NSString
+        let k = Self.schluessel(datenURL)
         speicher.setObject(bild, forKey: k, cost: Int(bild.size.width * bild.size.height * 4))
     }
 

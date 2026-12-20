@@ -21,8 +21,16 @@ struct ChatGeteilt {
     /// mit Stern markiert (`star`), neueste zuerst
     let markiert: [ChatNachricht]
 
+    /// Sichtbare Nachrichten ohne Systemzeilen (Suche im Chat): nur dieser Filter, ohne Fotos/Orte/Links zu sammeln
+    static func sichtbar(_ alle: [ChatNachricht], einstellung e: ChatEinstellung) -> [ChatNachricht] {
+        alle.filter { !e.verborgen.contains($0.id) && !(e.geleert > 0 && $0.at <= e.geleert) && $0.system == nil }
+    }
+
+    /// Ein Link-Erkenner für alle Aufrufe: `NSDataDetector` anzulegen ist teuer (Messung 20.12.2026: 9–11 % beim Scrollen)
+    static let linkErkenner = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)
+
     init(_ alle: [ChatNachricht], einstellung e: ChatEinstellung) {
-        let L = alle.filter { !e.verborgen.contains($0.id) && !(e.geleert > 0 && $0.at <= e.geleert) && $0.system == nil }
+        let L = Self.sichtbar(alle, einstellung: e)
         nachrichten = L
         let neu = Array(L.reversed())
         var f: [Foto] = []
@@ -45,7 +53,7 @@ struct ChatGeteilt {
         }
         orte = o
         var k: [Verweis] = []
-        if let d = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) {
+        if let d = Self.linkErkenner {
             for m in neu where !m.text.isEmpty {
                 for (i, r) in d.matches(in: m.text, range: NSRange(m.text.startIndex..., in: m.text)).enumerated() {
                     if let u = r.url, ["http", "https"].contains(u.scheme ?? "") { k.append(Verweis(id: "\(m.id)#\(i)", nachricht: m, url: u)) }
@@ -326,7 +334,7 @@ struct ChatInfoSuche: View {
     var body: some View {
         let e = modell.chat(cid).map { modell.einstellung($0) } ?? ChatEinstellung()
         let q = suche.trimmingCharacters(in: .whitespaces).folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
-        let treffer = q.isEmpty ? [] : ChatGeteilt(g.nachrichten, einstellung: e).nachrichten.reversed().filter {
+        let treffer = q.isEmpty ? [] : ChatGeteilt.sichtbar(g.nachrichten, einstellung: e).reversed().filter {
             text($0).folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current).contains(q)
         }
         List {

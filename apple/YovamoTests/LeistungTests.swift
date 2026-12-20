@@ -18,6 +18,23 @@ struct LeistungTests {
         #expect(ChatBilder.shared.bereit(url) != nil)
     }
 
+    /// Chat-Scrollen (Messung 20.12.2026): Schlüssel aus der UTF-8-Länge bleibt für Base64 derselbe wie vorher (Zeichenzahl)
+    @Test func chatBildSchluesselGleichWieVorher() {
+        let u = String(Self.png.dropFirst("data:image/png;base64,".count))
+        #expect(ChatBilder.schluessel(u) as String == "v\(u.count)|\(u.suffix(48))")
+    }
+
+    /// Chat-Scrollen (Messung 20.12.2026): Suche nutzt nur den Filter, Links kommen aus dem einen gemeinsamen Erkenner
+    @Test func chatGeteiltFilterUndLinks() {
+        let a = ChatNachricht(id: "a", felder: ["from": "x", "at": 1, "t": "siehe https://yovamo.com"])
+        let b = ChatNachricht(id: "b", felder: ["from": "x", "at": 2, "t": "weg"])
+        var e = ChatEinstellung()
+        e.verborgen = ["b"]
+        #expect(ChatGeteilt.sichtbar([a, b], einstellung: e).map(\.id) == ["a"])
+        #expect(ChatGeteilt.linkErkenner != nil)
+        #expect(ChatGeteilt([a, b], einstellung: e).links.map(\.url.absoluteString) == ["https://yovamo.com"])
+    }
+
     @Test func chatBildLeerBleibtLeer() async {
         await ChatBilder.shared.vorbereiten(["", "kein bild"])
         #expect(ChatBilder.shared.bereit("") == nil)

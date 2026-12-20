@@ -132,6 +132,9 @@ struct GespraechAnsicht: View {
     }
 
     var body: some View {
+        // Messmodus (Startargument `-messen`): druckt, welcher Zustand den Chat neu berechnen ließ (Apple `_printChanges`),
+        // um Neuberechnungen beim Scrollen zu finden (Messung 20.12.2026); sonst läuft davon nichts
+        if Messen.an { Self._printChanges() }
         let c = chat
         let e = c.map { modell.einstellung($0) } ?? ChatEinstellung()
         let gruppe = c?.gruppe ?? ChatKennung.istGruppe(cid)
@@ -343,7 +346,7 @@ struct GespraechAnsicht: View {
 
     /// ⋯-Tafel UNTER Kapsel und ⋯ (Ferdinand 20.12.2026, IMG_3555); eigene Funktion, damit die Kette prüfbar bleibt
     private func sucheNachrichten(_ c: Chat?) -> [ChatNachricht] {
-        ChatGeteilt(g.nachrichten, einstellung: c.map { modell.einstellung($0) } ?? ChatEinstellung()).nachrichten
+        ChatGeteilt.sichtbar(g.nachrichten, einstellung: c.map { modell.einstellung($0) } ?? ChatEinstellung())
     }
     private func sucheFinden(_ q: String, c: Chat?) -> [String] { ChatSuche.finden(q, in: sucheNachrichten(c)) }
     private func sucheSpringen(_ id: String) { zeigeNachricht(id) }
@@ -513,9 +516,11 @@ struct GespraechAnsicht: View {
                 .presentationBackground(.clear)
         }
         .navigationDestination(isPresented: $alleMedien) {
-            ChatGeteiltSeite(titel: c.map { modell.titel($0, reisen: reisen) } ?? "", 
-                             geteilt: ChatGeteilt(g.nachrichten, einstellung: c.map { modell.einstellung($0) } ?? ChatEinstellung()),
-                             modell: modell, start: .fotos) { id in
+            // Eigene View: ChatGeteilt (alle Fotos/Orte/Links des Chats samt Link-Erkennung) entsteht erst, wenn die Seite
+            // wirklich gezeigt wird. Vorher stand es direkt hier und lief bei JEDER Neuberechnung des Chats mit, auch bei
+            // geschlossener Seite – Messung 20.12.2026 (Instruments, iPhone 18 Pro): 26 % der Rechenzeit beim Scrollen
+            GeteiltZiel(titel: c.map { modell.titel($0, reisen: reisen) } ?? "", nachrichten: g.nachrichten,
+                        einstellung: c.map { modell.einstellung($0) } ?? ChatEinstellung(), modell: modell) { id in
                 alleMedien = false
                 Task {
                     try? await Task.sleep(for: .milliseconds(450))
@@ -1621,3 +1626,17 @@ struct RollFinder: UIViewRepresentable {
 final class UntenRest { var wert: CGFloat = 0; var y: CGFloat = 0; var echt: CGFloat = 0; var oben: CGFloat = 0 }
 /// Merker für die Scroll-Phase (ohne Neuzeichnen)
 final class RollPhase { var wert: ScrollPhase = .idle }
+
+/// „Alle Medien“ (Geteilt › Fotos) als Ziel von `navigationDestination`: rechnet `ChatGeteilt` erst im eigenen body,
+/// also nur bei offener Seite (Messung 20.12.2026, Chat-Scrollen)
+private struct GeteiltZiel: View {
+    let titel: String
+    let nachrichten: [ChatNachricht]
+    let einstellung: ChatEinstellung
+    let modell: ChatModell
+    let springen: (String) -> Void
+
+    var body: some View {
+        ChatGeteiltSeite(titel: titel, geteilt: ChatGeteilt(nachrichten, einstellung: einstellung), modell: modell, start: .fotos, springen: springen)
+    }
+}
