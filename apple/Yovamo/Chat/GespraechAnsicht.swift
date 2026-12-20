@@ -20,6 +20,11 @@ struct GespraechAnsicht: View {
 
     @State private var g: GespraechModell
     @State private var infoOffen = false
+    /// ⋯-Menü im Kopf (ChatKopfMenue): Suche, Profil, Tavi, „Zu Reise hinzufügen“ (Reise teilen mit vorgewählter Einladung)
+    @State private var sucheOffen = false
+    @State private var profilUid: String?
+    @State private var taviOffen = false
+    @State private var reiseEinladen = false
     @State private var neuAb: Int64?
     @State private var zeilenSpeicher = ZeilenSpeicher()
     /// wie weit der Verlauf zum Uhrzeit-Zeigen nach links gezogen ist
@@ -176,8 +181,9 @@ struct GespraechAnsicht: View {
             .background(RollFinder(ablage: rollFlaeche))
         }
         .defaultScrollAnchor(.bottom)
-        // Kopf über dunklen Fotos lesbar halten: kräftige Kante statt der weichen iOS-26-Kante (Ferdinand 17.12.2026, FALLEN 11)
-        .scrollEdgeEffectStyle(.hard, for: .top)
+        // Weiche Kante wie WhatsApp (Ferdinand 20.12.2026): Name und Status stehen jetzt IN der Glaskapsel, darum ist die harte
+        // Kante vom 17.12. (Text frei über Fotos, FALLEN 11) nicht mehr nötig – Apple HIG: hart nur für Text außerhalb von Glas
+        .scrollEdgeEffectStyle(.soft, for: .top)
         // Zweier-Chat: Wischen nach links zeigt neben jeder Nachricht, wann sie gelesen bzw. zugestellt wurde
         // (Haken + Uhrzeit, Ferdinand 19.12.2026; vorher die Sendezeit), Loslassen federt zurück.
         // Gruppen: aus – dort öffnet die einzelne eigene Nachricht die Nachrichteninfo (InfoWischen)
@@ -279,22 +285,37 @@ struct GespraechAnsicht: View {
                 }
                 .sharedBackgroundVisibility(.hidden)
             }
-            // Kopf wie die Web-App: Bild und Name links neben Zurück, antippen = Chat-Info (Melden/Blockieren stehen dort)
+            // Kopf wie WhatsApp (Ferdinand 20.12.2026, IMG_3549): Bild + Name (+ Status) in EINER Glaskapsel neben Zurück,
+            // antippen = Chat-Info (Melden/Blockieren stehen dort). Aller Text im Glas → weiche Scroll-Kante (unten am Verlauf)
+            if c != nil {
             ToolbarItem(placement: .topBarLeading) {
                 // fixedSize: sonst kürzt die Leiste den Namen auf null Breite (nur das Bild blieb sichtbar, Vergleich 13.12.)
-                Button { if modell.chat(cid) != nil { infoOffen = true } } label: { kopf(c).fixedSize() }
-                    .buttonStyle(.plain)
-                    .accessibilityHint("Chat-Info öffnen")
+                // Glas am Button selbst, nicht am Etikett – sonst zählt nur der Inhalt als Tippfläche (FALLEN 11)
+                Button { if modell.chat(cid) != nil { infoOffen = true } } label: {
+                    kopf(c).fixedSize()
+                        .padding(.leading, 4).padding(.trailing, 16)
+                        .frame(height: 44)
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .glassEffect(.regular.interactive(), in: .capsule)
+                .accessibilityHint("Chat-Info öffnen")
+                .accessibilityIdentifier("chat-kopf-name")
             }
             .sharedBackgroundVisibility(.hidden)
-            // Tavi „nur für dich“ im Kopf von Gruppen- und Reisechat (tvKn("chat") in chHead, Web 28-tavi-bereiche.js)
-            if let c, c.gruppe, loeschAuswahl == nil {
+            }
+            // ⋯ statt Video/Anruf (ChatKopfMenue.swift); Tavi steht jetzt dort (vorher eigener Knopf im Gruppenkopf)
+            if let c, loeschAuswahl == nil {
                 ToolbarItem(placement: .topBarTrailing) {
-                    // ohne Popover am Knopf (iOS 26 verankert es falsch und sperrt Zurück, FALLEN 4); Blase als Overlay unten
-                    TaviKnopf(kontext: .chat(modell.titel(c, reisen: reisen)), mitBlase: false)
+                    ChatKopfMenue(gruppe: c.gruppe, reisechat: c.istReisechat, stumm: modell.stumm(c), favorit: modell.favorit(c),
+                                  suchen: { sucheOffen = true },
+                                  stummSchalten: { modell.stummSchalten(c) },
+                                  profil: { if c.gruppe { infoOffen = true } else { profilUid = c.partner(ich: modell.ich) } },
+                                  zuReise: { reiseEinladen = true; reiseTeilen = true },
+                                  tavi: { taviOffen = true },
+                                  favorisieren: { modell.favorisieren(c, !modell.favorit(c)) },
+                                  auswaehlen: { withAnimation(.smooth(duration: 0.25)) { loeschAuswahl = [] } })
                 }
-                // eigener Glas-Kreis: ohne das legt iOS 26 noch die Leisten-Kapsel dahinter (doppelt, Ferdinand 16.12., FALLEN 11)
-                .sharedBackgroundVisibility(.hidden)
             }
         }
         // aufgeteilt, weil der Compiler die ganze Kette nicht in vertretbarer Zeit prüfen kann
@@ -305,10 +326,23 @@ struct GespraechAnsicht: View {
         v
         .meldenAblauf($meldung)
         .photosPicker(isPresented: $fotoWahl, selection: $auswahl, maxSelectionCount: max(1, ChatSenden.albumMax - fotos.count), matching: .images)
-        .sheet(isPresented: $reiseTeilen) {
+        .sheet(isPresented: $reiseTeilen, onDismiss: { reiseEinladen = false }) {
             ReiseTeilenWahl(reisen: reisen, ich: modell.ich, chatMitglieder: c?.mitglieder ?? cid.split(separator: "_").map(String.init),
-                            name: { modell.name($0) }) { m, letzte in rohSenden(m, letzte: letzte, ort: letzte) }
+                            name: { modell.name($0) }, einladen: reiseEinladen) { m, letzte in rohSenden(m, letzte: letzte, ort: letzte) }
         }
+        .sheet(isPresented: $taviOffen) {
+            TaviBlatt(lage: .welt, kontext: .chat(c.map { modell.titel($0, reisen: reisen) } ?? "Chat")).presentationDetents([.large])
+        }
+        .navigationDestination(isPresented: $sucheOffen) {
+            ChatInfoSuche(modell: modell, g: g, cid: cid) { id in
+                sucheOffen = false
+                Task {
+                    try? await Task.sleep(for: .milliseconds(450))
+                    withAnimation(Bewegung.bereich) { position.scrollTo(id: id, anchor: .center) }
+                }
+            }
+        }
+        .navigationDestination(item: $profilUid) { u in FremdesProfil(uid: u, ich: modell.ich) }
         // Löschen wie IMG_3529 (19.12.2026): Bereich von unten statt confirmationDialog (iOS 26 zeigt den als Blase mitten im Bild)
         .sheet(item: $loeschWahl) { w in
             ChatLoeschenBlatt(anzahl: w.ids.count, fuerAlle: w.fuerAlle) { alle in
@@ -1105,7 +1139,7 @@ struct GespraechAnsicht: View {
     private func kopf(_ c: Chat?) -> some View {
         if let c {
             HStack(spacing: 8) {
-                ChatBild(chat: c, ich: modell.ich, personen: modell.personen, groesse: 32)
+                ChatBild(chat: c, ich: modell.ich, personen: modell.personen, groesse: 36)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(modell.titel(c, reisen: reisen))
                         .font(.subheadline.weight(.semibold))
