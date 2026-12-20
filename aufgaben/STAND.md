@@ -131,7 +131,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Wegpunkt mit Rückfrage löschen](zu-testen/2026-12-20-wegpunkt-mit-rueckfrage-loeschen.md) – Beim „Weg lenken“ einen gesetzten Wegpunkt erneut antippen → daneben Mülleimer (rot) links vom Punkt, × rechts vom Punkt; × oder Tipp daneben behält ihn, Mülleimer löscht ihn · Web v1188 · iPhone nach dem Sammellauf (Zweig iphone/wegpunkt-loeschen)
 - [Zurück ins Reise-Menü ohne Hochfahren](zu-testen/2026-12-20-zurueck-reise-menue.md) – Reise-Menü › Planer bzw. Einstellungen › zurück (‹ und Wischen vom linken Rand) → Menü steht sofort da, fährt nicht hoch · Web v1196 · iPhone nach dem Sammellauf (Zweig iphone/menue-zurueck)
 
-## In Arbeit (8)
+## In Arbeit (9)
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
 - [iPhone-App auf dem Mac bauen und prüfen](in-arbeit/2026-12-13-mac-bauen-pruefen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVW2DNBzX3sB3UjQH5BpQPa))
@@ -139,6 +139,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Chat-Scrollen flüssig mit 120 Hz (iPhone-App)](in-arbeit/2026-12-20-chat-scrollen-120hz.md) – entschieden: 20.12.2026 – erst messen (Instruments am Mac), dann gezielt beheben · Thread: Chat-Scrollen flüssig mit 120 Hz
 - [Harte Kante im Kopf der Bereiche von unten (iPhone-App)](in-arbeit/2026-12-20-harte-kante-kopf-bereiche.md) – entschieden: 20.12.2026 – A, ein Grund mit weicher Kante beim Scrollen · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFJBgW8DLs7GG6my5241fRo2))
 - [Mitreisende einladen neu gestalten](in-arbeit/2026-12-20-mitreisende-einladen-neu.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFJBrVAorKnBjeu1rf554wTK)
+- [Offline verfügbar als Schalter mit Rückfrage](in-arbeit/2026-12-20-offline-schalter.md) · Thread: Offline verfügbar als Schalter mit Rückfrage
 - [Planer: Ziele und Verkehrsmittel, Unterkunft und Tage klar trennen](in-arbeit/2026-12-20-planer-ziele-verkehrsmittel.md) – entschieden: 20.12.2026 – G Reiseablauf zum Aufklappen (Projektdateien planer-route-trennen/entwurf-g.png) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFLFnRgCpCivfKDiUXpAbruW))
 - [Titelbild-Auswahl der Reise neu gestalten](in-arbeit/2026-12-20-titelbild-auswahl-neu.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFMUaU21psEeKrrKXpUp3o2P)
 
