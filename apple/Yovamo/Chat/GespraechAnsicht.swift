@@ -21,7 +21,8 @@ struct GespraechAnsicht: View {
     @State private var g: GespraechModell
     @State private var infoOffen = false
     /// ⋯-Menü im Kopf (ChatKopfMenue): Suche, Profil, Tavi, „Zu Reise hinzufügen“ (Reise teilen mit vorgewählter Einladung)
-    @State private var sucheOffen = false
+    /// Suche im Chat wie WhatsApp (ChatSuche.swift): Feld oben statt Kopf, ↑/↓ + Kalender unten
+    @State private var suche = ChatSuche()
     @State private var profilUid: String?
     @State private var taviOffen = false
     /// ⋯-Tafel unter dem Kopf (ChatKopfMenue.swift)
@@ -184,8 +185,11 @@ struct GespraechAnsicht: View {
         }
         .defaultScrollAnchor(.bottom)
         // Weiche Kante wie WhatsApp (Ferdinand 20.12.2026): Name und Status stehen jetzt IN der Glaskapsel, darum ist die harte
-        // Kante vom 17.12. (Text frei über Fotos, FALLEN 11) nicht mehr nötig – Apple HIG: hart nur für Text außerhalb von Glas
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        // Kante vom 17.12. (Text frei über Fotos, FALLEN 11) nicht mehr nötig – Apple HIG: hart nur für Text außerhalb von Glas.
+        // Apples Kante (.scrollEdgeEffectStyle(.soft)) hängt die Kopfleiste erst NACH dem Hereinschieben an (IMG_3566/3567:
+        // erst scharf, dann weich) → eigene Kante `KopfSchleier`, Teil des Verlaufs, ab dem ersten Bild da; Apples ausgeblendet.
+        .scrollEdgeEffectHidden(true, for: .top)
+        .overlay(alignment: .top) { KopfSchleier() }
         // Zweier-Chat: Wischen nach links zeigt neben jeder Nachricht, wann sie gelesen bzw. zugestellt wurde
         // (Haken + Uhrzeit, Ferdinand 19.12.2026; vorher die Sendezeit), Loslassen federt zurück.
         // Gruppen: aus – dort öffnet die einzelne eigene Nachricht die Nachrichteninfo (InfoWischen)
@@ -233,6 +237,11 @@ struct GespraechAnsicht: View {
             }
         }
         .safeAreaBar(edge: .top) {
+            VStack(spacing: 8) {
+            if suche.an {
+                ChatSucheFeld(suche: suche, finden: { sucheFinden($0, c: c) }, springen: { sucheSpringen($0) })
+                    .transition(.opacity)
+            }
             if let p = c?.fixiert, !e.verborgen.contains(p.id) {
                 Button {
                     // wirkt auch, solange der Verlauf noch rollt (Ferdinand 19.12.2026, wie WhatsApp) – siehe zeigeNachricht
@@ -253,8 +262,15 @@ struct GespraechAnsicht: View {
                 .glassEffect(.regular, in: .capsule)
                 .padding(.horizontal, 12)
             }
+            }
         }
-        .safeAreaBar(edge: .bottom) { untenLeiste(c, sichtbar: sichtbar) }
+        .safeAreaBar(edge: .bottom) {
+            if suche.an {
+                ChatSucheLeiste(suche: suche, springen: { sucheSpringen($0) }, zumTag: { sucheTag($0, c: c) })
+            } else {
+                untenLeiste(c, sichtbar: sichtbar)
+            }
+        }
         .background {
             if let a = e.aussehen, !a.istStandard { ChatHintergrund(aussehen: a, foto: e.hintergrundFoto).ignoresSafeArea() }
         }
@@ -280,6 +296,8 @@ struct GespraechAnsicht: View {
         .navigationBarTitleDisplayMode(.inline)
         // Auswahl zum Löschen: Zurück weg, × rechts beendet (IMG_3528)
         .navigationBarBackButtonHidden(loeschAuswahl != nil)
+        // Suche: Kopf weg, das Suchfeld steht oben an seiner Stelle (IMG_3564)
+        .toolbarVisibility(suche.an ? .hidden : .automatic, for: .navigationBar)
         .toolbar {
             if loeschAuswahl != nil {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -320,10 +338,21 @@ struct GespraechAnsicht: View {
     }
 
     /// ⋯-Tafel UNTER Kapsel und ⋯ (Ferdinand 20.12.2026, IMG_3555); eigene Funktion, damit die Kette prüfbar bleibt
+    private func sucheNachrichten(_ c: Chat?) -> [ChatNachricht] {
+        ChatGeteilt(g.nachrichten, einstellung: c.map { modell.einstellung($0) } ?? ChatEinstellung()).nachrichten
+    }
+    private func sucheFinden(_ q: String, c: Chat?) -> [String] { ChatSuche.finden(q, in: sucheNachrichten(c)) }
+    private func sucheSpringen(_ id: String) { zeigeNachricht(id) }
+    private func sucheTag(_ d: Date, c: Chat?) {
+        guard let z = ChatSuche.abTag(d, in: sucheNachrichten(c)) else { return }
+        suche.aktuell = nil; suche.index = -1
+        zeigeNachricht(z.id)
+    }
+
     @ViewBuilder private func kopfTafel(_ c: Chat?) -> some View {
         if let c, loeschAuswahl == nil {
             ChatKopfTafel(offen: $kopfMenue, gruppe: c.gruppe, reisechat: c.istReisechat, stumm: modell.stumm(c), favorit: modell.favorit(c),
-                          suchen: { sucheOffen = true },
+                          suchen: { suche.starten() },
                           stummSchalten: { modell.stummSchalten(c) },
                           profil: { if c.gruppe { infoOffen = true } else { profilUid = c.partner(ich: modell.ich) } },
                           zuReise: { reiseEinladen = true; reiseTeilen = true },
@@ -343,15 +372,6 @@ struct GespraechAnsicht: View {
         }
         .sheet(isPresented: $taviOffen) {
             TaviBlatt(lage: .welt, kontext: .chat(c.map { modell.titel($0, reisen: reisen) } ?? "Chat")).presentationDetents([.large])
-        }
-        .navigationDestination(isPresented: $sucheOffen) {
-            ChatInfoSuche(modell: modell, g: g, cid: cid) { id in
-                sucheOffen = false
-                Task {
-                    try? await Task.sleep(for: .milliseconds(450))
-                    withAnimation(Bewegung.bereich) { position.scrollTo(id: id, anchor: .center) }
-                }
-            }
         }
         .navigationDestination(item: $profilUid) { u in FremdesProfil(uid: u, ich: modell.ich) }
         // Löschen wie IMG_3529 (19.12.2026): Bereich von unten statt confirmationDialog (iOS 26 zeigt den als Blase mitten im Bild)
@@ -453,6 +473,11 @@ struct GespraechAnsicht: View {
                     withAnimation(Bewegung.bereich) { position.scrollTo(id: id, anchor: .center) }
                 }
             }
+            // Chat-Info › Suchen: zurück in den Chat und dort suchen (wie WhatsApp, 20.12.2026)
+            .environment(\.chatSucheStarten, {
+                infoOffen = false
+                Task { try? await Task.sleep(for: .milliseconds(450)); suche.starten() }
+            })
         }
         // beim ersten Öffnen eines Chats einmal nach Mitteilungen fragen (PushErlaubnis, Ferdinand 16.12.2026)
         .task { await PushErlaubnis.shared.imChatFragen() }
@@ -1271,7 +1296,8 @@ struct GespraechAnsicht: View {
                 aktion: { a in handeln(a, m) },
                 fixiert: c?.fixiert?.id == m.id,
                 status: m.id == letzteEigene,
-                zitatVorschau: m.antwortAuf.flatMap { g.nachricht($0.id)?.album.first?.vorschau }
+                zitatVorschau: m.antwortAuf.flatMap { g.nachricht($0.id)?.album.first?.vorschau },
+                gesucht: suche.aktuell == m.id
             )
             .equatable()
             // Antworten = jede Nachricht nach rechts ziehen (Apple); nach links gehört zum Uhrzeit-Zeigen

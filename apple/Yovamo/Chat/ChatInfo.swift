@@ -15,6 +15,8 @@ struct ChatInfo: View {
     let zurListe: () -> Void
     /// zur Nachricht im Verlauf springen (Info schließt)
     var springen: (String) -> Void = { _ in }
+    /// gesetzt im Chat: Suchen führt zurück in den Chat (Suche wie WhatsApp, ChatSuche.swift)
+    @Environment(\.chatSucheStarten) private var sucheStarten
     @State private var name = ""
     @State private var hinzufuegen = false
     @State private var frage: Frage?
@@ -231,7 +233,7 @@ struct ChatInfo: View {
                         .buttonStyle(.borderless)
                         .disabled(reise == nil)
                 }
-                Button { kopfZiel = .suchen } label: { kreisBild("magnifyingglass", "Suchen") }
+                Button { if let s = sucheStarten { s() } else { kopfZiel = .suchen } } label: { kreisBild("magnifyingglass", "Suchen") }
                     .buttonStyle(.borderless)
                 if !partner.isEmpty {
                     Button { kopfZiel = .profil(partner) } label: { kreisBild("person", "Profil") }

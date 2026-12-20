@@ -497,6 +497,32 @@ final class ChatAblaufTests: XCTestCase {
         XCTAssertTrue(app.buttons["chat-kopf-mehr"].firstMatch.waitForExistence(timeout: 3), "⋯ kommt nach der Auswahl nicht zurück")
     }
 
+    /// Suche im Chat wie WhatsApp (Ferdinand 20.12.2026, IMG_3564): ⋯ › Suchen öffnet kein Fenster, sondern Suchfeld oben
+    /// (Kopf weg) und unten ↑/↓ + Kalender; ↑ springt zum Treffer, × stellt den Kopf wieder her.
+    @MainActor func testSucheImChat() throws {
+        starten()
+        oeffne("anna")
+        let mehr = app.buttons["chat-kopf-mehr"].firstMatch
+        XCTAssertTrue(mehr.waitForExistence(timeout: 4), "⋯ im Chatkopf fehlt")
+        mehr.tap()
+        let suchen = app.buttons["chat-kopf-suchen"].firstMatch
+        XCTAssertTrue(suchen.waitForExistence(timeout: 3), "Kreis „Suchen“ fehlt")
+        suchen.tap()
+        let feld = app.textFields["chat-suche-feld"].firstMatch
+        XCTAssertTrue(feld.waitForExistence(timeout: 3), "Suchfeld oben fehlt")
+        XCTAssertFalse(app.buttons["chat-kopf-name"].firstMatch.exists, "Kopf bleibt beim Suchen stehen")
+        XCTAssertTrue(app.buttons["chat-suche-kalender"].firstMatch.exists, "Kalender unten fehlt")
+        feld.typeText("Samstag")
+        let zahl = app.staticTexts["chat-suche-zahl"].firstMatch
+        XCTAssertTrue(zahl.waitForExistence(timeout: 2))
+        XCTAssertTrue(zahl.label.hasSuffix("Treffer"), "Trefferzahl: \(zahl.label)")
+        app.buttons["chat-suche-hoch"].firstMatch.tap()
+        sleep(1); bild("chat-suche")
+        XCTAssertTrue(zahl.label.hasPrefix("1 von"), "↑ springt nicht zum neuesten Treffer: \(zahl.label)")
+        app.buttons["chat-suche-ende"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["chat-kopf-name"].firstMatch.waitForExistence(timeout: 3), "Kopf kommt nach × nicht zurück")
+    }
+
     /// Löschen wie IMG_3528/3529 (Ferdinand 19.12.2026): Halten › Löschen startet die Auswahl ohne Einfliegen (Nachricht bleibt
     /// auf ihrer Höhe), oben ×, unten „N ausgewählt“; Antippen wählt/abwählt; Papierkorb öffnet „Nachricht löschen?“ von unten
     /// mit „Für alle“ (eigene) und „Für mich“; × im Bereich lässt die Auswahl stehen; „Für mich löschen“ blendet aus und beendet sie.
