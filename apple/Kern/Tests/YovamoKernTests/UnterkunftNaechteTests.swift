@@ -78,7 +78,7 @@ struct UnterkunftNaechteTests {
         reise = Reise(id: "t", roh: o)
         #expect(reise.hotels.isEmpty)
         #expect(reise.unterkunftKandidaten.map(\.id).contains("k1"))
-        #expect(reise.zielNaechte(z).allSatisfy(\.offen))
+        #expect(reise.zielNaechte(z).allSatisfy { $0.offen })
     }
 
     /// Nachtflug: Abflug am 5., Ankunft am 6. → die Nacht vom 5. auf den 6. braucht keine Unterkunft
