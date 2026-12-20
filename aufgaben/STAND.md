@@ -1,6 +1,6 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1187** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1188** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
 ## Wartet auf deine Entscheidung (4)
 
@@ -120,7 +120,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Gewählten Tag auf der Karte behalten](zu-testen/2026-12-20-gewaehlten-tag-auf-der-karte-behalten.md) – Tag auf der Karte wählen, aufs Profil (oder Chats/Entdecken) und über die Leiste zurück – Tag bleibt · iPhone-App (nach Sammellauf in main)
 - [Karte zoomt zum Ort aus der Tagesleiste](zu-testen/2026-12-20-karte-zoomt-zum-ort-aus-der-tagesleiste.md) – Karte › Tagesleiste links › Ort im Plan antippen – Ortskarte geht auf, Karte zoomt zum Ort, Punkt bleibt über der Ortskarte sichtbar (Web v1181; iPhone-App nach Zusammenführen von iphone/karte-tagesleiste-zoom) · v1181
 - [„Nach unten“ im Chat flüssig wie in der Claude-App](zu-testen/2026-12-20-nach-unten-fluessig.md) – Chat weit hochscrollen, „Nach unten“ antippen – gleitet in einer weichen Bewegung ans Ende, ohne Sprung am Anfang und ohne Anhalten (iPhone-App nach Pull/xcodegen und Web) · v1177
-- [Wegpunkt mit Rückfrage löschen](zu-testen/2026-12-20-wegpunkt-mit-rueckfrage-loeschen.md) – Beim „Weg lenken“ einen gesetzten Wegpunkt erneut antippen → daneben Mülleimer (rot, links) und × (rechts); × oder Tipp daneben behält ihn, Mülleimer löscht ihn · Web v1184 · iPhone nach dem Sammellauf (Zweig iphone/wegpunkt-loeschen)
+- [Wegpunkt mit Rückfrage löschen](zu-testen/2026-12-20-wegpunkt-mit-rueckfrage-loeschen.md) – Beim „Weg lenken“ einen gesetzten Wegpunkt erneut antippen → daneben Mülleimer (rot) links vom Punkt, × rechts vom Punkt; × oder Tipp daneben behält ihn, Mülleimer löscht ihn · Web v1188 · iPhone nach dem Sammellauf (Zweig iphone/wegpunkt-loeschen)
 
 ## In Arbeit (5)
 
