@@ -5465,23 +5465,8 @@ body.mouse .ls-sw > .ls-row{transition:transform .2s ease}
 .ch-head.srch .chs-f{flex:1;min-width:0;display:flex;align-items:center;gap:9px;height:46px;border-radius:23px;padding:0 14px 0 16px;color:var(--muted);background:var(--pg-btn,var(--fill));-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 0 0 .5px rgba(0,0,0,.05)}
 .ch-head.srch .chs-f svg{width:19px;height:19px;flex:0 0 19px}
 .ch-head.srch .chs-x{display:grid;background:var(--pg-btn,var(--fill));-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
-.chs-res{position:absolute;left:0;right:0;bottom:0;top:0;z-index:2;overflow-y:auto;-webkit-overflow-scrolling:touch;background:color-mix(in srgb,var(--ink) 4%,var(--sheet));padding:calc(var(--chhd) + 64px) 0 calc(var(--sab) + 20px)}
-.chs-res[hidden]{display:none}
 .ch-conv.chs-on>.ch-comp{visibility:hidden}
-.chs-row{align-items:flex-start}
-.chs-av{width:32px;height:32px;border-radius:50%;flex:0 0 32px;object-fit:cover;font-size:13px}
-.chs-av.init{display:grid;place-items:center;color:#fff;font-weight:600;background:hsl(var(--avh,210) 30% 62%)}
-.chs-l1{display:flex;justify-content:space-between;gap:8px;font:500 13.5px/1.3 var(--f-body)}
-.chs-l1 small{color:var(--muted);font-weight:400;flex:none}
-.chs-tx{display:block;font:400 15px/1.35 var(--f-body);white-space:normal;margin-top:2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
 .ch-msg.chs-cur .ch-bub{box-shadow:0 0 0 2.5px color-mix(in srgb,var(--accent) 55%,transparent)}
-.chs-bar{position:absolute;z-index:5;left:12px;right:12px;bottom:calc(var(--sab) + 12px);height:58px;border-radius:29px;display:flex;align-items:center;gap:8px;padding:0 8px 0 20px;
-  background:var(--pg-sheet,var(--sheet));-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:0 0 0 .5px rgba(0,0,0,.06),0 4px 18px rgba(0,0,0,.10)}
-.chs-bar>span{flex:1;font:500 15px/1 var(--f-body)}
-.chs-b{width:42px;height:42px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;background:var(--fill);color:var(--accent);cursor:pointer}
-.chs-b:last-child{color:var(--ink)}
-.chs-b[disabled]{opacity:.35}
-.chs-b svg{width:20px;height:20px}
 .ch-conv:has(.chs-bar)>.ch-comp{visibility:hidden}
 .chs-f .chs-in{flex:1;min-width:0;height:100%;border:0;border-radius:0;background:none;padding:0;margin:0;font:400 17px/1.2 var(--f-body);color:var(--ink);outline:none;box-shadow:none;-webkit-appearance:none;appearance:none}
 .chs-f .chs-in::placeholder{color:var(--muted)}
@@ -10219,6 +10204,20 @@ body.k2e .lyk-b[aria-pressed="true"] .lyk-c,#body .dkb.on .dkc,body.k2e #body .k
 #viaAsk .va-del{color:var(--del,#c4584f);background:color-mix(in srgb,var(--del,#c4584f) 14%,var(--sheet,#fff))}
 #viaAsk button:active{transform:scale(.92)}
 @keyframes viaAskIn{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:none}}
+
+/* Suche im Chat wie WhatsApp (Ferdinand 20.12.2026, IMG_3564): oben Feld + ×, unten über der Tastatur ↑/↓-Kapsel und Kalender, keine Trefferliste */
+.chs-bar{position:absolute;z-index:5;left:12px;right:12px;bottom:calc(var(--sab) + 8px);height:48px;display:flex;align-items:center;gap:10px;pointer-events:none}
+.chview.conv.kbt .chs-bar{bottom:8px}
+.chs-bar>*{pointer-events:auto}
+.chs-ud{display:flex;height:48px;border-radius:24px;padding:0 4px;background:var(--pg-btn,var(--fill));-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:0 0 0 .5px rgba(0,0,0,.06),0 2px 10px rgba(0,0,0,.06)}
+.chs-b{width:52px;height:48px;border-radius:24px;border:0;padding:0;display:grid;place-items:center;background:none;color:var(--ink);cursor:pointer}
+.chs-b[disabled]{opacity:.3}
+.chs-b svg{width:22px;height:22px;stroke-width:1.25}
+.chs-bar>.chs-n{flex:1;text-align:center;font:400 13.5px/1.2 var(--f-body);color:var(--muted);pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chs-cal{position:relative;flex:0 0 48px;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:var(--ink);background:var(--pg-btn,var(--fill));-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:0 0 0 .5px rgba(0,0,0,.06),0 2px 10px rgba(0,0,0,.06);cursor:pointer;overflow:hidden}
+.chs-cal svg{width:22px;height:22px;stroke-width:1.25}
+.chs-cal input{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;padding:0;margin:0;pointer-events:none}
+.ch-head.srch .chs-x{box-shadow:0 0 0 .5px rgba(0,0,0,.06),0 2px 10px rgba(0,0,0,.06)}
 /*@@ ende @@*/
 </style>
 </head>
@@ -16930,7 +16929,8 @@ Object.assign(IC, {
   link:"<path d=\"M8.5 11.5a3.3 3.3 0 0 0 4.7 0l2.5-2.5a3.3 3.3 0 0 0-4.7-4.7l-.8.8\"/><path d=\"M11.5 8.5a3.3 3.3 0 0 0-4.7 0l-2.5 2.5a3.3 3.3 0 0 0 4.7 4.7l.8-.8\"/>",
   broom:"<path d=\"M12 3 8.3 9M6 9.5h6l2 7H4z\"/><path d=\"M7.5 13.5v3M10.5 13.5v3\"/>",
   up:"<path d=\"M5 12.5 10 7.5l5 5\"/>", down:"<path d=\"M5 7.5l5 5 5-5\"/>", list:"<path d=\"M7.5 5.5h9M7.5 10h9M7.5 14.5h9\"/><circle cx=\"3.8\" cy=\"5.5\" r=\".6\"/><circle cx=\"3.8\" cy=\"10\" r=\".6\"/><circle cx=\"3.8\" cy=\"14.5\" r=\".6\"/>",
-  chev:"<path d=\"M8 5l5 5-5 5\"/>"
+  chev:"<path d=\"M8 5l5 5-5 5\"/>",
+  calsrch:"<path d=\"M16 9V6.5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h4\"/><path d=\"M3 8.5h13M7 3v3M12 3v3\"/><circle cx=\"14.2\" cy=\"14.2\" r=\"2.6\"/><path d=\"m16.1 16.1 1.7 1.7\"/>"
 });
 var CHI = null;   // {cid, v:"info"|"shared"|"trips"|"polls", tab:"ph"|"pl"|"ln"|"dy"}
 function chMe(){ return acct.user && acct.user.uid; }
@@ -17060,29 +17060,42 @@ function chiClear(del){ var me = chMe(), cid = CHI && CHI.cid, c = CH.byId[cid];
     else { chMetaUpd.sig = ""; chMetaUpd(); chiRender(); toast("Chat geleert", false); } }); }
 
 /* ---------- Suche im Chat ---------- */
-var CHS = null;   // {q, hits:[Nachricht], i, list}
+var CHS = null;   // {q, hits:[Nachricht, neueste zuerst], i}
+/* Suche im Chat wie WhatsApp (Ferdinand 20.12.2026, IMG_3564): kein eigenes Fenster/keine Trefferliste. Oben Suchfeld + × statt Kopf,
+   unten über der Tastatur ↑/↓-Kapsel (älterer/neuerer Treffer) und Kalender (zum Tag springen). Suchen-Taste springt zum neuesten Treffer. */
 function chsText(m){ return [m.t, m.poll && m.poll.q, m.poll && m.poll.o.map(function(o){ return o.t; }).join(" "), m.place && m.place.n, m.photo && m.photo.n, m.day && m.day.st.map(function(s){ return s.n; }).join(" ")].filter(Boolean).join(" · "); }
-function chsStart(){ if(!chOpen) return; chiClose(true); CHS = {q:"", hits:[], i:-1, list:true};
+function chsStart(){ if(!chOpen) return; chiClose(true); CHS = {q:"", hits:[], i:-1};
   var hd = document.querySelector("#chView .ch-head"); if(!hd) return; hd.classList.add("srch");
-  hd.innerHTML = "<label class=\"chs-f\">"+ic("search")+"<input type=\"text\" id=\"chsIn\" class=\"chs-in\" placeholder=\"Im Chat suchen\" aria-label=\"Im Chat suchen\" autocomplete=\"off\" autocorrect=\"off\" spellcheck=\"false\" enterkeyhint=\"search\"></label><button type=\"button\" class=\"chs-x\" data-act=\"chsx\" aria-label=\"Suche beenden\">"+ic("close")+"</button>";
-  var cv = document.querySelector("#chView .ch-conv"); if(cv && !$("chsRes")){ var r = document.createElement("div"); r.id = "chsRes"; r.className = "chs-res"; cv.appendChild(r); }
-  chsList(); var i = $("chsIn"); if(i){ i.addEventListener("input", function(){ chsSet(i.value); }); try { i.focus({preventScroll:true}); } catch(e){ i.focus(); } } }
-function chsSet(v){ if(!CHS) return; CHS.q = v; var q = norm(v.trim()); CHS.hits = q ? chiMsgs().filter(function(m){ return norm(chsText(m)).indexOf(q) > -1; }).reverse() : []; CHS.i = -1; CHS.list = true; chsList(); }
-function chsList(){ var r = $("chsRes"), bar = $("chsBar"); if(bar) bar.remove(); chsMarkOff(); var cv = document.querySelector("#chView .ch-conv"); if(cv) cv.classList.toggle("chs-on", !!CHS && CHS.list); if(!r || !CHS) return;
-  r.hidden = !CHS.list; if(!CHS.list) return; var q = norm(CHS.q.trim()), me = chMe();
-  if(!q){ r.innerHTML = "<p class=\"note chi-none\">Suche nach Wörtern, Orten oder Abstimmungen in diesem Chat.</p>"; return; }
-  if(!CHS.hits.length){ r.innerHTML = "<p class=\"note chi-none\">Keine Treffer für „"+esc(CHS.q.trim())+"“.</p>"; return; }
-  r.innerHTML = "<div class=\"chi-lb\">"+CHS.hits.length+(CHS.hits.length===1 ? " Treffer" : " Treffer")+"</div><div class=\"chi-isl\">"+CHS.hits.map(function(m, i){
-    return "<button type=\"button\" class=\"chi-row chs-row\" data-act=\"chsgo\" data-i=\""+i+"\">"+(m.from===me ? "<span class=\"chi-ri\">"+ic("user")+"</span>" : chAv(m.from, "chs-av"))+"<span class=\"chi-rt\"><span class=\"chs-l1\"><span>"+esc(m.from===me ? "Du" : chName(m.from))+"</span><small>"+esc(chTime(m.at))+"</small></span><span class=\"chs-tx\">"+chHl(chsText(m), q, 90)+"</span></span></button>"; }).join("")+"</div>"; }
+  hd.innerHTML = "<label class=\"chs-f\">"+ic("search")+"<input type=\"text\" id=\"chsIn\" class=\"chs-in\" placeholder=\"Suchen\" aria-label=\"Im Chat suchen\" autocomplete=\"off\" autocorrect=\"off\" spellcheck=\"false\" enterkeyhint=\"search\"></label><button type=\"button\" class=\"chs-x\" data-act=\"chsx\" aria-label=\"Suche beenden\">"+ic("close")+"</button>";
+  var cv = document.querySelector("#chView .ch-conv"); if(cv) cv.classList.add("chs-on");
+  chsBar(); var i = $("chsIn"); if(i){ i.addEventListener("input", function(){ chsSet(i.value); });
+    i.addEventListener("keydown", function(e){ if(e.key==="Enter"){ e.preventDefault(); if(CHS && CHS.hits.length) chsGo(0); i.blur(); } });
+    try { i.focus({preventScroll:true}); } catch(e){ i.focus(); } } }
+function chsSet(v){ if(!CHS) return; CHS.q = v; var q = norm(v.trim()); CHS.hits = q ? chiMsgs().filter(function(m){ return norm(chsText(m)).indexOf(q) > -1; }).reverse() : []; CHS.i = -1; chsMarkOff(); chsBar(); }
 function chsMarkOff(){ document.querySelectorAll("#chMsgs .ch-msg.chs-cur").forEach(function(e){ e.classList.remove("chs-cur"); var b = e.querySelector(".ch-bub"); if(b && b.__t != null){ b.innerHTML = b.__t; b.__t = null; } }); }
-function chsGo(i){ if(!CHS || !CHS.hits[i]) return; CHS.i = i; CHS.list = false; var r = $("chsRes"); if(r) r.hidden = true; var cv = document.querySelector("#chView .ch-conv"); if(cv) cv.classList.remove("chs-on");
-  if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+// Leiste unten: ↑ älter · ↓ neuer in einer Kapsel, Mitte leise „2 von 5“, rechts Kalender (verstecktes Datumsfeld)
+function chsBar(){ var cv = document.querySelector("#chView .ch-conv"), bar = $("chsBar"); if(!CHS || !cv) return;
+  if(!bar){ bar = document.createElement("div"); bar.id = "chsBar"; bar.className = "chs-bar";
+    bar.innerHTML = "<div class=\"chs-ud\"><button type=\"button\" class=\"chs-b\" data-act=\"chsnext\" data-d=\"1\" aria-label=\"Älterer Treffer\">"+ic("up")+"</button><button type=\"button\" class=\"chs-b\" data-act=\"chsnext\" data-d=\"-1\" aria-label=\"Neuerer Treffer\">"+ic("down")+"</button></div><span class=\"chs-n\"></span>"+
+      "<label class=\"chs-cal\" aria-label=\"Nach Datum suchen\">"+ic("calsrch")+"<input type=\"date\" id=\"chsDate\" tabindex=\"-1\"></label>";
+    cv.appendChild(bar); var d = bar.querySelector("#chsDate"); d.addEventListener("change", function(){ chsDay(d.value); });
+    // Kalender: Datumsauswahl direkt öffnen (Safari ab 16.4: showPicker), sonst wirkt der Tipp aufs unsichtbare Feld darüber
+    bar.querySelector(".chs-cal").addEventListener("click", function(e){ if(e.target===d) return; e.preventDefault(); try { d.showPicker(); } catch(x){ d.focus(); d.click(); } }); }
+  var n = CHS.hits.length, i = CHS.i, q = CHS.q.trim(), bs = bar.querySelectorAll(".chs-b");
+  bs[0].disabled = !n || i >= n-1; bs[1].disabled = i <= 0;
+  bar.querySelector(".chs-n").textContent = !q ? "" : !n ? "Keine Treffer" : i < 0 ? n+" Treffer" : (i+1)+" von "+n; }
+function chsGo(i){ if(!CHS || !CHS.hits[i]) return; CHS.i = i;
   var m = CHS.hits[i]; chsMarkOff(); chReJump(m.id); var e = document.querySelector("#chMsgs .ch-msg[data-mid=\""+m.id+"\"]");
   if(e){ e.classList.add("chs-cur"); var b = e.querySelector(".ch-bub"); if(b && m.t){ b.__t = b.innerHTML; b.innerHTML = chHl(m.t, norm(CHS.q.trim())).replace(/\n/g, "<br>"); } }
-  var bar = $("chsBar"); if(!bar && cv){ bar = document.createElement("div"); bar.id = "chsBar"; bar.className = "chs-bar"; cv.appendChild(bar); }
-  if(bar) bar.innerHTML = "<span>"+(i+1)+" von "+CHS.hits.length+"</span><button type=\"button\" class=\"chs-b\" data-act=\"chsnext\" data-d=\"1\" aria-label=\"Älterer Treffer\""+(i >= CHS.hits.length-1 ? " disabled" : "")+">"+ic("up")+"</button>"+
-    "<button type=\"button\" class=\"chs-b\" data-act=\"chsnext\" data-d=\"-1\" aria-label=\"Neuerer Treffer\""+(i <= 0 ? " disabled" : "")+">"+ic("down")+"</button><button type=\"button\" class=\"chs-b\" data-act=\"chslist\" aria-label=\"Alle Treffer\">"+ic("list")+"</button>"; }
-function chsEnd(silent){ if(!CHS) return; CHS = null; chsMarkOff(); var r = $("chsRes"), bar = $("chsBar"); if(r) r.remove(); if(bar) bar.remove();
+  chsBar(); }
+// ↑ ohne gewählten Treffer = neuester Treffer
+function chsStep(d){ if(!CHS || !CHS.hits.length) return; chsGo(CHS.i < 0 ? 0 : CHS.i + d); }
+// Kalender: erste Nachricht ab diesem Tag (sonst die letzte davor)
+function chsDay(v){ if(!v) return; var p = v.split("-"), t = new Date(+p[0], +p[1]-1, +p[2]).getTime(), L = chiMsgs(); if(!L.length) return;
+  var m = null; for(var k = 0; k < L.length; k++){ if((L[k].at||0) >= t){ m = L[k]; break; } }
+  if(!m){ m = L[L.length-1]; toast("Keine Nachrichten ab diesem Tag", false); }
+  var i = $("chsIn"); if(i) i.blur(); chsMarkOff(); if(CHS) CHS.i = -1; chsBar(); chReJump(m.id); }
+function chsEnd(silent){ if(!CHS) return; CHS = null; chsMarkOff(); var bar = $("chsBar"); if(bar) bar.remove();
   var cv = document.querySelector("#chView .ch-conv"); if(cv) cv.classList.remove("chs-on");
   if(silent) return; var hd = document.querySelector("#chView .ch-head"); if(hd){ hd.classList.remove("srch"); hd.innerHTML = chHeadIn(chOpen ? chPartner(chOpen) : ""); } }
 /* Herunterziehen am oberen Rand (iOS federt die Seite nach): die ganze Seite darf mitgehen, die Kopfzeile mit Zurück-Knopf bleibt
@@ -36674,9 +36687,7 @@ document.addEventListener("click", function(e){
     case "chidel": chiClear(true); break;
     case "chisearch": chsStart(); break;
     case "chsx": chsEnd(); break;
-    case "chsgo": chsGo(+t.getAttribute("data-i")); break;
-    case "chsnext": if(CHS) chsGo(CHS.i + (+t.getAttribute("data-d"))); break;
-    case "chslist": if(CHS){ CHS.list = true; chsList(); } break;
+    case "chsnext": chsStep(+t.getAttribute("data-d")); break;
     case "rcopen": closeMenus(); rcOpen(t.getAttribute("data-trip") || S.cur); break;
     case "chgrpren": chGrpRename(); break;
     case "chgrpadd": chGrpAddOpen(); break;

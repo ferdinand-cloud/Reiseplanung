@@ -12539,7 +12539,7 @@ await test("Speicherkonzept: Chat nur Text (Web) – Fotos unscharf mit Hinweis,
   ok(await rp(`!!document.querySelector("#chMsgs [data-act=chalv]") && !document.querySelector("#chMsgs .ch-alhint")`), "Ohne Schalter ändert sich der Chat");
 });
 
-await test("Chat-Info: Name antippen öffnet Seite von rechts – Kreise, Geteilt mit Reitern, Suche mit Trefferliste und Pfeilen, Stumm, Leeren, Löschen", async () => {
+await test("Chat-Info: Name antippen öffnet Seite von rechts – Kreise, Geteilt mit Reitern, Suche im Chat wie WhatsApp, Stumm, Leeren, Löschen", async () => {
   await seed();
   await rp(`window.__M = [{id:"m1", from:"u1", t:"Lass uns zu den Pastéis gehen", at:Date.now()-500000},
     {id:"m2", from:"u_me", t:"Schau mal https://www.timeout.com/lisbon und https://example.org/x", at:Date.now()-400000},
@@ -12590,22 +12590,26 @@ await test("Chat-Info: Name antippen öffnet Seite von rechts – Kreise, Geteil
   await page.tap("#chView .ch-head [data-act=chinfo]"); await page.waitForTimeout(400);
   await page.tap("#chInfo [data-act=chimute]"); await page.waitForTimeout(150);
   ok(await rp(`__cfg.some(function(u){ return u[0]==="u1_u_me" && u[1].mute===true; }) && document.querySelector("#chInfo [data-act=chimute]").classList.contains("on")`), "Stumm wird nicht gespeichert/angezeigt");
-  // Suche: Trefferliste → Sprung → Pfeile
+  // Suche wie WhatsApp (20.12.2026, IMG_3564): kein Fenster/keine Liste; Feld + × oben, unten ↑/↓-Kapsel + Kalender, Enter = neuester Treffer
   await page.tap("#chInfo [data-act=chisearch]"); await page.waitForTimeout(250);
-  ok(await rp(`$("chInfo").hidden && document.activeElement && document.activeElement.id==="chsIn"`), "Suchfeld nicht aktiv");
+  ok(await rp(`$("chInfo").hidden && document.activeElement && document.activeElement.id==="chsIn" && !!$("chsBar") && !!document.querySelector("#chsBar .chs-cal input[type=date]")`), "Suchfeld/Leiste fehlt");
   await page.type("#chsIn", "pasteis"); await page.waitForTimeout(150);
-  const H = JSON.parse(await rp(`JSON.stringify([].map.call(document.querySelectorAll("#chsRes .chs-row"), function(b){ return b.querySelector(".chs-tx").textContent; }))`));
-  ok(H.length===3 && H[0].indexOf("waren super") > -1 && H[2].indexOf("Lass uns") > -1, "Treffer falsch (Akzente/Reihenfolge): "+JSON.stringify(H));
-  await shot("chat-suche-treffer");
-  await page.tap("#chsRes .chs-row[data-i='2']"); await page.waitForTimeout(400);
-  ok(await rp(`$("chsRes").hidden && $("chsBar").textContent.indexOf("3 von 3") === 0 && document.querySelector('#chMsgs .ch-msg[data-mid="m1"]').classList.contains("chs-cur") && !!document.querySelector('#chMsgs .ch-msg[data-mid="m1"] mark')`), "Sprung/Leiste falsch");
+  ok(await rp(`!$("chsRes") && $("chsBar").querySelector(".chs-n").textContent==="3 Treffer" && getComputedStyle(document.querySelector("#chView .ch-comp")).visibility==="hidden"`), "Trefferzahl/keine Liste falsch: "+await rp(`$("chsBar").textContent`));
+  const sb = await page.evaluate(() => { const r = (q) => document.querySelector(q).getBoundingClientRect(); return {ud:r("#chsBar .chs-ud"), cal:r("#chsBar .chs-cal"), vw:innerWidth}; });
+  ok(sb.ud.left < 30 && sb.cal.right > sb.vw - 30 && Math.abs(sb.ud.top - sb.cal.top) < 2, "↑/↓ links, Kalender rechts: "+JSON.stringify(sb));
+  await shot("chat-suche-feld");
+  await page.focus("#chsIn"); await page.keyboard.press("Enter"); await page.waitForTimeout(400);
+  ok(await rp(`$("chsBar").querySelector(".chs-n").textContent==="1 von 3" && document.querySelector('#chMsgs .ch-msg.chs-cur') && !!document.querySelector('#chMsgs .ch-msg.chs-cur mark') && document.querySelector('#chsBar [data-d="-1"]').disabled`), "Enter springt nicht zum neuesten Treffer");
+  await page.tap("#chsBar [data-d='1']"); await page.waitForTimeout(250);
+  await page.tap("#chsBar [data-d='1']"); await page.waitForTimeout(300);
+  ok(await rp(`$("chsBar").querySelector(".chs-n").textContent==="3 von 3" && document.querySelector('#chMsgs .ch-msg[data-mid="m1"]').classList.contains("chs-cur") && document.querySelector('#chsBar [data-d="1"]').disabled`), "↑ springt nicht zum älteren Treffer");
   await shot("chat-suche-sprung");
   await page.tap("#chsBar [data-d='-1']"); await page.waitForTimeout(300);
-  ok(await rp(`$("chsBar").textContent.indexOf("2 von 3") === 0 && document.querySelector('#chMsgs .ch-msg[data-mid="m4"]').classList.contains("chs-cur") && !document.querySelector('#chMsgs .ch-msg[data-mid="m1"]').classList.contains("chs-cur")`), "Pfeil springt nicht zum nächsten Treffer");
-  await page.tap("#chsBar [data-act=chslist]"); await page.waitForTimeout(150);
-  ok(await rp(`!$("chsRes").hidden && !$("chsBar")`), "Liste kommt nicht zurück");
+  ok(await rp(`$("chsBar").querySelector(".chs-n").textContent==="2 von 3" && document.querySelector('#chMsgs .ch-msg[data-mid="m4"]').classList.contains("chs-cur") && !document.querySelector('#chMsgs .ch-msg[data-mid="m1"]').classList.contains("chs-cur")`), "↓ springt nicht zum neueren Treffer");
+  // Kalender: Tag wählen springt zur ersten Nachricht ab dem Tag
+  ok(await rp(`var L = chiMsgs(), d = new Date(L[1].at), v = d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"), x = $("chsDate"); x.value = v; x.dispatchEvent(new Event("change")); !document.querySelector('#chMsgs .ch-msg.chs-cur')`), "Kalender springt nicht");
   await page.tap("#chView .ch-head [data-act=chsx]"); await page.waitForTimeout(150);
-  ok(await rp(`!CHS && !$("chsRes") && !!document.querySelector("#chView .ch-head [data-act=chinfo]")`), "Suche endet nicht sauber");
+  ok(await rp(`!CHS && !$("chsBar") && !!document.querySelector("#chView .ch-head [data-act=chinfo]") && getComputedStyle(document.querySelector("#chView .ch-comp")).visibility==="visible"`), "Suche endet nicht sauber");
   // Leeren
   await page.tap("#chView .ch-head [data-act=chinfo]"); await page.waitForTimeout(400);
   await page.tap("#chInfo [data-act=chiclear]"); await page.waitForTimeout(150); await page.tap("#cfPop .cf-ok"); await page.waitForTimeout(250);

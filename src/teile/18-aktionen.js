@@ -514,9 +514,7 @@ document.addEventListener("click", function(e){
     case "chidel": chiClear(true); break;
     case "chisearch": chsStart(); break;
     case "chsx": chsEnd(); break;
-    case "chsgo": chsGo(+t.getAttribute("data-i")); break;
-    case "chsnext": if(CHS) chsGo(CHS.i + (+t.getAttribute("data-d"))); break;
-    case "chslist": if(CHS){ CHS.list = true; chsList(); } break;
+    case "chsnext": chsStep(+t.getAttribute("data-d")); break;
     case "rcopen": closeMenus(); rcOpen(t.getAttribute("data-trip") || S.cur); break;
     case "chgrpren": chGrpRename(); break;
     case "chgrpadd": chGrpAddOpen(); break;
