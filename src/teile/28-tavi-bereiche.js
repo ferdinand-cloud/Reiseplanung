@@ -55,7 +55,7 @@ function tvCtx(k, v){ var c = {k:k, v:v, sub:"KI-Assistent", what:"allem rund um
     c.sugg = [["Was sagen Freunde dazu?", aiEx("Zwei deiner Freunde waren schon hier:", ["<b>Hannah</b> (Mai 2025): „Must Have“ – „Zum Sonnenuntergang kommen“", "<b>Jonas</b> (Okt. 2024): „Morgens fast leer, Kaffee am Kiosk“"])],
       ["Passt das in meine Reise?", aiEx("Gut möglich:", ["<b>Tag 3</b> ist noch frei und liegt in der Nähe", "<b>Zu Fuß</b> etwa 12 Min. von deiner Unterkunft", "<b>Beste Zeit</b>: abends"])],
       ["Was liegt in der Nähe?", aiEx("In der Nähe, von Freunden bewertet:", ["<b>Kleines Café</b> – 200 m, Hannah: „Very Good“", "<b>Buchladen</b> – 450 m, Jonas: „Nice“"])]]; }
-  else if(k==="chat"){ var g = (CH.byId||{})[v], gn = g ? chGrpName(g) : "Chat"; c.sub = "Zu „"+gn+"“, nur für dich"; c.what = "diesem Chat";
+  else if(k==="chat"){ var g = (CH.byId||{})[v], gn = g && chIsGrp(v) ? chGrpName(g) : v && chPartner(v) ? chName(chPartner(v)) : g ? chGrpName(g) : "Chat"; c.sub = "Zu „"+gn+"“, nur für dich"; c.what = "diesem Chat";
     c.extra = "Ich fasse nur zusammen, wenn du mich fragst, und nur für dich. Die anderen sehen davon nichts.";
     c.sugg = [["Was habe ich verpasst?", aiEx("Seit gestern Abend, 42 Nachrichten:", ["<b>Beschlossen</b>: Abflug Freitag 7:40, Treffen um 6:00 am Gate", "<b>Offen</b>: Hannah fragt, wer nach Sintra mitkommt", "<b>Idee</b>: Jonas schlägt einen Fado-Abend vor"], "Nur du siehst diese Zusammenfassung.")],
       ["Was ist noch offen?", aiEx("Noch nicht geklärt:", ["Wer bucht die Bootstour?", "Restaurant für Samstag – zwei Vorschläge, keine Mehrheit", "Hannah fragt nach einer SIM-Karte"])],

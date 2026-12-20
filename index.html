@@ -10137,8 +10137,55 @@ body.k2e .lyk-b[aria-pressed="true"] .lyk-c,#body .dkb.on .dkc,body.k2e #body .k
 .chf-menu .chf-ed{color:var(--muted)}
 .chf-star{display:inline-grid;vertical-align:1px;margin-left:5px;color:var(--muted)}
 .chf-star svg{width:12px;height:12px;stroke-width:1}
+/* Fixierter Kreis: Stern vor dem Namen (20.12.2026) */
+.chf-it small.chf-fv .chf-star{margin:0 3px 0 0;vertical-align:0}
+.chf-it small.chf-fv .chf-star svg{width:10px;height:10px}
 .chf-none{padding-top:40px}
 .ch-page.sq .chf-bar{display:none}
+
+/* ===== Chatkopf wie WhatsApp mit ⋯-Menü (Ferdinand 20.12.2026, IMG_3549/IMG_3552, 08q-chat-kopfmenue.js) =====
+   ‹ Glaskreis · Glaskapsel mit Bild + Name (+ Status) · ⋯ Glaskreis. Aller Text im Glas → weiche Kante wie Apples „soft scroll edge“:
+   Verlauf läuft sichtbar unter dem Kopf durch, wird dort zunehmend unscharf und leicht hell verschleiert (kein Balken, keine Ausblend-Maske mehr). */
+.ch-conv>.ch-head{gap:8px;padding:6px 12px}
+.ch-conv .ch-back,.ch-conv .ch-gh,.ch-conv .ch-more{background:color-mix(in srgb,var(--sheet) 60%,transparent);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);
+  box-shadow:inset 0 .5px 0 rgba(255,255,255,.55),0 0 0 .5px var(--sep,var(--line)),0 4px 14px rgba(0,0,0,.08)}
+.ch-conv .ch-back{width:44px;height:44px;flex:0 0 44px}
+.ch-conv .ch-gh{box-sizing:border-box;flex:0 1 auto;height:44px;padding:0 16px 0 4px;border-radius:22px;gap:9px;max-width:calc(100% - 104px)}
+.ch-conv .ch-head .ch-gh .ch-av.sm{width:36px;height:36px;flex:0 0 36px;font-size:16px}
+.ch-conv .ch-gh>span:last-child{gap:1px}
+.ch-conv .ch-gh b{font:600 16px/1.15 var(--f-body);text-shadow:none}
+.ch-conv .ch-gh small{font:500 12px/1.15 var(--f-body);text-shadow:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch-conv .ch-more{all:unset;box-sizing:border-box;margin-left:auto;flex:0 0 44px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--ink);cursor:pointer;pointer-events:auto;
+  background:color-mix(in srgb,var(--sheet) 60%,transparent);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);box-shadow:inset 0 .5px 0 rgba(255,255,255,.55),0 0 0 .5px var(--sep,var(--line)),0 4px 14px rgba(0,0,0,.08)}
+.ch-conv .ch-more svg{width:20px;height:20px}
+.ch-conv.sel .ch-head .ch-more{display:none}
+/* weiche Kante: Unschärfe + heller Schleier bis unter die Statusleiste, läuft unten über ~46 px aus */
+.ch-conv>.ch-head::before{bottom:-30px;-webkit-backdrop-filter:blur(10px) saturate(150%);backdrop-filter:blur(10px) saturate(150%);
+  background:linear-gradient(color-mix(in srgb,var(--sheet) 52%,transparent),color-mix(in srgb,var(--sheet) 30%,transparent) calc(100% - 46px),transparent);
+  -webkit-mask-image:linear-gradient(#000 calc(100% - 52px),rgba(0,0,0,.55) calc(100% - 26px),transparent);mask-image:linear-gradient(#000 calc(100% - 52px),rgba(0,0,0,.55) calc(100% - 26px),transparent)}
+#chView .ch-conv>.ch-msgs,#chView .ch-conv>.ch-newres,#chView .ch-conv>.ch-newres[hidden] + .ch-msgs{-webkit-mask-image:none;mask-image:none}
+#chView.conv.chlk-dk .ch-head .ch-gh,#chView.conv.chlk-dk .ch-head .ch-more{background:rgba(255,255,255,.12);color:#F2F2F7;box-shadow:none}
+#chView.conv.chlk-dk .ch-head .ch-gh small{color:rgba(242,242,247,.7)}
+#chView.conv.chlk-dk .ch-conv>.ch-head::before{background:linear-gradient(rgba(0,0,0,.35),rgba(0,0,0,.15) calc(100% - 46px),transparent)}
+/* Menü am ⋯: Kreise oben, Zeilen mit Symbol rechts wie iOS */
+#jpMenu[data-kind=chkm]{width:min(300px,calc(100vw - 20px));min-width:0;padding:8px 6px 6px;gap:0;border-radius:22px}
+#jpMenu[data-kind=chkm] .chk-cs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:6px 4px 12px;border-bottom:.5px solid var(--sep)}
+#jpMenu[data-kind=chkm] .chk-c{all:unset;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;font:500 12.5px/1.1 var(--f-body);color:var(--ink);min-width:0}
+#jpMenu[data-kind=chkm] .chk-c>span{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--fill);color:var(--ink)}
+#jpMenu[data-kind=chkm] .chk-c>span svg{width:20px;height:20px;stroke-width:1.5}
+#jpMenu[data-kind=chkm] .chk-c.on>span{background:var(--acglas),var(--accent);color:var(--onac);box-shadow:var(--acsh)}
+#jpMenu[data-kind=chkm] .chk-h{padding:10px 12px 2px;font:600 12.5px/1.2 var(--f-body);color:var(--muted)}
+#jpMenu[data-kind=chkm] .chk-sep{height:0;border-top:.5px solid var(--sep);margin:6px 4px}
+#jpMenu[data-kind=chkm] > button.chk-r{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;font:500 15.5px/1.2 var(--f-body)}
+#jpMenu[data-kind=chkm] > button.chk-r::before{display:none}
+#jpMenu[data-kind=chkm] .chk-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+#jpMenu[data-kind=chkm] .chk-t b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#jpMenu[data-kind=chkm] .chk-t small{margin:0;font:400 12.5px/1.25 var(--f-body);color:var(--muted)}
+#jpMenu[data-kind=chkm] .chk-r>i{flex:0 0 22px;width:22px;height:22px;display:grid;place-items:center;color:var(--ink)}
+#jpMenu[data-kind=chkm] .chk-r>i svg{width:20px;height:20px;stroke-width:1.4}
+#jpMenu[data-kind=chkm] .chk-r>i .tavi-ic{width:22px;height:22px}
+.chk-add .chk-chev{margin-left:auto;color:var(--muted);display:grid}
+.chk-add .chk-chev svg{width:16px;height:16px}
 /*@@ ende @@*/
 </style>
 </head>
@@ -15488,8 +15535,8 @@ function chPartner(cid){ var me = acct.user && acct.user.uid, c = CH.byId[cid]; 
 // Kopf: im neuen Chat das Empfängerfeld („An:“), sonst Bild und Name
 function chHeadIn(u){ return chHeadIn0(u)+"<button type=\"button\" class=\"ch-selx\" data-act=\"chselx\" aria-label=\"Auswahl beenden\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M5 5l10 10M15 5 5 15\"/></svg></button>"; }
 function chHeadIn0(u){ var gc = !chNewOn && chOpen && chIsGrp(chOpen) ? (CH.byId[chOpen] || {id:chOpen, grp:true, members:[]}) : null;
-  if(gc) return CHBACK+"<button type=\"button\" class=\"ch-gh\" data-act=\"chinfo\" aria-label=\"Chat-Info: Mitglieder, Geteiltes, Suche\">"+chGrpAv(gc, "ch-av sm")+"<span><b>"+esc(chGrpName(gc))+"</b><small>"+(gc.trip ? "Reisechat · " : "")+(gc.members||[]).length+" Mitglieder</small></span></button>"+tvKn("chat", chOpen, "ch-tvk");
-  return CHBACK+(chNewOn ? "<div class=\"ch-to\"><label for=\"chNewIn\">An:</label><input type=\"text\" id=\"chNewIn\" placeholder=\"Name\" autocomplete=\"off\" autocapitalize=\"off\" autocorrect=\"off\" spellcheck=\"false\" enterkeyhint=\"next\" value=\""+esc(chNewQ)+"\"></div>" : "<button type=\"button\" class=\"ch-gh\" data-act=\"chinfo\" aria-label=\"Chat-Info: Geteiltes, Suche, Einstellungen\">"+chAv(u, "ch-av sm")+"<span><b>"+esc(chName(u))+"</b>"+presHeadHTML(u)+"</span></button>"); }
+  if(gc) return CHBACK+"<button type=\"button\" class=\"ch-gh\" data-act=\"chinfo\" aria-label=\"Chat-Info: Mitglieder, Geteiltes, Suche\">"+chGrpAv(gc, "ch-av sm")+"<span><b>"+esc(chGrpName(gc))+"</b><small>"+(gc.trip ? "Reisechat · " : "")+(gc.members||[]).length+" Mitglieder</small></span></button>"+CHKMORE;   // Tavi steht jetzt im ⋯-Menü (08q)
+  return CHBACK+(chNewOn ? "<div class=\"ch-to\"><label for=\"chNewIn\">An:</label><input type=\"text\" id=\"chNewIn\" placeholder=\"Name\" autocomplete=\"off\" autocapitalize=\"off\" autocorrect=\"off\" spellcheck=\"false\" enterkeyhint=\"next\" value=\""+esc(chNewQ)+"\"></div>" : "<button type=\"button\" class=\"ch-gh\" data-act=\"chinfo\" aria-label=\"Chat-Info: Geteiltes, Suche, Einstellungen\">"+chAv(u, "ch-av sm")+"<span><b>"+esc(chName(u))+"</b>"+presHeadHTML(u)+"</span></button>"+CHKMORE); }
 /* Neuer Chat: wer infrage kommt – Freunde und alle, mit denen es schon einen Chat gibt */
 function chCands(){ var seen = {}, out = [];
   FR.friends.forEach(function(f){ if(f.uid && !seen[f.uid]){ seen[f.uid] = 1; out.push(f.uid); } });
@@ -18977,6 +19024,11 @@ function chFiltBody(){ var L = chFiltList();
   if(!me || !CH.list.length || (CHARC && !chLsQ)) return h; var i = h.lastIndexOf("</div>"); return h.slice(0, i)+chFiltBarHTML()+h.slice(i); }; })();
 // Liste: gefiltert statt Kreise/Archiv/Hauptliste
 (function(){ var b0 = chListBody; chListBody = function(){ if(chMe() && !chLsQ && !CHARC && CH.list.length && chFiltOn()) return chFiltBody(); return b0.apply(this, arguments); }; })();
+// Favorit an fixierten Kreisen (Ferdinand 20.12.2026): Stern klein vor dem Namen unter dem Kreis – nie am Kreis selbst
+// (oben links Ungelesen-Zahl, unten rechts Online/Stumm) und vor dem Namen, damit er bei langen Namen nicht abgeschnitten wird
+(function(){ var p0 = chPinsHTML; chPinsHTML = function(){ var h = p0.apply(this, arguments); if(!h) return h;
+  return h.replace(/(data-v="([^"]*)"[^>]*>[\s\S]*?)<small>/g, function(m, pre, id){ var c = CH.byId[id.replace(/&amp;/g, "&")];
+    return c && chFav(c) ? pre+"<small class=\"chf-fv\"><i class=\"chf-star\" aria-label=\"Favorit\">"+icf("star")+"</i>" : m; }); }; })();
 // Favorit in der Zeile: kleiner grauer Stern hinter dem Namen
 (function(){ var r0 = chListRow; chListRow = function(c){ var h = r0.apply(this, arguments); if(!c || !chFav(c)) return h;
   return h.replace("</b><small class=\"ch-when\">", "<i class=\"chf-star\" aria-label=\"Favorit\">"+icf("star")+"</i></b><small class=\"ch-when\">"); }; })();
@@ -18994,6 +19046,50 @@ function chFiltBody(){ var L = chFiltList();
 function chFiltSet(cap, lst){ if(cap!=null) CHFC = cap; if(lst!=null) CHFL = lst; closeJpMore(); renderCh(); var v = $("chView"); if(v && !chOpen && !chNewOn) v.scrollTop = 0; }
 // Gruppen bearbeiten: Freunde-Seite auf „Gruppen“
 function chFiltGroups(){ closeJpMore(); frShow("fol"); frMain = "grp"; refreshSettings(); }
+/*@@ src/teile/08q-chat-kopfmenue.js @@*/
+/* ---------- Chatkopf wie WhatsApp mit ⋯-Menü (Ferdinand 20.12.2026, IMG_3549/IMG_3552, Entwurf C1) ----------
+   Kopf: ‹ als Glaskreis, Profilbild + Name (+ „zuletzt online“) in EINER Glaskapsel, rechts runder ⋯-Knopf statt Video/Anruf.
+   Aller Text liegt im Glas, darum darf die Kante darunter weich sein (Apple HIG „Scroll edge effects“: hart nur für Text außerhalb von Glas).
+   Menü am ⋯: oben drei Kreise Suchen · Stumm · Profil (Gruppe: Info), darunter „Reise“: Zu Reise hinzufügen, Tavi fragen; dann Zu Favoriten,
+   Nachrichten auswählen. Wächst aus dem Knopf (#jpMenu, BEWEGUNG Block 4 Nr. 1/9). */
+IC.selc = "<circle cx=\"10\" cy=\"10\" r=\"7.25\"/><path d=\"m6.9 10.2 2.2 2.2 4-4.3\"/>";
+var CHKMORE = "<button type=\"button\" class=\"ch-more\" data-act=\"chkmenu\" aria-label=\"Weitere Optionen\" aria-haspopup=\"menu\">"+
+  "<svg viewBox=\"0 0 20 20\" fill=\"currentColor\" aria-hidden=\"true\"><circle cx=\"4.6\" cy=\"10\" r=\"1.55\"/><circle cx=\"10\" cy=\"10\" r=\"1.55\"/><circle cx=\"15.4\" cy=\"10\" r=\"1.55\"/></svg></button>";
+function chkMenuHTML(){ var cid = chOpen, c = CH.byId[cid] || {id:cid, members:[]}, grp = chIsGrp(cid), mu = chMuted(c), fav = chFav(c);
+  var cir = function(icn, label, act, on){ return "<button type=\"button\" class=\"chk-c"+(on ? " on" : "")+"\" role=\"menuitem\" data-act=\""+act+"\"><span>"+ic(icn)+"</span>"+esc(label)+"</button>"; };
+  var row = function(act, t, sub, icn, extra){ return "<button type=\"button\" class=\"chk-r\" role=\"menuitem\" data-act=\""+act+"\""+(extra||"")+"><span class=\"chk-t\"><b>"+esc(t)+"</b>"+(sub ? "<small>"+esc(sub)+"</small>" : "")+"</span><i>"+icn+"</i></button>"; };
+  var add = !c.trip;   // Reisechat: alle Mitreisenden sind schon dabei; ohne eigene Reise zeigt der Bereich einen Hinweis
+  return "<div class=\"chk-cs\">"+cir("search", "Suchen", "chksearch")+cir(mu ? "mute" : "bell", "Stumm", "chkmute", mu)+(grp ? cir("info", "Info", "chkinfo") : cir("user", "Profil", "chkprof"))+"</div>"+
+    "<div class=\"chk-h\">Reise</div>"+
+    (add ? row("chkadd", "Zu Reise hinzufügen", grp ? "Alle hier als Mitreisende oder Beobachter" : "als Mitreisende oder Beobachter", ic("useradd")) : "")+
+    row("tavikn", "Tavi fragen", grp ? "Was habe ich verpasst?" : "Ideen für eure nächste Reise", TAVI_IMG, " data-k=\"chat\" data-v=\""+esc(cid)+"\"")+
+    "<div class=\"chk-sep\" role=\"separator\"></div>"+
+    row("chkfav", fav ? "Aus Favoriten entfernen" : "Zu Favoriten", "", fav ? icf("star") : ic("star"))+
+    row("chksel", "Nachrichten auswählen", "", ic("selc")); }
+function chkMenu(btn){ if(!chOpen || chNewOn) return; var was = $("jpMenu"), same = was && was.getAttribute("data-kind")==="chkm";
+  jpPopover(chOpen, btn, chkMenuHTML(), "chkm"); if(same) return;
+  var m = $("jpMenu"); if(m) m.setAttribute("aria-label", "Optionen für diesen Chat"); }
+function chkAct(a){ var cid = chOpen; if(!cid) return; var c = CH.byId[cid];
+  if(a==="chksearch"){ chsStart(); return; }
+  if(a==="chkmute"){ chMuteSet(c, null, function(){}); toast(chMuted(c) ? "Stumm geschaltet" : "Ton wieder an", false); return; }
+  if(a==="chkprof"){ pfoOpen(chPartner(cid)); return; }
+  if(a==="chkinfo"){ chiOpen(); return; }
+  if(a==="chkfav"){ chFavSet(cid, !chFav(c || {})); return; }
+  if(a==="chksel"){ chSelStart(); return; }
+  if(a==="chkadd"){ chkAddOpen(); return; } }
+/* „Zu Reise hinzufügen“: Bereich von unten mit den eigenen Reisen; Tipp → bekannter Bereich „Reise teilen“ (cxTripAsk) mit vorgewählter Einladung
+   (Mitreisende, sonst Beobachter – gesperrte Rollen bleiben grau mit Grund wie dort) */
+function chkAddOpen(){ var L = cxTrips(), el = buPop("chkAdd", chkAddClose);
+  buShow(el, "<div class=\"pop-card chk-add\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Zu Reise hinzufügen\">"+buHead("Zu Reise hinzufügen", "data-chka=\"x\"")+
+    (L.length ? "<div class=\"cp-isl\">"+L.map(function(id){ var t = S.trips[id], cv = cxCoverPh(id);
+      return "<button type=\"button\" class=\"cp-pl\" data-chka=\"go\" data-trip=\""+esc(id)+"\">"+(cv ? "<span class=\"cp-pt\"><img data-cvth=\""+esc(cv)+"\" alt=\"\" decoding=\"async\"></span>" : "<span class=\"cp-pt ico\">"+ic("trip")+"</span>")+
+        "<span class=\"cp-plt\"><b>"+esc(t.name || "Reise")+"</b><small>"+esc(cxTripSub(t) || "Ohne Datum")+"</small></span><span class=\"chk-chev\">"+ic("chev")+"</span></button>"; }).join("")+"</div>"
+      : "<p class=\"note cp-none\">Noch keine Reise, zu der du jemanden hinzufügen kannst.</p>")+"</div>");
+  [].forEach.call(el.querySelectorAll("img[data-cvth]"), function(im){ if(typeof cxImg==="function") cxImg(im); });
+  el.onclick = function(e){ var b = e.target.closest("[data-chka]"); if(!b) return; var a = b.getAttribute("data-chka");
+    if(a==="x"){ chkAddClose(); return; }
+    if(a==="go"){ var tid = b.getAttribute("data-trip"); chkAddClose(); cxTripAsk(tid); if(CXT){ CXT.sel = CXT.can[2] ? 2 : CXT.can[1] ? 1 : 0; cxTripDraw(); } } }; }
+function chkAddClose(){ var el = $("chkAdd"); if(el){ el.hidden = true; el.innerHTML = ""; el.onclick = null; } }
 /*@@ src/teile/09-profil.js @@*/
 /* ---------- Bewertungen an einem Ort: Freunde (Empfehlungen) und öffentlich (vorgesehen) ---------- */
 var rvTab = "friends";
@@ -32814,7 +32910,7 @@ function rateAll(t, tid, id){ var ro = rateRootT(t, id), seen = {}, out = [];
   us.forEach(function(u){ if(u==="_" || seen[u]) return; seen[u] = 1; var v = rpGet(t, tid, ro, u, "rateU", "rating"), ov = !!rpGet(t, tid, ro, u, "overU", "overrated"); if(v || ov) out.push({uid:u, v:v, ov:ov}); });
   return out; }
 function closeJpMore(){ var m = $("jpMenu"), sr = $("lmScrim"); if(m && m.getAttribute("data-kind")==="navpv" && typeof NAVPV!=="undefined" && NAVPV){ NAVPV = null; scheduleOverlay(); } if(sr) sr.remove(); if(m){ FX.out(m); m.remove(); } document.removeEventListener("click", jpMoreOut, true); }
-function jpMoreOut(e){ var m = $("jpMenu"); if(!m) return; if(m.contains(e.target) && e.target.closest && e.target.closest(".frp-h,.fg-keep")) return; if(m.contains(e.target)){ setTimeout(closeJpMore, 0); return; } if(e.target.closest && e.target.closest("[data-act=jpmore],[data-act=cardmore],[data-act=chfmenu],[data-act=daymore],[data-act=navpick],[data-act=lmpick],[data-act=legalt],[data-act=lnpick],[data-act=lnmenu],[data-act=srlocpick],[data-act=lsfiltpick],[data-act=lsartpick],[data-act=lstrippick],[data-act=lsvispick],[data-act=pfstatpick],[data-act=privtopick],[data-act=srradpick],[data-act=srsrcpick],[data-act=pfmore],[data-act=phmore],[data-act=poimore],[data-act=dcvsend],[data-act=dcmore],[data-act=dctgt],[data-act=rclbsend],[data-act=ratepick],[data-act=itemvispick],[data-act=placevispick],[data-act=dcplan],[data-act=chplan],[data-act=phsend],[data-act=fgfor]")) return;
+function jpMoreOut(e){ var m = $("jpMenu"); if(!m) return; if(m.contains(e.target) && e.target.closest && e.target.closest(".frp-h,.fg-keep")) return; if(m.contains(e.target)){ setTimeout(closeJpMore, 0); return; } if(e.target.closest && e.target.closest("[data-act=jpmore],[data-act=chkmenu],[data-act=cardmore],[data-act=chfmenu],[data-act=daymore],[data-act=navpick],[data-act=lmpick],[data-act=legalt],[data-act=lnpick],[data-act=lnmenu],[data-act=srlocpick],[data-act=lsfiltpick],[data-act=lsartpick],[data-act=lstrippick],[data-act=lsvispick],[data-act=pfstatpick],[data-act=privtopick],[data-act=srradpick],[data-act=srsrcpick],[data-act=pfmore],[data-act=phmore],[data-act=poimore],[data-act=dcvsend],[data-act=dcmore],[data-act=dctgt],[data-act=rclbsend],[data-act=ratepick],[data-act=itemvispick],[data-act=placevispick],[data-act=dcplan],[data-act=chplan],[data-act=phsend],[data-act=fgfor]")) return;
   if(/^(fgfor|frmenu)$/.test(m.getAttribute("data-kind"))){ e.stopPropagation(); e.preventDefault(); }   // Tipp daneben schließt nur die Auswahl, nicht die Follower-Seite darunter
   closeJpMore(); }
 /* REGEL Menüs ganz im Bildschirm (BEWEGUNG.md Block 4 Nr. 9, Ferdinand 11.12.2026 „Ausweichen wie iOS“):
@@ -32845,7 +32941,7 @@ function jpPopover(id, btn, html, kind){
   var m = document.createElement("div"); m.id = "jpMenu"; m.className = "addmenu jpmenu"; m.setAttribute("role", "menu"); m.setAttribute("data-id", id); m.setAttribute("data-kind", kind);
   m.innerHTML = html; document.body.appendChild(m);
   var r = btn.getBoundingClientRect(), mw = m.offsetWidth, W = window.innerWidth;
-  var left = kind==="more" ? r.right - mw : r.left + r.width/2 - mw/2; left = Math.max(10, Math.min(W - mw - 10, left));
+  var left = kind==="more" || kind==="chkm" ? r.right - mw : r.left + r.width/2 - mw/2; left = Math.max(10, Math.min(W - mw - 10, left));
   m.style.left = Math.round(left)+"px"; m.style.right = "auto";
   var f = menuFit(m, r); m.style.transformOrigin = Math.round(r.left + r.width/2 - left)+"px "+f.oy+"px";
   menuWatch(m, r);
@@ -36483,6 +36579,8 @@ document.addEventListener("click", function(e){
     case "chgrpfg": var cfg = fgGet(t.getAttribute("data-g")); if(cfg && CHGN){ chGrpKeep(); var cfu = cfg.m.filter(function(u){ return FR.friends.some(function(f){ return f.uid===u; }); }), cfon = cfu.every(function(u){ return CHGN.sel[u]; }); cfu.forEach(function(u){ if(cfon) delete CHGN.sel[u]; else CHGN.sel[u] = 1; }); chGrpNewRender(); } break;
     case "chgrpinfo": chGrpInfo(); break;
     case "chinfo": chiOpen(); break;
+    case "chkmenu": chkMenu(t); break;   // ⋯ im Chatkopf (08q-chat-kopfmenue.js)
+    case "chksearch": case "chkmute": case "chkprof": case "chkinfo": case "chkfav": case "chksel": case "chkadd": chkAct(act); break;
     case "chiback": chiClose(); break;
     case "chiup": chiGo("info"); break;
     case "chishared": chiGo("shared", t.getAttribute("data-tab")); break;
@@ -41193,7 +41291,7 @@ function tvCtx(k, v){ var c = {k:k, v:v, sub:"KI-Assistent", what:"allem rund um
     c.sugg = [["Was sagen Freunde dazu?", aiEx("Zwei deiner Freunde waren schon hier:", ["<b>Hannah</b> (Mai 2025): „Must Have“ – „Zum Sonnenuntergang kommen“", "<b>Jonas</b> (Okt. 2024): „Morgens fast leer, Kaffee am Kiosk“"])],
       ["Passt das in meine Reise?", aiEx("Gut möglich:", ["<b>Tag 3</b> ist noch frei und liegt in der Nähe", "<b>Zu Fuß</b> etwa 12 Min. von deiner Unterkunft", "<b>Beste Zeit</b>: abends"])],
       ["Was liegt in der Nähe?", aiEx("In der Nähe, von Freunden bewertet:", ["<b>Kleines Café</b> – 200 m, Hannah: „Very Good“", "<b>Buchladen</b> – 450 m, Jonas: „Nice“"])]]; }
-  else if(k==="chat"){ var g = (CH.byId||{})[v], gn = g ? chGrpName(g) : "Chat"; c.sub = "Zu „"+gn+"“, nur für dich"; c.what = "diesem Chat";
+  else if(k==="chat"){ var g = (CH.byId||{})[v], gn = g && chIsGrp(v) ? chGrpName(g) : v && chPartner(v) ? chName(chPartner(v)) : g ? chGrpName(g) : "Chat"; c.sub = "Zu „"+gn+"“, nur für dich"; c.what = "diesem Chat";
     c.extra = "Ich fasse nur zusammen, wenn du mich fragst, und nur für dich. Die anderen sehen davon nichts.";
     c.sugg = [["Was habe ich verpasst?", aiEx("Seit gestern Abend, 42 Nachrichten:", ["<b>Beschlossen</b>: Abflug Freitag 7:40, Treffen um 6:00 am Gate", "<b>Offen</b>: Hannah fragt, wer nach Sintra mitkommt", "<b>Idee</b>: Jonas schlägt einen Fado-Abend vor"], "Nur du siehst diese Zusammenfassung.")],
       ["Was ist noch offen?", aiEx("Noch nicht geklärt:", ["Wer bucht die Bootstour?", "Restaurant für Samstag – zwei Vorschläge, keine Mehrheit", "Hannah fragt nach einer SIM-Karte"])],
