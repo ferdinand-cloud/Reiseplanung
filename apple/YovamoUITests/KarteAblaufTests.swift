@@ -149,7 +149,7 @@ final class KarteAblaufTests: XCTestCase {
     }
 
     /// Weg lenken (Ferdinand 20.12.2026): erneuter Tipp auf einen gesetzten Wegpunkt löscht ihn nicht sofort, sondern zeigt
-    /// daneben zwei Kreise: Mülleimer (rot) links, × rechts (Web viaAskOpen)
+    /// zwei Kreise um den Punkt: Mülleimer (rot) links vom Punkt, × rechts davon (Web viaAskOpen, IMG_3570)
     @MainActor func testWegpunktLoeschenMitKreisen() {
         app = XCUIApplication()
         app.launchArguments = ["-vorschau", "karte-wegpunkte"]
@@ -171,6 +171,11 @@ final class KarteAblaufTests: XCTestCase {
         XCTAssertTrue(muell.waitForExistence(timeout: 5), "Tipp auf den Wegpunkt zeigt keinen Mülleimer")
         XCTAssertTrue(kreuz.exists, "× fehlt")
         XCTAssertLessThan(muell.frame.midX, kreuz.frame.midX, "Mülleimer steht nicht links vom ×")
+        if marke.exists {
+            // Punkt mittig zwischen den Kreisen (IMG_3570): Mülleimer links vom Punkt, × rechts davon
+            XCTAssertLessThan(muell.frame.maxX, marke.frame.midX, "Mülleimer steht nicht links vom Wegpunkt")
+            XCTAssertGreaterThan(kreuz.frame.minX, marke.frame.midX, "× steht nicht rechts vom Wegpunkt")
+        }
         bild("wegpunkt-0-kreise")
         kreuz.tap()
         XCTAssertTrue(muell.waitForNonExistence(timeout: 4), "× schließt die Kreise nicht")
