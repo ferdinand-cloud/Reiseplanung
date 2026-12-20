@@ -54,6 +54,7 @@ struct ReihenfolgeBlatt: View {
         }
         .onAppear { liste = anfang }
         .presentationDetents([.large])
+        .blattGrund()
         .presentationDragIndicator(.visible)
     }
 

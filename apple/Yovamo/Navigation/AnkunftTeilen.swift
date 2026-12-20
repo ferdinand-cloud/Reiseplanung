@@ -114,12 +114,7 @@ struct AnkunftTeilenBlatt: View {
     var body: some View {
         VStack(spacing: 0) {
             BereichKopf(titel: "Ankunft teilen", untertitel: nav.fuehrungName + (nav.angekommen ? "" : " · Ankunft \(Date().addingTimeInterval(nav.restSekunden).formatted(date: .omitted, time: .shortened))"))
-            HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass").foregroundStyle(Farbe.leise)
-                TextField("Suchen", text: $suche).autocorrectionDisabled().textInputAutocapitalization(.never)
-            }
-            .padding(.horizontal, 14).frame(height: 40)
-            .background(Color(.tertiarySystemFill), in: Capsule())
+            Suchfeld(prompt: "Suchen", text: $suche)
             .padding(.horizontal, 16).padding(.bottom, 6)
             List {
                 if liste.isEmpty {

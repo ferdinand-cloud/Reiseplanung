@@ -141,6 +141,7 @@ struct FlugBlatt: View {
             }
         }
         .presentationDetents([.large])
+        .blattGrund()
         .presentationDragIndicator(.visible)
         .task { await FlughafenListe.shared.laden() }
     }

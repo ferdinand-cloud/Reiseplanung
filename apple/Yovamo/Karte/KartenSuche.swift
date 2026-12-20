@@ -106,9 +106,7 @@ struct KartenSuche: View {
                     .accessibilityLabel("Suchbegriff löschen")
                 }
             }
-            .padding(.horizontal, 14)
-            .frame(height: 46)
-            .background(Color(.tertiarySystemFill), in: Capsule())
+            .suchfeldKapsel()
             if !xImKopf { SchliessenKnopf { schliessen() } }
         }
     }

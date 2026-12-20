@@ -53,6 +53,7 @@ struct TagWahlBlatt: View {
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }.tint(Farbe.text) } }
         }
         .presentationDetents([.medium, .large])
+        .blattGrund()
         .presentationDragIndicator(.visible)
     }
 }
@@ -143,6 +144,7 @@ struct GemerktBlatt: View {
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }.tint(Farbe.text) } }
         }
         .presentationDetents([.medium, .large])
+        .blattGrund()
         .presentationDragIndicator(.visible)
     }
 }
@@ -196,6 +198,7 @@ struct TagebuchBlatt: View {
             .onAppear { if alt.isEmpty { fokus = true } }
         }
         .presentationDetents([.large])
+        .blattGrund()
         .presentationDragIndicator(.visible)
         .interactiveDismissDisabled(text != alt)
     }

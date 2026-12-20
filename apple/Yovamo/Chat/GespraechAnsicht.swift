@@ -374,7 +374,7 @@ struct GespraechAnsicht: View {
                             name: { modell.name($0) }, einladen: reiseEinladen) { m, letzte in rohSenden(m, letzte: letzte, ort: letzte) }
         }
         .sheet(isPresented: $taviOffen) {
-            TaviBlatt(lage: .welt, kontext: .chat(c.map { modell.titel($0, reisen: reisen) } ?? "Chat")).presentationDetents([.large])
+            TaviBlatt(lage: .welt, kontext: .chat(c.map { modell.titel($0, reisen: reisen) } ?? "Chat")).presentationDetents([.large]).blattGrund()
         }
         .navigationDestination(item: $profilUid) { u in FremdesProfil(uid: u, ich: modell.ich) }
         // Löschen wie IMG_3529 (19.12.2026): Bereich von unten statt confirmationDialog (iOS 26 zeigt den als Blase mitten im Bild)

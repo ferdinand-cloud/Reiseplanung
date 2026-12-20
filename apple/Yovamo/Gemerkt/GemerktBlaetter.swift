@@ -71,6 +71,7 @@ struct VerteilenBlatt: View {
             }
         }
         .presentationDetents([.large])
+        .blattGrund()
     }
 }
 

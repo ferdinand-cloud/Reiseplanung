@@ -97,6 +97,7 @@ struct ChatLoeschenBlatt: View {
             .navigationBarTitleDisplayMode(.inline)
         }
         .presentationDetents([.height(fuerAlle ? 250 : 196)])
+        .blattGrund()
         .presentationDragIndicator(.hidden)
     }
 }

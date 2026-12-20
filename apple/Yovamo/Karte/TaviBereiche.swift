@@ -51,12 +51,13 @@ struct TaviKnopf: View {
             if let a = anlass { sprechblase(a).presentationCompactAdaptation(.popover) }
         }
         .sheet(isPresented: $chatOffen) {
-            TaviBlatt(lage: .welt, kontext: kontext).presentationDetents([.large])
+            TaviBlatt(lage: .welt, kontext: kontext).presentationDetents([.large]).blattGrund()
         }
         .sheet(isPresented: $vorschlagOffen) {
             if let a = anlass {
                 TaviVorschlagBlatt(anlass: a) { vorschlagOffen = false; chatOffen = true }
                     .presentationDetents([.medium, .large])
+                    .blattGrund()
             }
         }
         .task(id: anlass?.schluessel) { if mitBlase { await hinweisZeigen() } }
@@ -154,10 +155,11 @@ struct TaviHinweisBlase: View {
             if let a = anlass {
                 TaviVorschlagBlatt(anlass: a) { vorschlagOffen = false; chatOffen = true }
                     .presentationDetents([.medium, .large])
+                    .blattGrund()
             }
         }
         .sheet(isPresented: $chatOffen) {
-            TaviBlatt(lage: .welt, kontext: kontext).presentationDetents([.large])
+            TaviBlatt(lage: .welt, kontext: kontext).presentationDetents([.large]).blattGrund()
         }
         .task(id: anlass?.schluessel) {
             guard let a = anlass, !TaviMerker.angesehen(a.schluessel), !TaviMerker.heuteGezeigt(a.schluessel) else { return }

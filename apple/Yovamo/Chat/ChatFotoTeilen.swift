@@ -108,6 +108,7 @@ struct ChatFotoTeilen: View {
             }
         }
         .presentationDetents([.fraction(0.8), .large])
+        .blattGrund()
         .presentationDragIndicator(.visible)
         .accessibilityIdentifier("chat-foto-teilen-bereich")
         .alert(meldung ?? "", isPresented: Binding(get: { meldung != nil }, set: { if !$0 { meldung = nil } })) {
@@ -428,6 +429,7 @@ private struct StickerVorschau: View {
             }
         }
         .presentationDetents([.medium, .large])
+        .blattGrund()
         .presentationDragIndicator(.visible)
     }
 

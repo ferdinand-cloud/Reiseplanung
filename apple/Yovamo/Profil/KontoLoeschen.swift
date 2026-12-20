@@ -101,6 +101,7 @@ struct KontoLoeschenBereich: View {
         }
         .interactiveDismissDisabled(arbeitet)
         .presentationDetents([.medium, .large])
+        .blattGrund()
         .onAppear { feld = true }
     }
 

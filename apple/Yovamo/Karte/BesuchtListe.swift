@@ -81,6 +81,7 @@ struct BesuchtListe: View {
                     }
                 }
                 .presentationDetents([.height(220)])
+                .blattGrund()
             }
             .untenMeldung($hinweis)
         }

@@ -318,6 +318,7 @@ struct AufDiesemFoto: View {
         }
         .untenMeldung(Binding(get: { m.meldung }, set: { m.meldung = $0 }))
         .presentationDetents([.medium, .large])
+        .blattGrund()
         .sheet(isPresented: $waehlen, onDismiss: { pruefen() }) {
             MarkierenWahl(ich: ich, mitreisende: mitglieder.filter { !beobachter.contains($0) }, gewaehlt: $auswahl)
         }
@@ -515,6 +516,7 @@ struct MitMirEintrag: View {
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }.tint(Farbe.text) } }
         }
         .presentationDetents([.large])
+        .blattGrund()
         .fullScreenCover(item: $ansehen) { o in StoryAnsicht(stapel: o.stapel, aktuell: o.start) }
     }
 }

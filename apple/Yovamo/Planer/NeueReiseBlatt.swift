@@ -50,6 +50,7 @@ struct NeueReiseBlatt: View {
                 .navigationDestination(isPresented: $schritt2) { schritt2Seite }
         }
         .presentationDetents([.large])
+        .blattGrund()
         .presentationDragIndicator(.visible)
         .interactiveDismissDisabled(!name.isEmpty || !ziele.isEmpty)
         .task { zieleModell.starten(uid: uid); if !uid.isEmpty { freunde.starten(uid: uid) } }
@@ -402,6 +403,7 @@ struct NeueReiseBlatt: View {
             .safeAreaInset(edge: .bottom) { HauptAktion(titel: "Fertig") { freundeWahl = false } }
         }
         .presentationDetents([.medium, .large])
+        .blattGrund()
     }
 
     // MARK: Anlegen

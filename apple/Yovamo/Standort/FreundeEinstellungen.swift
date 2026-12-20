@@ -157,17 +157,7 @@ struct StandortTeilenSeite: View {
                     Text("Du hast noch keine Freunde. Teilen geht nur mit Freunden.").foregroundStyle(Farbe.leise)
                 }
                 if fr.count > 1 {
-                    HStack(spacing: 8) {
-                        Image(systemName: "magnifyingglass").foregroundStyle(Farbe.leise)
-                        TextField("Freunde suchen", text: $suche)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                        if !suche.isEmpty {
-                            Button { suche = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Farbe.leise) }
-                                .buttonStyle(.plain)
-                                .accessibilityLabel("Suche leeren")
-                        }
-                    }
+                    Suchfeld(prompt: "Freunde suchen", text: $suche)
                 }
                 let treffer = gefiltert(fr)
                 if treffer.isEmpty && !fr.isEmpty {

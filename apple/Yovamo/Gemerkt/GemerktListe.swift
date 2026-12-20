@@ -217,8 +217,7 @@ struct GemerktListe: View {
                         .buttonStyle(.plain).accessibilityLabel("Suche leeren")
                 }
             }
-            .padding(.horizontal, 14).frame(height: 44)
-            .glassEffect(.regular.interactive(), in: Capsule())
+            .suchfeldKapsel()
             if kannAendern {
                 // Web „+“ = Formular „Ort merken“ (`newwish`); iPhone zusätzlich Apples Ortssuche
                 Menu {

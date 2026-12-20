@@ -140,7 +140,11 @@ extension View {
             // Ferdinand 18.12.2026 – vorher `.scrolls`: halbhoch scrollte der Inhalt, die hohe Stufe ging kaum auf)
             .presentationContentInteraction(.resizes)
             .modifier(BlattObenMelden(aktiv: karteFrei))
+            .modifier(BlattGrund(aktiv: true))
     }
+
+    /// Grund eines Bereichs von unten im ÖPNV-Stil (für Blätter mit eigenen Höhen statt `.bereich()`), siehe `BlattGrund`
+    func blattGrund() -> some View { modifier(BlattGrund(aktiv: true)) }
 
     /// Scrollfläche in einem Bereich von unten: scrollt erst in der hohen Stufe (siehe `ErstHochScrollen`; der Bereich braucht `stufeMelden`)
     func scrolltErstHoch() -> some View { modifier(ErstHochScrollen()) }
@@ -154,6 +158,74 @@ extension View {
             .padding(.horizontal, 14)
             .frame(height: hoehe)
             .glassEffect(.regular.interactive(), in: Capsule())
+    }
+}
+
+/// Einheitlicher Grund der Bereiche von unten im ÖPNV-Stil (Ferdinand 20.12.2026 „auf den ÖPNV-Stil vereinheitlichen“):
+/// fester hellgrauer Apple-Grund (`systemGroupedBackground`) mit weißen Blöcken (`secondarySystemGroupedBackground`),
+/// Trennlinien und grauen Abschnittsüberschriften – nicht Apples Glas, das iOS 26 halbhohen Blättern sonst gibt
+/// (vorher sah „Freunde auf der Karte“ als `List` gläsern aus, „ÖPNV“ mit eigenem Grund fest grau).
+/// `.scrollContentBackground(.visible)` gilt über die Umgebung für jede `List`/`Form` darin: sie zeichnet ihren
+/// grauen Grund und weiße Zeilen wieder selbst. Ohne Ausnahme, auch über der Karte, Ortskarte und Chat-Plus
+/// (Ferdinand 20.12.2026, Karte „Wirklich alles ÖPNV-Stil“). Nur Foto-/Story-Vollbild behalten ihren dunklen/klaren Grund.
+private struct BlattGrund: ViewModifier {
+    let aktiv: Bool
+    func body(content: Content) -> some View {
+        if aktiv {
+            content
+                .scrollContentBackground(.visible)
+                .presentationBackground(Farbe.grund)
+        } else {
+            content
+        }
+    }
+}
+
+/// Weißer Block (Insel) im ÖPNV-Stil für eigene Inhalte ohne `List`: wie eine Apple-Listen-Sektion
+extension View {
+    func blattBlock(innen: CGFloat = 14) -> some View {
+        padding(innen)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18))
+    }
+}
+
+/// Einheitliches Suchfeld (Ferdinand 20.12.2026: „überall das graue Apple-Suchfeld“, Vorbild Kartensuche):
+/// graue Kapsel (`tertiarySystemFill`), ohne Rand und ohne Glas, Lupe links, Löschen-Kreis rechts sobald Text da ist.
+/// Eigene Suchfelder mit besonderem Inhalt nehmen nur die Form `.suchfeldKapsel()`.
+struct Suchfeld: View {
+    let prompt: String
+    @Binding var text: String
+    var fokus: FocusState<Bool>.Binding?
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass").font(.system(size: 17, weight: .light)).foregroundStyle(Farbe.leise)
+            feld
+            if !text.isEmpty {
+                Button { text = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Farbe.leise) }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Suche leeren")
+            }
+        }
+        .suchfeldKapsel()
+    }
+
+    @ViewBuilder private var feld: some View {
+        let t = TextField(prompt, text: $text)
+            .submitLabel(.search)
+            .autocorrectionDisabled()
+            .textInputAutocapitalization(.never)
+        if let fokus { t.focused(fokus) } else { t }
+    }
+}
+
+extension View {
+    /// Form des einheitlichen Suchfelds (siehe `Suchfeld`)
+    func suchfeldKapsel(hoehe: CGFloat = 46) -> some View {
+        padding(.horizontal, 14)
+            .frame(height: hoehe)
+            .background(Color(.tertiarySystemFill), in: Capsule())
     }
 }
 

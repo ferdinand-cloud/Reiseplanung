@@ -670,9 +670,7 @@ struct PlusSuchfeld: View {
                     .accessibilityLabel("Suche leeren")
             }
         }
-        .padding(.horizontal, 12)
-        .frame(height: 38)
-        .background(Farbe.feld, in: .capsule)
+        .suchfeldKapsel()
         .listRowSeparator(.hidden)
     }
 }

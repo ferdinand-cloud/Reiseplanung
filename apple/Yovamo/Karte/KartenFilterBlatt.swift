@@ -100,6 +100,7 @@ struct KartenFilterBlatt: View {
         }
         .background(Color(.systemGroupedBackground))
         .presentationDetents([.medium])
+        .blattGrund()
         .presentationDragIndicator(.visible)
     }
 
