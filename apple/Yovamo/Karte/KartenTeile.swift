@@ -1134,6 +1134,9 @@ struct KartenBereich: View {
     @State var art: KartenBereichArt
 
     var body: some View {
+        #if DEBUG
+        let _ = ZiehLog.aenderungen { Self._printChanges() }
+        #endif
         VStack(spacing: 0) {
             auswahl
                 .padding(.top, 14)
@@ -1166,9 +1169,27 @@ struct KartenBereich: View {
                 }
             }
             .frame(maxHeight: .infinity, alignment: .top)
+            // Ferdinand 20.12.2026 (Ziehen hakelig, Mac-Messung: Gemerkt/Plan verlieren bei ~585 pt in jedem Zug 1–2 Bilder in
+            // UICollectionView-Layout, Breite bleibt gleich): beim Wechsel zwischen schwebendem und randlosem Sheet ändert
+            // sich der untere sichere Bereich, die Listen legen dann alle Zellen neu aus. Der Inhalt nimmt den unteren
+            // sicheren Bereich darum nicht mehr vom Sheet, sondern hält einen festen Abstand (Höhe der Home-Leiste).
+            .safeAreaPadding(.bottom, Self.untenSicher)
+            .ignoresSafeArea(.container, edges: .bottom)
         }
-        .bereich(karteFrei: true, hoehe: seite.bereichHoeheBindung)
+        #if DEBUG
+        // Messung am Mac (Startargument -ziehlog): Größe und sicherer Bereich des Bereichsinhalts je Bild beim Ziehen
+        .onGeometryChange(for: [CGFloat].self) { [$0.size.width, $0.size.height, $0.safeAreaInsets.top, $0.safeAreaInsets.bottom] } action: { g in
+            if ZiehLog.an { print(String(format: "ZIEHLOG %.3f groesse %.1f x %.1f sicher oben %.1f unten %.1f", CACurrentMediaTime(), g[0], g[1], g[2], g[3])) }
+        }
+        #endif
+        .bereich(karteFrei: true, stufe: seite.bereichHoeheStufe)
     }
+
+    /// Unterer sicherer Bereich des Fensters (Home-Leiste), einmal gelesen
+    private static let untenSicher: CGFloat = {
+        let w = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows).first { $0.isKeyWindow }
+        return w.map { max($0.safeAreaInsets.bottom, 8) } ?? 34
+    }()
 
     private var auswahl: some View {
         HStack(spacing: 2) {

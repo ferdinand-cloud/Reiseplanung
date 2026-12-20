@@ -6,6 +6,15 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 20.12.2026 · iPhone-App: Suche · Gemerkt · Plan über der Karte gehen von oben nach unten noch etwas hakelig
+
+**Meldung:** Ferdinand 20.12. 02:04: „Das Fenster suchen, gemerkt und Plan gehen noch etwas hakelig von oben nach unten.“
+**Messung (MacBook, iPhone-17-Simulator, Instruments):** Gemerkt und Plan verlieren in jedem Zug 1–2 Bilder (~40/26 ms) bei ca. 585 pt Höhe, Suche nicht; beim Einrasten 75–102 ms. Profil Einrasten: fast alles in `ViewGraphRootValueUpdater.render`, darin `KarteSeite.body` (u. a. `Reise.tage`). Beim Ziehen viel `UICollectionView layoutSubviews`.
+**Ursache (Einrasten):** Die gewählte Stufe stand als `@State bereichHoehe` in `KarteSeite`, das Sheet schrieb sie beim Einrasten über `$bereichHoehe` → die ganze Kartenseite und mit ihr `KartenBereich` (hält `seite`) samt Tagesplan/Gemerkt rechneten neu. Erster Versuch 0634478 (Inhalt mit fester Höhe) brachte nichts, teils schlechter → zurückgenommen.
+**Lösung:** Stufe als feste Klasse `BereichStufe` in `KarteSeite`, gelesen nur im Modifier `.bereich(stufe:)`. Für den Ruckler bei ~585 pt Messhilfe `-ziehlog` (Debug: body-Aufrufe, Größe und sicherer Bereich je Bild). Auswertung 1e0032b: Einrasten 71–80 statt 76–92 ms; beim Ziehen Breite konstant 402 pt, keine body-Aufrufe, Kosten im UICollectionView-Layout der Listen. Vermutung (Log folgt): bei ~585 pt wechselt das Sheet zwischen schwebend und randlos, der untere sichere Bereich springt, die Listen legen alle Zellen neu aus → Inhalt mit `.ignoresSafeArea(.container, edges: .bottom)` und festem `.safeAreaPadding(.bottom)`. Nach dem Einrasten rechnete die Vorschau-Kartenseite 4× neu („reiseZiel, zielKarte changed“): Vorschau übergab `.constant(nil)` (jedes Mal neu); Vorschau hält jetzt feste Bindungen wie `Hauptseiten`.
+**Commit/Version:** Zweig `iphone/bereich-hochziehen`, siehe Git.
+**Test:** `KarteAblaufTests.testKartenBereichRastetGrossUndHalbhochEin`; Mac-Messung vorher/nachher.
+
 ## 20.12.2026 · iPhone-App: Scrollen im Chat verkleinert die (ausgeblendete) Leiste unten
 
 **Meldung:** Ferdinand 20.12. 01:24: „Wenn man in einem Chat nach unten scrollt, wird im Hintergrund die Navigationsleiste kleiner … wenn man aus dem Chat herausgeht, ist sie in der reduzierten Größe. Das Scrollen im Chat darf die Navigationsleiste, die dort gar nicht angezeigt wird, nicht beeinflussen.“

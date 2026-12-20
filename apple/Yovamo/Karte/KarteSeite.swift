@@ -38,7 +38,10 @@ struct KarteSeite: View {
     /// „Fahrt zeigen“ aus einer Verbindung (Web lineVshow)
     @State var fahrt = FahrtAnzeige.shared
     /// Höhe des Kartenbereichs (Suche · Gemerkt · Plan); Bereich, der für eine Ortskarte Platz gemacht hat (Web RETW)
-    @State private var bereichHoehe: PresentationDetent = .medium
+    /// Höhe von Suche · Gemerkt · Plan als feste Klasse statt `@State`-Wert: das Einrasten auf eine andere Stufe schreibt
+    /// sonst in den Zustand der ganzen Kartenseite → KarteSeite samt Karte und Bereichsinhalt rechnete neu (Messung Mac
+    /// 20.12.2026: 75–102 ms beim Einrasten, KarteSeite.body im Profil). Lesen darf nur `.bereich(stufe:)`.
+    @State private var bereichStufe = BereichStufe(.medium)
     @State private var bereichNachOrt: KartenBereichArt?
     @State private var bereichZurueck = false
     @State private var wegeModell = KartenWegeModell()
@@ -157,6 +160,9 @@ struct KarteSeite: View {
     }
 
     var body: some View {
+        #if DEBUG
+        let _ = ZiehLog.aenderungen { Self._printChanges() }
+        #endif
         NavigationStack(path: $pfad) {
             karte
                 // ohne Netz und ohne Offline-Karte der Reise: Hinweis statt Karte (Ferdinand 17.12.2026, Haupt/Netz.swift);
@@ -1057,7 +1063,7 @@ struct KarteSeite: View {
     /// Web lstSave: Reise, Tag, Welt, Ausschnitt
     private func lageMerken() {
         let id = kopf?.id, t = tag, w = welt, c = steuerung.kamera
-        let b = (bereich ?? bereichNachOrt)?.rawValue, h = bereichHoehe == .large, o = ortBlatt?.ort.id
+        let b = (bereich ?? bereichNachOrt)?.rawValue, h = bereichStufe.wert == .large, o = ortBlatt?.ort.id
         LetzteLage.merken { l in
             l.reise = id; l.tag = t; l.welt = w; l.kamera = c
             l.bereich = b; l.hoch = h; l.ort = o
@@ -1083,7 +1089,7 @@ struct KarteSeite: View {
                     auswahl = o
                 } else if let b = l.bereich.flatMap(KartenBereichArt.init(rawValue:)) {
                     bereichZurueck = true
-                    bereichHoehe = l.hoch == true ? .large : .medium
+                    bereichStufe.wert = l.hoch == true ? .large : .medium
                     bereich = b
                 }
             }
@@ -1289,7 +1295,7 @@ extension KarteSeite {
     var bereichBindung: Binding<KartenBereichArt?> { $bereich }
     fileprivate var etappeBindung: Binding<Etappe?> { $etappe }
     fileprivate var wegBindung: Binding<OEPNV.Verbindung?> { $weg }
-    var bereichHoeheBindung: Binding<PresentationDetent> { $bereichHoehe }
+    var bereichHoeheStufe: BereichStufe { bereichStufe }
 
     /// Ortskarte zu: Bereich, der ihr Platz gemacht hat, in derselben Höhe zurück (Web RETW/mapRestore)
     fileprivate func ortBlattZu() {
@@ -1310,7 +1316,7 @@ extension KarteSeite {
 
     /// Neuer Bereich öffnet halbhoch (Web: Öffnen halbhoch), ein zurückkehrender in seiner alten Höhe
     fileprivate func bereichGeaendert(_ neu: KartenBereichArt?) {
-        if neu != nil && !bereichZurueck { bereichHoehe = .medium }
+        if neu != nil && !bereichZurueck { bereichStufe.wert = .medium }
         bereichZurueck = false
     }
     fileprivate var ortBlattBindung: Binding<OrtAuswahl?> { $ortBlatt }

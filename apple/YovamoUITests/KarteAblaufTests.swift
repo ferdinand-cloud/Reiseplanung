@@ -251,4 +251,41 @@ final class KarteAblaufTests: XCTestCase {
             sleep(1)
         }
     }
+    /// Ferdinand 20.12.2026: Suche, Gemerkt und Plan rasten „hakelig“ ein. Die Höhe steht jetzt in einer festen Klasse
+    /// (`BereichStufe`, nur `.bereich(stufe:)` liest sie) statt im Zustand der Kartenseite. Prüft, dass Hochziehen und
+    /// Herunterziehen damit weiter einrasten (groß, dann halbhoch) und der Bereich offen bleibt.
+    @MainActor func testKartenBereichRastetGrossUndHalbhochEin() {
+        app = XCUIApplication()
+        app.launchArguments = ["-vorschau", "leiste"]
+        app.launch()
+        let leiste = app.tabBars.firstMatch
+        XCTAssertTrue(leiste.waitForExistence(timeout: 15), "Leiste fehlt")
+        sleep(3)
+        let rahmen = leiste.frame
+        let fenster = app.windows.firstMatch.frame
+        for (knopf, name) in [("Gemerkt", "gemerkt"), ("Tagebuch öffnen", "plan")] {
+            guard let k = app.buttons.matching(NSPredicate(format: "label == %@", knopf)).allElementsBoundByIndex
+                .first(where: { $0.exists && $0.frame.maxY < rahmen.minY - 2 }) else { XCTFail("Knopf „\(knopf)“ fehlt"); continue }
+            k.tap()
+            // Auswahl Suche · Gemerkt · Plan im Bereich (über der Leiste, nicht die Knöpfe der Kartenleiste)
+            let plan = app.buttons.matching(NSPredicate(format: "label == 'Plan'")).firstMatch
+            XCTAssertTrue(plan.waitForExistence(timeout: 5), "\(name): Bereich öffnet nicht")
+            sleep(1)
+            let halb0 = plan.frame.minY
+            let griff = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: fenster.width / 2, dy: halb0 - 12))
+            griff.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)), withVelocity: .default, thenHoldForDuration: 0)
+            sleep(2)
+            let gross = plan.frame.minY
+            bild("einrasten-\(name)-gross")
+            XCTAssertLessThan(gross, halb0 - 150, "\(name): rastet nicht in der hohen Stufe ein (\(halb0) → \(gross))")
+            let oben = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: fenster.width / 2, dy: gross - 12))
+            oben.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)), withVelocity: .slow, thenHoldForDuration: 0)
+            sleep(2)
+            bild("einrasten-\(name)-halb")
+            XCTAssertTrue(plan.exists, "\(name): Bereich schließt statt halbhoch einzurasten")
+            XCTAssertEqual(plan.frame.minY, halb0, accuracy: 30, "\(name): rastet nicht wieder halbhoch ein (\(plan.frame.minY) statt \(halb0))")
+            bereichWegwischen(ab: 0.5)
+            sleep(2)
+        }
+    }
 }

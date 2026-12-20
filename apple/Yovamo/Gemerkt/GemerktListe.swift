@@ -104,6 +104,9 @@ struct GemerktListe: View {
     }
 
     var body: some View {
+        #if DEBUG
+        let _ = ZiehLog.aenderungen { Self._printChanges() }
+        #endif
         NavigationStack {
             VStack(spacing: 0) {
                 kopfZeile
