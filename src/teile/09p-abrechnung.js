@@ -91,6 +91,9 @@ function kstNewId(){ return "k"+Date.now().toString(36)+Math.random().toString(3
 /* ---------- Übersicht ---------- */
 function kstOpen(id){ if(!kstOkTrip(id)) return; if(KST && KST.id!==id) kstClose();
   if(!KST){ KST = {id:id, g:acct.user ? gidFor(id) : id, L:{}, cfg:{kw:"EUR"}, ok:false}; kstWatch(); } kstRender(); }
+/* Plus auf der Karte › „Ausgabe hinzufügen“ (Ferdinand 20.12.2026): Abrechnung öffnen und gleich die neue Ausgabe darüber, sobald Kurse/Gäste geladen sind */
+function kstQuick(id){ if(!kstOkTrip(id)) return; kstOpen(id); var n = 0;
+  (function go(){ if(!KST || KST.id!==id) return; if(KST.ok || KST.err || ++n > 50){ if(!KST.cfg.zu && !KST.err) kstEdOpen(""); return; } setTimeout(go, 100); })(); }
 function kstClose(){ if(KST && KST.un) KST.un(); KST = null; KSTED = null; KSTBG = null; ["kstPop","kstEd","kstBg","kstSet"].forEach(function(x){ var el = $(x); if(el) el.hidden = true; }); }
 function kstRenderAll(){ if(!KST) return; kstRender(); if(KSTBG && $("kstBg") && !$("kstBg").hidden) kstBgRender(); if($("kstSet") && !$("kstSet").hidden) kstSetRender(); }
 function kstRender(){ if(!KST) return; var t = S.trips[KST.id]; if(!t){ kstClose(); return; }

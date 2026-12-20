@@ -1500,7 +1500,9 @@ function openAddPop(){
   m.innerHTML = "<button type=\"button\" data-act=\"dayadd\"><span class=\"ai\">"+ic("plus")+"</span><span>Ort hinzufügen</span></button>"+
     "<button type=\"button\" data-act=\"camshot\"><span class=\"ai\">"+ICAM+"</span><span>Foto aufnehmen</span></button>"+
     "<button type=\"button\" data-act=\"libpick\"><span class=\"ai\">"+ILIB+"</span><span>Foto aus Mediathek</span></button>"+
-    "<button type=\"button\" data-act=\"locset\"><span class=\"ai\">"+IPIN+"</span><span>Standort setzen</span></button>";
+    "<button type=\"button\" data-act=\"locset\"><span class=\"ai\">"+IPIN+"</span><span>Standort setzen</span></button>"+
+    // Ausgabe direkt von der Karte erfassen (Ferdinand 20.12.2026, IMG_3598): öffnet die Abrechnung mit „Ausgabe hinzufügen“ darüber
+    (acct.user && typeof kstOkTrip==="function" && kstOkTrip(S.cur) ? "<button type=\"button\" data-act=\"kstquick\"><span class=\"ai\">"+ic("wallet")+"</span><span>Ausgabe hinzufügen</span></button>" : "");
   m.classList.remove("wide"); placeAddMenu(); m.hidden = false; menuKeep(m); $("camBtn").setAttribute("aria-expanded", "true");
   if(typeof kvFan==="function" && kv() && !document.body.classList.contains("navon")) kvFan(); // Vorschlag 1: Fächer am + mit zurücktretendem Hintergrund
 }
