@@ -328,7 +328,8 @@ struct GespraechAnsicht: View {
             }
         }
         .sheet(isPresented: $plusOffen) {
-            ChatPlusBereich(modell: modell, reisen: reisen, chatMitglieder: c?.mitglieder ?? cid.split(separator: "_").map(String.init)) { w in
+            ChatPlusBereich(modell: modell, reisen: reisen, chatMitglieder: c?.mitglieder ?? cid.split(separator: "_").map(String.init),
+                            hd: hd, hdUmschalten: { hdUmschalten() }) { w in
                 switch w {
                 case .fotos: Task { await MediathekZugriff.beiBedarfFragen(); fotoWahl = true }
                 case .kamera: kameraOffen = true
