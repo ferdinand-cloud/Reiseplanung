@@ -30,7 +30,7 @@ Nachgetragene Reise (eigene): Checkliste statt Status (Ort nachtragen, Fotos zuo
 | Rückblick | Reise-Rückblick (4.8) | `19` · openTripRecap · C | ✅ `Rueckblick/ReiseRueckblickSeite` |
 | Aktivitäten-Zeile | öffnet Foto/Ort | `09h` · aktgo/aktall · C | ✅ `AktivitaetenInsel` |
 | Tavi-Hinweis „Plan vorschlagen?“ | Tavi mit Vorschlag für leeren Tag | `28` · tvKn · C | ✅ `TaviKnopf(kontext: .reise)` in `Reisen/ReiseAnsicht.swift` (Sprechblase, Vorschlagsblatt) 14.12. |
-| Pull/Scroll | Titelbild mit Parallaxe, Scrollkopf mit Glas | `26` · T („Reise-Kachel wächst zur Reiseseite …“) | ⚠️ Apple-Optik: Titelbild dehnt sich beim Herunterziehen (`TitelBild` visualEffect, 16.12.), Kopf mit Systemleiste |
+| Pull/Scroll | Titelbild mit Parallaxe, Scrollkopf mit Glas | `26` · T („Reise-Kachel wächst zur Reiseseite …“) | ⚠️ Apple-Optik: Titelbild dehnt sich beim Herunterziehen (`TitelBild` visualEffect, 16.12.), Kopf mit Systemleiste; über dem Titelbild keine Scroll-Kante (erst wenn das Bild unter dem Kopf durch ist, 20.12.2026) |
 | Kachel wächst zur Seite (Übergang) | Reise-Kachel wächst, schrumpft zurück | `26` · T | ⚠️ Apple-Zoom-Übergang erlaubt |
 
 ## 4.2 Planer (Vollbild, „Testreise · Planer“)
