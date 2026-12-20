@@ -148,6 +148,43 @@ final class KarteAblaufTests: XCTestCase {
         XCTAssertEqual(n.dropFirst().first?.label, erster, "Früherer erster Stopp steht nicht an zweiter Stelle")
     }
 
+    /// Weg lenken (Ferdinand 20.12.2026): erneuter Tipp auf einen gesetzten Wegpunkt löscht ihn nicht sofort, sondern fragt
+    /// von unten „Wegpunkt löschen?“ mit „Löschen“ und „Abbrechen“ (Web askConfirm)
+    @MainActor func testWegpunktLoeschenMitRueckfrage() {
+        app = XCUIApplication()
+        app.launchArguments = ["-vorschau", "karte-wegpunkte"]
+        app.launch()
+        let fertig = app.buttons["Fertig"].firstMatch
+        XCTAssertTrue(fertig.waitForExistence(timeout: 15), "Wählmodus „Weg lenken“ startet nicht")
+        sleep(3)   // Karte zoomt auf die Etappe
+        let stelle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.62))
+        let wenige = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'um ihn zu löschen'")).firstMatch
+        let marke = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Wegpunkt'")).firstMatch
+        if !marke.exists {
+            stelle.tap()
+            XCTAssertTrue(wenige.waitForExistence(timeout: 5), "Tipp auf die Karte setzt keinen Wegpunkt")
+        }
+        sleep(1)
+        func antippen() { if marke.exists && marke.isHittable { marke.tap() } else { stelle.tap() } }
+        let frage = app.staticTexts["Wegpunkt löschen?"]
+        antippen()
+        XCTAssertTrue(frage.waitForExistence(timeout: 5), "Tipp auf den Wegpunkt öffnet keine Rückfrage")
+        bild("wegpunkt-0-rueckfrage")
+        XCTAssertTrue(app.buttons["wegpunkt-loeschen"].exists, "„Löschen“ fehlt")
+        app.buttons["wegpunkt-abbrechen"].tap()
+        XCTAssertTrue(frage.waitForNonExistence(timeout: 4), "Abbrechen schließt die Rückfrage nicht")
+        XCTAssertTrue(wenige.exists, "Abbrechen hat den Wegpunkt gelöscht")
+        XCTAssertTrue(fertig.exists, "Abbrechen beendet den Wählmodus")
+        antippen()
+        XCTAssertTrue(frage.waitForExistence(timeout: 5), "Rückfrage kommt beim zweiten Tipp nicht")
+        app.buttons["wegpunkt-loeschen"].tap()
+        XCTAssertTrue(frage.waitForNonExistence(timeout: 4), "Löschen schließt die Rückfrage nicht")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Wegpunkt gelöscht'")).firstMatch.waitForExistence(timeout: 4),
+                      "Meldung „Wegpunkt gelöscht“ fehlt")
+        XCTAssertTrue(fertig.exists, "Löschen beendet den Wählmodus")
+        bild("wegpunkt-1-geloescht")
+    }
+
     /// Etappe aufklappen › Stern öffnet „Vorschläge auf dem Weg“ mit den Reitern wie Web (Gemerkt · Ziele · Freunde · Öffentlich)
     @MainActor func testVorschlaegeAufDemWegReiter() {
         starten()
