@@ -105,7 +105,7 @@ struct ChatPlusBereich: View {
         NavigationStack {
             // Fotos hochwischen wie WhatsApp (Ferdinand 19.12.2026, IMG_3546/3547): das Raster steigt im wachsenden Bereich
             // schneller als dessen Oberkante, legt sich über die Kacheln, in der Restlücke blendet der Kopf ein
-            PlusAufzug(stufe: hoehe) {
+            PlusAufzug(stufe: hoehe, stufeZwei: seite != nil) {
                 kacheln
             } raster: {
                 rasterFlaeche
@@ -135,8 +135,6 @@ struct ChatPlusBereich: View {
             .animation(.snappy(duration: 0.25), value: anzahl > 0)
         }
         .bereich(hoehe: $hoehe)
-        // zurück auf halbhoch gezogen: wieder Kacheln + Fotos (die Teilen-Stufe gehört zur hohen Stufe)
-        .onChange(of: hoehe) { _, h in if h == .medium, seite != nil { withAnimation(Bewegung.ruhig) { seite = nil } } }
         .alert(fotoFehler ?? "", isPresented: Binding(get: { fotoFehler != nil }, set: { if !$0 { fotoFehler = nil } })) {
             Button("OK", role: .cancel) {}
         }
@@ -222,6 +220,8 @@ struct ChatPlusBereich: View {
                 }
             }
             .transition(.opacity)
+            // Tippen ins Suchfeld zieht den Bereich hoch, damit die Tastatur die Liste nicht verdeckt (Web: Stufe 3)
+            .environment(\.plusSucheFokus, PlusSucheFokus { withAnimation(Bewegung.bereich) { hoehe = .large } })
         } else if reiter == .fotos && !mitRaster && !(zugriff == .notDetermined && MediathekZugriff.moeglich) {
             // ohne Fotozugriff: Auswahl von Apple (braucht keinen Zugriff), scrollt selbst
             PhotosPicker(selection: $auswahl, maxSelectionCount: ChatSenden.albumMax, selectionBehavior: .ordered,
@@ -303,10 +303,11 @@ struct ChatPlusBereich: View {
         return ChatTeilen.neuesteFotos(eigene.map { ($0.id, $0.fotos) })
     }
 
-    /// Ort/Reise/Kontakt: zweite Stufe im selben Bereich, zieht ihn hoch (Web: Stufe 2 mit Titel), nie eine Seite von rechts
+    /// Ort/Reise/Kontakt: zweite Stufe im selben Bereich (Web: Stufe 2 mit Titel), nie eine Seite von rechts.
+    /// Die Höhe bleibt (Ferdinand 20.12.2026, IMG_3553: „direkt groß ist falsch“): Kopf mit Titel und Liste ersetzen
+    /// Kacheln und Fotos in derselben Höhe; erst Tippen ins Suchfeld oder Hochwischen zieht den Bereich hoch.
     private func seiteOeffnen(_ s: PlusSeite) {
         withAnimation(Bewegung.ruhig) { seite = s }
-        withAnimation(Bewegung.bereich) { hoehe = .large }
     }
 
     /// Kachel „Fotos“ wie WhatsApp: zieht den Bereich hoch auf das Raster (Reiter Fotos); ohne Fotozugriff die Auswahl von Apple
@@ -380,6 +381,8 @@ struct ChatPlusBereich: View {
 /// werden einmal gebaut und hier nur verschoben bzw. ein-/ausgeblendet (`offset`/`opacity`), ihre Größe bleibt fest.
 struct PlusAufzug<Kacheln: View, Raster: View, Kopf: View>: View {
     let stufe: PresentationDetent
+    /// Stufe 2 (Ort/Reise/Kontakt): Kopf und Liste stehen wie in der hohen Stufe, in jeder Höhe
+    var stufeZwei = false
     @ViewBuilder let kacheln: Kacheln
     @ViewBuilder let raster: Raster
     @ViewBuilder let kopf: Kopf
@@ -391,9 +394,14 @@ struct PlusAufzug<Kacheln: View, Raster: View, Kopf: View>: View {
     @State private var halb: CGFloat = 0
     @State private var hoch: CGFloat = 0
     @State private var kachelnUnten: CGFloat = 220
+    /// Tastatur offen: Höhe nicht auswerten (das Blatt meldet dann eine kleinere Höhe – Kacheln kamen zurück und der
+    /// Kopf verschwand, Ferdinand 20.12.2026, IMG_3554); nach dem Schließen gilt die letzte Messung
+    @State private var tastatur = false
+    @State private var letzte: CGFloat = 0
 
     var body: some View {
         let k = Self.kopfHoehe
+        let p = stufeZwei ? 1 : self.p
         let oben = ChatPlusAufzug.rasterOben(p, kachelnUnten: Double(kachelnUnten), kopf: Double(k))
         let kopfSicht = ChatPlusAufzug.kopfDeckkraft(p)
         Color.clear
@@ -430,10 +438,15 @@ struct PlusAufzug<Kacheln: View, Raster: View, Kopf: View>: View {
                     .accessibilityElement()
                     .accessibilityLabel("Plus-Bereich")
                     .accessibilityIdentifier("chat-plus-aufzug")
-                    .accessibilityValue(Text(verbatim: String(Int((p * 100).rounded()))))
+                    .accessibilityValue(Text(verbatim: String(Int((self.p * 100).rounded()))))
                     .allowsHitTesting(false)
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { messen($0) }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in tastatur = true }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidHideNotification)) { _ in
+                tastatur = false
+                messen(letzte)
+            }
             .onChange(of: stufe) { _, s in
                 // hohe Stufe eingerastet: echte Höhe merken (Schätzung aus dem Fenster ersetzen)
                 guard s == .large else { return }
@@ -446,6 +459,8 @@ struct PlusAufzug<Kacheln: View, Raster: View, Kopf: View>: View {
 
     private func messen(_ h: CGFloat) {
         guard h > 0 else { return }
+        letzte = h
+        guard !tastatur else { return }
         hoehe = h
         // Halbhoch nicht aus der ersten Messung nehmen: beim Einfahren meldet SwiftUI zuerst eine kleinere Höhe
         // (Mac-Prüflauf 20.12.2026: erst 314, dann 436 pt → p blieb in Ruhe 0,25 und das Raster verdeckte die
@@ -637,11 +652,15 @@ struct FreundWahlListe: View {
 struct PlusSuchfeld: View {
     @Binding var text: String
     let prompt: String
+    @Environment(\.plusSucheFokus) private var fokusMelden
+    @FocusState private var fokus: Bool
 
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass").fein(15).foregroundStyle(Farbe.leise)
             TextField(prompt, text: $text)
+                .focused($fokus)
+                .onChange(of: fokus) { _, f in if f { fokusMelden?.aktion() } }
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .accessibilityIdentifier("chat-plus-suche")
@@ -656,4 +675,15 @@ struct PlusSuchfeld: View {
         .background(Farbe.feld, in: .capsule)
         .listRowSeparator(.hidden)
     }
+}
+
+/// Tippen ins Suchfeld einer Teilen-Stufe: Bereich hochziehen (als Klasse, damit sich die Umgebung nicht bei jedem
+/// Neuzeichnen ändert – BEWEGUNG 2 Nr. 21)
+final class PlusSucheFokus {
+    let aktion: () -> Void
+    init(_ aktion: @escaping () -> Void) { self.aktion = aktion }
+}
+
+extension EnvironmentValues {
+    @Entry var plusSucheFokus: PlusSucheFokus? = nil
 }
