@@ -548,11 +548,10 @@ struct KompakterPlan: View {
     @State private var lokaleFolge: [String]?
     /// kurz nach dem Ziehen/Wischen keine Tipps (Web eat)
     @State private var gestenEnde = Date.distantPast
-    /// Wischen wie im Tagesplan, ohne Menü (Ferdinand 20.12.2026, Web swMove): rechts → links Löschen, links → rechts zurück in Gemerkt
+    /// Wischen wie im Tagesplan, ohne Menü und ohne Nachfrage (Ferdinand 20.12.2026, Web swMove):
+    /// rechts → links Löschen, links → rechts zurück in Gemerkt, beides mit Rückgängig in der Meldung
     @State private var wischId: String?
     @State private var wischX: CGFloat = 0
-    /// kurze Rückfrage „Ort löschen?“ wie im Tagesplan (iPhone hat beim Löschen kein Rückgängig)
-    @State private var loeschFrage: Ort?
 
     static let inhaltRaum = "kplan"
     static let inselRaum = "kinsel"
@@ -598,15 +597,6 @@ struct KompakterPlan: View {
         .onGeometryChange(for: CGSize.self) { $0.size } action: { inselGroesse = $0 }
         .onChange(of: reise.stopps(tag.schluessel).map(\.id)) { _, _ in lokaleFolge = nil }
         .sensoryFeedback(.selection, trigger: luecke) { a, b in a != nil && b != nil }
-        .confirmationDialog("Ort löschen?", isPresented: Binding(get: { loeschFrage != nil }, set: { if !$0 { loeschFrage = nil } }),
-                            titleVisibility: .visible, presenting: loeschFrage) { o in
-            Button("Löschen", role: .destructive) {
-                aendern(o.istPlatzhalter ? .platzhalterLoeschen(platzhalter: o.id) : .gemerkt(.loeschen(ort: o.id)),
-                        meldung: "„\(o.name)“ gelöscht")
-            }
-        } message: { o in
-            Text(o.istPlatzhalter ? "Der Platzhalter „\(o.name)“ wird entfernt." : "„\(o.name)“ wird aus der Reise entfernt.")
-        }
     }
 
     /// Kopf: Tag-Kapsel „Sa 12. Dez · Ganzer Plan ›“ (kürzt sich), rechts ⋯ und × als gleich große runde Knöpfe – nichts ragt über den Rand
@@ -762,13 +752,13 @@ struct KompakterPlan: View {
         }, ende: { x, v in
             // Web wischGo: über die Hälfte der Zeile oder mit Schwung; links = Löschen, rechts = zurück in Gemerkt, sonst zurückgleiten
             if wischId == o.id {
-                if -x > 150 || (v < -700 && -x > 30) { loeschFrage = o }
+                if -x > 150 || (v < -700 && -x > 30) { sofortLoeschen(o) }
                 else if kannMerken(o), x > 150 || (v > 700 && x > 30) { zurueckInGemerkt(id: o.id, name: o.name) }
             }
             gestenEnde = Date()
             withAnimation(.smooth(duration: 0.3)) { wischX = 0 } completion: { if wischX == 0 { wischId = nil } }
         }))
-        .accessibilityAction(named: "Löschen") { if kannAendern { loeschFrage = o } }
+        .accessibilityAction(named: "Löschen") { if kannAendern { sofortLoeschen(o) } }
         .accessibilityAction(named: "Zurück in Gemerkt") { if kannAendern, kannMerken(o) { zurueckInGemerkt(id: o.id, name: o.name) } }
         .sensoryFeedback(.impact(weight: .medium), trigger: hoch) { _, neu in neu }
     }
@@ -841,9 +831,9 @@ struct KompakterPlan: View {
         }
         if abgebrochen { return }
         if raus {
-            // herausgezogen: ohne Menü zurück in Gemerkt; Platzhalter können nicht nach Gemerkt → Löschen (mit Rückfrage)
+            // herausgezogen: ohne Menü zurück in Gemerkt; Platzhalter können nicht nach Gemerkt → Löschen (mit Rückgängig)
             guard let o = stopps.first(where: { $0.id == q }) else { return }
-            if o.istPlatzhalter { loeschFrage = o } else { zurueckInGemerkt(id: o.id, name: o.name) }
+            if o.istPlatzhalter { sofortLoeschen(o) } else { zurueckInGemerkt(id: o.id, name: o.name) }
             return
         }
         if let neu { verschieben(q, folge: neu) }
@@ -926,6 +916,16 @@ struct KompakterPlan: View {
 
     /// Nach rechts wischen geht wie im Tagesplan nicht bei erledigten Stopps und Platzhaltern
     private func kannMerken(_ o: Ort) -> Bool { !o.istPlatzhalter && !reise.erledigt(o.id) }
+
+    /// Löschen ohne Nachfrage wie im Web (Ferdinand 20.12.2026): Meldung „gelöscht“ mit Rückgängig,
+    /// das genau das Gelöschte aus dem Stand davor zurückholt (Kern `GemerktAenderung.zurueckholen`)
+    private func sofortLoeschen(_ o: Ort) {
+        let id = o.id, vorher = reise.roh
+        aendern(o.istPlatzhalter ? ReiseAenderung.platzhalterLoeschen(platzhalter: id) : ReiseAenderung.gemerkt(.loeschen(ort: id)),
+                meldung: "„\(o.name)“ gelöscht") { m in
+            await m.aendern(.gemerkt(.zurueckholen(ort: id, aus: vorher)))
+        }
+    }
 
     /// „Zurück in Gemerkt“: aus dem Tag nehmen, Meldung mit Rückgängig (wieder einplanen an derselben Stelle)
     private func zurueckInGemerkt(id: String, name: String) {

@@ -23,6 +23,9 @@ public enum GemerktAenderung: Sendable, Equatable {
     case zurueckstellen(ort: String, an: Bool)
     /// Ort ganz aus der Reise löschen (`placePurge`); Fotos bleiben im Speicher, nur die Verweise fallen weg
     case loeschen(ort: String)
+    /// „Rückgängig“ nach dem Löschen (Ort oder Platzhalter; Web `undo` nach `deletePlace`): holt genau das zurück, was das Löschen
+    /// entfernt hat – aus `aus`, dem Stand der Reise direkt vor dem Löschen. Alles andere bleibt, wie es inzwischen ist.
+    case zurueckholen(ort: String, aus: JSONWert)
     /// „Auf Tage verteilen“ übernehmen (`dsApply`): nur Orte, die noch an keinem Tag stehen
     case verteilen([GemerktTagPlan])
     /// Mehrere Orte anlegen, z. B. aus Zielen übernehmen (`zTake`) oder geteilte Liste (`lkTake`); vorhandene IDs bleiben
@@ -48,6 +51,8 @@ public enum GemerktAenderung: Sendable, Equatable {
             ReiseBearbeiten.eintragSetzen(&o, "places", id, .objekt(p))
         case .loeschen(let id):
             Self.loeschen(&o, id)
+        case .zurueckholen(let id, let aus):
+            Self.zurueckholen(&o, id, aus)
         case .verknuepfen(let id, let ref):
             guard var p = ReiseBearbeiten.ort(o, id) else { return }
             p["zl"] = .text(ref)
@@ -135,6 +140,53 @@ public enum GemerktAenderung: Sendable, Equatable {
             for f in ["capt", "privPh"] where o[f]?.objekt?[ph] != nil { ReiseBearbeiten.eintragSetzen(&o, f, ph, nil) }
         }
         if let c = o["cover"]?["ph"]?.text, fotos.contains(c) { o["cover"] = nil }
+    }
+
+    /// Gegenstück zu `loeschen` (und `platzhalterLoeschen`): Ort, Stelle im Tag, Zusatzfelder, Bewertungen je Person,
+    /// Wege mit diesem Ort, Bildunterschriften und Titelbild aus dem Stand `alt` vor dem Löschen zurückholen
+    static func zurueckholen(_ o: inout O, _ id: String, _ alt: JSONWert) {
+        guard ReiseBearbeiten.ort(o, id) == nil, let p = alt["places"]?[id] else { return }
+        ReiseBearbeiten.eintragSetzen(&o, "places", id, p)
+        // an dieselbe Stelle im Tag: hinter den nächsten Vorgänger, den es noch gibt, sonst an den Anfang
+        for (k, l) in alt["order"]?.objekt ?? [:] {
+            let vorher = l.textListe
+            guard let i = vorher.firstIndex(of: id) else { continue }
+            var jetzt = o["order"]?[k]?.textListe ?? []
+            guard !jetzt.contains(id) else { continue }
+            var stelle = 0
+            for v in vorher[..<i].reversed() {
+                if let j = jetzt.firstIndex(of: v) { stelle = j + 1; break }
+            }
+            jetzt.insert(id, at: min(stelle, jetzt.count))
+            ReiseBearbeiten.eintragSetzen(&o, "order", k, .liste(jetzt.map(JSONWert.text)))
+        }
+        for f in ["done", "times", "photos", "privP", "rating", "overrated", "notes", "privN"] {
+            if let w = alt[f]?[id] { ReiseBearbeiten.eintragSetzen(&o, f, id, w) }
+        }
+        for f in ["rateU", "overU"] {
+            guard let am = alt[f]?.objekt else { continue }
+            var m = o[f]?.objekt ?? [:]
+            var geaendert = false
+            for (u, w) in am {
+                guard let x = w[id] else { continue }
+                var e = m[u]?.objekt ?? [:]
+                e[id] = x
+                m[u] = .objekt(e)
+                geaendert = true
+            }
+            if geaendert { o[f] = .objekt(m) }
+        }
+        for f in ["legMode", "legAlt", "legOpt", "legLine", "via"] {
+            guard let am = alt[f]?.objekt else { continue }
+            for (k, w) in am where Self.wegTeile(k).contains(id) { ReiseBearbeiten.eintragSetzen(&o, f, k, w) }
+        }
+        let fotos = alt["photos"]?[id]?.textListe ?? []
+        for ph in fotos {
+            for f in ["capt", "privPh"] {
+                if let w = alt[f]?[ph] { ReiseBearbeiten.eintragSetzen(&o, f, ph, w) }
+            }
+        }
+        if o["cover"] == nil, let c = alt["cover"], let ph = c["ph"]?.text, fotos.contains(ph) { o["cover"] = c }
     }
 
     /// Schlüssel eines Wegs zerlegen wie `split(/\|?>/)`: „Tag|>B“, „A>B“, „Tag|A>B“

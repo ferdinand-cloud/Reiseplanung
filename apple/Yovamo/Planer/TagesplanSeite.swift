@@ -23,7 +23,6 @@ struct TagesplanSeite: View {
     @State private var geschlossenHinweis: String?
     @State private var reihenfolgeOffen = false
     @State private var rueckgaengig: AlteReihenfolge?
-    @State private var loeschen: Ort?
     @State private var erledigteZeigen = false
     @State private var gruppeWahl: OrtsGruppe?
     /// Gruppe am Tag bearbeiten (Stift am Gruppenkopf, Web `dgedit`)
@@ -116,19 +115,6 @@ struct TagesplanSeite: View {
         .environment(\.defaultMinListRowHeight, 0)
         .scrollContentBackground(.hidden)
         .background(Farbe.grund)
-        .confirmationDialog("Ort löschen?", isPresented: Binding(get: { loeschen != nil }, set: { if !$0 { loeschen = nil } }),
-                            titleVisibility: .visible, presenting: loeschen) { o in
-            Button("Löschen", role: .destructive) {
-                if o.istPlatzhalter {
-                    reiseAendern(.platzhalterLoeschen(platzhalter: o.id), modell, frage: $frage, meldung: $meldung)
-                } else {
-                    reiseAendern(.gemerkt(.loeschen(ort: o.id)), modell, frage: $frage, meldung: $meldung)
-                }
-            }
-        } message: { o in
-            Text(o.istPlatzhalter ? "Der Platzhalter „\(o.name)“ wird mit seinen Alternativen-Verweisen entfernt."
-                                  : "„\(o.name)“ wird aus der Reise entfernt.")
-        }
         .overlay(alignment: .bottom) { rueckgaengigHinweis }
         .toolbar(imKartenBereich == nil ? .automatic : .hidden, for: .navigationBar)
         .onChange(of: startTag) { _, neu in tag = neu }
@@ -356,6 +342,9 @@ struct TagesplanSeite: View {
                     withAnimation(.smooth) { rueckgaengig = nil }
                     guard let m = modell else { return }
                     Task {
+                        if let id = r.zurueckholen, let aus = r.aus {
+                            meldung = await m.aendern(.gemerkt(.zurueckholen(ort: id, aus: aus))); return
+                        }
                         if let id = r.wiederEntfernen { meldung = await m.aendern(.stoppEntfernen(ort: id)); return }
                         if let id = r.wiederEinplanen {
                             if let f = await m.aendern(.einplanen(ort: id, tag: r.tag)) { meldung = f; return }
@@ -584,7 +573,7 @@ struct TagesplanSeite: View {
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color(uiColor: .secondarySystemGroupedBackground))
                         .modifier(StoppWischen(zeile: z, an: kannAendern, erledigt: { reise.erledigt($0) },
-                                               gemerkt: { o in zuGemerkt(o, t) }, loeschen: { loeschen = $0 }))
+                                               gemerkt: { o in zuGemerkt(o, t) }, loeschen: { sofortLoeschen($0) }))
                     }
                 }
             }
@@ -686,6 +675,17 @@ struct TagesplanSeite: View {
         }
         .accessibilityAddTraits(aufklappbar ? .isButton : [])
         .accessibilityHint(aufklappbar ? (zu ? "Spots zeigen" : "Spots einklappen") : "")
+    }
+
+    /// Wischen rechts→links (Web `swdel` → `deletePlace`): sofort löschen, ohne Nachfrage, danach „Rückgängig“
+    /// (Ferdinand 20.12.2026, vorher Rückfrage „Ort löschen?“)
+    private func sofortLoeschen(_ o: Ort) {
+        let vorher = reise.roh
+        reiseAendern(o.istPlatzhalter ? ReiseAenderung.platzhalterLoeschen(platzhalter: o.id) : ReiseAenderung.gemerkt(.loeschen(ort: o.id)),
+                     modell, frage: $frage, meldung: $meldung)
+        withAnimation(.smooth) {
+            rueckgaengig = AlteReihenfolge(tag: "", ids: [], text: "„\(o.name)“ gelöscht", zurueckholen: o.id, aus: vorher)
+        }
     }
 
     /// Wischen links→rechts (Web `unplan`): zurück zu Gemerkt, danach „Rückgängig“ (wieder an derselben Stelle einplanen)
@@ -1102,6 +1102,9 @@ private struct AlteReihenfolge: Equatable {
     var wiederEinplanen: String?
     /// nach dem Einplanen: wieder aus dem Tag nehmen
     var wiederEntfernen: String?
+    /// nach dem Löschen: Ort bzw. Platzhalter aus dem Stand davor (`aus`) zurückholen
+    var zurueckholen: String?
+    var aus: JSONWert?
 }
 
 private extension View {
