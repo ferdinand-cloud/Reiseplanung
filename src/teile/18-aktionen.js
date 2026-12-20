@@ -316,7 +316,27 @@ function startViaPick(li){
   pick = null; viaPick = {li:li}; legSel = li; layers.route = true; select(null); viaBanner();
   setSheet(desktop.matches ? sheetState : "min"); fitPoints([lp[0], lp[1]].concat(legVia(lp[0], lp[1]).map(function(q){ return {la:q[0], lo:q[1]}; })), 1); scheduleOverlay();
 }
-function endViaPick(){ viaPick = null; legSel = -1; $("pick").hidden = true; $("pick").querySelector("span").textContent = "Tippe auf die Karte, um den Ort zu setzen."; $("pickCancel").textContent = "Abbrechen"; scheduleOverlay(); }
+/* Wegpunkt erneut antippen (Ferdinand 20.12.2026): daneben wachsen zwei Glas-Kreise aus dem Punkt, Mülleimer gedämpft rot links
+   (löscht sofort), × rechts (schließt). Tipp daneben, Karte bewegen oder Esc schließt sie. */
+function viaAskClose(){ var el = $("viaAsk"); if(el) el.remove(); document.removeEventListener("keydown", viaAskKey, true); }
+function viaAskKey(ev){ if(ev.key==="Escape"){ ev.stopPropagation(); viaAskClose(); } }
+function viaAskOpen(m, li, q){
+  viaAskClose(); if(!q) return;
+  var r = map.getContainer().getBoundingClientRect(), x = r.left + m.x, y = r.top + m.y, W = 96, H = 44, G = 14;
+  var left = x + G + W <= innerWidth - 10 ? x + G : x - G - W;   // rechts neben dem Punkt, am Rand links davon
+  var el = document.createElement("div"); el.id = "viaAsk"; el.setAttribute("role", "group"); el.setAttribute("aria-label", "Wegpunkt");
+  el.style.left = Math.max(10, left)+"px"; el.style.top = Math.max(10, Math.min(innerHeight - H - 10, y - H/2))+"px";
+  el.style.transformOrigin = (left < x ? W + G : -G)+"px 50%";
+  el.innerHTML = "<button type=\"button\" class=\"va-del\" aria-label=\"Wegpunkt löschen\">"+ic("del")+"</button><button type=\"button\" class=\"va-x\" aria-label=\"Abbrechen\">"+ic("close")+"</button>";
+  el.addEventListener("click", function(ev){ ev.stopPropagation(); var b = ev.target.closest("button"); if(!b) return; viaAskClose();
+    if(!b.classList.contains("va-del")) return;
+    var l2 = dayLegs(cur)[li]; if(!l2) return; var vv0 = legVia(l2[0], l2[1]).slice(), j = vv0.findIndex(function(p){ return p===q || (p && p[0]===q[0] && p[1]===q[1]); }); if(j < 0) return;
+    vv0.splice(j, 1); setLegVia(l2[0], l2[1], vv0); if(navigator.vibrate) navigator.vibrate(8); toast("Wegpunkt gelöscht", false);
+    if(viaPick) viaBanner(); scheduleOverlay(); renderSheetSoon(); });
+  document.body.appendChild(el); document.addEventListener("keydown", viaAskKey, true);
+  if(!viaAskOpen.mv){ viaAskOpen.mv = true; map.on("movestart", function(e){ if(e && e.originalEvent) viaAskClose(); }); }   // nur wenn man die Karte selbst bewegt
+}
+function endViaPick(){ viaAskClose(); viaPick = null; legSel = -1; $("pick").hidden = true; $("pick").querySelector("span").textContent = "Tippe auf die Karte, um den Ort zu setzen."; $("pickCancel").textContent = "Abbrechen"; scheduleOverlay(); }
 
 /* Tipp außerhalb eines offenen Menüs (⋯-Menüs/Auswahllisten #jpMenu, Reise-, Haupt-, Ebenen-, Plus-Menü) schließt nur das Menü:
    der ganze Tipp wird verschluckt (pointer/touch/mouse/click, auch der Fokus-Abfang der Tastaturlogik), erst der nächste wirkt darunter.
