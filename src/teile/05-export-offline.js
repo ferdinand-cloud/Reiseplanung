@@ -560,7 +560,16 @@ function offToggle(){
   var b = offBox(), P0 = b ? offPlan(b) : null; if(!P0){ offStart(); return; }
   askConfirm("Offline verfügbar machen?", "Karte und ÖPNV"+nm+" werden auf diesem Gerät gespeichert: ca. "+P0.n+" Kacheln, etwa "+Math.max(1, Math.round(P0.n*0.05))+"\u00a0MB. WLAN empfohlen.", "Jetzt laden", offStart);
 }
-function offShow(){ var el = $("offBox"); if(!el) return; var d = document.createElement("div"); d.innerHTML = offHTML(); var n = d.querySelector("#offBox"); if(n) el.replaceWith(n); }   // nur die Insel ersetzen, die Fußnote bleibt
+/* Reiseseite › Reise › „Offline-Karte“: dieselbe Schalter-Zeile wie in den Reise-Einstellungen (Ferdinand 20.12.2026), Tipp → offToggle mit Rückfrage */
+function rspOffRow(id){
+  var m = offMeta(id), run = OFF.run && OFF.run.tid===id, on = !!(m || run);
+  var sub = run ? (OFF.ph==="ÖPNV" ? "Lädt ÖPNV … " : "Lädt Karte … ")+Math.round(OFF.done*100/Math.max(1, OFF.all))+" %"
+    : m ? "Gespeichert am "+new Date(m.at).toLocaleDateString("de-DE", {day:"numeric", month:"short"})+(m.mb ? " · "+String(m.mb).replace(".", ",")+"\u00a0MB" : "") : "Karte und ÖPNV ohne Netz";
+  return "<button type=\"button\" class=\"rsp-row rsp-off\" id=\"rspOff\" data-act=\"rspoff\" data-trip=\""+esc(id)+"\" role=\"switch\" aria-checked=\""+on+"\"><span class=\"rsp-ri\">"+ic("download")+"</span>"+
+    "<span class=\"rsp-rt\"><b>Offline-Karte</b><small>"+esc(sub)+"</small></span><em class=\"sw-mini"+(on ? " on" : "")+"\" aria-hidden=\"true\"></em></button>";
+}
+function offShow(){ var r = $("rspOff"); if(r) r.outerHTML = rspOffRow(r.getAttribute("data-trip"));
+  var el = $("offBox"); if(!el) return; var d = document.createElement("div"); d.innerHTML = offHTML(); var n = d.querySelector("#offBox"); if(n) el.replaceWith(n); }   // nur die Insel ersetzen, die Fußnote bleibt
 function shareBlock(){
   var id = S.cur, m = META[id];
   var h = "<div class=\"sec share\">";

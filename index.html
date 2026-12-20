@@ -10498,6 +10498,7 @@ body.k2e #tripMenu:has(.tm-top + .tm-body > .tm-acts) .tm-grip{margin-bottom:12p
 #stayPop .sy-ic.dk{background:var(--ink);color:var(--sheet)}
 #stayPop .syz .sy-ngs + .nt-sec,#stayPop .syz .sy-cands + .sy-bkg{margin-top:16px}
 #stayPop .syz .nt-sec + .ag-grp{margin-top:0}
+.rsp-off .sw-mini{margin-left:8px;flex:0 0 auto}
 /*@@ ende @@*/
 </style>
 </head>
@@ -13011,7 +13012,16 @@ function offToggle(){
   var b = offBox(), P0 = b ? offPlan(b) : null; if(!P0){ offStart(); return; }
   askConfirm("Offline verfügbar machen?", "Karte und ÖPNV"+nm+" werden auf diesem Gerät gespeichert: ca. "+P0.n+" Kacheln, etwa "+Math.max(1, Math.round(P0.n*0.05))+"\u00a0MB. WLAN empfohlen.", "Jetzt laden", offStart);
 }
-function offShow(){ var el = $("offBox"); if(!el) return; var d = document.createElement("div"); d.innerHTML = offHTML(); var n = d.querySelector("#offBox"); if(n) el.replaceWith(n); }   // nur die Insel ersetzen, die Fußnote bleibt
+/* Reiseseite › Reise › „Offline-Karte“: dieselbe Schalter-Zeile wie in den Reise-Einstellungen (Ferdinand 20.12.2026), Tipp → offToggle mit Rückfrage */
+function rspOffRow(id){
+  var m = offMeta(id), run = OFF.run && OFF.run.tid===id, on = !!(m || run);
+  var sub = run ? (OFF.ph==="ÖPNV" ? "Lädt ÖPNV … " : "Lädt Karte … ")+Math.round(OFF.done*100/Math.max(1, OFF.all))+" %"
+    : m ? "Gespeichert am "+new Date(m.at).toLocaleDateString("de-DE", {day:"numeric", month:"short"})+(m.mb ? " · "+String(m.mb).replace(".", ",")+"\u00a0MB" : "") : "Karte und ÖPNV ohne Netz";
+  return "<button type=\"button\" class=\"rsp-row rsp-off\" id=\"rspOff\" data-act=\"rspoff\" data-trip=\""+esc(id)+"\" role=\"switch\" aria-checked=\""+on+"\"><span class=\"rsp-ri\">"+ic("download")+"</span>"+
+    "<span class=\"rsp-rt\"><b>Offline-Karte</b><small>"+esc(sub)+"</small></span><em class=\"sw-mini"+(on ? " on" : "")+"\" aria-hidden=\"true\"></em></button>";
+}
+function offShow(){ var r = $("rspOff"); if(r) r.outerHTML = rspOffRow(r.getAttribute("data-trip"));
+  var el = $("offBox"); if(!el) return; var d = document.createElement("div"); d.innerHTML = offHTML(); var n = d.querySelector("#offBox"); if(n) el.replaceWith(n); }   // nur die Insel ersetzen, die Fußnote bleibt
 function shareBlock(){
   var id = S.cur, m = META[id];
   var h = "<div class=\"sec share\">";
@@ -23449,7 +23459,7 @@ function rspHTML(){
   var np = Object.keys(t.places||{}).filter(function(k){ return t.places[k] && t.places[k].k!=="hotel"; }).length, nh = (t.hotels||[]).length;
   if(!vw && !NP){ h += "<div class=\"rsp-hd\"><span>Reise</span></div><div class=\"rsp-isl\">"+row("rspls", ic("pin"), "Orte & Gemerkt", np ? np+(np===1 ? " Ort" : " Orte") : "Noch keine Orte", "", " data-v=\"places\"")+
       (st!=="done" ? row("rspgo", ic("hotel"), "Unterkünfte", nh ? nh+(nh===1 ? " Unterkunft" : " Unterkünfte") : "Noch keine Unterkunft", "", " data-v=\"stay\"") : "")+
-      (st!=="done" ? row("rspoff", ic("download"), "Offline-Karte", "Karte und Orte ohne Netz", "") : "")+
+      (st!=="done" && window.caches ? rspOffRow(id) : "")+
       (acct.user && kstOkTrip(id) ? row("kstopen", ic("wallet"), "Abrechnung", esc(kstRowSub(id)), "") : "")+"</div>"; }
   // Erinnerungen
   var phs = tripPhotos(id), rec = started ? row("pfrecap", I(RSPSPARK), "Rückblick", st==="done" ? "Zahlen, Tage, Lieblingsorte" : "Bisher: Tag 1"+(di && di.n > 1 ? "–"+di.n : "")) : "";
@@ -23475,7 +23485,7 @@ function rspAct(a, t){ var id = t.getAttribute("data-trip"), v = t.getAttribute(
     $("plView").scrollTop = 0; return; }
   if(a==="rspls"){ tripSwitch(id); rspClose(true); lsTab = v==="photos" ? "photos" : "places"; openLsPage(); pageTop("lsView"); return; }
   if(a==="rspchat"){ rcOpen(id); return; }
-  if(a==="rspoff"){ tripSwitch(id); offStart(); return; }
+  if(a==="rspoff"){ tripSwitch(id); offToggle(); return; }   // Schalter mit Rückfrage wie in den Reise-Einstellungen (20.12.2026)
 }
 /*@@ src/teile/09h-aktivitaeten.js @@*/
 /* ---------- Letzte Aktivitäten auf Reise- und Zielseite (Ferdinand 08.12.2026) ----------
@@ -33031,7 +33041,8 @@ function plRender(){
 }
 function plHead(t, title, sub, gear){
   var back = PL.v!=="plan" && PL.from==="plan";
-  return shHead(shBtn("plclose", back), esc(title), esc(sub), gear ? "<button type=\"button\" class=\"sh-x\" data-act=\"plset\" aria-label=\"Einstellungen\" title=\"Einstellungen\">"+PLGEAR+"</button>" : "");
+  // Kein Zahnrad mehr im Planer-Kopf (Ferdinand 20.12.2026): Reise-Einstellungen gehen über das Reise-Menü und die Reiseseite auf.
+  return shHead(shBtn("plclose", back), esc(title), esc(sub), "");
 }
 /* Nächte eines Bereichs nach Unterkunft gruppieren: gebuchte Abschnitte und Lücken */
 function plStaySegs(from, to){

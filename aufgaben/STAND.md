@@ -1,13 +1,14 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1207** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1208** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
-## Wartet auf deine Entscheidung (4)
+## Wartet auf deine Entscheidung (5)
 
 - [App Check für Web- und iPhone-App vorbereiten](wartet-auf-dich/2026-12-13-app-check.md) – Debug-Token eintragen und App-Check-Metriken (Firestore/Storage) als Screenshot schicken, danach Freigabe zum Erzwingen · Anleitung in docs/APP-CHECK.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2jZfa23fvbFrVSDS5vC6m3)
 - [Repo privat stellen und Mac als Prüfrechner](wartet-auf-dich/2026-12-17-repo-privat-mac-runner.md) – Gesamtplan (Strato entschieden 17.12.) – offen: ÖPNV/Transitous, Freigabe-Weg, Madrid/Chicago · Vorschläge in Projektdatei repo-privat/gesamtplan-2026-12-17.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2UcBiCM9xSu2YEUBwPb6Bi))
 - [Codequalität und Leistung analysieren](wartet-auf-dich/2026-12-19-code-analyse.md) – welche Funde zuerst angegangen werden (Vorschlag Paket 1 „Schnell und billig“) · Vorschläge in docs/analyse-2026-12-19/0-gesamtbericht.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFT6ZuJYVTKvYfo753C5qVV8))
 - [iPhone-App in TestFlight bringen](wartet-auf-dich/2026-12-19-testflight.md) – erst Apple-Mitgliedschaft abschließen (Stand 19.12. 02:21: „Kauf abschließen … bis 48 h“), dann Schritte 2–7 · Anleitung in docs/TESTFLIGHT.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF4sK4LsW6a4MGZ9uouXbrac))
+- [Reisende auf der Übersicht neu zeigen](wartet-auf-dich/2026-12-20-reisende-auf-der-uebersicht.md) – Entwurf A Gesichter-Stapel, B Reihe mit Namen oder C Im Titelbild für die Reisenden auf der Reiseseite (neben „Läuft · Tag x von n“) · Vorschläge in Projektdateien `reisende-uebersicht/` (uebersicht.png) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFFnjxv7sK46SNg9pyKd6KN3))
 
 ## Zu testen am iPhone (131)
 
@@ -127,7 +128,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Mitreisende einladen neu gestalten](zu-testen/2026-12-20-mitreisende-einladen-neu.md) – Reise › Einstellungen › Mitreisende/Beobachter „+“ und „Einladen“ auf der Reiseseite: Bereich von unten, Umschalter, Suche, mehrere auswählen, „Einladung senden“ · Web v1199, iPhone nach dem Sammellauf (Zweig iphone/einladen)
 - [„Nach unten“ im Chat flüssig wie in der Claude-App](zu-testen/2026-12-20-nach-unten-fluessig.md) – Chat weit hochscrollen, „Nach unten“ antippen – gleitet in einer weichen Bewegung ans Ende, ohne Sprung am Anfang und ohne Anhalten (iPhone-App nach Pull/xcodegen und Web) · v1177
 - [Nachrichten auswählen wie WhatsApp (Weiterleiten + Löschen)](zu-testen/2026-12-20-nachrichten-auswaehlen-whatsapp.md)
-- [Offline verfügbar als Schalter mit Rückfrage](zu-testen/2026-12-20-offline-schalter.md) – Reise-Einstellungen › Offline: Schalter an → Rückfrage „Jetzt laden“, Balken, Aktualisieren; Schalter aus → „Entfernen“ · Web v1202, iPhone nach Sammellauf (Zweig iphone/offline-schalter)
+- [Offline verfügbar als Schalter mit Rückfrage](zu-testen/2026-12-20-offline-schalter.md) – Reise-Einstellungen › Offline und Reiseseite › Offline-Karte: Schalter an → Rückfrage „Jetzt laden“, Balken/Prozent; Schalter aus → „Entfernen“ · Web v1208, iPhone nach Sammellauf (Zweig iphone/offline-schalter)
 - [Planer: Ziele und Verkehrsmittel, Unterkunft und Tage klar trennen](zu-testen/2026-12-20-planer-ziele-verkehrsmittel.md) – Planer als Reisefaden – Ziel antippen klappt Unterkunft und Tage auf, Fahrt zwischen den Zielen ändern, Hinreise und Abreise einstellen (Flug: „Flugdaten eintragen“), Ziel gedrückt halten und verschieben · v1200 (Web; iPhone-App folgt)
 - [Ausgabe hinzufügen im Plus-Menü der Karte](zu-testen/2026-12-20-plus-ausgabe-hinzufuegen.md) – Karte › Plus › „Ausgabe hinzufügen“ öffnet die Abrechnung mit neuer Ausgabe darüber (Web v1206; iPhone nach Sammellauf, Zweig iphone/plus-ausgabe)
 - [Reise-Menü in klare Bereiche teilen](zu-testen/2026-12-20-reise-menue-bereiche.md) – Reise-Menü als Karten mit Kopfzeile (Reise + Knöpfe eine Karte, Freunde/Ziele wischbare Kapseln, „Alle · n“ rechts bei Wechseln) · Web v1201; iPhone nach dem Sammellauf (Zweig iphone/reise-menue-karten, 8ee1d06) mit „beides neu holen“
@@ -143,13 +144,15 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Wegpunkt mit Rückfrage löschen](zu-testen/2026-12-20-wegpunkt-mit-rueckfrage-loeschen.md) – Beim „Weg lenken“ einen gesetzten Wegpunkt erneut antippen → daneben Mülleimer (rot) links vom Punkt, × rechts vom Punkt; × oder Tipp daneben behält ihn, Mülleimer löscht ihn · Web v1188 · iPhone nach dem Sammellauf (Zweig iphone/wegpunkt-loeschen)
 - [Zurück ins Reise-Menü ohne Hochfahren](zu-testen/2026-12-20-zurueck-reise-menue.md) – Reise-Menü › Planer bzw. Einstellungen › zurück (‹ und Wischen vom linken Rand) → Menü steht sofort da, fährt nicht hoch · Web v1196 · iPhone nach dem Sammellauf (Zweig iphone/menue-zurueck)
 
-## In Arbeit (5)
+## In Arbeit (7)
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
 - [iPhone-App auf dem Mac bauen und prüfen](in-arbeit/2026-12-13-mac-bauen-pruefen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVW2DNBzX3sB3UjQH5BpQPa))
 - [Native iPhone-App aufbauen](in-arbeit/2026-12-13-native-iphone-app.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF989DzAEc1ZsqAXmiKKZXvd))
 - [Chat-Scrollen flüssig mit 120 Hz (iPhone-App)](in-arbeit/2026-12-20-chat-scrollen-120hz.md) – entschieden: 20.12.2026 – erst messen (Instruments am Mac), dann gezielt beheben · Thread: Chat-Scrollen flüssig mit 120 Hz
 - [Aufhängen beim Öffnen fixierter Chats beheben (iPhone-App)](in-arbeit/2026-12-20-fixierte-chats-haengen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFL9GiBrZgRYVSUWXoztk4fX))
+- [Gemerkt-Liste übersichtlicher machen (iPhone-App)](in-arbeit/2026-12-20-gemerkt-liste-uebersichtlicher.md) · Thread: Gemerkt-Liste übersichtlicher machen
+- [Tage-Reihe auf der Reiseübersicht reparieren (iPhone-App)](in-arbeit/2026-12-20-tage-reihe-reiseseite.md) · Thread: Tage-Reihe auf der Übersicht reparieren
 
 ## Als Nächstes (0, in dieser Reihenfolge)
 

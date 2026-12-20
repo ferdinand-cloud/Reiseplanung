@@ -1107,7 +1107,9 @@ await test("Effekte: kleine Effekte – „Alle anzeigen“ klappt weich auf, le
   ok(/grab/.test(gr.log) && Math.abs(parseFloat((gr.s.match(/,\s*(-?[\d.]+)px/) || [])[1]) - gr.y) <= 1, "Fahrender Bereich lässt sich nicht greifen (bleibt nicht unter dem Finger stehen): "+JSON.stringify(gr));
   // Wisch-Fläche (R3-6): erst neutral, ab der Schwelle gedämpft gefärbt, Symbol gleich groß
   const sw = {}; await rp(`var d = document.createElement("div"); d.innerHTML = "<div class=\\"nt-sw swr-on\\"><span class=\\"nt-swl\\"></span><span class=\\"nt-swr\\"><svg></svg></span></div>"; document.body.appendChild(d);
-    d.id = "fxSw"; var w = d.firstChild; window.__swa = getComputedStyle(w.querySelector(".nt-swr")).backgroundColor; w.classList.add("far"); true`); await page.waitForTimeout(350);
+    d.id = "fxSw"; var w = d.firstChild; window.__swa = getComputedStyle(w.querySelector(".nt-swr")).backgroundColor; w.classList.add("far"); true`);
+  // auf die fertige Farbe warten statt fest 350 ms: unter Last war der Übergang (0,22 s) noch unterwegs → rgba(194,89,80,.906) (20.12.2026)
+  await page.waitForFunction(() => { const e = document.querySelector("#fxSw .nt-swr"); return !!e && !e.getAnimations().length && getComputedStyle(e).backgroundColor==="rgb(196, 88, 79)"; }, null, {timeout:4000}).catch(() => {});
   Object.assign(sw, await rp(`var d = $("fxSw"), w = d.firstChild, o = {a:__swa, b:getComputedStyle(w.querySelector(".nt-swr")).backgroundColor, sv:getComputedStyle(w.querySelector(".nt-swr svg")).transform}; d.remove(); o`));
   ok(/rgba\(118, 118, 128/.test(sw.a) && /rgb\(196, 88, 79\)/.test(sw.b) && sw.sv==="none", "Wisch-Fläche färbt sich nicht gedämpft: "+JSON.stringify(sw));
   // Route unterwegs ruhig (R2-18) und Tastatur-Kurve (R6-14)
@@ -9606,14 +9608,15 @@ await test("Planer: eigene Seite „Reiseablauf zum Aufklappen“ (Reisefaden) �
   ok(await visible("#plView .pl-addin"), "„+ Reiseziel hinzufügen“ öffnet kein Suchfeld");
   await click("#plView [data-act=pladdx]"); await page.waitForTimeout(150);
   ok(!(await visible("#plView .pl-addin")) && await visible("#plView .pl-addz"), "Abbrechen schließt das Suchfeld nicht");
-  // Einstellungen über das Zahnrad: Name ändern, Status, Löschen; × zurück in den Planer
-  await click("#plView [data-act=plset]"); await page.waitForTimeout(150);
+  // Kein Zahnrad mehr im Planer-Kopf (Ferdinand 20.12.2026); Einstellungen als eigene Seite (Reise-Menü/Reiseseite): Name ändern, Status, Löschen
+  ok(await page.locator("#plView [data-act=plset]").count()===0 && await page.locator("#plView .sh-head [aria-label='Einstellungen']").count()===0, "Zahnrad steht noch im Planer-Kopf");
+  await rp(`plOpen("set"); true`); await page.waitForTimeout(400);
   ok(await page.locator("#plView [data-plname]").count()===1 && await page.locator("#plView [data-act=pffin]").count()===1 && await page.locator("#plView [data-act=pfdel]").count()===1 && await page.locator("#plView .pl-zb").count()===0, "Einstellungen unvollständig oder mit Planer vermischt");
   await page.fill("#plView [data-plname]", "Ostküste"); await page.locator("#plView [data-plname]").dispatchEvent("change"); await page.waitForTimeout(150);
   ok(await rp(`T().name`)==="Ostküste", "Name nicht gespeichert");
   await shot("planer-einstellungen");
-  await click("#plView [data-act=plclose]"); await page.waitForTimeout(150);
-  ok(await page.locator("#plView .pl-zb").count()===3, "× in den Einstellungen führt nicht zurück in den Planer");
+  await rp(`closePl(); plOpen("plan"); true`); await page.waitForTimeout(500);
+  ok(await page.locator("#plView .pl-zb").count()===3, "Planer nach den Einstellungen nicht wieder da");
   // Tag aufklappen: Stopps mit Griff; Stopp auf einen anderen (zugeklappten) Tag ziehen
   const [k0, k] = await rp(`(function(){ var ds = days(), f = function(D){ return ord(D.key).some(function(id){ return P(id) && !isHStop(id); }); }, a = ds.filter(f)[0]; return [a.key, ds[a.i===0 ? 1 : a.i - 1].key]; })()`);
   const n0 = await rp(`ord("${k0}").filter(function(id){ return P(id) && !isHStop(id); }).length`);
@@ -14323,6 +14326,25 @@ await test("Einstellungen › App und Karte: Entfernungen in Kilometern oder Mei
   ok(await rp(`fmtDist(2500)==="2,5 km"`), "Zurück auf km klappt nicht");
 });
 
+await test("Reiseseite: Offline-Karte als Schalter mit Rückfrage (wie Reise-Einstellungen)", async () => {
+  await seed();
+  let tiles = 0;
+  await page.route(/tiles\.test/, rt => { tiles++; return rt.fulfill({ contentType: "application/x-protobuf", headers: {"access-control-allow-origin":"*"}, body: "x".repeat(200) }); });
+  await rp(`OFFTPL = "https://tiles.test/{z}/{x}/{y}.pbf"; OFFMAX = 60; PROF = {name:"tester"}; openProfile(); rspOpen(S.cur); true`); await page.waitForTimeout(500);
+  ok(await page.locator("#rspOff[role=switch][aria-checked=false]").count()===1, "Schalter-Zeile fehlt auf der Reiseseite");
+  await page.evaluate(() => document.getElementById("rspOff").scrollIntoView({block:"center"}));
+  await click("#rspOff"); ok(await visible("#cfPop"), "Einschalten ohne Rückfrage");
+  await click("#cfPop .cf-no"); await page.waitForTimeout(150);
+  ok(tiles===0 && await page.locator("#rspOff[aria-checked=false]").count()===1, "Abbrechen hat geladen oder Schalter umgestellt");
+  await click("#rspOff"); await click("#cfPop .cf-ok");
+  await page.waitForFunction(() => window.__rp("!!offMeta(S.cur) && !OFF.run"), null, {timeout:15000});
+  await page.waitForTimeout(150);
+  ok(await page.locator("#rspOff[aria-checked=true]").count()===1 && (await page.locator("#rspOff").innerText()).includes("Gespeichert"), "Schalter nach dem Laden nicht an");
+  await click("#rspOff"); ok((await page.locator("#cfPop .cf-ok.del").innerText()).includes("Entfernen"), "Ausschalten ohne rote Rückfrage");
+  await click("#cfPop .cf-ok"); await page.waitForTimeout(300);
+  ok(await rp(`!offMeta(S.cur)`) && await page.locator("#rspOff[aria-checked=false]").count()===1, "Ausschalten hat nicht entfernt");
+});
+
 await test("Einstellungen › App und Karte › Offline und Speicher: Offline-Karten je Reise, Zwischenspeicher, einzeln löschen", async () => {
   await seed();
   await rp(`(async function(){ var r = function(){ return new Response("x"); };
@@ -15466,7 +15488,7 @@ await test("Filterbereich oben (Punkt 4): Liste und Entdecken eingeklappt nur fe
     tiles:[...p.querySelectorAll(".fb-tile")].map(b => b.querySelector("b").textContent), on:(p.querySelector(".fb-tile.on b")||{}).textContent, acts:[...p.querySelectorAll(".tm-rb .l")].map(b => b.textContent).join("|"),
     seg:[...p.querySelectorAll("[data-act=lstab]")].map(b => b.textContent).join("|"), fertig:/Fertig/.test(p.textContent), dim:getComputedStyle(document.getElementById("fbDim")).backgroundColor}; });
   ok(L.q && L.x && L.tabs==="Aktuell|Ziele|Vergangen|Beobachtet" && L.on==="Testreise" && L.tiles.includes("Stöbern"), "Kopf/Reiter/Kacheln fehlen: "+JSON.stringify(L));
-  ok(/Planer\|Einstellungen\|Reisechat/.test(L.acts) && L.seg==="Alle|Orte|Highlights|Fotos" && !L.fertig, "Knöpfe oder Darstellung falsch (oder „Fertig“): "+JSON.stringify(L));
+  ok(/^Planer\|Übersicht\|Reisechat$/.test(L.acts) && L.seg==="Alle|Orte|Highlights|Fotos" && !L.fertig, "Knöpfe oder Darstellung falsch (oder „Fertig“): "+JSON.stringify(L));
   await shot("filterbereich-liste-auf");
   // Suche filtert die Kacheln über alle Reiter
   await rp(`S.trips.t_rom = newTripObj({id:"t_rom", name:"Rom", start:"2027-05-01", end:"2027-05-05"}); true`);
@@ -18253,10 +18275,8 @@ await test("Regel: Zurückwischen auf Vollbildseiten – Chat-Info und Unterseit
   await swipe(60, 330);
   ok(await rp(`$("acctPop").hidden`) && await gone(), "Konto → zurück klappt nicht");
   // Planer › Einstellungen → Planer → Karte mit Leiste
-  await rp(`plOpen("plan"); true`); await page.waitForTimeout(400); await click("#plView [data-act=plset]");
-  ok(await rp(`PL.open && PL.v==="set"`), "Planer-Einstellungen gehen nicht auf");
-  await swipe(60, 330, () => shot("zurueckwischen-planer-mitte"));
-  ok(await rp(`PL.open && PL.v==="plan" && !$("plView").hidden`) && await gone(), "Einstellungen → Planer klappt nicht");
+  await rp(`plOpen("plan"); true`); await page.waitForTimeout(400);   // (Zahnrad im Planer entfällt seit 20.12.2026: Einstellungen liegen nicht mehr über dem Planer)
+  ok(await rp(`PL.open && PL.v==="plan" && !$("plView").hidden`), "Planer geht nicht auf");
   await swipe(60, 110);
   ok(await rp(`PL.open && PL.v==="plan" && !$("plView").hidden`) && await gone(), "Abbruch im Planer stellt nicht wieder her");
   await swipe(60, 330);
