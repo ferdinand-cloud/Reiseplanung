@@ -2,7 +2,7 @@
 
 _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1200** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
-## Wartet auf deine Entscheidung (8)
+## Wartet auf deine Entscheidung (7)
 
 - [App Check für Web- und iPhone-App vorbereiten](wartet-auf-dich/2026-12-13-app-check.md) – Debug-Token eintragen und App-Check-Metriken (Firestore/Storage) als Screenshot schicken, danach Freigabe zum Erzwingen · Anleitung in docs/APP-CHECK.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2jZfa23fvbFrVSDS5vC6m3)
 - [Repo privat stellen und Mac als Prüfrechner](wartet-auf-dich/2026-12-17-repo-privat-mac-runner.md) – Gesamtplan (Strato entschieden 17.12.) – offen: ÖPNV/Transitous, Freigabe-Weg, Madrid/Chicago · Vorschläge in Projektdatei repo-privat/gesamtplan-2026-12-17.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2UcBiCM9xSu2YEUBwPb6Bi))
@@ -11,9 +11,8 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Mitreisende einladen neu gestalten](wartet-auf-dich/2026-12-20-mitreisende-einladen-neu.md) – Entwurf A, B oder C · Vorschläge in Projektdateien mitreisende-einladen/ (uebersicht.png) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFJBrVAorKnBjeu1rf554wTK)
 - [Offline verfügbar als Schalter mit Rückfrage](wartet-auf-dich/2026-12-20-offline-schalter.md) – Entwurf A, B oder C für den Offline-Schalter · Vorschläge in Projektdateien offline-schalter/ · Thread: Offline verfügbar als Schalter mit Rückfrage
 - [Reise-Menü in klare Bereiche teilen](wartet-auf-dich/2026-12-20-reise-menue-bereiche.md) – Reise-Menü-Bereiche A Inseln / B Karten mit Kopfzeile / C Trennbänder · Vorschläge in Projektdateien reise-menue-bereiche/ · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCwyfTYRMjtWRBhYUkoDmpb)
-- [Titelbild-Auswahl der Reise neu gestalten](wartet-auf-dich/2026-12-20-titelbild-auswahl-neu.md) – Entwurf A, B oder C und Stil der Motive (Flächen oder Linie) · Vorschläge in Projektdateien titelbild-neu/ (entwurf-a/b/c.png, motive.png, vorschlaege.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFMUaU21psEeKrrKXpUp3o2P)
 
-## Zu testen am iPhone (121)
+## Zu testen am iPhone (122)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
@@ -133,6 +132,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Startpunkt der Route im Unterwegs-Menü klarmachen](zu-testen/2026-12-20-startpunkt-route-klar.md) – Tagesplan › Etappe antippen › „Unterwegs“ zeigt Von/Nach, „Ändern“ wechselt zwischen vorherigem Stopp und Mein Standort · Web v1194 · iPhone abdca2c7 (Zweig iphone/startpunkt-route, über den Sammellauf)
 - [Suchfeld auf der Suchseite oben fixieren](zu-testen/2026-12-20-suchfeld-oben-fixieren.md) – Suche (Reiter „Suchen“) – Feld bleibt beim Herunterziehen stehen; Treffer runterscrollen → Feld weg, ein Stück hoch → Feld wieder da · Web v1191 (live); iPhone-App sobald Zweig iphone/suche-feld im Sammellauf nach main kam
 - [Tagesleiste nach links einklappen](zu-testen/2026-12-20-tagesleiste-einklappen.md) – Auf der Karte die kleine Tagesleiste (Kreise links) nach links wischen → sie wird zur schmalen Punktlinie mit Pfeil; Punktlinie antippen oder nach rechts ziehen → Leiste klappt wieder aus · Web v1193 · iPhone in main (c9aa83d, nach „beides neu holen“)
+- [Titelbild-Auswahl der Reise neu gestalten](zu-testen/2026-12-20-titelbild-auswahl-neu.md) – Reise-Einstellungen › Titelbild ändern – Vorschau, Motive (passende Stadt zuerst), Fotos der Reise, Automatisch/Buchstaben, Übernehmen; Mediathek-Foto erst nach Veröffentlichung der Speicherregel (6) · v1200
 - [Übergang oben in Entdecken neu gestalten](zu-testen/2026-12-20-uebergang-oben-entdecken.md) – Entdecken – Foto als Karte mit runden oberen Ecken statt weißem Verlauf (Entwurf B) und Text auf dem Foto als „Nur Schrift“ ohne Kapseln (Entwurf 1), Web und iPhone-App · v1188
 - [Wegpunkt mit Rückfrage löschen](zu-testen/2026-12-20-wegpunkt-mit-rueckfrage-loeschen.md) – Beim „Weg lenken“ einen gesetzten Wegpunkt erneut antippen → daneben Mülleimer (rot) links vom Punkt, × rechts vom Punkt; × oder Tipp daneben behält ihn, Mülleimer löscht ihn · Web v1188 · iPhone nach dem Sammellauf (Zweig iphone/wegpunkt-loeschen)
 - [Zurück ins Reise-Menü ohne Hochfahren](zu-testen/2026-12-20-zurueck-reise-menue.md) – Reise-Menü › Planer bzw. Einstellungen › zurück (‹ und Wischen vom linken Rand) → Menü steht sofort da, fährt nicht hoch · Web v1196 · iPhone nach dem Sammellauf (Zweig iphone/menue-zurueck)
