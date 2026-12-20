@@ -148,6 +148,44 @@ final class KarteAblaufTests: XCTestCase {
         XCTAssertEqual(n.dropFirst().first?.label, erster, "Früherer erster Stopp steht nicht an zweiter Stelle")
     }
 
+    /// Weg lenken (Ferdinand 20.12.2026): erneuter Tipp auf einen gesetzten Wegpunkt löscht ihn nicht sofort, sondern zeigt
+    /// daneben zwei Kreise: Mülleimer (rot) links, × rechts (Web viaAskOpen)
+    @MainActor func testWegpunktLoeschenMitKreisen() {
+        app = XCUIApplication()
+        app.launchArguments = ["-vorschau", "karte-wegpunkte"]
+        app.launch()
+        let fertig = app.buttons["Fertig"].firstMatch
+        XCTAssertTrue(fertig.waitForExistence(timeout: 15), "Wählmodus „Weg lenken“ startet nicht")
+        sleep(3)   // Karte zoomt auf die Etappe
+        let stelle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.62))
+        let wenige = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'um ihn zu löschen'")).firstMatch
+        let marke = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Wegpunkt'")).firstMatch
+        if !marke.exists {
+            stelle.tap()
+            XCTAssertTrue(wenige.waitForExistence(timeout: 5), "Tipp auf die Karte setzt keinen Wegpunkt")
+        }
+        sleep(1)
+        func antippen() { if marke.exists && marke.isHittable { marke.tap() } else { stelle.tap() } }
+        let muell = app.buttons["wegpunkt-loeschen"], kreuz = app.buttons["wegpunkt-abbrechen"]
+        antippen()
+        XCTAssertTrue(muell.waitForExistence(timeout: 5), "Tipp auf den Wegpunkt zeigt keinen Mülleimer")
+        XCTAssertTrue(kreuz.exists, "× fehlt")
+        XCTAssertLessThan(muell.frame.midX, kreuz.frame.midX, "Mülleimer steht nicht links vom ×")
+        bild("wegpunkt-0-kreise")
+        kreuz.tap()
+        XCTAssertTrue(muell.waitForNonExistence(timeout: 4), "× schließt die Kreise nicht")
+        XCTAssertTrue(wenige.exists, "× hat den Wegpunkt gelöscht")
+        XCTAssertTrue(fertig.exists, "× beendet den Wählmodus")
+        antippen()
+        XCTAssertTrue(muell.waitForExistence(timeout: 5), "Kreise kommen beim zweiten Tipp nicht")
+        muell.tap()
+        XCTAssertTrue(muell.waitForNonExistence(timeout: 4), "Mülleimer schließt die Kreise nicht")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Wegpunkt gelöscht'")).firstMatch.waitForExistence(timeout: 4),
+                      "Meldung „Wegpunkt gelöscht“ fehlt")
+        XCTAssertTrue(fertig.exists, "Löschen beendet den Wählmodus")
+        bild("wegpunkt-1-geloescht")
+    }
+
     /// Ferdinand 20.12.2026: Ort in der Tagesleiste antippen öffnet die Ortskarte, die Karte zoomt aber nicht hin.
     /// Jetzt: mindestens Zoom 16 und der Punkt liegt frei über der Ortskarte (Mac-Prüfung: vorher y 437 unter Oberkante 415, Zoom 15,64)
     @MainActor func testOrtAusTagesleisteZoomtUndBleibtSichtbar() {
