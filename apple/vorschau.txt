@@ -13,6 +13,7 @@ karte-reise-menue
 karte-tag
 karte-plan
 karte-suche
+suche
 karte-gemerkt
 karte-ebenen
 karte-welt

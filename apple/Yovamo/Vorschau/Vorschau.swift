@@ -66,9 +66,25 @@ func grundVorschau(_ name: String) -> AnyView? {
     case "karte-offline":
         // Karte ohne Netz (Haupt/Netz.swift): Hinweis „Keine Internetverbindung“ über der Beispielreise
         AnyView(KartenVorschau(start: nil).offlineInsel().onAppear { Netz.shared.vorschau(online: false) })
+    case "suche":
+        // Such-Reiter mit 40 Reisen „Reise 1…40“ (Suchfeld fest oben, beim Scrollen weg/wieder da, 20.12.2026)
+        AnyView(SucheVorschau())
     case _ where name == "karte" || name.hasPrefix("karte-"):
         AnyView(KartenVorschau(start: name == "karte" ? nil : String(name.dropFirst(6))))
     default: nil
+    }
+}
+
+/// Such-Reiter ohne Firebase: genug Reisen, damit die Trefferliste scrollt
+struct SucheVorschau: View {
+    @State private var reisen = ReisenModell()
+    var body: some View {
+        SucheSeite(uid: "u_me", reisen: reisen) { _ in }
+            .onAppear {
+                reisen.vorschau((1...40).map { i in
+                    ReiseKopf(id: "t\(i)", felder: ["name": "Reise \(i)", "owner": "u_me", "members": ["u_me"]])
+                })
+            }
     }
 }
 
