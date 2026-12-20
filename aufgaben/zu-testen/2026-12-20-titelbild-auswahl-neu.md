@@ -8,3 +8,4 @@ Entscheiden: Entwurf A, B oder C und Stil der Motive (Flächen oder Linie) · Vo
 
 Entschieden: 2026-12-20 – Entwurf A „Eine Seite“, Motive im Postkarten-Stil, Mediathek-Foto nur als Titelbild
 Prüfen: Reise-Einstellungen › Titelbild ändern – Vorschau, Motive (passende Stadt zuerst), Fotos der Reise, Automatisch/Buchstaben, Übernehmen; Mediathek-Foto erst nach Veröffentlichung der Speicherregel (6) · v1200
+Prüfen: iPhone-App (Zweig iphone/titelbild, nach dem Sammellauf in main) – gleiche Seite als Bereich von unten, Mediathek über die Fotoauswahl von Apple, Motive als Bilder · Sammellauf

@@ -78,6 +78,12 @@ final class FotoLader {
         let t = Task.detached(priority: .userInitiated) { [ordner] () async -> UIImage? in
             let daten: Data?
             switch quelle {
+            // Titelbild-Kennungen (Entwurf A, 20.12.2026): gezeichnetes Motiv aus den Assets, Mediathek-Titelbild aus Storage
+            case let .reise(_, foto) where foto.hasPrefix("mo:"):
+                guard let b = UIImage(named: "titel-" + String(foto.dropFirst(3))) else { return nil }
+                return b.preparingForDisplay() ?? b
+            case let .reise(_, foto) where foto.hasPrefix("st:"):
+                daten = await Self.ausSpeicher(String(foto.dropFirst(3)), ordner: ordner, netz: netz)
             case let .reise(reise, foto): daten = await Self.daten(reise: reise, foto: foto, ordner: ordner, netz: netz)
             case let .daten(text):
                 if text.hasPrefix("st:") {
@@ -124,6 +130,12 @@ final class FotoLader {
     func vormerken(reise: String, foto: String, jpeg: Data) {
         let datei = ordner.appendingPathComponent(foto.replacingOccurrences(of: "/", with: "_") + ".jpg")
         try? jpeg.write(to: datei, options: .atomic)
+    }
+
+    /// Eben hochgeladene Storage-Datei („trips/…/titel/…“) gleich auf dem Gerät ablegen, gleicher Name wie `ausSpeicher`
+    func vormerken(speicher pfad: String, daten: Data) {
+        let datei = ordner.appendingPathComponent("st_" + pfad.replacingOccurrences(of: "/", with: "_"))
+        try? daten.write(to: datei, options: .atomic)
     }
 
     /// Schon geladen? (für sofortiges Zeichnen ohne Ladeumriss)
