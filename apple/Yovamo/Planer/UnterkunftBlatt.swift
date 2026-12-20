@@ -104,6 +104,7 @@ struct UnterkunftBlatt: View {
             }
         }
         .presentationDetents([.large])
+        .blattGrund()
         .presentationDragIndicator(.visible)
     }
 

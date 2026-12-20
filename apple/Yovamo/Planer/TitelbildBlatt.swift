@@ -57,6 +57,7 @@ struct TitelbildBlatt: View {
         }
         .onAppear { art = reise.titelbildArt }
         .presentationDetents([.large])
+        .blattGrund()
         .presentationDragIndicator(.visible)
     }
 

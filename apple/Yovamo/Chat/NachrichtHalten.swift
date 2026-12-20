@@ -125,6 +125,7 @@ struct HaltenEbene<Kopie: View>: View {
                 reagierenUndZu(e)
             }
             .presentationDetents([.medium, .large])
+            .blattGrund()
             .presentationDragIndicator(.visible)
         }
     }

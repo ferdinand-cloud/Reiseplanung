@@ -257,6 +257,7 @@ struct MitverfolgenAnfrageBlatt: View {
             }
         }
         .presentationDetents([.medium])
+        .blattGrund()
         .onAppear { anfragen.starten() }
     }
 

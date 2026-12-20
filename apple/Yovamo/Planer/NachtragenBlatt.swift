@@ -153,6 +153,7 @@ struct NachtragenBlatt: View {
             }
         }
         .presentationDetents([.large])
+        .blattGrund()
         .presentationDragIndicator(.visible)
         .interactiveDismissDisabled(bearbeiten == nil && (!name.isEmpty || !ziele.isEmpty))
     }
@@ -368,6 +369,7 @@ struct ZeitWahlBlatt: View {
             }
         }
         .presentationDetents([.large])
+        .blattGrund()
         .presentationDragIndicator(.visible)
     }
 

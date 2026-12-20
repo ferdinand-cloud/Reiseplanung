@@ -222,6 +222,7 @@ struct KontoErstellenBereich: View {
         }
         .interactiveDismissDisabled(arbeitet)
         .presentationDetents([.large])
+        .blattGrund()
         .presentationDragIndicator(.visible)
         .onAppear { if mail.isEmpty { mail = email } }   // kein Fokus von selbst (Ferdinand 10.12.)
     }
@@ -297,6 +298,7 @@ struct PasswortVergessenBereich: View {
         }
         .interactiveDismissDisabled(arbeitet)
         .presentationDetents([.medium, .large])
+        .blattGrund()
         .presentationDragIndicator(.visible)
         .onAppear {
             mail = email

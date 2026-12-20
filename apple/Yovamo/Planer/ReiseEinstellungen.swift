@@ -506,6 +506,7 @@ struct ZeitraumBlatt: View {
             .onChange(of: an) { _, neu in if ab < neu { ab = neu } }
         }
         .presentationDetents([.medium, .large])
+        .blattGrund()
         .presentationDragIndicator(.visible)
     }
 }

@@ -130,6 +130,7 @@ struct EtappenMenue: View {
             }
         }
         .presentationDetents([.medium, .large])
+        .blattGrund()
         .presentationDragIndicator(.visible)
         .onAppear { art = gespeichert ?? Reise.wegVorschlag(meter ?? 0) }
         .sheet(isPresented: $verbindungen) {

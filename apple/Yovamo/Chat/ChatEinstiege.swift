@@ -212,6 +212,7 @@ struct ReiseTeilenWahl: View {
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark").foregroundStyle(Farbe.text) }.tint(Farbe.text) } }
         }
         .presentationDetents([.medium, .large])
+        .blattGrund()
     }
 }
 

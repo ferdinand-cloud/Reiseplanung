@@ -151,6 +151,7 @@ struct AlleDatenZeile: View {
         .sheet(item: $datei) { d in
             TeilenBlatt(dinge: [d.url])
                 .presentationDetents([.medium, .large])
+                .blattGrund()
         }
     }
 }

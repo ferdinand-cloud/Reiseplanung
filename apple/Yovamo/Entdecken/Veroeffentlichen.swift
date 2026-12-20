@@ -194,6 +194,7 @@ struct VeroeffentlichenBereich: View {
             }
         }
         .presentationDetents([.large])
+        .blattGrund()
         .presentationDragIndicator(.visible)
         .task {
             guard let r = modell.reise else { return }

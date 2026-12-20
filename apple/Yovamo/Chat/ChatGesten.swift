@@ -346,6 +346,7 @@ struct ChatMehrBlatt: View {
             .navigationBarTitleDisplayMode(.inline)
         }
         .presentationDetents([.height(400)])
+        .blattGrund()
     }
 
     private func zeile(_ t: String, _ symbol: String, rot: Bool = false) -> some View {
