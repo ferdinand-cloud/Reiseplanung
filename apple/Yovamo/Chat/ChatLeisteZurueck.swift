@@ -61,6 +61,7 @@ struct LeisteBeimZurueck: UIViewControllerRepresentable {
                   let k = nav.transitionCoordinator else { return }
             // nur zurück zur ersten Seite (dort gehört die Leiste hin), nicht beim Öffnen von Chat-Info, Profil, Vollbild
             guard let ziel = k.viewController(forKey: .to), ziel === nav.viewControllers.first else { return }
+            LeisteGroesse.shared.gross()   // Leiste kommt immer in voller Größe zurück (Ferdinand 20.12.2026)
             tab.setTabBarHidden(false, animated: true)
             k.animate(alongsideTransition: nil) { c in
                 if c.isCancelled { tab.setTabBarHidden(true, animated: false) }

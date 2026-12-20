@@ -192,6 +192,21 @@ final class ChatAblaufTests: XCTestCase {
                       "Kopf mit Name fehlt")
     }
 
+    /// Scrollen im Chat (Leiste ausgeblendet) darf die Leiste nicht verkleinern: nach dem Zurück ist sie in voller Größe da
+    /// (Ferdinand 20.12.2026: „Das Scrollen im Chat darf die Navigationsleiste, die dort gar nicht angezeigt wird, nicht beeinflussen“)
+    @MainActor func testChatScrollenLaesstLeisteGross() throws {
+        starten()
+        oeffne("Ludwig")
+        for _ in 0..<3 { app.swipeDown(velocity: .fast); app.swipeUp(velocity: .slow) }
+        app.swipeDown(velocity: .slow)
+        try randWischen(bis: "Chats", pflicht: true)
+        let leiste = app.tabBars.firstMatch
+        XCTAssertTrue(leiste.waitForExistence(timeout: 3), "Nach dem Chat fehlt die Leiste unten")
+        sleep(1)
+        bild("leiste-nach-chat-scrollen")
+        XCTAssertNotEqual(leiste.value as? String, "klein", "Leiste ist nach dem Scrollen im Chat verkleinert")
+    }
+
     /// Archiv öffnen und gleich zurückwischen (ohne Chat): darf nur EINMAL auf dem Pfad liegen
     @MainActor func testArchivZurueck() throws {
         starten()
