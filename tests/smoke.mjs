@@ -3364,6 +3364,19 @@ await test("Entdecken: Reels-Feed mit Auswahl Reise/Ziel/Inspiration, Like, Übe
   await rp(`fbDb = null; dcScope = "here"; closeDcPage(); true`);
 });
 
+await test("Entdecken: Demo-Konten mit „Beispielkonto“ und Foto-Nachweis, lokale Beispiele dann aus, Profilkopf", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; FR.friends = []; dcSrc = "all"; dcScope = "all"; dcCat = {}; lsSet("rp-dccat", ""); lsSet("rp-dcdemo", "1");
+    PUB.items = [{by:"demo_hannah", pid:"demo_hannah_joes", key:"demo_hannah/joes", fname:"hannah.beispiel", name:"hannah.beispiel", n:"Joe's Pizza", c:"essen", la:40.73, lo:-74.0, addr:"7 Carmine St", rating:2, hl:true, note:"Der beste Slice.", photos:[], cr:["Foto: Anna · CC BY 2.0", "Foto: Anna · CC BY 2.0", "Foto: Ben · CC0"], trip:"New York", demo:1, pub:1, cm:[], at:Date.now()}];
+    DC.byKey["demo_hannah/joes"] = PUB.items[0]; DC.at = Date.now(); openDcPage(); DCSIG = ""; renderDc(); true`); await page.waitForTimeout(400);
+  ok(await rp(`DCL.filter(function(r){ return r.demo && !r.pid; }).length===0 && DCL.some(function(r){ return r.pid==="demo_hannah_joes"; })`), "Lokale Beispiele erscheinen trotz Demo-Konten");
+  const inf = await page.locator("#dcView .dc-reel[data-k='demo_hannah/joes'] .dc-info").innerText();
+  ok(inf.includes("Beispielkonto") && inf.includes("Foto: Anna · CC BY 2.0 / Foto: Ben · CC0") && !inf.includes("nur zum Ausprobieren"), "Schild/Foto-Nachweis fehlt: "+inf);
+  await shot("entdecken-demokonto");
+  ok(await rp(`PFO = {uid:"demo_hannah", prof:{name:"hannah.beispiel", nameLower:"hannah.beispiel", creator:true, demo:true}, items:[], busy:false}; var h = pfoHead(); PFO = null; /Beispielkonto/.test(h) && !/Creator/.test(h)`), "Profilkopf zeigt nicht „Beispielkonto“");
+  await rp(`PUB.items = []; lsSet("rp-dcdemo", "0"); DCSIG = ""; fbDb = null; dcScope = "here"; closeDcPage(); true`);
+});
+
 await test("Entdecken: nach Kategorien filtern (Mehrfachauswahl, kombinierbar mit Reise/Inspiration)", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; FR.friends = [{uid:"u_anna", name:"anna"}]; lsSet("rp-dcdemo", "0"); dcCat = {}; lsSet("rp-dccat", "");
