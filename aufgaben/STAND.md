@@ -9,7 +9,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Codequalität und Leistung analysieren](wartet-auf-dich/2026-12-19-code-analyse.md) – welche Funde zuerst angegangen werden (Vorschlag Paket 1 „Schnell und billig“) · Vorschläge in docs/analyse-2026-12-19/0-gesamtbericht.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFT6ZuJYVTKvYfo753C5qVV8))
 - [iPhone-App in TestFlight bringen](wartet-auf-dich/2026-12-19-testflight.md) – erst Apple-Mitgliedschaft abschließen (Stand 19.12. 02:21: „Kauf abschließen … bis 48 h“), dann Schritte 2–7 · Anleitung in docs/TESTFLIGHT.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF4sK4LsW6a4MGZ9uouXbrac))
 
-## Zu testen am iPhone (135)
+## Zu testen am iPhone (136)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
@@ -139,6 +139,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Schieberegler richtig einfärben](zu-testen/2026-12-20-schieberegler-einfaerben.md) – iPhone-App › Reise-Menü › Reise ankündigen: Schalter an = Akzentblau (wie Web), auch in anderen Bereichen von unten · iPhone-App nach Sammellauf
 - [Startpunkt der Route im Unterwegs-Menü klarmachen](zu-testen/2026-12-20-startpunkt-route-klar.md) – Tagesplan › Etappe antippen › „Unterwegs“ zeigt Von/Nach, „Ändern“ wechselt zwischen vorherigem Stopp und Mein Standort · Web v1194 · iPhone abdca2c7 (Zweig iphone/startpunkt-route, über den Sammellauf)
 - [Suchfeld auf der Suchseite oben fixieren](zu-testen/2026-12-20-suchfeld-oben-fixieren.md) – Suche (Reiter „Suchen“) – Feld bleibt beim Herunterziehen stehen; Treffer runterscrollen → Feld weg, ein Stück hoch → Feld wieder da · Web v1191 (live); iPhone-App sobald Zweig iphone/suche-feld im Sammellauf nach main kam
+- [Tage-Reihe auf der Reiseübersicht reparieren (iPhone-App)](zu-testen/2026-12-20-tage-reihe-reiseseite.md) – Reiseseite einer Reise mit mehr als 4 Fotos (z. B. New York) – Titel, „Abgeschlossen“, Tage und Personen nicht mehr abgeschnitten, Seite nicht seitlich verschoben · iPhone-App (iphone/reiseseite-fotoreihe)
 - [Tagesleiste nach links einklappen](zu-testen/2026-12-20-tagesleiste-einklappen.md) – Auf der Karte die kleine Tagesleiste (Kreise links) nach links wischen → sie wird zur schmalen Punktlinie mit Pfeil; Punktlinie antippen oder nach rechts ziehen → Leiste klappt wieder aus · Web v1193 · iPhone in main (c9aa83d, nach „beides neu holen“)
 - [Titelbild-Auswahl der Reise neu gestalten](zu-testen/2026-12-20-titelbild-auswahl-neu.md) – Reise-Einstellungen › Titelbild ändern – Vorschau, Motive (passende Stadt zuerst), Fotos der Reise, Automatisch/Buchstaben, Übernehmen; Mediathek-Foto erst nach Veröffentlichung der Speicherregel (6) · v1200
 - [Titelbild oben auf der Reiseseite reparieren](zu-testen/2026-12-20-titelbild-oben-reiseseite.md) – Reiseseite öffnen – oben kein heller Streifen mehr über Titelbild/Knöpfen; beim Hochscrollen erscheint die Kante erst, wenn das Bild unter dem Kopf durch ist · iPhone-App (nach Sammellauf)
@@ -147,13 +148,12 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Wegpunkt mit Rückfrage löschen](zu-testen/2026-12-20-wegpunkt-mit-rueckfrage-loeschen.md) – Beim „Weg lenken“ einen gesetzten Wegpunkt erneut antippen → daneben Mülleimer (rot) links vom Punkt, × rechts vom Punkt; × oder Tipp daneben behält ihn, Mülleimer löscht ihn · Web v1188 · iPhone nach dem Sammellauf (Zweig iphone/wegpunkt-loeschen)
 - [Zurück ins Reise-Menü ohne Hochfahren](zu-testen/2026-12-20-zurueck-reise-menue.md) – Reise-Menü › Planer bzw. Einstellungen › zurück (‹ und Wischen vom linken Rand) → Menü steht sofort da, fährt nicht hoch · Web v1196 · iPhone nach dem Sammellauf (Zweig iphone/menue-zurueck)
 
-## In Arbeit (5)
+## In Arbeit (4)
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
 - [iPhone-App auf dem Mac bauen und prüfen](in-arbeit/2026-12-13-mac-bauen-pruefen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVW2DNBzX3sB3UjQH5BpQPa))
 - [Native iPhone-App aufbauen](in-arbeit/2026-12-13-native-iphone-app.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF989DzAEc1ZsqAXmiKKZXvd))
 - [Chat-Scrollen flüssig mit 120 Hz (iPhone-App)](in-arbeit/2026-12-20-chat-scrollen-120hz.md) – entschieden: 20.12.2026 – erst messen (Instruments am Mac), dann gezielt beheben · Thread: Chat-Scrollen flüssig mit 120 Hz
-- [Tage-Reihe auf der Reiseübersicht reparieren (iPhone-App)](in-arbeit/2026-12-20-tage-reihe-reiseseite.md) · Thread: Tage-Reihe auf der Übersicht reparieren
 
 ## Als Nächstes (0, in dieser Reihenfolge)
 
