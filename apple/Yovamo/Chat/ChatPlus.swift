@@ -97,6 +97,9 @@ struct ChatPlusBereich: View {
             } kopf: {
                 kopf
             }
+            // bis an den unteren Rand des Bereichs (Mac-Prüflauf 20.12.2026: sonst blieb unter dem Raster ein leerer
+            // Streifen in Höhe des Home-Balkens); die letzte Reihe hält per contentMargins Abstand zum Home-Balken
+            .ignoresSafeArea(.container, edges: .bottom)
             .toolbar(.hidden, for: .navigationBar)
             // Fotozugriff beim ersten Öffnen des Plus-Bereichs (MediathekZugriff, 17.12.2026), danach Raster oder Auswahl
             .task {
@@ -403,8 +406,13 @@ struct PlusAufzug<Kacheln: View, Raster: View, Kopf: View>: View {
     private func messen(_ h: CGFloat) {
         guard h > 0 else { return }
         hoehe = h
-        if halb == 0 { halb = h }   // der Bereich öffnet halbhoch
-        if hoch == 0 { hoch = Self.geschaetztHoch() ?? h }
+        // Halbhoch nicht aus der ersten Messung nehmen: beim Einfahren meldet SwiftUI zuerst eine kleinere Höhe
+        // (Mac-Prüflauf 20.12.2026: erst 314, dann 436 pt → p blieb in Ruhe 0,25 und das Raster verdeckte die
+        // Kachel-Beschriftungen). Apples Stufe „halbhoch“ ist die halbe Fensterhöhe; kleine Abweichungen in Ruhe
+        // (halbhoch gewählt, höchstens 8 pt) gleicht die nächste Messung aus – ohne Zeitgeber, ohne Sprung.
+        if halb == 0 { halb = Self.fenster().map { $0.height / 2 } ?? h }
+        if stufe == .medium, abs(h - halb) <= 8 { halb = h }
+        if hoch == 0 { hoch = Self.fenster().map { $0.height - $0.oben - 10 } ?? h }
         if h > hoch { hoch = h }
         let neu = ChatPlusAufzug.fortschritt(hoehe: Double(h), halb: Double(halb), hoch: Double(hoch))
         if ChatPlusAufzug.istSprung(p, neu) {
@@ -414,10 +422,11 @@ struct PlusAufzug<Kacheln: View, Raster: View, Kopf: View>: View {
         }
     }
 
-    /// Höhe der hohen Stufe, bevor sie einmal erreicht wurde: Fenster ohne Statusleiste, knapp darunter
-    private static func geschaetztHoch() -> CGFloat? {
+    /// Fensterhöhe und Statusleiste: daraus halbhoch (halbe Höhe) und hoch (bis knapp unter die Statusleiste), bevor
+    /// die hohe Stufe einmal erreicht und gemessen wurde
+    private static func fenster() -> (height: CGFloat, oben: CGFloat)? {
         guard let w = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first else { return nil }
-        return w.bounds.height - w.safeAreaInsets.top - 10
+        return (w.bounds.height, w.safeAreaInsets.top)
     }
 }
 

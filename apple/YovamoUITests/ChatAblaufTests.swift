@@ -875,11 +875,18 @@ final class ChatAblaufTests: XCTestCase {
         let hd = app.buttons["chat-plus-hd"]
         XCTAssertFalse(hd.exists && hd.isHittable, "Kopf (HD) ist halbhoch schon zu sehen")
         XCTAssertTrue(app.buttons["chat-plus-Abstimmung"].isHittable, "Kacheln fehlen halbhoch")
-        let oben0 = aufzug.frame.minY, foto0 = foto.frame.minY
+        // in Ruhe genau halbhoch: Raster unter den Kacheln, nichts verdeckt ihre Beschriftung (Mac-Prüflauf 20.12.2026: p stand auf 0,25)
+        XCTAssertEqual(aufzug.value as? String, "0", "Plus-Bereich steht in Ruhe nicht auf halbhoch")
+        let raster = app.scrollViews["chat-plus-raster"].firstMatch
+        XCTAssertTrue(raster.exists, "Raster-Fläche fehlt")
+        let dok = app.buttons["chat-plus-Dokument"]
+        XCTAssertLessThanOrEqual(dok.frame.maxY, raster.frame.minY + 1, "Raster verdeckt die Beschriftung der Kacheln")
+        // Lage der Rasterfläche selbst (nicht eines Fotos): unabhängig davon, ob der Zug danach noch weiterscrollt
+        let oben0 = aufzug.frame.minY, foto0 = raster.frame.minY
 
         // im Raster nach oben wischen (wie der Daumen, langsam genug für den Bereich)
         let von = foto.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        let bis = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08))
+        let bis = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
         von.press(forDuration: 0.05, thenDragTo: bis, withVelocity: XCUIGestureVelocity(900), thenHoldForDuration: 0.1)
         let hoch = NSPredicate(format: "value == '100'")
         expectation(for: hoch, evaluatedWith: aufzug)
@@ -890,7 +897,7 @@ final class ChatAblaufTests: XCTestCase {
         XCTAssertTrue(app.buttons["chat-plus-schliessen"].isHittable, "× im Kopf fehlt")
         let abst = app.buttons["chat-plus-Abstimmung"]
         XCTAssertFalse(abst.exists && abst.isHittable, "Kacheln liegen noch über dem Raster")
-        let oben1 = aufzug.frame.minY, foto1 = foto.frame.minY
+        let oben1 = aufzug.frame.minY, foto1 = raster.frame.minY
         XCTAssertGreaterThan(foto0 - foto1, (oben0 - oben1) + 60,
                              "Raster steigt nicht schneller als die Oberkante (Raster \(foto0 - foto1), Oberkante \(oben0 - oben1))")
         XCTAssertGreaterThan(foto1, hd.frame.maxY - 1, "Raster liegt über dem Kopf")
