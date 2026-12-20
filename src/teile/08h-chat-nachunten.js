@@ -47,7 +47,10 @@ function chDnGo(){ var box = $("chMsgs"); if(!box) return; chDnStop();
       D = chDnDauer(end() - from, h) * 1000;
     // Finger oder Mausrad greift ein: Bewegung sofort beenden
     if(!box.__dnStop){ box.__dnStop = true; ["touchstart", "wheel"].forEach(function(n){ box.addEventListener(n, chDnStop, {passive:true}); }); }
-    (function st(now){ var k = (now - t0) / D;
+    // Uhr der Bewegung: je Bild höchstens 34 ms weiter. Bleibt ein Bild hängen (langsames Gerät, Aufbau vieler Zeilen),
+    // fährt die Bewegung danach dort weiter, statt einen großen Satz zu machen (Klicktests 20.12.2026: erstes Bild sprang 4725 px)
+    var vt = 0, last = t0;
+    (function st(now){ vt += Math.min(34, Math.max(0, now - last)); last = now; var k = vt / D;
       box.scrollTop = chDnStelle(from, end(), h, k);
       if(k < 1) CHDN.raf = requestAnimationFrame(st); else { CHDN.raf = 0; box.scrollTop = end(); chDnQ(); } })(t0); }); }
 var CHDNHTML = "<button type=\"button\" class=\"ch-dn\" data-act=\"chdown\" aria-label=\"Nach unten\" tabindex=\"-1\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5.5 8l4.5 4.5L14.5 8\"/></svg><span class=\"ch-dnn\" hidden></span></button>";

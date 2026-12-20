@@ -5465,23 +5465,8 @@ body.mouse .ls-sw > .ls-row{transition:transform .2s ease}
 .ch-head.srch .chs-f{flex:1;min-width:0;display:flex;align-items:center;gap:9px;height:46px;border-radius:23px;padding:0 14px 0 16px;color:var(--muted);background:var(--pg-btn,var(--fill));-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 0 0 .5px rgba(0,0,0,.05)}
 .ch-head.srch .chs-f svg{width:19px;height:19px;flex:0 0 19px}
 .ch-head.srch .chs-x{display:grid;background:var(--pg-btn,var(--fill));-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
-.chs-res{position:absolute;left:0;right:0;bottom:0;top:0;z-index:2;overflow-y:auto;-webkit-overflow-scrolling:touch;background:color-mix(in srgb,var(--ink) 4%,var(--sheet));padding:calc(var(--chhd) + 64px) 0 calc(var(--sab) + 20px)}
-.chs-res[hidden]{display:none}
 .ch-conv.chs-on>.ch-comp{visibility:hidden}
-.chs-row{align-items:flex-start}
-.chs-av{width:32px;height:32px;border-radius:50%;flex:0 0 32px;object-fit:cover;font-size:13px}
-.chs-av.init{display:grid;place-items:center;color:#fff;font-weight:600;background:hsl(var(--avh,210) 30% 62%)}
-.chs-l1{display:flex;justify-content:space-between;gap:8px;font:500 13.5px/1.3 var(--f-body)}
-.chs-l1 small{color:var(--muted);font-weight:400;flex:none}
-.chs-tx{display:block;font:400 15px/1.35 var(--f-body);white-space:normal;margin-top:2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
 .ch-msg.chs-cur .ch-bub{box-shadow:0 0 0 2.5px color-mix(in srgb,var(--accent) 55%,transparent)}
-.chs-bar{position:absolute;z-index:5;left:12px;right:12px;bottom:calc(var(--sab) + 12px);height:58px;border-radius:29px;display:flex;align-items:center;gap:8px;padding:0 8px 0 20px;
-  background:var(--pg-sheet,var(--sheet));-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:0 0 0 .5px rgba(0,0,0,.06),0 4px 18px rgba(0,0,0,.10)}
-.chs-bar>span{flex:1;font:500 15px/1 var(--f-body)}
-.chs-b{width:42px;height:42px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;background:var(--fill);color:var(--accent);cursor:pointer}
-.chs-b:last-child{color:var(--ink)}
-.chs-b[disabled]{opacity:.35}
-.chs-b svg{width:20px;height:20px}
 .ch-conv:has(.chs-bar)>.ch-comp{visibility:hidden}
 .chs-f .chs-in{flex:1;min-width:0;height:100%;border:0;border-radius:0;background:none;padding:0;margin:0;font:400 17px/1.2 var(--f-body);color:var(--ink);outline:none;box-shadow:none;-webkit-appearance:none;appearance:none}
 .chs-f .chs-in::placeholder{color:var(--muted)}
@@ -7416,6 +7401,22 @@ body.k2e .kvline:not([hidden]){display:flex;flex-direction:column;align-items:ce
 .kv-st.slot{background:var(--sheet,#fff);color:var(--muted);box-shadow:inset 0 0 0 1.6px color-mix(in srgb,var(--dc) 70%,transparent)}
 .kv-st.dn{background:var(--sheet,#fff);color:var(--dc);box-shadow:inset 0 0 0 1.8px var(--dc)}
 .kv-st.dn svg{width:15px;height:15px}
+/* Erledigte als blasser Stapel (Ferdinand 20.12.2026, Entwurf A „Gestapelt“): ein Kreis mit Haken, dahinter zwei angedeutete Kreise, kleine Zahl oben rechts */
+.kv-dg{position:relative;width:32px;height:32px;margin-top:6px;border:0;padding:0;border-radius:50%;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;flex:none}
+.kv-dgs{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--dc) 22%,var(--sheet,#fff));color:color-mix(in srgb,var(--dc) 85%,#000 0%);
+  box-shadow:0 -3px 0 -1px color-mix(in srgb,var(--dc) 14%,var(--sheet,#fff)),0 -6px 0 -2px color-mix(in srgb,var(--dc) 9%,var(--sheet,#fff))}
+.kv-dgs svg{width:14px;height:14px}
+.kv-dg b{position:absolute;top:-7px;right:-6px;min-width:15px;height:15px;padding:0 3px;border-radius:8px;background:var(--sheet,#fff);color:var(--muted);font:600 10px/15px var(--f-body);text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.kv-dg.on .kv-dgs{background:var(--sheet,#fff);box-shadow:inset 0 0 0 1.6px color-mix(in srgb,var(--dc) 70%,transparent)}
+#kvDf{position:fixed;z-index:60;display:flex;align-items:center;gap:8px;padding:6px 6px 6px 8px;border-radius:24px;background:var(--glass,rgba(255,255,255,.72));
+  -webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border:1px solid var(--glass-bd,rgba(255,255,255,.7));box-shadow:0 8px 26px rgba(20,22,30,.16);transform-origin:0 50%}
+#kvDf.in{animation:kvdfIn .3s cubic-bezier(.34,1.3,.64,1)}
+@keyframes kvdfIn{from{transform:scaleX(.3);opacity:0}}
+#kvDf .kv-dfi{width:32px;height:32px;border:0;padding:0;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--dc) 22%,var(--sheet,#fff));color:color-mix(in srgb,var(--dc) 80%,#000 10%);font:600 13px/1 var(--f-body);cursor:pointer}
+#kvDf .kv-dfi i{font-style:normal}
+#kvDf .kv-dfx{width:28px;height:32px;border:0;padding:0;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer}
+#kvDf .kv-dfx svg{width:18px;height:18px;stroke-width:1.25px}
+@media (prefers-reduced-motion: reduce){ #kvDf.in{animation:none} }
 body.ro .kv-st.nx{box-shadow:0 0 0 3px var(--sheet,#fff),0 0 0 5px var(--dc)}
 .kv-nxl{position:absolute;left:44px;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:14px;white-space:nowrap;color:var(--ink);background:var(--lg-bg);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);border:.5px solid var(--lg-bd);box-shadow:var(--lg-sh);pointer-events:none}
 .kv-nxl b{font:600 13.5px/1.2 var(--f-body)}
@@ -8154,7 +8155,9 @@ body.k2e.kb-sheet .sheetclip{bottom:0;border-radius:0}
 :root[data-theme="dark"] .fb-ck{box-shadow:0 0 0 2px #1C1C1E}
 
 /* ===== Entdecken randlos (Punkt 6, Ferdinand 09.12.2026: „Foto beginnt unter Stories“): Kacheln bis an den linken, rechten und unteren Rand wie Reels;
-   Stories bleiben oben auf hellem Grund, darunter blendet das Foto weich ein (feste Verlaufsschicht unter der Stories-Leiste, bewegt sich nicht) ===== */
+   Stories bleiben oben auf hellem Grund.
+   Übergang oben seit 20.12.2026 (Ferdinand, Entwurf B „Karte mit runden Ecken“, IMG_3568: der weiße Verlauf ins Foto gefiel nicht): KEIN Verlauf mehr,
+   das Foto ist eine Karte mit runden oberen Ecken (28 px), links/rechts 8 px eingerückt, klare Kante mit feinem Schatten; unten weiter bis zum Rand ===== */
 body.k2e #dcView{--dcbg:#F6F7F8;padding-left:0;padding-right:0;padding-bottom:0;background:var(--dcbg)}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) body.k2e #dcView{--dcbg:#1C1C1E} }
 :root[data-theme="dark"] body.k2e #dcView{--dcbg:#1C1C1E}
@@ -8163,11 +8166,11 @@ body.k2e #dcView .dc-bar.fb-one{margin:0 16px 4px}
 /* Eingeklappter Filtergriff: Liste und Entdecken gleich in Größe, Höhe und Lage (Ferdinand 09.12.2026, Punkt 4 Runde 2) – Maß ist die Liste */
 body.k2e #dcView .dc-bar.fb-one{margin-top:var(--fbtop,-8px)}
 body.k2e #stRowBox{margin:0;position:relative;z-index:3;background:var(--dcbg)}
-body.k2e #stRowBox::after{content:"";position:absolute;left:0;right:0;top:100%;height:56px;background:linear-gradient(180deg,var(--dcbg),color-mix(in srgb,var(--dcbg) 55%,transparent) 45%,transparent);pointer-events:none}
-body.k2e #dcView .dc-feed{border-radius:0}
+body.k2e #dcView .dc-feed{position:relative;z-index:3;margin:8px 8px 0;border-radius:28px 28px 0 0}
+body.k2e:not(.dcfull) #dcView .dc-feed:has(.dc-reel){box-shadow:0 -1px 0 rgba(60,60,67,.08),0 -6px 20px rgba(0,0,0,.1)}
 body.k2e #dcView .dc-card.dc-reel{padding:0}
 body.k2e #dcView .dc-rc{border-radius:0}
-body.k2e #dcView .dc-pn{top:62px}
+body.k2e #dcView .dc-pn{top:18px}
 body.k2e #dcView .dc-info{bottom:calc(var(--nbs) + 16px);left:16px}
 body.k2e #dcView .dc-side{bottom:calc(var(--nbs) + 16px)}
 body.k2e #dcView .dc-end{padding:20px 16px calc(var(--nbs) + 20px)}
@@ -8178,7 +8181,9 @@ body.k2e #dcView .dc-end{padding:20px 16px calc(var(--nbs) + 20px)}
 .dc-fs .fs-out,body.dcfull .dc-fs .fs-in{display:none}
 body.dcfull .dc-fs .fs-out{display:block}
 .dc-rc .dc-pn{right:50px}
-body.k2e #dcView .dc-fs{top:62px}
+body.k2e #dcView .dc-fs{top:14px;right:14px}
+body.k2e #dcView .dc-rc .dc-pn{right:54px}
+body.dcfull #dcView .dc-feed{margin:0;border-radius:0}
 body.dcfull #dcView .fb-one,body.dcfull #stRowBox,body.dcfull .tabbar{display:none !important}
 body.dcfull #dcView{padding-top:0 !important}
 body.dcfull #dcView .dc-fs{top:calc(env(safe-area-inset-top,0px) + 8px)}
@@ -10203,6 +10208,20 @@ body.k2e .lyk-b[aria-pressed="true"] .lyk-c,#body .dkb.on .dkc,body.k2e #body .k
 #viaAsk .va-del{color:var(--del,#c4584f);background:color-mix(in srgb,var(--del,#c4584f) 14%,var(--sheet,#fff))}
 #viaAsk button:active{transform:scale(.92)}
 @keyframes viaAskIn{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:none}}
+
+/* Suche im Chat wie WhatsApp (Ferdinand 20.12.2026, IMG_3564): oben Feld + ×, unten über der Tastatur ↑/↓-Kapsel und Kalender, keine Trefferliste */
+.chs-bar{position:absolute;z-index:5;left:12px;right:12px;bottom:calc(var(--sab) + 8px);height:48px;display:flex;align-items:center;gap:10px;pointer-events:none}
+.chview.conv.kbt .chs-bar{bottom:8px}
+.chs-bar>*{pointer-events:auto}
+.chs-ud{display:flex;height:48px;border-radius:24px;padding:0 4px;background:var(--pg-btn,var(--fill));-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:0 0 0 .5px rgba(0,0,0,.06),0 2px 10px rgba(0,0,0,.06)}
+.chs-b{width:52px;height:48px;border-radius:24px;border:0;padding:0;display:grid;place-items:center;background:none;color:var(--ink);cursor:pointer}
+.chs-b[disabled]{opacity:.3}
+.chs-b svg{width:22px;height:22px;stroke-width:1.25}
+.chs-bar>.chs-n{flex:1;text-align:center;font:400 13.5px/1.2 var(--f-body);color:var(--muted);pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chs-cal{position:relative;flex:0 0 48px;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:var(--ink);background:var(--pg-btn,var(--fill));-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:0 0 0 .5px rgba(0,0,0,.06),0 2px 10px rgba(0,0,0,.06);cursor:pointer;overflow:hidden}
+.chs-cal svg{width:22px;height:22px;stroke-width:1.25}
+.chs-cal input{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;padding:0;margin:0;pointer-events:none}
+.ch-head.srch .chs-x{box-shadow:0 0 0 .5px rgba(0,0,0,.06),0 2px 10px rgba(0,0,0,.06)}
 /*@@ ende @@*/
 </style>
 </head>
@@ -16914,7 +16933,8 @@ Object.assign(IC, {
   link:"<path d=\"M8.5 11.5a3.3 3.3 0 0 0 4.7 0l2.5-2.5a3.3 3.3 0 0 0-4.7-4.7l-.8.8\"/><path d=\"M11.5 8.5a3.3 3.3 0 0 0-4.7 0l-2.5 2.5a3.3 3.3 0 0 0 4.7 4.7l.8-.8\"/>",
   broom:"<path d=\"M12 3 8.3 9M6 9.5h6l2 7H4z\"/><path d=\"M7.5 13.5v3M10.5 13.5v3\"/>",
   up:"<path d=\"M5 12.5 10 7.5l5 5\"/>", down:"<path d=\"M5 7.5l5 5 5-5\"/>", list:"<path d=\"M7.5 5.5h9M7.5 10h9M7.5 14.5h9\"/><circle cx=\"3.8\" cy=\"5.5\" r=\".6\"/><circle cx=\"3.8\" cy=\"10\" r=\".6\"/><circle cx=\"3.8\" cy=\"14.5\" r=\".6\"/>",
-  chev:"<path d=\"M8 5l5 5-5 5\"/>"
+  chev:"<path d=\"M8 5l5 5-5 5\"/>",
+  calsrch:"<path d=\"M16 9V6.5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h4\"/><path d=\"M3 8.5h13M7 3v3M12 3v3\"/><circle cx=\"14.2\" cy=\"14.2\" r=\"2.6\"/><path d=\"m16.1 16.1 1.7 1.7\"/>"
 });
 var CHI = null;   // {cid, v:"info"|"shared"|"trips"|"polls", tab:"ph"|"pl"|"ln"|"dy"}
 function chMe(){ return acct.user && acct.user.uid; }
@@ -17044,29 +17064,42 @@ function chiClear(del){ var me = chMe(), cid = CHI && CHI.cid, c = CH.byId[cid];
     else { chMetaUpd.sig = ""; chMetaUpd(); chiRender(); toast("Chat geleert", false); } }); }
 
 /* ---------- Suche im Chat ---------- */
-var CHS = null;   // {q, hits:[Nachricht], i, list}
+var CHS = null;   // {q, hits:[Nachricht, neueste zuerst], i}
+/* Suche im Chat wie WhatsApp (Ferdinand 20.12.2026, IMG_3564): kein eigenes Fenster/keine Trefferliste. Oben Suchfeld + × statt Kopf,
+   unten über der Tastatur ↑/↓-Kapsel (älterer/neuerer Treffer) und Kalender (zum Tag springen). Suchen-Taste springt zum neuesten Treffer. */
 function chsText(m){ return [m.t, m.poll && m.poll.q, m.poll && m.poll.o.map(function(o){ return o.t; }).join(" "), m.place && m.place.n, m.photo && m.photo.n, m.day && m.day.st.map(function(s){ return s.n; }).join(" ")].filter(Boolean).join(" · "); }
-function chsStart(){ if(!chOpen) return; chiClose(true); CHS = {q:"", hits:[], i:-1, list:true};
+function chsStart(){ if(!chOpen) return; chiClose(true); CHS = {q:"", hits:[], i:-1};
   var hd = document.querySelector("#chView .ch-head"); if(!hd) return; hd.classList.add("srch");
-  hd.innerHTML = "<label class=\"chs-f\">"+ic("search")+"<input type=\"text\" id=\"chsIn\" class=\"chs-in\" placeholder=\"Im Chat suchen\" aria-label=\"Im Chat suchen\" autocomplete=\"off\" autocorrect=\"off\" spellcheck=\"false\" enterkeyhint=\"search\"></label><button type=\"button\" class=\"chs-x\" data-act=\"chsx\" aria-label=\"Suche beenden\">"+ic("close")+"</button>";
-  var cv = document.querySelector("#chView .ch-conv"); if(cv && !$("chsRes")){ var r = document.createElement("div"); r.id = "chsRes"; r.className = "chs-res"; cv.appendChild(r); }
-  chsList(); var i = $("chsIn"); if(i){ i.addEventListener("input", function(){ chsSet(i.value); }); try { i.focus({preventScroll:true}); } catch(e){ i.focus(); } } }
-function chsSet(v){ if(!CHS) return; CHS.q = v; var q = norm(v.trim()); CHS.hits = q ? chiMsgs().filter(function(m){ return norm(chsText(m)).indexOf(q) > -1; }).reverse() : []; CHS.i = -1; CHS.list = true; chsList(); }
-function chsList(){ var r = $("chsRes"), bar = $("chsBar"); if(bar) bar.remove(); chsMarkOff(); var cv = document.querySelector("#chView .ch-conv"); if(cv) cv.classList.toggle("chs-on", !!CHS && CHS.list); if(!r || !CHS) return;
-  r.hidden = !CHS.list; if(!CHS.list) return; var q = norm(CHS.q.trim()), me = chMe();
-  if(!q){ r.innerHTML = "<p class=\"note chi-none\">Suche nach Wörtern, Orten oder Abstimmungen in diesem Chat.</p>"; return; }
-  if(!CHS.hits.length){ r.innerHTML = "<p class=\"note chi-none\">Keine Treffer für „"+esc(CHS.q.trim())+"“.</p>"; return; }
-  r.innerHTML = "<div class=\"chi-lb\">"+CHS.hits.length+(CHS.hits.length===1 ? " Treffer" : " Treffer")+"</div><div class=\"chi-isl\">"+CHS.hits.map(function(m, i){
-    return "<button type=\"button\" class=\"chi-row chs-row\" data-act=\"chsgo\" data-i=\""+i+"\">"+(m.from===me ? "<span class=\"chi-ri\">"+ic("user")+"</span>" : chAv(m.from, "chs-av"))+"<span class=\"chi-rt\"><span class=\"chs-l1\"><span>"+esc(m.from===me ? "Du" : chName(m.from))+"</span><small>"+esc(chTime(m.at))+"</small></span><span class=\"chs-tx\">"+chHl(chsText(m), q, 90)+"</span></span></button>"; }).join("")+"</div>"; }
+  hd.innerHTML = "<label class=\"chs-f\">"+ic("search")+"<input type=\"text\" id=\"chsIn\" class=\"chs-in\" placeholder=\"Suchen\" aria-label=\"Im Chat suchen\" autocomplete=\"off\" autocorrect=\"off\" spellcheck=\"false\" enterkeyhint=\"search\"></label><button type=\"button\" class=\"chs-x\" data-act=\"chsx\" aria-label=\"Suche beenden\">"+ic("close")+"</button>";
+  var cv = document.querySelector("#chView .ch-conv"); if(cv) cv.classList.add("chs-on");
+  chsBar(); var i = $("chsIn"); if(i){ i.addEventListener("input", function(){ chsSet(i.value); });
+    i.addEventListener("keydown", function(e){ if(e.key==="Enter"){ e.preventDefault(); if(CHS && CHS.hits.length) chsGo(0); i.blur(); } });
+    try { i.focus({preventScroll:true}); } catch(e){ i.focus(); } } }
+function chsSet(v){ if(!CHS) return; CHS.q = v; var q = norm(v.trim()); CHS.hits = q ? chiMsgs().filter(function(m){ return norm(chsText(m)).indexOf(q) > -1; }).reverse() : []; CHS.i = -1; chsMarkOff(); chsBar(); }
 function chsMarkOff(){ document.querySelectorAll("#chMsgs .ch-msg.chs-cur").forEach(function(e){ e.classList.remove("chs-cur"); var b = e.querySelector(".ch-bub"); if(b && b.__t != null){ b.innerHTML = b.__t; b.__t = null; } }); }
-function chsGo(i){ if(!CHS || !CHS.hits[i]) return; CHS.i = i; CHS.list = false; var r = $("chsRes"); if(r) r.hidden = true; var cv = document.querySelector("#chView .ch-conv"); if(cv) cv.classList.remove("chs-on");
-  if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+// Leiste unten: ↑ älter · ↓ neuer in einer Kapsel, Mitte leise „2 von 5“, rechts Kalender (verstecktes Datumsfeld)
+function chsBar(){ var cv = document.querySelector("#chView .ch-conv"), bar = $("chsBar"); if(!CHS || !cv) return;
+  if(!bar){ bar = document.createElement("div"); bar.id = "chsBar"; bar.className = "chs-bar";
+    bar.innerHTML = "<div class=\"chs-ud\"><button type=\"button\" class=\"chs-b\" data-act=\"chsnext\" data-d=\"1\" aria-label=\"Älterer Treffer\">"+ic("up")+"</button><button type=\"button\" class=\"chs-b\" data-act=\"chsnext\" data-d=\"-1\" aria-label=\"Neuerer Treffer\">"+ic("down")+"</button></div><span class=\"chs-n\"></span>"+
+      "<label class=\"chs-cal\" aria-label=\"Nach Datum suchen\">"+ic("calsrch")+"<input type=\"date\" id=\"chsDate\" tabindex=\"-1\"></label>";
+    cv.appendChild(bar); var d = bar.querySelector("#chsDate"); d.addEventListener("change", function(){ chsDay(d.value); });
+    // Kalender: Datumsauswahl direkt öffnen (Safari ab 16.4: showPicker), sonst wirkt der Tipp aufs unsichtbare Feld darüber
+    bar.querySelector(".chs-cal").addEventListener("click", function(e){ if(e.target===d) return; e.preventDefault(); try { d.showPicker(); } catch(x){ d.focus(); d.click(); } }); }
+  var n = CHS.hits.length, i = CHS.i, q = CHS.q.trim(), bs = bar.querySelectorAll(".chs-b");
+  bs[0].disabled = !n || i >= n-1; bs[1].disabled = i <= 0;
+  bar.querySelector(".chs-n").textContent = !q ? "" : !n ? "Keine Treffer" : i < 0 ? n+" Treffer" : (i+1)+" von "+n; }
+function chsGo(i){ if(!CHS || !CHS.hits[i]) return; CHS.i = i;
   var m = CHS.hits[i]; chsMarkOff(); chReJump(m.id); var e = document.querySelector("#chMsgs .ch-msg[data-mid=\""+m.id+"\"]");
   if(e){ e.classList.add("chs-cur"); var b = e.querySelector(".ch-bub"); if(b && m.t){ b.__t = b.innerHTML; b.innerHTML = chHl(m.t, norm(CHS.q.trim())).replace(/\n/g, "<br>"); } }
-  var bar = $("chsBar"); if(!bar && cv){ bar = document.createElement("div"); bar.id = "chsBar"; bar.className = "chs-bar"; cv.appendChild(bar); }
-  if(bar) bar.innerHTML = "<span>"+(i+1)+" von "+CHS.hits.length+"</span><button type=\"button\" class=\"chs-b\" data-act=\"chsnext\" data-d=\"1\" aria-label=\"Älterer Treffer\""+(i >= CHS.hits.length-1 ? " disabled" : "")+">"+ic("up")+"</button>"+
-    "<button type=\"button\" class=\"chs-b\" data-act=\"chsnext\" data-d=\"-1\" aria-label=\"Neuerer Treffer\""+(i <= 0 ? " disabled" : "")+">"+ic("down")+"</button><button type=\"button\" class=\"chs-b\" data-act=\"chslist\" aria-label=\"Alle Treffer\">"+ic("list")+"</button>"; }
-function chsEnd(silent){ if(!CHS) return; CHS = null; chsMarkOff(); var r = $("chsRes"), bar = $("chsBar"); if(r) r.remove(); if(bar) bar.remove();
+  chsBar(); }
+// ↑ ohne gewählten Treffer = neuester Treffer
+function chsStep(d){ if(!CHS || !CHS.hits.length) return; chsGo(CHS.i < 0 ? 0 : CHS.i + d); }
+// Kalender: erste Nachricht ab diesem Tag (sonst die letzte davor)
+function chsDay(v){ if(!v) return; var p = v.split("-"), t = new Date(+p[0], +p[1]-1, +p[2]).getTime(), L = chiMsgs(); if(!L.length) return;
+  var m = null; for(var k = 0; k < L.length; k++){ if((L[k].at||0) >= t){ m = L[k]; break; } }
+  if(!m){ m = L[L.length-1]; toast("Keine Nachrichten ab diesem Tag", false); }
+  var i = $("chsIn"); if(i) i.blur(); chsMarkOff(); if(CHS) CHS.i = -1; chsBar(); chReJump(m.id); }
+function chsEnd(silent){ if(!CHS) return; CHS = null; chsMarkOff(); var bar = $("chsBar"); if(bar) bar.remove();
   var cv = document.querySelector("#chView .ch-conv"); if(cv) cv.classList.remove("chs-on");
   if(silent) return; var hd = document.querySelector("#chView .ch-head"); if(hd){ hd.classList.remove("srch"); hd.innerHTML = chHeadIn(chOpen ? chPartner(chOpen) : ""); } }
 /* Herunterziehen am oberen Rand (iOS federt die Seite nach): die ganze Seite darf mitgehen, die Kopfzeile mit Zurück-Knopf bleibt
@@ -17929,7 +17962,10 @@ function chDnGo(){ var box = $("chMsgs"); if(!box) return; chDnStop();
       D = chDnDauer(end() - from, h) * 1000;
     // Finger oder Mausrad greift ein: Bewegung sofort beenden
     if(!box.__dnStop){ box.__dnStop = true; ["touchstart", "wheel"].forEach(function(n){ box.addEventListener(n, chDnStop, {passive:true}); }); }
-    (function st(now){ var k = (now - t0) / D;
+    // Uhr der Bewegung: je Bild höchstens 34 ms weiter. Bleibt ein Bild hängen (langsames Gerät, Aufbau vieler Zeilen),
+    // fährt die Bewegung danach dort weiter, statt einen großen Satz zu machen (Klicktests 20.12.2026: erstes Bild sprang 4725 px)
+    var vt = 0, last = t0;
+    (function st(now){ vt += Math.min(34, Math.max(0, now - last)); last = now; var k = vt / D;
       box.scrollTop = chDnStelle(from, end(), h, k);
       if(k < 1) CHDN.raf = requestAnimationFrame(st); else { CHDN.raf = 0; box.scrollTop = end(); chDnQ(); } })(t0); }); }
 var CHDNHTML = "<button type=\"button\" class=\"ch-dn\" data-act=\"chdown\" aria-label=\"Nach unten\" tabindex=\"-1\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5.5 8l4.5 4.5L14.5 8\"/></svg><span class=\"ch-dnn\" hidden></span></button>";
@@ -36655,9 +36691,7 @@ document.addEventListener("click", function(e){
     case "chidel": chiClear(true); break;
     case "chisearch": chsStart(); break;
     case "chsx": chsEnd(); break;
-    case "chsgo": chsGo(+t.getAttribute("data-i")); break;
-    case "chsnext": if(CHS) chsGo(CHS.i + (+t.getAttribute("data-d"))); break;
-    case "chslist": if(CHS){ CHS.list = true; chsList(); } break;
+    case "chsnext": chsStep(+t.getAttribute("data-d")); break;
     case "rcopen": closeMenus(); rcOpen(t.getAttribute("data-trip") || S.cur); break;
     case "chgrpren": chGrpRename(); break;
     case "chgrpadd": chGrpAddOpen(); break;
@@ -39681,9 +39715,12 @@ function kvSpace(){ // Platz zwischen Kopfleiste und KI-Knopf
 function kvLineRender(){
   var el = $("kvLine"); if(!el) return;
   var s = kvStops(), ro = isRO();
-  if(!s || (!s.ids.length && ro)){ if(!el.hidden){ el.hidden = true; el._h = ""; } kvPlanClose(); return; }
-  var ids = s.ids, n = ids.length, nx = cur===todayKey() ? kvNext(ids) : -1, sp = kvSpace();
-  var STEP = 40, cap = Math.max(3, Math.floor((sp.bot - sp.top - 24 - (ro ? 0 : 38) - 16) / STEP));
+  if(!s || (!s.ids.length && ro)){ if(!el.hidden){ el.hidden = true; el._h = ""; } kvPlanClose(); kvDfClose(); return; }
+  // Erledigte Stopps als blasser Stapel oben (Ferdinand 20.12.2026, Entwurf A „Gestapelt“): Haken + Zahl, Antippen fächert sie nach rechts auf (kvDfOpen)
+  var nxId = cur===todayKey() ? s.ids[kvNext(s.ids)] : null, dnIds = s.ids.filter(function(id){ return T().done[id] && P(id).k!=="slot"; });
+  var ids = s.ids.filter(function(id){ return dnIds.indexOf(id) < 0; }), n = ids.length, nx = nxId ? ids.indexOf(nxId) : -1, sp = kvSpace();
+  if(!dnIds.length) kvDfClose();
+  var STEP = 40, cap = Math.max(3, Math.floor((sp.bot - sp.top - 24 - (ro ? 0 : 38) - (dnIds.length ? STEP : 0) - 16) / STEP));
   var a = 0, b = n; // sichtbarer Ausschnitt [a, b)
   if(n > cap){
     var vis = cap - 2, f = kvOff!=null ? kvOff : Math.max(0, (nx < 0 ? 0 : nx) - 1);
@@ -39691,6 +39728,7 @@ function kvLineRender(){
     if(a===1){ a = 0; } if(b===n - 1){ b = n; } // ein einzelner Rest: lieber zeigen als „+1“
   }
   var h = "";
+  if(dnIds.length) h += "<button type=\"button\" class=\"kv-dg"+(KVDF ? " on" : "")+"\" data-act=\"kvdone\" style=\"--dc:"+dayColor(s.d)+"\" aria-expanded=\""+!!KVDF+"\" aria-label=\""+dnIds.length+" erledigte "+(dnIds.length===1 ? "Stopp" : "Stopps")+" zeigen\"><span class=\"kv-dgs\" aria-hidden=\"true\">"+KVCHK+"</span><b aria-hidden=\"true\">"+dnIds.length+"</b></button>";
   if(a > 0) h += "<button type=\"button\" class=\"kv-more\" data-act=\"kvshift\" data-to=\""+Math.max(0, a - (b - a))+"\" aria-label=\""+a+" Stopps davor zeigen\">+"+a+"</button>";
   for(var i = a; i < b; i++){ var id = ids[i], p = P(id), dn = !!T().done[id], isN = i===nx && !ro;
     var lbl = p.k==="slot" ? "" : stopNo(id, cur);
@@ -39701,12 +39739,29 @@ function kvLineRender(){
   }
   if(b < n) h += "<button type=\"button\" class=\"kv-more\" data-act=\"kvshift\" data-to=\""+b+"\" aria-label=\""+(n - b)+" Stopps danach zeigen\">+"+(n - b)+"</button>";
   if(!ro) h += "<button type=\"button\" class=\"kv-add\" data-act=\"dayadd\" aria-label=\"Ort zum Tag hinzufügen\">"+ic("plus")+"</button>";
-  if(!n && !ro) h = "<button type=\"button\" class=\"kv-add\" data-act=\"dayadd\" aria-label=\"Ort zum Tag hinzufügen\">"+ic("plus")+"</button>";
+  if(!n && !dnIds.length && !ro) h = "<button type=\"button\" class=\"kv-add\" data-act=\"dayadd\" aria-label=\"Ort zum Tag hinzufügen\">"+ic("plus")+"</button>";
   if(el.hidden) el.hidden = false;
   if(el._h!==h){ el._h = h; el.innerHTML = h; }
   kvLinePlace();
+  if(KVDF) kvDfOpen(true);
   if(!$("kvPlan").hidden) kvPlanRender();
 }
+/* Fächer der erledigten Stopps: kleine Glaskapsel rechts neben dem Stapel, blasse Kreise mit Nummer (Tipp = Ort zeigen wie im Plan), „‹“ schließt.
+   Tipp daneben schließt nur den Fächer. */
+var KVDF = false;
+function kvDfClose(){ KVDF = false; var f = $("kvDf"); if(f) f.remove(); var g = document.querySelector("#kvLine .kv-dg"); if(g){ g.classList.remove("on"); g.setAttribute("aria-expanded", "false"); } }
+function kvDfOpen(again){ var g = document.querySelector("#kvLine .kv-dg"), s = kvStops(); if(!g || !s){ kvDfClose(); return; }
+  var dn = s.ids.filter(function(id){ return T().done[id] && P(id).k!=="slot"; }); if(!dn.length){ kvDfClose(); return; }
+  KVDF = true; g.classList.add("on"); g.setAttribute("aria-expanded", "true");
+  var f = $("kvDf"), neu = !f; if(neu){ f = document.createElement("div"); f.id = "kvDf"; f.className = "kvdf"; f.setAttribute("role", "group"); f.setAttribute("aria-label", "Erledigte Stopps"); document.body.appendChild(f); }
+  var h = dn.map(function(id){ var p = P(id); return "<button type=\"button\" class=\"kv-dfi\" data-act=\"kvgo\" data-id=\""+id+"\" style=\"--dc:"+dayColor(s.d)+"\" aria-label=\"Stopp "+esc(stopNo(id, cur)+": "+(p.n || "Ort"))+" (erledigt)\"><i>"+esc(stopNo(id, cur) || "·")+"</i></button>"; }).join("")+
+    "<button type=\"button\" class=\"kv-dfx\" data-act=\"kvdone\" aria-label=\"Erledigte zuklappen\">"+ic("back")+"</button>";
+  if(f._h!==h){ f._h = h; f.innerHTML = h; }
+  var r = g.getBoundingClientRect(), ln = $("kvLine").getBoundingClientRect();
+  f.style.left = Math.round(ln.right + 8)+"px"; f.style.top = Math.round(r.top + r.height/2 - f.offsetHeight/2)+"px";
+  if(neu && !again) f.classList.add("in"); }
+// Tipp neben den Fächer schließt ihn (der Tipp wirkt nicht weiter)
+document.addEventListener("pointerdown", function(e){ if(!KVDF || !e.target.closest || e.target.closest("#kvDf,#kvLine .kv-dg")) return; e.stopImmediatePropagation(); kvDfClose(); }, true);
 function kvLinePlace(){
   var el = $("kvLine"); if(!el || el.hidden) return; var sp = kvSpace(), hh = el.offsetHeight;
   var y = Math.round((sp.top + sp.bot)/2 - hh/2); y = Math.max(Math.round(sp.top + 8), y);
@@ -40128,7 +40183,8 @@ document.addEventListener("click", function(e){
     if(sheetState!=="min") setSheet("min"); if(!$("srchPop").hidden) closeSearch();
     tmTab = ""; tmQ = ""; $("tripMenu").innerHTML = tmHTML(); tmPh(); // frisch: Welt oder Reise (Globus kann sich seit dem letzten Aufbau geändert haben)
     $("tripMenu").hidden = false; $("tripBtn").setAttribute("aria-expanded", true); placeFloating(); kvTopRender(); }
-  else if(a==="kvplan"){ if($("kvPlan").hidden) kvPlanOpen(); else kvPlanClose(); }
+  else if(a==="kvplan"){ kvDfClose(); if($("kvPlan").hidden) kvPlanOpen(); else kvPlanClose(); }
+  else if(a==="kvdone"){ if(KVDF) kvDfClose(); else { kvPlanClose(); kvDfOpen(); } }
   else if(a==="kvplanx") kvPlanClose();
   else if(a==="kvfull"){ kvPlanClose(); closeMenus(); if(!$("srchPop").hidden) closeSearch(true); tab = "day"; sheetTab = "day"; renderSheet(); setSheet("mid"); kvLoop(); }
   else if(a==="kvshift"){ kvOff = parseInt(t.getAttribute("data-to"), 10) || 0; kvLineRender(); }
@@ -40137,7 +40193,7 @@ document.addEventListener("click", function(e){
   else if(a==="kvleg"){ var li = parseInt(t.getAttribute("data-leg"), 10); kvLegOpen = kvLegOpen===li ? -1 : li; kvPlanRender(); }
   // Ferdinand 20.12.2026: Ort aus der Tagesleiste öffnete die Ortskarte, die Karte zoomte aber nicht hin (nur Mitte, verdeckt von der Ortskarte)
   // → hineinzoomen (mind. 16) und Punkt über der Ortskarte frei halten, wie jeder andere Einstieg (revealPoint, FALLEN)
-  else if(a==="kvgo"){ var id = t.getAttribute("data-id"), p = P(id); kvPlanClose(); if(!p) return; select(id); if(map && hasLoc(p)) revealPoint(p, 16, true); }
+  else if(a==="kvgo"){ var id = t.getAttribute("data-id"), p = P(id); kvPlanClose(); kvDfClose(); if(!p) return; select(id); if(map && hasLoc(p)) revealPoint(p, 16, true); }
   else if(a==="kvsrch") kvOpen("s");
   else if(a==="kvwish") kvOpen("w");
   else if(a==="kvsel"){ var k = t.getAttribute("data-k"); if(kvWhich()!==k) kvOpen(k); }
@@ -40146,7 +40202,7 @@ document.addEventListener("click", function(e){
 $("sheetOpen").addEventListener("click", function(){ if(!kv()) return; if(KVSR) closeSearch(true); if(sheetTab==="wish"){ tab = "day"; renderSheet(); } kvLoop(); }, true);
 // Wechsel des Tages/der Reise: Linie wieder um den nächsten Stopp
 var kvCur0 = "";
-setInterval(function(){ if(!kv()) return; var k = (S && S.cur)+"|"+cur; if(k!==kvCur0){ kvCur0 = k; kvOff = null; kvLegOpen = -1; kvLineRender(); } }, 500);
+setInterval(function(){ if(!kv()) return; var k = (S && S.cur)+"|"+cur; if(k!==kvCur0){ kvCur0 = k; kvOff = null; kvDfClose(); kvLegOpen = -1; kvLineRender(); } }, 500);
 window.addEventListener("resize", function(){ if(kv()){ kvLineRender(); kvPlace(); } });
 // Tipp neben den kompakten Plan schließt ihn (der Tipp wirkt dann nicht weiter) – Hinweis unten (#toast, „Rückgängig“) zählt nicht als daneben (Ferdinand 10.12.2026)
 document.addEventListener("pointerdown", function(e){ var P0 = $("kvPlan"); if(!P0 || P0.hidden || !e.target.closest) return;

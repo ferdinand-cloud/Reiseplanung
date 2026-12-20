@@ -5444,23 +5444,8 @@ body.mouse .ls-sw > .ls-row{transition:transform .2s ease}
 .ch-head.srch .chs-f{flex:1;min-width:0;display:flex;align-items:center;gap:9px;height:46px;border-radius:23px;padding:0 14px 0 16px;color:var(--muted);background:var(--pg-btn,var(--fill));-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 0 0 .5px rgba(0,0,0,.05)}
 .ch-head.srch .chs-f svg{width:19px;height:19px;flex:0 0 19px}
 .ch-head.srch .chs-x{display:grid;background:var(--pg-btn,var(--fill));-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
-.chs-res{position:absolute;left:0;right:0;bottom:0;top:0;z-index:2;overflow-y:auto;-webkit-overflow-scrolling:touch;background:color-mix(in srgb,var(--ink) 4%,var(--sheet));padding:calc(var(--chhd) + 64px) 0 calc(var(--sab) + 20px)}
-.chs-res[hidden]{display:none}
 .ch-conv.chs-on>.ch-comp{visibility:hidden}
-.chs-row{align-items:flex-start}
-.chs-av{width:32px;height:32px;border-radius:50%;flex:0 0 32px;object-fit:cover;font-size:13px}
-.chs-av.init{display:grid;place-items:center;color:#fff;font-weight:600;background:hsl(var(--avh,210) 30% 62%)}
-.chs-l1{display:flex;justify-content:space-between;gap:8px;font:500 13.5px/1.3 var(--f-body)}
-.chs-l1 small{color:var(--muted);font-weight:400;flex:none}
-.chs-tx{display:block;font:400 15px/1.35 var(--f-body);white-space:normal;margin-top:2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
 .ch-msg.chs-cur .ch-bub{box-shadow:0 0 0 2.5px color-mix(in srgb,var(--accent) 55%,transparent)}
-.chs-bar{position:absolute;z-index:5;left:12px;right:12px;bottom:calc(var(--sab) + 12px);height:58px;border-radius:29px;display:flex;align-items:center;gap:8px;padding:0 8px 0 20px;
-  background:var(--pg-sheet,var(--sheet));-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:0 0 0 .5px rgba(0,0,0,.06),0 4px 18px rgba(0,0,0,.10)}
-.chs-bar>span{flex:1;font:500 15px/1 var(--f-body)}
-.chs-b{width:42px;height:42px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;background:var(--fill);color:var(--accent);cursor:pointer}
-.chs-b:last-child{color:var(--ink)}
-.chs-b[disabled]{opacity:.35}
-.chs-b svg{width:20px;height:20px}
 .ch-conv:has(.chs-bar)>.ch-comp{visibility:hidden}
 .chs-f .chs-in{flex:1;min-width:0;height:100%;border:0;border-radius:0;background:none;padding:0;margin:0;font:400 17px/1.2 var(--f-body);color:var(--ink);outline:none;box-shadow:none;-webkit-appearance:none;appearance:none}
 .chs-f .chs-in::placeholder{color:var(--muted)}
@@ -7395,6 +7380,22 @@ body.k2e .kvline:not([hidden]){display:flex;flex-direction:column;align-items:ce
 .kv-st.slot{background:var(--sheet,#fff);color:var(--muted);box-shadow:inset 0 0 0 1.6px color-mix(in srgb,var(--dc) 70%,transparent)}
 .kv-st.dn{background:var(--sheet,#fff);color:var(--dc);box-shadow:inset 0 0 0 1.8px var(--dc)}
 .kv-st.dn svg{width:15px;height:15px}
+/* Erledigte als blasser Stapel (Ferdinand 20.12.2026, Entwurf A „Gestapelt“): ein Kreis mit Haken, dahinter zwei angedeutete Kreise, kleine Zahl oben rechts */
+.kv-dg{position:relative;width:32px;height:32px;margin-top:6px;border:0;padding:0;border-radius:50%;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;flex:none}
+.kv-dgs{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--dc) 22%,var(--sheet,#fff));color:color-mix(in srgb,var(--dc) 85%,#000 0%);
+  box-shadow:0 -3px 0 -1px color-mix(in srgb,var(--dc) 14%,var(--sheet,#fff)),0 -6px 0 -2px color-mix(in srgb,var(--dc) 9%,var(--sheet,#fff))}
+.kv-dgs svg{width:14px;height:14px}
+.kv-dg b{position:absolute;top:-7px;right:-6px;min-width:15px;height:15px;padding:0 3px;border-radius:8px;background:var(--sheet,#fff);color:var(--muted);font:600 10px/15px var(--f-body);text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.kv-dg.on .kv-dgs{background:var(--sheet,#fff);box-shadow:inset 0 0 0 1.6px color-mix(in srgb,var(--dc) 70%,transparent)}
+#kvDf{position:fixed;z-index:60;display:flex;align-items:center;gap:8px;padding:6px 6px 6px 8px;border-radius:24px;background:var(--glass,rgba(255,255,255,.72));
+  -webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border:1px solid var(--glass-bd,rgba(255,255,255,.7));box-shadow:0 8px 26px rgba(20,22,30,.16);transform-origin:0 50%}
+#kvDf.in{animation:kvdfIn .3s cubic-bezier(.34,1.3,.64,1)}
+@keyframes kvdfIn{from{transform:scaleX(.3);opacity:0}}
+#kvDf .kv-dfi{width:32px;height:32px;border:0;padding:0;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--dc) 22%,var(--sheet,#fff));color:color-mix(in srgb,var(--dc) 80%,#000 10%);font:600 13px/1 var(--f-body);cursor:pointer}
+#kvDf .kv-dfi i{font-style:normal}
+#kvDf .kv-dfx{width:28px;height:32px;border:0;padding:0;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer}
+#kvDf .kv-dfx svg{width:18px;height:18px;stroke-width:1.25px}
+@media (prefers-reduced-motion: reduce){ #kvDf.in{animation:none} }
 body.ro .kv-st.nx{box-shadow:0 0 0 3px var(--sheet,#fff),0 0 0 5px var(--dc)}
 .kv-nxl{position:absolute;left:44px;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:14px;white-space:nowrap;color:var(--ink);background:var(--lg-bg);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);border:.5px solid var(--lg-bd);box-shadow:var(--lg-sh);pointer-events:none}
 .kv-nxl b{font:600 13.5px/1.2 var(--f-body)}
@@ -8133,7 +8134,9 @@ body.k2e.kb-sheet .sheetclip{bottom:0;border-radius:0}
 :root[data-theme="dark"] .fb-ck{box-shadow:0 0 0 2px #1C1C1E}
 
 /* ===== Entdecken randlos (Punkt 6, Ferdinand 09.12.2026: „Foto beginnt unter Stories“): Kacheln bis an den linken, rechten und unteren Rand wie Reels;
-   Stories bleiben oben auf hellem Grund, darunter blendet das Foto weich ein (feste Verlaufsschicht unter der Stories-Leiste, bewegt sich nicht) ===== */
+   Stories bleiben oben auf hellem Grund.
+   Übergang oben seit 20.12.2026 (Ferdinand, Entwurf B „Karte mit runden Ecken“, IMG_3568: der weiße Verlauf ins Foto gefiel nicht): KEIN Verlauf mehr,
+   das Foto ist eine Karte mit runden oberen Ecken (28 px), links/rechts 8 px eingerückt, klare Kante mit feinem Schatten; unten weiter bis zum Rand ===== */
 body.k2e #dcView{--dcbg:#F6F7F8;padding-left:0;padding-right:0;padding-bottom:0;background:var(--dcbg)}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) body.k2e #dcView{--dcbg:#1C1C1E} }
 :root[data-theme="dark"] body.k2e #dcView{--dcbg:#1C1C1E}
@@ -8142,11 +8145,11 @@ body.k2e #dcView .dc-bar.fb-one{margin:0 16px 4px}
 /* Eingeklappter Filtergriff: Liste und Entdecken gleich in Größe, Höhe und Lage (Ferdinand 09.12.2026, Punkt 4 Runde 2) – Maß ist die Liste */
 body.k2e #dcView .dc-bar.fb-one{margin-top:var(--fbtop,-8px)}
 body.k2e #stRowBox{margin:0;position:relative;z-index:3;background:var(--dcbg)}
-body.k2e #stRowBox::after{content:"";position:absolute;left:0;right:0;top:100%;height:56px;background:linear-gradient(180deg,var(--dcbg),color-mix(in srgb,var(--dcbg) 55%,transparent) 45%,transparent);pointer-events:none}
-body.k2e #dcView .dc-feed{border-radius:0}
+body.k2e #dcView .dc-feed{position:relative;z-index:3;margin:8px 8px 0;border-radius:28px 28px 0 0}
+body.k2e:not(.dcfull) #dcView .dc-feed:has(.dc-reel){box-shadow:0 -1px 0 rgba(60,60,67,.08),0 -6px 20px rgba(0,0,0,.1)}
 body.k2e #dcView .dc-card.dc-reel{padding:0}
 body.k2e #dcView .dc-rc{border-radius:0}
-body.k2e #dcView .dc-pn{top:62px}
+body.k2e #dcView .dc-pn{top:18px}
 body.k2e #dcView .dc-info{bottom:calc(var(--nbs) + 16px);left:16px}
 body.k2e #dcView .dc-side{bottom:calc(var(--nbs) + 16px)}
 body.k2e #dcView .dc-end{padding:20px 16px calc(var(--nbs) + 20px)}
@@ -8157,7 +8160,9 @@ body.k2e #dcView .dc-end{padding:20px 16px calc(var(--nbs) + 20px)}
 .dc-fs .fs-out,body.dcfull .dc-fs .fs-in{display:none}
 body.dcfull .dc-fs .fs-out{display:block}
 .dc-rc .dc-pn{right:50px}
-body.k2e #dcView .dc-fs{top:62px}
+body.k2e #dcView .dc-fs{top:14px;right:14px}
+body.k2e #dcView .dc-rc .dc-pn{right:54px}
+body.dcfull #dcView .dc-feed{margin:0;border-radius:0}
 body.dcfull #dcView .fb-one,body.dcfull #stRowBox,body.dcfull .tabbar{display:none !important}
 body.dcfull #dcView{padding-top:0 !important}
 body.dcfull #dcView .dc-fs{top:calc(env(safe-area-inset-top,0px) + 8px)}
@@ -10182,3 +10187,17 @@ body.k2e .lyk-b[aria-pressed="true"] .lyk-c,#body .dkb.on .dkc,body.k2e #body .k
 #viaAsk .va-del{color:var(--del,#c4584f);background:color-mix(in srgb,var(--del,#c4584f) 14%,var(--sheet,#fff))}
 #viaAsk button:active{transform:scale(.92)}
 @keyframes viaAskIn{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:none}}
+
+/* Suche im Chat wie WhatsApp (Ferdinand 20.12.2026, IMG_3564): oben Feld + ×, unten über der Tastatur ↑/↓-Kapsel und Kalender, keine Trefferliste */
+.chs-bar{position:absolute;z-index:5;left:12px;right:12px;bottom:calc(var(--sab) + 8px);height:48px;display:flex;align-items:center;gap:10px;pointer-events:none}
+.chview.conv.kbt .chs-bar{bottom:8px}
+.chs-bar>*{pointer-events:auto}
+.chs-ud{display:flex;height:48px;border-radius:24px;padding:0 4px;background:var(--pg-btn,var(--fill));-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:0 0 0 .5px rgba(0,0,0,.06),0 2px 10px rgba(0,0,0,.06)}
+.chs-b{width:52px;height:48px;border-radius:24px;border:0;padding:0;display:grid;place-items:center;background:none;color:var(--ink);cursor:pointer}
+.chs-b[disabled]{opacity:.3}
+.chs-b svg{width:22px;height:22px;stroke-width:1.25}
+.chs-bar>.chs-n{flex:1;text-align:center;font:400 13.5px/1.2 var(--f-body);color:var(--muted);pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chs-cal{position:relative;flex:0 0 48px;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:var(--ink);background:var(--pg-btn,var(--fill));-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:0 0 0 .5px rgba(0,0,0,.06),0 2px 10px rgba(0,0,0,.06);cursor:pointer;overflow:hidden}
+.chs-cal svg{width:22px;height:22px;stroke-width:1.25}
+.chs-cal input{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;padding:0;margin:0;pointer-events:none}
+.ch-head.srch .chs-x{box-shadow:0 0 0 .5px rgba(0,0,0,.06),0 2px 10px rgba(0,0,0,.06)}

@@ -3,7 +3,8 @@ import YovamoKern
 
 /// Wegpunkte einer Etappe setzen (Web startViaPick/viaBanner/addVia, Datenfeld `via`):
 /// Knopf an der Etappe im kompakten Plan → Karte im Wählmodus. Tipp auf die Karte setzt einen Punkt an der günstigsten Stelle,
-/// Tipp auf einen Wegpunkt entfernt ihn; oben die Glas-Kapsel „Fußweg lenken · A → B“ mit „Fertig“.
+/// Tipp auf einen Wegpunkt zeigt daneben zwei Kreise: Mülleimer rot links (löscht), × rechts (Ferdinand 20.12.2026, Web viaAskOpen);
+/// oben die Glas-Kapsel „Fußweg lenken · A → B“ mit „Fertig“.
 /// Außerhalb des Wählmodus öffnet ein Tipp auf einen Wegpunkt das Menü „Wegpunkt“ (Web openViaPop).
 @MainActor @Observable
 final class WegpunkteWahl {
@@ -21,8 +22,10 @@ final class WegpunkteWahl {
     var etappe: Etappe?
     /// Menü eines angetippten Wegpunkts (außerhalb des Wählmodus): Etappe und Stelle
     var menue: (Etappe, Int)?
-    /// Kurze Meldung oben in der Kapsel (Web toast „Wegpunkt entfernt“)
+    /// Kurze Meldung oben in der Kapsel (Web toast „Wegpunkt gelöscht“)
     var hinweis: String?
+    /// Kreise „Löschen“/× neben einem angetippten Wegpunkt im Wählmodus: Etappe und Lage des Punkts
+    var loeschFrage: (Etappe, Lage)?
 
     /// Marken-Kennung „v|<Stelle>|<Tag>|><Ziel-ID>“
     static func kennung(tag: String, nach: String, stelle: Int) -> String { "v|\(stelle)|\(tag)|>\(nach)" }
@@ -76,7 +79,7 @@ struct WegpunkteKapsel: View {
                     .font(.system(size: 14, weight: .semibold))
                     .lineLimit(1)
                 Text(WegpunkteWahl.shared.hinweis
-                     ?? (anzahl > 0 ? "Tippe auf die Karte, um einen Wegpunkt zu setzen, auf einen Wegpunkt, um ihn zu entfernen."
+                     ?? (anzahl > 0 ? "Tippe auf die Karte, um einen Wegpunkt zu setzen, auf einen Wegpunkt, um ihn zu löschen."
                                     : "Tippe auf die Karte, um einen Wegpunkt zu setzen."))
                     .font(.system(size: 12))
                     .foregroundStyle(Farbe.leise)
@@ -92,6 +95,42 @@ struct WegpunkteKapsel: View {
         .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 22))
         .padding(.horizontal, 12)
         .transition(.move(edge: .top).combined(with: .opacity))
+    }
+}
+
+/// Zwei runde Glas-Knöpfe neben einem angetippten Wegpunkt (Ferdinand 20.12.2026, BEWEGUNG 4 Nr. 10, Web `#viaAsk`):
+/// Mülleimer gedämpft rot links (löscht sofort), × rechts (schließt). Wachsen leicht federnd aus dem Punkt.
+struct WegpunktKnoepfe: View {
+    let loeschen: () -> Void
+    let schliessen: () -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Button(action: loeschen) {
+                Image(systemName: "trash")
+                    .font(.system(size: 18, weight: .regular))
+                    .foregroundStyle(Farbe.loeschen)
+                    .frame(width: 44, height: 44)
+                    .background(Circle().fill(Farbe.loeschen.opacity(0.14)))
+                    .contentShape(.circle)
+            }
+            .buttonStyle(.plain)
+            .glassEffect(.regular.interactive(), in: .circle)
+            .accessibilityLabel("Wegpunkt löschen")
+            .accessibilityIdentifier("wegpunkt-loeschen")
+            Button(action: schliessen) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 17, weight: .regular))
+                    .foregroundStyle(Farbe.text)
+                    .frame(width: 44, height: 44)
+                    .contentShape(.circle)
+            }
+            .buttonStyle(.plain)
+            .glassEffect(.regular.interactive(), in: .circle)
+            .accessibilityLabel("Abbrechen")
+            .accessibilityIdentifier("wegpunkt-abbrechen")
+        }
+        .shadow(color: .black.opacity(0.14), radius: 10, y: 6)
     }
 }
 

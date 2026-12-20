@@ -148,6 +148,94 @@ final class KarteAblaufTests: XCTestCase {
         XCTAssertEqual(n.dropFirst().first?.label, erster, "Früherer erster Stopp steht nicht an zweiter Stelle")
     }
 
+    /// Weg lenken (Ferdinand 20.12.2026): erneuter Tipp auf einen gesetzten Wegpunkt löscht ihn nicht sofort, sondern zeigt
+    /// daneben zwei Kreise: Mülleimer (rot) links, × rechts (Web viaAskOpen)
+    @MainActor func testWegpunktLoeschenMitKreisen() {
+        app = XCUIApplication()
+        app.launchArguments = ["-vorschau", "karte-wegpunkte"]
+        app.launch()
+        let fertig = app.buttons["Fertig"].firstMatch
+        XCTAssertTrue(fertig.waitForExistence(timeout: 15), "Wählmodus „Weg lenken“ startet nicht")
+        sleep(3)   // Karte zoomt auf die Etappe
+        let stelle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.62))
+        let wenige = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'um ihn zu löschen'")).firstMatch
+        let marke = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Wegpunkt'")).firstMatch
+        if !marke.exists {
+            stelle.tap()
+            XCTAssertTrue(wenige.waitForExistence(timeout: 5), "Tipp auf die Karte setzt keinen Wegpunkt")
+        }
+        sleep(1)
+        func antippen() { if marke.exists && marke.isHittable { marke.tap() } else { stelle.tap() } }
+        let muell = app.buttons["wegpunkt-loeschen"], kreuz = app.buttons["wegpunkt-abbrechen"]
+        antippen()
+        XCTAssertTrue(muell.waitForExistence(timeout: 5), "Tipp auf den Wegpunkt zeigt keinen Mülleimer")
+        XCTAssertTrue(kreuz.exists, "× fehlt")
+        XCTAssertLessThan(muell.frame.midX, kreuz.frame.midX, "Mülleimer steht nicht links vom ×")
+        bild("wegpunkt-0-kreise")
+        kreuz.tap()
+        XCTAssertTrue(muell.waitForNonExistence(timeout: 4), "× schließt die Kreise nicht")
+        XCTAssertTrue(wenige.exists, "× hat den Wegpunkt gelöscht")
+        XCTAssertTrue(fertig.exists, "× beendet den Wählmodus")
+        antippen()
+        XCTAssertTrue(muell.waitForExistence(timeout: 5), "Kreise kommen beim zweiten Tipp nicht")
+        muell.tap()
+        XCTAssertTrue(muell.waitForNonExistence(timeout: 4), "Mülleimer schließt die Kreise nicht")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Wegpunkt gelöscht'")).firstMatch.waitForExistence(timeout: 4),
+                      "Meldung „Wegpunkt gelöscht“ fehlt")
+        XCTAssertTrue(fertig.exists, "Löschen beendet den Wählmodus")
+        bild("wegpunkt-1-geloescht")
+    }
+
+    /// Ferdinand 20.12.2026: Ort in der Tagesleiste antippen öffnet die Ortskarte, die Karte zoomt aber nicht hin.
+    /// Jetzt: mindestens Zoom 16 und der Punkt liegt frei über der Ortskarte (Mac-Prüfung: vorher y 437 unter Oberkante 415, Zoom 15,64)
+    @MainActor func testOrtAusTagesleisteZoomtUndBleibtSichtbar() {
+        starten()
+        let stopp = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '1. '")).firstMatch
+        XCTAssertTrue(stopp.waitForExistence(timeout: 5), "Tageslinie fehlt")
+        let namen = app.staticTexts.matching(identifier: "kplan-name")
+        XCTAssertTrue(tippen(stopp, bis: namen.firstMatch, name: "ort-zoom"), "Tagesleiste öffnet nicht")
+        namen.element(boundBy: min(1, namen.count - 1)).tap()
+        let lage = app.descendants(matching: .any)["karte-ort-lage"]
+        XCTAssertTrue(lage.waitForExistence(timeout: 5), "Messpunkt fehlt")
+        let ende = Date().addingTimeInterval(8)
+        var wert = ""
+        while Date() < ende {
+            wert = (lage.value as? String) ?? ""
+            if !wert.isEmpty { break }
+            usleep(300_000)
+        }
+        bild("ort-aus-tagesleiste")
+        let t = wert.split(separator: ";").compactMap { Double($0) }
+        XCTAssertEqual(t.count, 3, "Keine Lage gemessen: \(wert)")
+        guard t.count == 3 else { return }
+        XCTAssertGreaterThan(t[1], 0, "Ortskarte nicht offen: \(wert)")
+        XCTAssertLessThan(t[0], t[1] - 16, "Punkt liegt unter der Ortskarte: \(wert)")
+        XCTAssertGreaterThan(t[0], 100, "Punkt liegt unter der Kopfleiste: \(wert)")
+        XCTAssertGreaterThanOrEqual(t[2], 15.9, "Karte zoomt nicht hinein: \(wert)")
+    }
+
+    /// Erledigte Stopps als blasser Stapel oben in der Tagesleiste, Antippen fächert sie rechts auf (Ferdinand 20.12.2026, Entwurf A)
+    @MainActor func testErledigteGestapeltUndAufgefaechert() {
+        app = XCUIApplication()
+        app.launchArguments = ["-vorschau", "karte-erledigt"]
+        app.launch()
+        XCTAssertTrue(app.buttons["Kartenebenen"].waitForExistence(timeout: 15), "Kartenseite erscheint nicht")
+        sleep(2)
+        let stapel = app.buttons["tageslinie-erledigt"]
+        XCTAssertTrue(stapel.waitForExistence(timeout: 5), "Kein Stapel der erledigten Stopps")
+        XCTAssertEqual(stapel.label, "2 erledigte Stopps zeigen")
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH '1. '")).firstMatch.exists, "Erledigter Stopp steht noch einzeln in der Linie")
+        stapel.tap()
+        let zu = app.buttons["Erledigte zuklappen"]
+        XCTAssertTrue(zu.waitForExistence(timeout: 3), "Fächer öffnet nicht")
+        let kreise = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Stopp ' AND label ENDSWITH '(erledigt)'"))
+        XCTAssertEqual(kreise.count, 2, "Fächer zeigt nicht beide erledigten Stopps")
+        XCTAssertGreaterThan(kreise.firstMatch.frame.minX, stapel.frame.maxX, "Fächer liegt nicht rechts neben dem Stapel")
+        bild("erledigt-faecher")
+        zu.tap()
+        XCTAssertTrue(zu.waitForNonExistence(timeout: 3), "‹ klappt nicht zu")
+    }
+
     /// Etappe aufklappen › Stern öffnet „Vorschläge auf dem Weg“ mit den Reitern wie Web (Gemerkt · Ziele · Freunde · Öffentlich)
     @MainActor func testVorschlaegeAufDemWegReiter() {
         starten()
@@ -251,6 +339,37 @@ final class KarteAblaufTests: XCTestCase {
             sleep(1)
         }
     }
+    /// Ferdinand 20.12.2026: Tag auf der Karte wählen, über die Leiste aufs Profil und zurück – der Tag sprang auf den Starttag.
+    /// Ursache: `.task(id: kopf?.id)` der Kartenseite läuft bei jedem Erscheinen neu und setzte den Tag zurück (`reiseStarten`).
+    @MainActor func testGewaehlterTagBleibtNachReiterwechsel() {
+        app = XCUIApplication()
+        app.launchArguments = ["-vorschau", "leiste"]
+        app.launch()
+        let leiste = app.tabBars.firstMatch
+        XCTAssertTrue(leiste.waitForExistence(timeout: 15), "Leiste fehlt")
+        sleep(3)
+        let kapsel = app.buttons["Tag wählen"]
+        XCTAssertTrue(kapsel.waitForExistence(timeout: 10), "Tageskapsel fehlt")
+        let start = kapsel.value as? String
+        XCTAssertNotEqual(start, "Alle", "Beispielreise sollte mit dem heutigen Tag starten")
+        kapsel.tap()
+        let alle = app.buttons["Alle Tage"]
+        XCTAssertTrue(alle.waitForExistence(timeout: 5), "Tage-Menü öffnet nicht")
+        alle.tap()
+        sleep(1)
+        XCTAssertEqual(kapsel.value as? String, "Alle", "Wahl „Alle Tage“ wirkt nicht")
+        bild("tag-1-gewaehlt")
+        for reiter in ["Profil", "Chats", "Entdecken"] {
+            leiste.buttons[reiter].tap()
+            sleep(1)
+            leiste.buttons["Karte"].tap()
+            XCTAssertTrue(kapsel.waitForExistence(timeout: 5), "Tageskapsel nach Rückkehr von \(reiter) fehlt")
+            sleep(1)
+            bild("tag-2-zurueck-von-\(reiter)")
+            XCTAssertEqual(kapsel.value as? String, "Alle", "Nach Rückkehr von \(reiter) springt der Tag auf \(kapsel.value ?? "?")")
+        }
+    }
+
     /// Ferdinand 20.12.2026: Suche, Gemerkt und Plan rasten „hakelig“ ein. Die Höhe steht jetzt in einer festen Klasse
     /// (`BereichStufe`, nur `.bereich(stufe:)` liest sie) statt im Zustand der Kartenseite. Prüft, dass Hochziehen und
     /// Herunterziehen damit weiter einrasten (groß, dann halbhoch) und der Bereich offen bleibt.

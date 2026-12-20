@@ -1186,6 +1186,23 @@ await test("Kartenansicht V1: Tag wählen zeigt jedes Ziel als eigene Insel", as
   const isl = await page.locator("#catPop .dp-isl").evaluateAll(a => a.map(x => [x.querySelector(".dp-z b").textContent, x.querySelectorAll(".dp-r").length]));
   ok(isl.length >= 2 && isl.some(x => x[0]==="Boston" && x[1] >= 1) && isl.reduce((a, x) => a + x[1], 0)===await rp(`days().length`), "Ziele nicht als Inseln: "+JSON.stringify(isl));
 });
+/* Ferdinand 20.12.2026: Tag auf der Karte wählen, aufs Profil (oder anderswohin) und über die Leiste zurück – der Tag bleibt */
+await test("Kartenansicht: gewählter Tag bleibt nach Wechsel über die Leiste", async () => {
+  await seed(); await rp(`setSheet("min"); true`); await page.waitForTimeout(300);
+  await click("#kvTop .kv-day"); await page.waitForTimeout(500);
+  const rows = page.locator("#catPop .dp-r"); const n = await rows.count();
+  ok(n >= 3, "Zu wenige Tage im Menü: "+n);
+  await rows.nth(n - 1).click(); await page.waitForTimeout(500);
+  const k0 = await rp(`cur`), t0 = (await page.locator("#kvTop .kv-day").innerText()).trim();
+  ok(k0 && k0===await rp(`days()[days().length-1].key`), "Letzter Tag nicht gewählt: "+k0);
+  for(const tb of ["#tbProf", "#tbChat", "#tbDisc", "#tbSearch"]){
+    if(!(await visible(tb))) continue;
+    await click(tb); await page.waitForTimeout(600);
+    await click("#tbMap"); await page.waitForTimeout(600);
+    const k = await rp(`cur`), t = (await page.locator("#kvTop .kv-day").innerText()).trim();
+    ok(k===k0 && t===t0, "Nach "+tb+" und zurück springt der Tag: "+k+" / "+t+" statt "+k0+" / "+t0);
+  }
+});
 await test("Suche: mehrere Arten gleichzeitig wählbar (Mehrfachauswahl)", async () => {
   await seed(); await rp(`openSearch(false); true`); await page.waitForTimeout(500);
   await click("#srCats [data-v=essen]"); await page.waitForTimeout(150); await click("#srCats [data-v=park]"); await page.waitForTimeout(150);
@@ -11401,6 +11418,37 @@ await test("Tagesleiste › Ort antippen: Ortskarte öffnet, Karte zoomt hinein 
   ok(await rp(`map.getZoom() >= 17.4`), "Bei nahem Ausschnitt herausgezoomt: "+await rp(`map.getZoom()`));
   await rp(`select(null); true`);
 });
+await test("Tagesleiste › Erledigte gestapelt (Entwurf A, Ferdinand 20.12.2026): erledigte Stopps als ein blasser Stapel mit Zahl oben, Antippen fächert sie rechts auf, Kreis antippen zeigt den Ort, Tipp daneben schließt", async () => {
+  await seed(); await rp(`closeMenus(); kvPlanClose(); select(null); setSheet("min"); true`); await page.waitForTimeout(400);
+  const dn = await rp(`(function(){ var a = ord(cur).filter(function(x){ var p = P(x); return p && p.k!=="slot" && p.k!=="hotel" && hasLoc(p); }); if(a.length < 3) return null; var d = a.slice(0, 2); d.forEach(function(x){ T().done[x] = 1; }); renderAll(); kvLineRender(); return d; })()`);
+  ok(dn, "Zu wenige Stopps im Testtag"); await page.waitForTimeout(400);
+  const a = await page.evaluate(ids => { const L = document.getElementById("kvLine"), g = L.querySelector(".kv-dg"), st = [...L.querySelectorAll(".kv-st")];
+    return {g:!!g, n:g && g.querySelector("b").textContent, first:L.firstElementChild && L.firstElementChild.className, gh:g && Math.round(g.getBoundingClientRect().height),
+      dnInLine:st.filter(b => ids.includes(b.getAttribute("data-id"))).length, dnCls:st.filter(b => b.classList.contains("dn")).length}; }, dn);
+  ok(a.g && a.n==="2" && /kv-dg/.test(a.first) && a.gh===32, "Kein Stapel oben mit Zahl: "+JSON.stringify(a));
+  ok(a.dnInLine===0 && a.dnCls===0, "Erledigte stehen noch einzeln in der Linie: "+JSON.stringify(a));
+  await click("#kvLine .kv-dg"); await page.waitForTimeout(450);
+  const f = await page.evaluate(() => { const f = document.getElementById("kvDf"), L = document.getElementById("kvLine").getBoundingClientRect(), g = document.querySelector("#kvLine .kv-dg");
+    if(!f) return null; const r = f.getBoundingClientRect(), gr = g.getBoundingClientRect();
+    return {n:f.querySelectorAll(".kv-dfi").length, x:!!f.querySelector(".kv-dfx"), left:Math.round(r.left - L.right), dy:Math.round((r.top + r.height/2) - (gr.top + gr.height/2)), on:g.classList.contains("on"), plan:!document.getElementById("kvPlan").hidden, bf:getComputedStyle(f).backdropFilter || getComputedStyle(f).webkitBackdropFilter}; });
+  ok(f && f.n===2 && f.x && f.on && !f.plan, "Fächer nicht offen: "+JSON.stringify(f));
+  ok(f.left >= 4 && f.left <= 14 && Math.abs(f.dy) <= 2 && /blur/.test(f.bf||""), "Fächer nicht rechts neben dem Stapel / ohne Glas: "+JSON.stringify(f));
+  await shot("tagesleiste-erledigt-faecher");
+  // Tipp daneben schließt nur den Fächer
+  await page.mouse.click(200, 420); await page.waitForTimeout(300);
+  ok(await rp(`!$("kvDf") && !sel`), "Tipp daneben schließt den Fächer nicht (oder wählt etwas)");
+  // ‹ schließt
+  await click("#kvLine .kv-dg"); await page.waitForTimeout(350); await click("#kvDf .kv-dfx"); await page.waitForTimeout(300);
+  ok(await rp(`!$("kvDf")`), "‹ schließt den Fächer nicht");
+  // Kreis antippen = Ort zeigen
+  await rp(`map.jumpTo({center:[-73.95, 40.75], zoom:11.5}); true`);
+  await click("#kvLine .kv-dg"); await page.waitForTimeout(350);
+  await click(`#kvDf .kv-dfi[data-id="${dn[0]}"]`);
+  await page.waitForFunction(() => window.__rp(`!map.isMoving() && map.getZoom() >= 15.9`), null, {timeout:4000}).catch(()=>{});
+  ok(await rp(`sel==="${dn[0]}" && !$("kvDf") && map.getZoom() >= 15.9`), "Erledigten Ort nicht gezeigt: "+await rp(`[sel, map.getZoom()]`));
+  await rp(`select(null); ${JSON.stringify(dn)}.forEach(function(x){ delete T().done[x]; }); renderAll(); kvLineRender(); true`); await page.waitForTimeout(200);
+  ok(await rp(`!document.querySelector("#kvLine .kv-dg")`), "Stapel bleibt ohne erledigte Stopps");
+});
 await test("Standort setzen im Design Entwurf A „Kartenausschnitt“ (Punkt 3): kleine Karte mit Punkt, Schildchen, Kapsel-Felder, Tageskreis im Knopf; mit Tastatur Kartenstreifen und Feld + Knopf frei", async () => {
   await seed(); await rp(`setSheet("min"); camWhere = function(){ return Promise.resolve({la:40.7306, lo:-73.9973, acc:20}); }; true`); await page.waitForTimeout(500);
   await click("#k2add"); await page.waitForTimeout(400); await click("#addMenu.kvfan [data-act=locset]"); await page.waitForTimeout(900);
@@ -12491,7 +12539,7 @@ await test("Speicherkonzept: Chat nur Text (Web) – Fotos unscharf mit Hinweis,
   ok(await rp(`!!document.querySelector("#chMsgs [data-act=chalv]") && !document.querySelector("#chMsgs .ch-alhint")`), "Ohne Schalter ändert sich der Chat");
 });
 
-await test("Chat-Info: Name antippen öffnet Seite von rechts – Kreise, Geteilt mit Reitern, Suche mit Trefferliste und Pfeilen, Stumm, Leeren, Löschen", async () => {
+await test("Chat-Info: Name antippen öffnet Seite von rechts – Kreise, Geteilt mit Reitern, Suche im Chat wie WhatsApp, Stumm, Leeren, Löschen", async () => {
   await seed();
   await rp(`window.__M = [{id:"m1", from:"u1", t:"Lass uns zu den Pastéis gehen", at:Date.now()-500000},
     {id:"m2", from:"u_me", t:"Schau mal https://www.timeout.com/lisbon und https://example.org/x", at:Date.now()-400000},
@@ -12542,22 +12590,26 @@ await test("Chat-Info: Name antippen öffnet Seite von rechts – Kreise, Geteil
   await page.tap("#chView .ch-head [data-act=chinfo]"); await page.waitForTimeout(400);
   await page.tap("#chInfo [data-act=chimute]"); await page.waitForTimeout(150);
   ok(await rp(`__cfg.some(function(u){ return u[0]==="u1_u_me" && u[1].mute===true; }) && document.querySelector("#chInfo [data-act=chimute]").classList.contains("on")`), "Stumm wird nicht gespeichert/angezeigt");
-  // Suche: Trefferliste → Sprung → Pfeile
+  // Suche wie WhatsApp (20.12.2026, IMG_3564): kein Fenster/keine Liste; Feld + × oben, unten ↑/↓-Kapsel + Kalender, Enter = neuester Treffer
   await page.tap("#chInfo [data-act=chisearch]"); await page.waitForTimeout(250);
-  ok(await rp(`$("chInfo").hidden && document.activeElement && document.activeElement.id==="chsIn"`), "Suchfeld nicht aktiv");
+  ok(await rp(`$("chInfo").hidden && document.activeElement && document.activeElement.id==="chsIn" && !!$("chsBar") && !!document.querySelector("#chsBar .chs-cal input[type=date]")`), "Suchfeld/Leiste fehlt");
   await page.type("#chsIn", "pasteis"); await page.waitForTimeout(150);
-  const H = JSON.parse(await rp(`JSON.stringify([].map.call(document.querySelectorAll("#chsRes .chs-row"), function(b){ return b.querySelector(".chs-tx").textContent; }))`));
-  ok(H.length===3 && H[0].indexOf("waren super") > -1 && H[2].indexOf("Lass uns") > -1, "Treffer falsch (Akzente/Reihenfolge): "+JSON.stringify(H));
-  await shot("chat-suche-treffer");
-  await page.tap("#chsRes .chs-row[data-i='2']"); await page.waitForTimeout(400);
-  ok(await rp(`$("chsRes").hidden && $("chsBar").textContent.indexOf("3 von 3") === 0 && document.querySelector('#chMsgs .ch-msg[data-mid="m1"]').classList.contains("chs-cur") && !!document.querySelector('#chMsgs .ch-msg[data-mid="m1"] mark')`), "Sprung/Leiste falsch");
+  ok(await rp(`!$("chsRes") && $("chsBar").querySelector(".chs-n").textContent==="3 Treffer" && getComputedStyle(document.querySelector("#chView .ch-comp")).visibility==="hidden"`), "Trefferzahl/keine Liste falsch: "+await rp(`$("chsBar").textContent`));
+  const sb = await page.evaluate(() => { const r = (q) => document.querySelector(q).getBoundingClientRect(); return {ud:r("#chsBar .chs-ud"), cal:r("#chsBar .chs-cal"), vw:innerWidth}; });
+  ok(sb.ud.left < 30 && sb.cal.right > sb.vw - 30 && Math.abs(sb.ud.top - sb.cal.top) < 2, "↑/↓ links, Kalender rechts: "+JSON.stringify(sb));
+  await shot("chat-suche-feld");
+  await page.focus("#chsIn"); await page.keyboard.press("Enter"); await page.waitForTimeout(400);
+  ok(await rp(`$("chsBar").querySelector(".chs-n").textContent==="1 von 3" && document.querySelector('#chMsgs .ch-msg.chs-cur') && !!document.querySelector('#chMsgs .ch-msg.chs-cur mark') && document.querySelector('#chsBar [data-d="-1"]').disabled`), "Enter springt nicht zum neuesten Treffer");
+  await page.tap("#chsBar [data-d='1']"); await page.waitForTimeout(250);
+  await page.tap("#chsBar [data-d='1']"); await page.waitForTimeout(300);
+  ok(await rp(`$("chsBar").querySelector(".chs-n").textContent==="3 von 3" && document.querySelector('#chMsgs .ch-msg[data-mid="m1"]').classList.contains("chs-cur") && document.querySelector('#chsBar [data-d="1"]').disabled`), "↑ springt nicht zum älteren Treffer");
   await shot("chat-suche-sprung");
   await page.tap("#chsBar [data-d='-1']"); await page.waitForTimeout(300);
-  ok(await rp(`$("chsBar").textContent.indexOf("2 von 3") === 0 && document.querySelector('#chMsgs .ch-msg[data-mid="m4"]').classList.contains("chs-cur") && !document.querySelector('#chMsgs .ch-msg[data-mid="m1"]').classList.contains("chs-cur")`), "Pfeil springt nicht zum nächsten Treffer");
-  await page.tap("#chsBar [data-act=chslist]"); await page.waitForTimeout(150);
-  ok(await rp(`!$("chsRes").hidden && !$("chsBar")`), "Liste kommt nicht zurück");
+  ok(await rp(`$("chsBar").querySelector(".chs-n").textContent==="2 von 3" && document.querySelector('#chMsgs .ch-msg[data-mid="m4"]').classList.contains("chs-cur") && !document.querySelector('#chMsgs .ch-msg[data-mid="m1"]').classList.contains("chs-cur")`), "↓ springt nicht zum neueren Treffer");
+  // Kalender: Tag wählen springt zur ersten Nachricht ab dem Tag
+  ok(await rp(`var L = chiMsgs(), d = new Date(L[1].at), v = d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"), x = $("chsDate"); x.value = v; x.dispatchEvent(new Event("change")); !document.querySelector('#chMsgs .ch-msg.chs-cur')`), "Kalender springt nicht");
   await page.tap("#chView .ch-head [data-act=chsx]"); await page.waitForTimeout(150);
-  ok(await rp(`!CHS && !$("chsRes") && !!document.querySelector("#chView .ch-head [data-act=chinfo]")`), "Suche endet nicht sauber");
+  ok(await rp(`!CHS && !$("chsBar") && !!document.querySelector("#chView .ch-head [data-act=chinfo]") && getComputedStyle(document.querySelector("#chView .ch-comp")).visibility==="visible"`), "Suche endet nicht sauber");
   // Leeren
   await page.tap("#chView .ch-head [data-act=chinfo]"); await page.waitForTimeout(400);
   await page.tap("#chInfo [data-act=chiclear]"); await page.waitForTimeout(150); await page.tap("#cfPop .cf-ok"); await page.waitForTimeout(250);
@@ -15102,16 +15154,25 @@ await test("Filterbereich oben (Punkt 4): Liste und Entdecken eingeklappt nur fe
   await rp(`openLsPage(); true`); ok(await rp(`$("fbPanel").hidden && $("fbDim").hidden`), "Bereich bleibt beim Seitenwechsel offen");
   await rp(`closeLsPage(); true`);
 });
-await test("Entdecken randlos (Punkt 6): Kacheln bis an linken, rechten und unteren Rand, Stories oben auf hellem Grund mit weichem Übergang, Infos über der Leiste", async () => {
+await test("Entdecken Übergang oben (Entwurf B, 20.12.): Foto als Karte mit runden oberen Ecken und klarer Kante statt Verlauf, 8 px eingerückt, unten bis zum Rand, Infos über der Leiste, Vollbild randlos", async () => {
   await seed(); await rp(`lsSet("rp-dcdemo","1"); DCSIG=""; true`);
   await click("#tbDisc"); await page.waitForTimeout(900);
-  const R = await page.evaluate(() => { const c = document.querySelector("#dcView .dc-reel .dc-rc"), r = c.getBoundingClientRect(), st = document.getElementById("stRowBox"), sr = st.getBoundingClientRect(), af = getComputedStyle(st, "::after"),
-    nb = document.querySelector(".tabbar").getBoundingClientRect(), inf = c.querySelector(".dc-info").getBoundingClientRect(), sd = c.querySelector(".dc-side").getBoundingClientRect();
-    return {l:Math.round(r.left), rr:Math.round(innerWidth - r.right), b:Math.round(innerHeight - r.bottom), rad:getComputedStyle(c).borderTopLeftRadius, top:Math.round(r.top), stB:Math.round(sr.bottom), grad:af.backgroundImage, gh:parseFloat(af.height), nbTop:Math.round(nb.top), inf:Math.round(inf.bottom), sd:Math.round(sd.bottom)}; });
-  ok(R.l===0 && R.rr===0 && R.b<=0 && R.rad==="0px", "Kachel nicht randlos: "+JSON.stringify(R));
-  ok(R.top >= R.stB - 1 && /gradient/.test(R.grad) && R.gh >= 40, "Kein weicher Übergang unter den Stories: "+JSON.stringify(R));
+  const mess = () => page.evaluate(() => { const c = document.querySelector("#dcView .dc-reel .dc-rc"), r = c.getBoundingClientRect(), fd = document.getElementById("dcFeed"), fr = fd.getBoundingClientRect(), fs = getComputedStyle(fd), st = document.getElementById("stRowBox"), sr = st.getBoundingClientRect(), af = getComputedStyle(st, "::after"),
+    nb = document.querySelector(".tabbar").getBoundingClientRect(), inf = c.querySelector(".dc-info").getBoundingClientRect(), sd = c.querySelector(".dc-side").getBoundingClientRect(), pn = c.querySelector(".dc-fs").getBoundingClientRect();
+    // sichtbare Ecke: der Punkt 3 px neben der oberen linken Ecke der Karte gehört nicht mehr zum Feed (abgerundet)
+    const e = document.elementFromPoint(fr.left + 3, fr.top + 3);
+    return {l:Math.round(r.left), rr:Math.round(innerWidth - r.right), b:Math.round(innerHeight - r.bottom), rad:fs.borderTopLeftRadius, radB:fs.borderBottomLeftRadius, ecke:!!(e && fd.contains(e)), top:Math.round(fr.top), stB:Math.round(sr.bottom), grad:af.content, sh:fs.boxShadow, nbTop:Math.round(nb.top), inf:Math.round(inf.bottom), sd:Math.round(sd.bottom), fsTop:Math.round(pn.top - fr.top), fsR:Math.round(fr.right - pn.right)}; });
+  const R = await mess();
+  ok(R.l===8 && R.rr===8 && R.b<=0, "Karte nicht 8 px eingerückt bzw. nicht bis zum unteren Rand: "+JSON.stringify(R));
+  ok(R.rad==="28px" && R.radB==="0px" && !R.ecke, "Obere Ecken nicht rund (28 px): "+JSON.stringify(R));
+  ok(R.grad==="none" && R.top >= R.stB + 6 && R.top <= R.stB + 12 && R.sh!=="none", "Verlauf noch da oder keine klare Kante mit Abstand und Schatten: "+JSON.stringify(R));
+  ok(R.fsTop >= 10 && R.fsTop <= 20 && R.fsR >= 10, "Vollbild-Knopf sitzt nicht in der Kartenecke: "+JSON.stringify(R));
   ok(R.inf <= R.nbTop - 4 && R.sd <= R.nbTop - 4, "Infos/Aktionen liegen unter der Leiste: "+JSON.stringify(R));
-  await shot("entdecken-randlos");
+  await shot("entdecken-uebergang-karte");
+  await page.tap("#dcView .dc-reel .dc-fs"); await page.waitForTimeout(400);
+  const V = await mess();
+  ok(V.l===0 && V.rr===0 && V.rad==="0px" && V.sh==="none" && V.top===0, "Vollbild nicht randlos: "+JSON.stringify(V));
+  await page.tap("#dcView .dc-reel .dc-fs"); await page.waitForTimeout(300);
 });
 await test("Entdecken Vollbild (Punkt 7): dezenter Knopf oben rechts, Griff/Stories/Leiste weg, Foto und Aktionen bleiben, weiter scrollen, raus nur per Knopf an denselben Beitrag", async () => {
   await seed(); await rp(`lsSet("rp-dcdemo","1"); DCSIG=""; true`);

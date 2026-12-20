@@ -8,6 +8,7 @@ bausteine
 karte
 karte-kompakt
 karte-kompakt-viele
+karte-erledigt
 karte-reise-menue
 karte-tag
 karte-plan

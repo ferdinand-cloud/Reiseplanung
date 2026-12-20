@@ -109,6 +109,11 @@ nonisolated struct KartenMarke: Equatable, Identifiable, Sendable {
 @MainActor
 final class KartenSteuerung {
     weak var karte: MLNMapView?
+    /// Bildschirmpunkt (Fensterkoordinaten) einer Lage, z. B. für Knöpfe neben einem Wegpunkt
+    func fensterPunkt(_ l: Lage) -> CGPoint? {
+        guard let m = karte else { return nil }
+        return m.convert(CLLocationCoordinate2D(latitude: l.breite, longitude: l.laenge), toPointTo: nil)
+    }
     /// Freie Fläche für „alles zeigen“ (Kopf oben, Bedienelemente unten)
     var rand = UIEdgeInsets(top: 150, left: 70, bottom: 230, right: 50)
 
@@ -211,11 +216,22 @@ final class KartenSteuerung {
         var unten = h * 0.5
         if let y = blattY { unten = max(0, h - m.convert(CGPoint(x: 0, y: y), from: nil).y) }
         if h - oben - unten < 80 { unten = max(0, h - oben - 80) }
-        let halb = 0.5 * 78_271.517 * Double(m.bounds.width) / pow(2, z0) / (111_320 * max(0.05, cos(k.latitude * .pi / 180)))
-        let c = m.camera(m.camera, fitting: MLNCoordinateBounds(sw: CLLocationCoordinate2D(latitude: k.latitude, longitude: k.longitude - halb),
-                                                                 ne: CLLocationCoordinate2D(latitude: k.latitude, longitude: k.longitude + halb)),
-                         edgePadding: UIEdgeInsets(top: oben, left: 0, bottom: unten, right: 0))
+        // Mitte so weit verschieben, dass der Punkt `ab` über der Bildmitte liegt (Mercator, 512er-Kacheln; Drehung beachtet).
+        // camera(_:fitting:edgePadding:) verschob die Mitte nicht (Mac-Prüfung 20.12.2026: Punkt blieb in der Bildmitte unter der Ortskarte, Zoom 15,64)
+        let ab = Double(h / 2 - (oben + h - unten) / 2)
+        let welt = 512 * pow(2, z0), dir = m.direction * .pi / 180
+        let x = (k.longitude + 180) / 360 * welt - ab * sin(dir)
+        let r = k.latitude * .pi / 180
+        let y = (1 - log(tan(r) + 1 / cos(r)) / .pi) / 2 * welt + ab * cos(dir)
+        let mitte = CLLocationCoordinate2D(latitude: atan(sinh(.pi * (1 - 2 * y / welt))) * 180 / .pi, longitude: x / welt * 360 - 180)
+        let c = MLNMapCamera(lookingAtCenter: mitte, altitude: MLNAltitudeForZoomLevel(z0, 0, mitte.latitude, m.bounds.size), pitch: 0, heading: m.direction)
         flug(m, c)
+    }
+
+    /// Lage eines Orts auf dem Bildschirm (global) und Zoom, für den Oberflächentest „Ort aus der Tagesleiste“
+    func lageAufBild(_ k: CLLocationCoordinate2D) -> (punkt: CGPoint, zoom: Double)? {
+        guard let m = karte, bereit else { return nil }
+        return (m.convert(m.convert(k, toPointTo: m), to: nil), m.zoomLevel)
     }
 
     /// Mindestmaßstab beim Einpassen (Web fitPoints minM: 1,6 für Reise/Tag, 1,2 für Sammelkreise)
@@ -430,6 +446,11 @@ struct MapLibreKarte: UIViewRepresentable {
             guard let m = g.view as? MLNMapView, stilFertig else { return }
             let p = g.location(in: m)
             if let t = eltern?.kartenTipp {
+                // Wählmodus „Weg lenken“: Tipp auf eine Marke (Wegpunkt) geht an die Marke, nicht als Kartentipp
+                // (der eigene Tipp-Erkenner gewinnt, MapLibre meldet didSelect hier nicht; 20.12.2026)
+                var v = m.hitTest(p, with: nil)
+                while let w = v, !(w is MLNAnnotationView) { v = w.superview }
+                if let mk = ((v as? MLNAnnotationView)?.annotation as? MarkenPunkt)?.marke { eltern?.markeGetippt(mk); return }
                 let k = m.convert(p, toCoordinateFrom: m)
                 t(k.latitude, k.longitude)
                 return
@@ -827,6 +848,11 @@ extension MapLibreKarte.Koordinator: @MainActor MLNMapViewDelegate {
 
     func mapView(_ mapView: MLNMapView, regionWillChangeWith reason: MLNCameraChangeReason, animated: Bool) {
         zoomGeste = !reason.intersection([.gesturePinch, .gestureZoomIn, .gestureOneFingerZoom]).isEmpty
+        // Karte selbst bewegt: Mülleimer/× neben einem Wegpunkt schließen (Web viaAskClose bei movestart)
+        if WegpunkteWahl.shared.loeschFrage != nil,
+           !reason.intersection([.gesturePan, .gesturePinch, .gestureRotate, .gestureZoomIn, .gestureZoomOut, .gestureOneFingerZoom, .gestureTilt]).isEmpty {
+            WegpunkteWahl.shared.loeschFrage = nil
+        }
     }
 
     /// Wie Web v3dMoveEnd: ab Zoom 15 kippt die Karte nach einem Finger-Zoom einmal weich (Gebäude), unter 13,5 wieder flach.
