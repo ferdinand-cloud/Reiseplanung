@@ -160,7 +160,7 @@ Bereiche von unten auf eigener Fläche: **eine** gemeinsame CSS-Schicht „EIN W
 *Fallen dazu: `docs/FALLEN.md` Abschnitt 6.*
 
 1. **Ein fester Kopf oben wackelt nie,** auch nicht beim Überscrollen am Anfang. Behälter mit festem Kopf federn dafür nicht nach.
-2. **Scrollkopf wie iOS:** Der große Titel schrumpft beim Scrollen in den Kopf, das Glas im Kopf erscheint erst beim Scrollen. Das Titelbild (Reise, Profil) zieht langsamer mit (Parallaxe). Es wächst nicht beim Herunterziehen, weil das Regel 1 widerspräche.
+2. **Scrollkopf wie iOS:** Der große Titel schrumpft beim Scrollen in den Kopf, das Glas im Kopf erscheint erst beim Scrollen. Das Titelbild (Reise, Profil) zieht langsamer mit (Parallaxe). Es wächst nicht beim Herunterziehen, weil das Regel 1 widerspräche. iPhone-Reiseseite: solange das Titelbild unter dem Kopf liegt, gibt es keine Scroll-Kante (kein Streifen über dem Bild); Apples Kante blendet erst ein (0,2 s), wenn das Bild unter dem Kopf durch ist (Ferdinand 20.12.2026, IMG_3599, `TitelBild.unterKopf`).
 3. **Keine Seite lässt sich seitlich verschieben.** Ausnahmen sind nur Inhalte, die das brauchen (Karte, Wischleisten).
 4. **Der Entdecken-Feed rastet ein wie TikTok,** in voller Höhe, ohne Zoom.
 5. **Listen und Suchergebnisse** blenden beim Öffnen alle zusammen weich ein, nicht gestaffelt. Treffer beim Tippen erscheinen sofort, ohne Bewegung.
