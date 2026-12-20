@@ -109,6 +109,39 @@ final class KarteAblaufTests: XCTestCase {
         XCTAssertTrue(app.buttons["Kartenebenen"].isHittable, "Karte nach dem Schließen nicht bedienbar")
     }
 
+    /// Ferdinand 20.12.2026 (IMG_3586): Planer/Einstellungen aus dem Reise-Menü fahren von rechts ÜBER das Menü; Zurück
+    /// (‹ und Wischen vom linken Rand) zeigt das Menü sofort wieder, es fährt nicht erst neu von unten hoch
+    @MainActor func testReiseMenueSeiteZurueckMenueSofortDa() {
+        starten()
+        let reise = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Reise:'")).firstMatch
+        XCTAssertTrue(reise.waitForExistence(timeout: 5), "Reise-Kapsel fehlt")
+        reise.tap()
+        let wechseln = app.staticTexts["Wechseln"]
+        XCTAssertTrue(wechseln.waitForExistence(timeout: 5), "Reise-Menü öffnet nicht")
+        // 1) Planer, zurück per ‹
+        app.buttons["Planer"].firstMatch.tap()
+        let zurueck = app.buttons["Zurück"].firstMatch
+        XCTAssertTrue(app.buttons["Reiseziel"].firstMatch.waitForExistence(timeout: 5), "Planer öffnet nicht")
+        bild("menue-planer-offen")
+        XCTAssertTrue(zurueck.waitForExistence(timeout: 3), "‹ im Planer fehlt")
+        zurueck.tap()
+        XCTAssertTrue(wechseln.waitForExistence(timeout: 1.5), "nach ‹ ist das Reise-Menü nicht sofort da")
+        bild("menue-nach-planer")
+        // 2) Einstellungen, zurück per Wischen vom linken Rand
+        app.buttons["Einstellungen"].firstMatch.tap()
+        XCTAssertTrue(zurueck.waitForExistence(timeout: 5), "Einstellungen öffnen nicht")
+        sleep(1)
+        XCTAssertFalse(wechseln.isHittable, "Einstellungen liegen nicht über dem Menü")
+        let fenster = app.windows.firstMatch.frame
+        let von = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 6, dy: fenster.height * 0.5))
+        let bis = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: fenster.width * 0.9, dy: fenster.height * 0.5))
+        von.press(forDuration: 0.05, thenDragTo: bis, withVelocity: .fast, thenHoldForDuration: 0)
+        XCTAssertTrue(wechseln.waitForExistence(timeout: 1.5), "nach dem Zurückwischen ist das Reise-Menü nicht da")
+        sleep(1)
+        XCTAssertTrue(wechseln.isHittable, "Reise-Menü nach dem Zurückwischen nicht bedienbar")
+        bild("menue-nach-einstellungen")
+    }
+
     /// Tageslinie antippen → kompakter Plan (Web kvPlan); Etappe aufklappen zeigt Auge (Web legvis);
     /// Auge blendet die Etappe aus und wieder ein; × schließt die Insel, die Tageslinie ist wieder da
     @MainActor func testKompakterPlanEtappeAuge() {

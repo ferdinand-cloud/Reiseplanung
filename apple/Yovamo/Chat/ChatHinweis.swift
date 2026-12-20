@@ -341,6 +341,8 @@ private struct SprachLeiste: View {
 /// Seite, die wie ein Push von rechts hereinfährt, obwohl sie als Vollbild über allem liegt (Hinweis-Banner, Sprachleiste).
 /// Zurückwischen vom linken Rand folgt dem Finger, die Seite darunter bleibt sichtbar und wird leicht abgedunkelt.
 struct SeiteVonRechts<Inhalt: View>: View {
+    /// false: Randstreifen ruht (eine Seite im eigenen Stapel liegt darüber, dort wischt Apples Zurück)
+    var randAktiv = true
     @ViewBuilder let inhalt: (_ schliessen: @escaping () -> Void) -> Inhalt
     let fertig: () -> Void
     @State private var x: CGFloat = 0
@@ -361,6 +363,7 @@ struct SeiteVonRechts<Inhalt: View>: View {
                     .frame(width: 22)
                     .contentShape(.rect)
                     .ignoresSafeArea()
+                    .allowsHitTesting(randAktiv)
                     .gesture(
                         DragGesture(minimumDistance: 8, coordinateSpace: .global)
                             .onChanged { g in x = max(0, g.translation.width) }

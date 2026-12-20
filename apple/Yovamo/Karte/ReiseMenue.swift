@@ -29,9 +29,15 @@ struct ReiseMenueBlatt: View {
     /// Liste der besuchten Orte der Reise („Erlebt“, früher im Kartenmenü, Ferdinand 16.12.2026)
     var erlebt: () -> Void = {}
     let neueReise: () -> Void
+    /// Inhalt der Seiten aus dem Menü (Planer, Einstellungen, Reise-Details). Gesetzt: die Seite fährt von rechts ÜBER das
+    /// offene Menü (wie der Reisechat), Zurück legt sie wieder frei – das Menü steht sofort da, ohne neu hochzufahren
+    /// (Ferdinand 20.12.2026, IMG_3586). Nil: alter Weg (Menü schließen, `oeffnen`/`details`).
+    var seitenInhalt: ((ReiseMenueSeite) -> AnyView)? = nil
 
     @State private var suche = ""
     @State private var alleSeite = false
+    /// offene Seite über dem Menü (`seitenInhalt`)
+    @State private var offeneSeite: ReiseMenueSeite?
     /// Richtung des Seitenwechsels; wird VOR dem Wechsel gesetzt, damit alte und neue Seite dieselbe Richtung kennen
     @State private var vor = true
     @FocusState private var sucheAktiv: Bool
@@ -95,7 +101,29 @@ struct ReiseMenueBlatt: View {
             ZieleModell.shared.starten(uid: uid)
             ChatModell.shared.personen.beobachten(freunde.map(\.uid))
         }
+        // Seite von rechts über dem Menü: ohne Apples Bewegung von unten, die Seite fährt selbst von rechts herein
+        .fullScreenCover(item: $offeneSeite) { s in
+            if let inhalt = seitenInhalt {
+                ReiseMenueSeitenBild(start: s, inhalt: inhalt, menueZu: { schliessen() }) {
+                    ReiseMenueSeite.ohneBewegung { offeneSeite = nil }
+                }
+                .presentationBackground(.clear)
+            }
+        }
         .bereich()
+    }
+
+    /// Planer, Einstellungen, Reise-Details: über dem Menü öffnen (sonst alter Weg über die Karte)
+    private func seiteOeffnen(_ s: ReiseMenueSeite) {
+        guard seitenInhalt != nil else {
+            schliessen()
+            switch s {
+            case .weg(let w): oeffnen(w)
+            case .details(let k): details(k)
+            }
+            return
+        }
+        ReiseMenueSeite.ohneBewegung { offeneSeite = s }
     }
 
     private func seite(_ alle: Bool) {
@@ -173,10 +201,10 @@ struct ReiseMenueBlatt: View {
     @ViewBuilder private func knoepfe(_ a: ReiseKopf) -> some View {
         HStack(alignment: .top, spacing: 0) {
             if beobachter {
-                rund("person.2", "Reise-Details") { schliessen(); details(a) }.frame(maxWidth: .infinity)
+                rund("person.2", "Reise-Details") { seiteOeffnen(.details(a)) }.frame(maxWidth: .infinity)
             } else {
-                rund("calendar", "Planer") { schliessen(); oeffnen(.planer) }.frame(maxWidth: .infinity)
-                rund("gearshape", "Einstellungen") { schliessen(); oeffnen(.einstellungen) }.frame(maxWidth: .infinity)
+                rund("calendar", "Planer") { seiteOeffnen(.weg(.planer)) }.frame(maxWidth: .infinity)
+                rund("gearshape", "Einstellungen") { seiteOeffnen(.weg(.einstellungen)) }.frame(maxWidth: .infinity)
                 // Listen-Symbol wie der Reiter „Besucht“ der Web-Leiste (Ferdinand 19.12.2026, IMG_3514), nicht mehr der Haken
                 rund("list.bullet", "Erlebt") { schliessen(); erlebt() }.frame(maxWidth: .infinity)
                 if !vorschau {
@@ -534,5 +562,63 @@ struct ReiseBildKreis: View {
         .frame(width: groesse, height: groesse)
         .clipShape(Circle())
         .accessibilityHidden(true)
+    }
+}
+
+/// Seite, die aus dem Reise-Menü aufgeht
+enum ReiseMenueSeite: Hashable, Identifiable {
+    case weg(ReiseWeg)
+    /// Beobachter: Reiseseite (Web `opentrip`)
+    case details(ReiseKopf)
+    var id: Self { self }
+
+    static func ohneBewegung(_ tun: () -> Void) {
+        var t = Transaction()
+        t.disablesAnimations = true
+        withTransaction(t, tun)
+    }
+}
+
+/// Seite aus dem Reise-Menü als Seite von rechts über dem offenen Menü (Aufbau wie `ReisechatVollbild`): ‹ oben links und
+/// Wischen vom linken Rand legen das Menü wieder frei, genau wie es war (Regel VERLAUF, Ferdinand 20.12.2026: „direkt diese
+/// Ansicht wieder da, nicht dass das Menü erst wieder hochfährt“). Seiten darin (Planer › Tag, › Einstellungen …) schieben
+/// sich im eigenen Stapel weiter; dort gilt Apples Zurückwischen, der Randstreifen der Seite von rechts ruht dann.
+/// „Auf der Karte zeigen“ aus einer Seite: erst die Seite schließen, dann das Menü, dann die Karte an Reise/Tag.
+struct ReiseMenueSeitenBild: View {
+    let start: ReiseMenueSeite
+    let inhalt: (ReiseMenueSeite) -> AnyView
+    let menueZu: () -> Void
+    let fertig: () -> Void
+    @Environment(\.reiseAufKarte) private var aufKarte
+    @State private var pfad = NavigationPath()
+    /// nach dem Schließen auszuführen (Karte zeigen)
+    @State private var danach: (() -> Void)?
+
+    var body: some View {
+        SeiteVonRechts(randAktiv: pfad.isEmpty) { zu in
+            NavigationStack(path: $pfad) {
+                Group {
+                    if case .weg = start {
+                        inhalt(start).navigationDestination(for: ReiseWeg.self) { w in inhalt(.weg(w)) }
+                    } else {
+                        // Reiseseite trägt ihr eigenes Ziel für ReiseWeg
+                        inhalt(start)
+                    }
+                }
+                .navigationBarBackButtonHidden()
+                .toolbar {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button { zu() } label: { Image(systemName: "chevron.left") }
+                            .tint(Farbe.text)
+                            .accessibilityLabel("Zurück")
+                    }
+                }
+            }
+            .environment(\.reiseAufKarte, aufKarte.map { weiter in { @MainActor @Sendable id, tag in danach = { weiter(id, tag) }; zu() } })
+        } fertig: {
+            let d = danach
+            fertig()
+            if let d { menueZu(); d() }
+        }
     }
 }

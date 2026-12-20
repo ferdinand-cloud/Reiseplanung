@@ -48,8 +48,10 @@ final class MitverfolgenAnfragen {
     private init() {}
 
     func starten() {
+        // ohne Firebase (Vorschau, Oberflächentests) stürzt Auth.auth() ab: erst prüfen, dann lesen
+        guard FirebaseStart.an else { return }
         let ich = Auth.auth().currentUser?.uid ?? ""
-        guard FirebaseStart.an, !ich.isEmpty, ich != uid || horcher == nil else { return }
+        guard !ich.isEmpty, ich != uid || horcher == nil else { return }
         horcher?.remove()
         uid = ich
         horcher = Firestore.firestore().collection("vreqs").whereField("owner", isEqualTo: ich).addSnapshotListener { [weak self] s, _ in
@@ -78,7 +80,7 @@ struct MitverfolgenSeite: View {
     @State private var meldung: UntenMeldung?
     @State private var ablehnen: MitverfolgenAnfrage?
 
-    private var ich: String { modell?.ich ?? Auth.auth().currentUser?.uid ?? "" }
+    private var ich: String { modell?.ich ?? (FirebaseStart.an ? Auth.auth().currentUser?.uid ?? "" : "") }
     private var schluessel: String { modell?.personen.vlink ?? "" }
     private var an: Bool { !schluessel.isEmpty }
     private var adresse: URL? {
