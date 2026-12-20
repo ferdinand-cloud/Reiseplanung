@@ -40,15 +40,17 @@ final class SucheAblaufTests: XCTestCase {
         // nach unten scrollen (Tastatur geht weg): Feld verschwindet
         app.swipeUp()
         sleep(1)
-        XCTAssertFalse(feld.exists && feld.isHittable, "Suchfeld bleibt beim Runterscrollen stehen")
+        // weg = nach oben geschoben (durchsichtig); isHittable prüft keine Durchsichtigkeit, darum die Lage
+        XCTAssertTrue(!feld.exists || feld.frame.minY < oben - 20, "Suchfeld bleibt beim Runterscrollen stehen")
         bild("suche-runtergescrollt")
 
         // ein Stück nach oben: Feld ist wieder da, an derselben Stelle
         let unten = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         unten.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.62)))
         sleep(1)
-        XCTAssertTrue(feld.isHittable, "Suchfeld erscheint beim Hochscrollen nicht wieder")
-        XCTAssertEqual(feld.frame.minY, oben, accuracy: 2, "Suchfeld kommt an anderer Stelle zurück")
+        XCTAssertEqual(feld.frame.minY, oben, accuracy: 2, "Suchfeld erscheint beim Hochscrollen nicht an seiner Stelle")
+        feld.tap()   // wieder antippbar: Tastatur kommt
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3), "Suchfeld nach dem Wiedererscheinen nicht antippbar")
         bild("suche-hochgescrollt")
     }
 }

@@ -137,9 +137,8 @@ struct SucheSeite: View {
                     .padding(.bottom, 8)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { feldHoehe = $0 }
                     .offset(y: feldDa ? 0 : -feldHoehe)
-                    .opacity(feldDa ? 1 : 0)
-                    .allowsHitTesting(feldDa)
-                    .accessibilityHidden(!feldDa)
+                    .opacity(feldDa ? 1 : 0)   // ganz durchsichtig nimmt SwiftUI keine Tipps an; kein accessibilityHidden/allowsHitTesting:
+                                               // nach dem Wiedereinblenden meldete iOS das Feld sonst als nicht antippbar (Mac-Prüflauf 20.12.)
             }
             .onChange(of: modell.text) { modell.suchen(umgebung: nil) }
             .task(id: q) { await personenSuchen(q) }
