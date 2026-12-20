@@ -825,15 +825,18 @@ document.addEventListener("click", function(e){
     case "plset": PL.v = "set"; PL.from = "plan"; plRender(); $("plView").scrollTop = 0; break;
     case "plstays": PL.v = "stay"; PL.from = "plan"; plRender(); $("plView").scrollTop = 0; scheduleOverlay(); break;
     case "plclose": if(PL.dir && PL.v===PL.dir) PL.v = "set";   // direkt aus der Reiseseite geöffnet: Zurück schließt
-      else if(/^set[mvli]$/.test(PL.v)){ PL.v = PL.v==="seti" ? (PL.ir==="viewer" ? "setv" : "setm") : "set"; PL.q = ""; plRender(); $("plView").scrollTop = 0; break; }
+      else if(/^set[mvl]$/.test(PL.v)){ PL.v = "set"; PL.q = ""; plRender(); $("plView").scrollTop = 0; break; }
       if(PL.v!=="plan" && PL.from==="plan"){ if(PL.v==="stay") setTimeout(scheduleOverlay, 0); PL.v = "plan"; plRender(); $("plView").scrollTop = 0; } else { var plr = PL.ret; closePl(); if(!plr || plr.pg!=="map") fitDay(); if(plr) pgBack(plr); } break; // von der Karte: Ausschnitt bleibt, kein Raus-/Reinzoomen (09.12.2026)
     case "plrng": if(isRO()) break; tdraft = tripToDraft(T(), "edit"); tdraft.pl = 1; ortInit(tdraft); rngOpen("start"); break;
     case "plnn": var pi = +t.getAttribute("data-i"), pdl = +t.getAttribute("data-d"); plEdit(function(d){ var u0 = ortUsed(d); ortStep(pi, pdl); return ortUsed(d)!==u0 || pdl < 0 ? true : false; }); break;
-    case "plleg": var li = +t.getAttribute("data-i"); PL.leg = PL.leg===li ? -1 : li; plRender(); break;
-    case "plmode": var mi = +t.getAttribute("data-i"), mo = T().orte[mi]; if(mo && !isRO()){ mo.v = t.getAttribute("data-v"); save(); dirty(); } PL.leg = -1; plRender(); break;
+    case "plleg": var li = t.getAttribute("data-i"); if(/^\d+$/.test(li)) li = +li; PL.leg = PL.leg===li ? -1 : li; plRender(); break;
+    case "plmode": var mk = t.getAttribute("data-i"), mv = t.getAttribute("data-v"), mo = /^\d+$/.test(mk) ? T().orte[+mk] : null;   // Hinreise/Abreise: an der Reise (hinv/abv), sonst am Ziel (v)
+      if(!isRO()){ if(mk==="hin" || mk==="ab"){ T()[mk==="hin" ? "hinv" : "abv"] = mv; save(); dirty(); } else if(mo){ mo.v = mv; save(); dirty(); } }
+      if(mv==="plane" && !isRO()){ plRender(); break; }   // Flug: Wahl bleibt offen, darunter „Flugdaten eintragen“
+      PL.leg = -1; plRender(); break;
     case "pladd": if(isRO()) break; plAddPop(t, +t.getAttribute("data-i")); break;
     case "pladdx": PL.add = null; plRender(); break;
-    case "plzt": var zk2 = t.getAttribute("data-k"); if(PL.zc[zk2]) delete PL.zc[zk2]; else PL.zc[zk2] = 1; plRender(); break;
+    case "plzt": PL.zo[t.getAttribute("data-k")] = t.getAttribute("aria-expanded")!=="true"; plRender(); break;
     case "plfl": if(isRO()) break; tdraft = tripToDraft(T(), "edit"); tdraft.back = "pl"; tab = "trip"; renderSheet(); flAdd(); break;
     case "plstay": if(t.getAttribute("data-hid")) stayOpen({hid:t.getAttribute("data-hid")}); else stayOpen({f:t.getAttribute("data-f"), t:t.getAttribute("data-t")}); break;
     case "plgm": var gk = t.getAttribute("data-k"); if(PL.gm[gk]) delete PL.gm[gk]; else PL.gm[gk] = true; plRender(); break;
@@ -927,10 +930,13 @@ document.addEventListener("click", function(e){
       if(act==="obsvplan") ov.plan = ok0; else ov[ok0] = !obsCfg(T())[ok0];
       T().obsV = ov; save(); plRender(); break;
     case "rsgo": PL.v = t.getAttribute("data-v"); plRender(); $("plView").scrollTop = 0; break;
-    case "rsinv": var rsv = t.getAttribute("data-v")==="viewer" ? "viewer" : "member"; if(rsv==="member" ? !canManage(S.cur) : isViewerOf(S.cur)) break; invRole = rsv; PL.ir = rsv; PL.q = ""; PL.v = "seti"; plRender(); $("plView").scrollTop = 0; break;
+    case "rsinv": var rsv = t.getAttribute("data-v")==="viewer" ? "viewer" : "member"; if(rsv==="member" ? !canManage(S.cur) : isViewerOf(S.cur)) break; invpOpen(rsv); break;
+    case "invpx": invpClose(); break;
+    case "invpsel": invpTog(t); break;
+    case "invprole": invpRole(t.getAttribute("data-v")); break;
+    case "invpsend": invpSend(); break;
     case "rsrole": rsRoleMenu(t.getAttribute("data-uid"), t); break;
     case "rsinvm": rsInvMenu(t.getAttribute("data-mail"), t); break;
-    case "rsmail": var rsm = (PL.q||"").trim().toLowerCase(); if(/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(rsm)){ invRole = PL.ir || "member"; invSend(rsm); } else { var rq0 = $("rsQ"); if(rq0) rq0.focus(); } break;
     case "mremove": closeJpMore(); memberRemove(S.cur, t.getAttribute("data-uid")); break;
     case "madmin": closeJpMore(); memberAdmin(S.cur, t.getAttribute("data-uid"), t.getAttribute("data-v")==="admin"); break;
     case "mleave": closeJpMore(); leaveAsk(t.getAttribute("data-trip") || S.cur); break;
@@ -1374,7 +1380,6 @@ document.addEventListener("submit", function(e){
     invSend(im);
     return;
   }
-  if(id==="rsForm"){ var rsq = ($("rsQ").value||"").trim().toLowerCase(); if(/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(rsq)){ invRole = PL.ir || "member"; invSend(rsq); } return; }
   if(id==="locForm"){ locSave(); return; }
   if(id==="phcForm"){
     var pt = ($("phcIn").value||"").trim(); if(!pt || !jp || !jp.view || ugcStop(pt)) return;
