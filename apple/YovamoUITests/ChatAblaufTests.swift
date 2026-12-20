@@ -521,6 +521,14 @@ final class ChatAblaufTests: XCTestCase {
         XCTAssertTrue(zahl.label.hasPrefix("1 von"), "↑ springt nicht zum neuesten Treffer: \(zahl.label)")
         app.buttons["chat-suche-ende"].firstMatch.tap()
         XCTAssertTrue(app.buttons["chat-kopf-name"].firstMatch.waitForExistence(timeout: 3), "Kopf kommt nach × nicht zurück")
+        // Tipp in den Chat beendet die Suche (20.12.2026)
+        mehr.tap()
+        XCTAssertTrue(app.buttons["chat-kopf-suchen"].firstMatch.waitForExistence(timeout: 3))
+        app.buttons["chat-kopf-suchen"].firstMatch.tap()
+        XCTAssertTrue(feld.waitForExistence(timeout: 3))
+        let blase = app.staticTexts["Samstag passt perfekt"].firstMatch
+        if blase.exists && blase.isHittable { blase.tap() } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).tap() }
+        XCTAssertTrue(app.buttons["chat-kopf-name"].firstMatch.waitForExistence(timeout: 3), "Tipp in den Chat beendet die Suche nicht")
     }
 
     /// Löschen wie IMG_3528/3529 (Ferdinand 19.12.2026): Halten › Löschen startet die Auswahl ohne Einfliegen (Nachricht bleibt
