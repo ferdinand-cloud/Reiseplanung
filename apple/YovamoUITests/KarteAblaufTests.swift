@@ -297,6 +297,24 @@ final class KarteAblaufTests: XCTestCase {
         XCTAssertTrue(zu.waitForNonExistence(timeout: 3), "‹ klappt nicht zu")
     }
 
+    /// Tagesleiste nach links wischen klappt sie zur Punktlinie ein, Antippen klappt wieder aus (Ferdinand 20.12.2026, Entwurf C)
+    @MainActor func testTagesleisteEinklappenUndAusklappen() {
+        starten()
+        let stopp = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '1. '")).firstMatch
+        XCTAssertTrue(stopp.waitForExistence(timeout: 5), "Tageslinie fehlt")
+        let mitte = stopp.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        mitte.press(forDuration: 0.05, thenDragTo: mitte.withOffset(CGVector(dx: -70, dy: 0)))
+        let punkte = app.buttons["tagesleiste-punktlinie"]
+        XCTAssertTrue(punkte.waitForExistence(timeout: 3), "Wischen nach links klappt die Tagesleiste nicht ein")
+        XCTAssertTrue(stopp.waitForNonExistence(timeout: 3), "Kreise stehen noch neben der Punktlinie")
+        XCTAssertLessThan(punkte.frame.minX, 12, "Punktlinie sitzt nicht am linken Rand")
+        bild("tagesleiste-eingeklappt")
+        punkte.tap()
+        XCTAssertTrue(stopp.waitForExistence(timeout: 3), "Antippen der Punktlinie klappt nicht aus")
+        XCTAssertFalse(punkte.exists, "Punktlinie bleibt nach dem Ausklappen stehen")
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Etappe '")).firstMatch.exists, "Ausklappen öffnet den kompakten Plan")
+    }
+
     /// Etappe aufklappen › Stern öffnet „Vorschläge auf dem Weg“ mit den Reitern wie Web (Gemerkt · Ziele · Freunde · Öffentlich)
     @MainActor func testVorschlaegeAufDemWegReiter() {
         starten()

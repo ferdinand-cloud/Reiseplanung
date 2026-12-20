@@ -1209,11 +1209,13 @@ struct KarteSeite: View {
                 if planOffen {
                     Color.clear.contentShape(Rectangle()).onTapGesture { planOffen = false }
                 }
-                TagesLinie(reise: r, tag: tg, unterwegs: unterwegs || beobachter, planOffen: $planOffen,
-                           hinzufuegen: { bereich = .suche }, ortTippen: { o in ortAusLeiste(o) }, einfuegeStelle: einfuegeStelle,
-                           rollen: $linienVersatz, dauer: wegeModell.sekunden)
-                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { linienRahmen = $0 }
-                    .padding(.leading, 12)
+                // nach links wischen klappt die Linie zur Punktlinie ein (Ferdinand 20.12.2026, Entwurf C)
+                TagesLinieEinklappbar(reise: r, tag: tg, offenHalten: einfuegeStelle != nil) {
+                    TagesLinie(reise: r, tag: tg, unterwegs: unterwegs || beobachter, planOffen: $planOffen,
+                               hinzufuegen: { bereich = .suche }, ortTippen: { o in ortAusLeiste(o) }, einfuegeStelle: einfuegeStelle,
+                               rollen: $linienVersatz, dauer: wegeModell.sekunden)
+                        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { linienRahmen = $0 }
+                }
                     .opacity(planOffen ? 0 : 1)
                     .allowsHitTesting(!planOffen)
                 if planOffen {
