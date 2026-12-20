@@ -75,7 +75,7 @@ function rspHTML(){
   var np = Object.keys(t.places||{}).filter(function(k){ return t.places[k] && t.places[k].k!=="hotel"; }).length, nh = (t.hotels||[]).length;
   if(!vw && !NP){ h += "<div class=\"rsp-hd\"><span>Reise</span></div><div class=\"rsp-isl\">"+row("rspls", ic("pin"), "Orte & Gemerkt", np ? np+(np===1 ? " Ort" : " Orte") : "Noch keine Orte", "", " data-v=\"places\"")+
       (st!=="done" ? row("rspgo", ic("hotel"), "Unterkünfte", nh ? nh+(nh===1 ? " Unterkunft" : " Unterkünfte") : "Noch keine Unterkunft", "", " data-v=\"stay\"") : "")+
-      (st!=="done" ? row("rspoff", ic("download"), "Offline-Karte", "Karte und Orte ohne Netz", "") : "")+
+      (st!=="done" && window.caches ? rspOffRow(id) : "")+
       (acct.user && kstOkTrip(id) ? row("kstopen", ic("wallet"), "Abrechnung", esc(kstRowSub(id)), "") : "")+"</div>"; }
   // Erinnerungen
   var phs = tripPhotos(id), rec = started ? row("pfrecap", I(RSPSPARK), "Rückblick", st==="done" ? "Zahlen, Tage, Lieblingsorte" : "Bisher: Tag 1"+(di && di.n > 1 ? "–"+di.n : "")) : "";
@@ -101,5 +101,5 @@ function rspAct(a, t){ var id = t.getAttribute("data-trip"), v = t.getAttribute(
     $("plView").scrollTop = 0; return; }
   if(a==="rspls"){ tripSwitch(id); rspClose(true); lsTab = v==="photos" ? "photos" : "places"; openLsPage(); pageTop("lsView"); return; }
   if(a==="rspchat"){ rcOpen(id); return; }
-  if(a==="rspoff"){ tripSwitch(id); offStart(); return; }
+  if(a==="rspoff"){ tripSwitch(id); offToggle(); return; }   // Schalter mit Rückfrage wie in den Reise-Einstellungen (20.12.2026)
 }

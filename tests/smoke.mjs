@@ -14323,6 +14323,25 @@ await test("Einstellungen › App und Karte: Entfernungen in Kilometern oder Mei
   ok(await rp(`fmtDist(2500)==="2,5 km"`), "Zurück auf km klappt nicht");
 });
 
+await test("Reiseseite: Offline-Karte als Schalter mit Rückfrage (wie Reise-Einstellungen)", async () => {
+  await seed();
+  let tiles = 0;
+  await page.route(/tiles\.test/, rt => { tiles++; return rt.fulfill({ contentType: "application/x-protobuf", headers: {"access-control-allow-origin":"*"}, body: "x".repeat(200) }); });
+  await rp(`OFFTPL = "https://tiles.test/{z}/{x}/{y}.pbf"; OFFMAX = 60; PROF = {name:"tester"}; openProfile(); rspOpen(S.cur); true`); await page.waitForTimeout(500);
+  ok(await page.locator("#rspOff[role=switch][aria-checked=false]").count()===1, "Schalter-Zeile fehlt auf der Reiseseite");
+  await page.evaluate(() => document.getElementById("rspOff").scrollIntoView({block:"center"}));
+  await click("#rspOff"); ok(await visible("#cfPop"), "Einschalten ohne Rückfrage");
+  await click("#cfPop .cf-no"); await page.waitForTimeout(150);
+  ok(tiles===0 && await page.locator("#rspOff[aria-checked=false]").count()===1, "Abbrechen hat geladen oder Schalter umgestellt");
+  await click("#rspOff"); await click("#cfPop .cf-ok");
+  await page.waitForFunction(() => window.__rp("!!offMeta(S.cur) && !OFF.run"), null, {timeout:15000});
+  await page.waitForTimeout(150);
+  ok(await page.locator("#rspOff[aria-checked=true]").count()===1 && (await page.locator("#rspOff").innerText()).includes("Gespeichert"), "Schalter nach dem Laden nicht an");
+  await click("#rspOff"); ok((await page.locator("#cfPop .cf-ok.del").innerText()).includes("Entfernen"), "Ausschalten ohne rote Rückfrage");
+  await click("#cfPop .cf-ok"); await page.waitForTimeout(300);
+  ok(await rp(`!offMeta(S.cur)`) && await page.locator("#rspOff[aria-checked=false]").count()===1, "Ausschalten hat nicht entfernt");
+});
+
 await test("Einstellungen › App und Karte › Offline und Speicher: Offline-Karten je Reise, Zwischenspeicher, einzeln löschen", async () => {
   await seed();
   await rp(`(async function(){ var r = function(){ return new Response("x"); };

@@ -10477,3 +10477,4 @@ body.k2e #tripMenu:has(.tm-top + .tm-body > .tm-acts) .tm-grip{margin-bottom:12p
 #stayPop .sy-ic.dk{background:var(--ink);color:var(--sheet)}
 #stayPop .syz .sy-ngs + .nt-sec,#stayPop .syz .sy-cands + .sy-bkg{margin-top:16px}
 #stayPop .syz .nt-sec + .ag-grp{margin-top:0}
+.rsp-off .sw-mini{margin-left:8px;flex:0 0 auto}
