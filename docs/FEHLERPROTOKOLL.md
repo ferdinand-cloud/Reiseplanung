@@ -1798,3 +1798,9 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Symptom: Der Test meldet für die Wisch-Fläche die Farbe rgba(194, 89, 80, 0.906) statt rgb(196, 88, 79). Vermutet wurde das neue Einklappen der Tagesleiste.
 - Ursache: Kein App-Fehler und nicht die Tagesleiste (deren Änderung betrifft nur `.kvline`/`.kv-mini`). Der Test las die Farbe nach festen 350 ms; der Farbübergang der Fläche dauert 0,22 s und war auf einem ausgelasteten Rechner noch nicht fertig – der Wert liegt genau zwischen Grau und dem gedämpften Rot. Auf aktuellem main dreimal nacheinander grün.
 - Lösung: Der Test wartet gezielt, bis der Übergang fertig ist und die Zielfarbe steht (statt fester Wartezeit).
+
+## 20.12.2026 – iPhone: Chat mit Hannah_Zimmermann hängt weiter (nach Fix 43555006)
+- Symptom: Stand d9333bb9 auf dem iPhone, Chat öffnet weiter nicht; App muss aus dem Multitasking beendet werden.
+- Ursache: Vier neue Berichte (23:13–23:17, Bau 6D3510E0 = neuer Stand): ChatGeteilt/NSDataDetector ist weg, jetzt hängt das erste Layout beim Hereinschieben (`_UINavigationParallaxTransition` → SwiftUI-Layout → `AG::Subgraph::update`, Zeilen aus `GespraechAnsicht.nachrichtZeile` werden ständig neu gebaut). Ablage auf dem iPhone: Hannahs Chat hat 537 gespeicherte Nachrichten (alle anderen ≤ 26); seit dem Speicherkonzept 17.12. kamen sie beim Öffnen alle auf einmal in den Verlauf. Daten selbst sauber (keine doppelten IDs/Zeiten, Texte ≤ 261 Zeichen).
+- Lösung (iphone/chat-langer-verlauf): beim Öffnen nur die neuesten 100 (`ChatLogik.beimOeffnen`), Rest als Reserve fürs Hochscrollen; Suche im Chat über Reserve + Verlauf, Sprung lädt vorher nach. Regel docs/FALLEN.md 9.
+- Test: Kern `ChatOeffnenTests`, Oberflächentest `ChatAblaufTests.testLangerVerlaufOeffnet` (550 Nachrichten).

@@ -337,6 +337,23 @@ final class ChatAblaufTests: XCTestCase {
         XCTAssertGreaterThan(l2.frame.minX, r2.frame.minX, "Umsortieren per Halten + Ziehen hat nicht gewirkt – Schritte: \(schritte)")
     }
 
+    /// Chat mit langem gespeicherten Verlauf (550 Nachrichten in der Ablage) öffnet ohne Einfrieren (Ferdinand 20.12.2026:
+    /// Chat mit Hannah, 537 Nachrichten, Watchdog 0x8BADF00D) und lädt ältere beim Hochscrollen aus der Ablage nach
+    @MainActor func testLangerVerlaufOeffnet() {
+        app = XCUIApplication()
+        app.launchArguments = ["-vorschau", "chat-lang"]
+        app.launch()
+        XCTAssertTrue(app.navigationBars["Chats"].waitForExistence(timeout: 10), "Chat-Übersicht erscheint nicht")
+        zeile("Ludwig").tap()
+        XCTAssertTrue(eingabe.waitForExistence(timeout: 10), "Chat mit langem Verlauf öffnet nicht (hängt?)")
+        let letzte = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Lang 549:'")).firstMatch
+        XCTAssertTrue(letzte.waitForExistence(timeout: 5), "letzte Nachricht fehlt")
+        bild("lang-0-offen")
+        // App reagiert weiter: Zurückwischen bringt die Übersicht
+        try? randWischen(bis: "Chats")
+        XCTAssertTrue(app.navigationBars["Chats"].waitForExistence(timeout: 5), "App reagiert nach dem Öffnen nicht mehr")
+    }
+
     /// Halten auf einen fixierten Kreis zeigt Vorschau und Menü (nicht die ganze Zeile)
     @MainActor func testFixiertHalten() {
         starten()
