@@ -360,7 +360,7 @@ struct GespraechAnsicht: View {
 
     /// ⋯-Tafel UNTER Kapsel und ⋯ (Ferdinand 20.12.2026, IMG_3555); eigene Funktion, damit die Kette prüfbar bleibt
     private func sucheNachrichten(_ c: Chat?) -> [ChatNachricht] {
-        ChatGeteilt.sichtbar(g.nachrichten, einstellung: c.map { modell.einstellung($0) } ?? ChatEinstellung())
+        ChatGeteilt.sichtbar(g.bekannt, einstellung: c.map { modell.einstellung($0) } ?? ChatEinstellung())
     }
     private func sucheFinden(_ q: String, c: Chat?) -> [String] { ChatSuche.finden(q, in: sucheNachrichten(c)) }
     private func sucheSpringen(_ id: String) { zeigeNachricht(id) }
@@ -719,6 +719,14 @@ struct GespraechAnsicht: View {
             sv.stopScrollingAndZooming()
         }
         untenAufgabe = Task { @MainActor in
+            // Ziel noch nicht im Verlauf (ältere Nachricht aus der Reserve/vom Server, z. B. Suche, fixierte Nachricht): erst nachladen
+            var n = 0
+            while !g.nachrichten.contains(where: { $0.id == id }) && g.aeltereMoeglich && n < 10 {
+                await g.aeltereLaden()
+                n += 1
+                try? await Task.sleep(for: .milliseconds(100))
+                if Task.isCancelled { return }
+            }
             let start = ContinuousClock.now
             while rollPhase.wert != .idle && ContinuousClock.now - start < .milliseconds(300) {
                 try? await Task.sleep(for: .milliseconds(16))
