@@ -17,7 +17,8 @@ final class NachUntenGleiter: NSObject {
     private var takt: CADisplayLink?
     private weak var sv: UIScrollView?
     private var start: CGFloat = 0
-    private var beginn: CFTimeInterval = 0
+    private var uhr: CFTimeInterval = 0
+    private var zuletzt: CFTimeInterval = 0
     private var dauer: Double = 0.3
     private var nachlauf = 0
     private var letztesEnde: CGFloat = 0
@@ -38,7 +39,8 @@ final class NachUntenGleiter: NSObject {
         self.sv = sv
         start = sv.contentOffset.y
         dauer = ChatNachUntenKurve.dauer(strecke: Double(weg), hoehe: Double(sv.bounds.height))
-        beginn = CACurrentMediaTime()
+        uhr = 0
+        zuletzt = CACurrentMediaTime()
         nachlauf = 0
         let l = CADisplayLink(target: self, selector: #selector(schritt(_:)))
         l.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
@@ -53,7 +55,11 @@ final class NachUntenGleiter: NSObject {
 
     @objc private func schritt(_ l: CADisplayLink) {
         guard let sv, sv.window != nil, !sv.isTracking else { stopp(); return }
-        let t = (l.targetTimestamp - beginn) / dauer
+        // Uhr der Bewegung: je Bild höchstens 1/30 s weiter. Bleibt ein Bild hängen (langsames Gerät, viele neue Zeilen),
+        // fährt die Bewegung danach dort weiter statt mit einem großen Satz (Klicktests Web 20.12.2026)
+        uhr += min(1.0 / 30, max(0, l.targetTimestamp - zuletzt))
+        zuletzt = l.targetTimestamp
+        let t = uhr / dauer
         let ende = Self.ende(sv)
         if t < 1 { letztesEnde = ende }
         let y = ChatNachUntenKurve.stelle(start: Double(start), ende: Double(ende), hoehe: Double(sv.bounds.height), t: t)
