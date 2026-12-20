@@ -20,6 +20,9 @@ struct GruppeZiel: Identifiable, Hashable {
 struct FreundeSeite: View {
     let uid: String
     enum Haupt: Hashable { case freunde, gruppen }
+    /// Start auf „Gruppen“ (Chat-Filter › Gruppen bearbeiten, 19.12.2026)
+    var start: Haupt = .freunde
+    @State private var gestartet = false
     enum Reiter: Hashable { case freunde, abos, anfragen }
     @State private var haupt = Haupt.freunde
     @State private var reiter = Reiter.freunde
@@ -29,13 +32,15 @@ struct FreundeSeite: View {
     @State private var fehler: String?
     private var m: FreundeModell { .shared }
     private var abo: AboModell { .shared }
-    private var gruppen: [Freundesgruppe] { AnkuendigenModell.shared.gruppen }
+    /// „Enge Freunde“ immer zuerst, auch ohne Mitglieder (Ferdinand 19.12.2026, Web fgAll)
+    private var gruppen: [Freundesgruppe] { GruppenSpeicher.mitEngen(AnkuendigenModell.shared.gruppen) }
 
     var body: some View {
         List {
             if haupt == .freunde { freundeTeil } else { gruppenTeil }
         }
         .listStyle(.insetGrouped)
+        .onAppear { if !gestartet { gestartet = true; haupt = start } }
         .animation(.snappy, value: haupt)
         .animation(.snappy, value: reiter)
         .navigationTitle(haupt == .freunde ? "Freunde" : "Gruppen")
@@ -186,6 +191,8 @@ struct FreundeSeite: View {
             .accessibilityLabel("Gruppen für @\(ProfilLader.shared.name(u))")
             Menu {
                 Toggle("Abonniert", isOn: Binding(get: { aboAn }, set: { an in Task { fehler = await abo.setzen(u, an: an) } }))
+                Toggle("Enger Freund", isOn: Binding(get: { GruppenSpeicher.istEngerFreund(u) },
+                                                     set: { an in Task { fehler = await GruppenSpeicher.engerFreund(ich: uid, person: u, an: an) } }))
                 Button("Freundschaft beenden", systemImage: "person.badge.minus", role: .destructive) { beenden = u }
             } label: { rundKnopf("ellipsis") }
             .accessibilityLabel("Mehr zu @\(ProfilLader.shared.name(u))")
@@ -222,14 +229,14 @@ struct FreundeSeite: View {
         Section {
             if m.kreis.freunde.isEmpty {
                 Text("Gruppen gibt es für Freunde.").font(.subheadline).foregroundStyle(Farbe.leise)
-            } else if gruppen.isEmpty {
+            } else if gruppen.count <= 1 {
                 Text("Noch keine Gruppen. Mit + legst du eine an, z. B. Familie oder enger Freundeskreis.").font(.subheadline).foregroundStyle(Farbe.leise)
             }
             ForEach(gruppen) { g in
                 let n = g.mitglieder.filter { m.kreis.freunde.contains($0) }.count
                 Button { gruppe = GruppeZiel(id: g.id) } label: {
                     HStack(spacing: 12) {
-                        Image(systemName: "person.2").font(.system(size: 15)).foregroundStyle(Farbe.text)
+                        Image(systemName: g.id == ChatFilterListe.engeID ? "person.crop.circle.badge.checkmark" : "person.2").font(.system(size: 15)).foregroundStyle(Farbe.text)
                             .frame(width: 40, height: 40).background(Farbe.feld, in: Circle())
                         VStack(alignment: .leading, spacing: 1) {
                             Text(g.name).font(.system(size: 16, weight: .medium)).foregroundStyle(Farbe.text)
@@ -249,6 +256,20 @@ struct FreundeSeite: View {
 
 /// Schreiben der Freundesgruppen wie `fgPut`/`fgDel`
 enum GruppenSpeicher {
+    /// „Enge Freunde“ (feste ID `enge`) zuerst, auch wenn es noch kein Dokument gibt (Web fgAll, 19.12.2026)
+    static func mitEngen(_ g: [Freundesgruppe]) -> [Freundesgruppe] {
+        let enge = g.first { $0.id == ChatFilterListe.engeID }
+        return [Freundesgruppe(id: ChatFilterListe.engeID, name: ChatFilterListe.engeName, mitglieder: enge?.mitglieder ?? [])]
+            + g.filter { $0.id != ChatFilterListe.engeID }
+    }
+    @MainActor static func istEngerFreund(_ u: String) -> Bool {
+        AnkuendigenModell.shared.gruppen.first { $0.id == ChatFilterListe.engeID }?.mitglieder.contains(u) ?? false
+    }
+    @MainActor static func engerFreund(ich: String, person u: String, an: Bool) async -> String? {
+        let g = mitEngen(AnkuendigenModell.shared.gruppen)[0]
+        return await mitglied(ich: ich, gruppe: g, person: u, an: an)
+    }
+
     @MainActor static func ref(_ ich: String) -> CollectionReference {
         Firestore.firestore().collection("users").document(ich).collection("fgroups")
     }

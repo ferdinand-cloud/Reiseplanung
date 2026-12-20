@@ -1,16 +1,15 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1174** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1176** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
-## Wartet auf deine Entscheidung (5)
+## Wartet auf deine Entscheidung (4)
 
 - [App Check für Web- und iPhone-App vorbereiten](wartet-auf-dich/2026-12-13-app-check.md) – Debug-Token eintragen und App-Check-Metriken (Firestore/Storage) als Screenshot schicken, danach Freigabe zum Erzwingen · Anleitung in docs/APP-CHECK.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2jZfa23fvbFrVSDS5vC6m3)
 - [Repo privat stellen und Mac als Prüfrechner](wartet-auf-dich/2026-12-17-repo-privat-mac-runner.md) – Gesamtplan (Strato entschieden 17.12.) – offen: ÖPNV/Transitous, Freigabe-Weg, Madrid/Chicago · Vorschläge in Projektdatei repo-privat/gesamtplan-2026-12-17.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2UcBiCM9xSu2YEUBwPb6Bi))
-- [Chat-Übersicht nach Favoriten, Engen Freunden und Freundesgruppen filtern](wartet-auf-dich/2026-12-19-chat-filter-favoriten.md) – Entwurf für den Chat-Filter (A Chip-Leiste / B Filterknopf / C Titel als Umschalter) · Vorschläge in Projektdateien chat-filter/ · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF4P4SJgZekrS4ujBPrU9ufA)
 - [Codequalität und Leistung analysieren](wartet-auf-dich/2026-12-19-code-analyse.md) – welche Funde zuerst angegangen werden (Vorschlag Paket 1 „Schnell und billig“) · Vorschläge in docs/analyse-2026-12-19/0-gesamtbericht.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFT6ZuJYVTKvYfo753C5qVV8))
 - [iPhone-App in TestFlight bringen](wartet-auf-dich/2026-12-19-testflight.md) – erst Apple-Mitgliedschaft abschließen (Stand 19.12. 02:21: „Kauf abschließen … bis 48 h“), dann Schritte 2–7 · Anleitung in docs/TESTFLIGHT.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF4sK4LsW6a4MGZ9uouXbrac))
 
-## Zu testen am iPhone (101)
+## Zu testen am iPhone (102)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
@@ -95,6 +94,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Neuen Akzent in die iPhone-App einbauen](zu-testen/2026-12-19-akzent-iphone.md) – gewählte Knöpfe, Zähler, Punkte und Hauptaktion im neuen Blau #467B95 mit Glas-Tiefe (hell und dunkel) · iPhone-App nach Sammellauf (Zweig iphone/akzent)
 - [Neuen Akzent in die Web-App einbauen](zu-testen/2026-12-19-akzent-web.md) – Akzent „Logo dunkel“ #467B95 mit Glas-Verlauf überall (Karten-Menü, Tagebuch, Suche, Haken, Zähler, Hauptaktionen), hell und dunkel · v1168
 - [Hänger beim ersten Tippen im Chat beheben](zu-testen/2026-12-19-chat-erstes-tippen-haenger.md) – Nach `git pull` + `xcodegen generate` aus Xcode starten, Chat öffnen, erstes Tippen flüssig; mit offener Tastatur in den Verlauf tippen → Tastatur geht zu (iPhone-App und Web v1170)
+- [Chat-Übersicht nach Favoriten, Engen Freunden und Freundesgruppen filtern](zu-testen/2026-12-19-chat-filter-favoriten.md) – Chats › Filterknopf rechts neben den Kapseln (Favoriten, Enge Freunde, Freundesgruppen), Chat halten › „Zu Favoriten“, Profil › Freunde › „Enger Freund“, Story für Enge Freunde · Web v1176, iPhone nach Sammellauf (Zweig iphone/chat-filter)
 - [Chat-Fotos ohne Rahmen wie WhatsApp](zu-testen/2026-12-19-chat-fotos-ohne-rahmen.md) – Chat mit gesendeten Fotos – nur Foto ohne blauen Rahmen/Blase, Foto mit Text bündig oben, Text darunter · Web v1151, iPhone iphone/chat
 - [Chat-Fotos im Verlauf scharf](zu-testen/2026-12-19-chat-fotos-scharf.md) – iPhone-App › Chat mit älteren/empfangenen Fotos – im Verlauf scharf (kurz unscharf beim ersten Laden ist ok) · iphone/chat
 - [Löschen im Chat wie auf dem Screenshot](zu-testen/2026-12-19-chat-loeschen-auswahl.md) – Löschen im Chat (Halten › Löschen, Kreise, Glasleiste, Für alle/Für mich, Fotoansicht) · v1163 + iPhone 5038fad (nach dem Mac-Prüflauf)

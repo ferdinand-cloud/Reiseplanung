@@ -56,7 +56,9 @@ final class ChatAblaufTests: XCTestCase {
     /// (zurück und wieder rein) prüft pruefeZurueck weiter streng.
     /// Bleibt auch der zweite Versuch (ganz vom Rand, langsamer – iOS 27.2 auf dem Mac nahm den ersten Zug nicht)
     /// ohne Wirkung, wird übersprungen statt rot: die Geste kam im Simulator nicht an, das ist keine App-Antwort.
-    @MainActor private func randWischen(bis titel: String) throws {
+    /// `pflicht`: kein Überspringen – Tests, die genau das Zurückwischen absichern, werden rot (Rückschritt 19.12.2026:
+    /// Zurückwischen ging nach einer Leisten-Änderung gar nicht mehr, die Tests wurden nur übersprungen)
+    @MainActor private func randWischen(bis titel: String, pflicht: Bool = false) throws {
         randWischen()
         if app.navigationBars[titel].waitForExistence(timeout: 4) { return }
         bild("rand-wischen-ohne-wirkung")
@@ -64,6 +66,7 @@ final class ChatAblaufTests: XCTestCase {
         let bis = app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.55))
         von.press(forDuration: 0.1, thenDragTo: bis, withVelocity: XCUIGestureVelocity(1200), thenHoldForDuration: 0.05)
         if app.navigationBars[titel].waitForExistence(timeout: 4) { return }
+        if pflicht { XCTFail("Randwischen führt nicht zurück zu „\(titel)“ (zwei Versuche)"); return }
         throw XCTSkip("Randwischen kam im Simulator zweimal nicht an (Seite blieb stehen) – am iPhone prüfen")
     }
 
@@ -79,7 +82,7 @@ final class ChatAblaufTests: XCTestCase {
     /// Wischen aus der Mitte, bis es greift: XCUITest trifft die Systemgeste im ausgelasteten Simulator nicht immer
     /// (Chat bleibt einfach offen, Läufe 16.12.). Ohne Wirkung → einmal nochmal; bleibt es wirkungslos, überspringen
     /// statt rot (das ist keine App-Antwort). Ein Doppel-Öffnen (zurück und wieder rein) prüft pruefeZurueck weiter streng.
-    @MainActor private func mitteWischenOderUeberspringen(auf titel: String) throws {
+    @MainActor private func mitteWischenOderUeberspringen(auf titel: String, pflicht: Bool = false) throws {
         for _ in 0..<2 {
             mitteWischen()
             if app.navigationBars[titel].waitForExistence(timeout: 4) { return }
@@ -87,6 +90,7 @@ final class ChatAblaufTests: XCTestCase {
         }
         if eingabe.exists && !app.navigationBars[titel].exists {
             bild("mitte-wischen-ohne-wirkung")
+            if pflicht { XCTFail("Wischen aus der Mitte führt nicht zurück zu „\(titel)“ (zwei Versuche)"); return }
             throw XCTSkip("Wischen aus der Mitte kam im Simulator zweimal nicht an (Chat blieb offen) – am iPhone prüfen")
         }
     }
@@ -129,7 +133,7 @@ final class ChatAblaufTests: XCTestCase {
     @MainActor func testChatMitteWischenZurUebersicht() throws {
         starten()
         oeffne("anna")
-        try mitteWischenOderUeberspringen(auf: "Chats")
+        try mitteWischenOderUeberspringen(auf: "Chats", pflicht: true)
         pruefeZurueck(auf: "Chats", "Chat anna, Wischen aus der Mitte")
     }
 
@@ -144,9 +148,9 @@ final class ChatAblaufTests: XCTestCase {
         starten()
         oeffne("Archiviert", nurListe: true)
         oeffne("Clara")
-        try randWischen(bis: "Archiviert")
+        try randWischen(bis: "Archiviert", pflicht: true)
         pruefeZurueck(auf: "Archiviert", "Archivierter Chat, Randwischen")
-        try randWischen(bis: "Chats")
+        try randWischen(bis: "Chats", pflicht: true)
         XCTAssertTrue(app.navigationBars["Chats"].waitForExistence(timeout: 4), "Archiv: nicht zurück zur Übersicht")
         sleep(1)
         XCTAssertFalse(app.navigationBars["Archiviert"].exists, "Archiv erscheint nach dem Zurück wieder")

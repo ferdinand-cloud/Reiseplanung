@@ -168,7 +168,15 @@ function searchHTML(){
 var FG = [], fgUnsub = null, FGED = null,
   FGICO = ic("friends");
 function fgCol(){ return fbDb.collection("users").doc(acct.user.uid).collection("fgroups"); }
-function fgSort(a, b){ return String(a.n).localeCompare(b.n, "de", {sensitivity:"base"}); }
+/* „Enge Freunde“ (Ferdinand 19.12.2026): feste Freundesgruppe mit der ID "enge" – hängt an der Person, gilt überall in der App,
+   wird im Profil bzw. im Freund-Menü gesetzt, steht immer zuerst (auch leer, dann ohne Dokument). */
+var FGENGE = "enge", FGENGE_N = "Enge Freunde";
+IC.engef = "<circle cx=\"8\" cy=\"6.8\" r=\"2.8\"/><path d=\"M2.8 16.5c.5-3 2.6-4.6 5.2-4.6 1 0 1.9.2 2.7.7M15 16.8s-3.2-2-3.2-4.2a1.6 1.6 0 0 1 3.2-.8 1.6 1.6 0 0 1 3.2.8c0 2.2-3.2 4.2-3.2 4.2z\"/>";
+function fgIsEnge(g){ return !!g && (g.id || g)===FGENGE; }
+function fgSort(a, b){ return (fgIsEnge(b) - fgIsEnge(a)) || String(a.n).localeCompare(b.n, "de", {sensitivity:"base"}); }
+// alle Gruppen inkl. „Enge Freunde“ (auch wenn noch niemand drin ist)
+function fgAll(){ return fgGet(FGENGE) && FG.some(fgIsEnge) ? FG.slice() : [{id:FGENGE, n:FGENGE_N, m:[]}].concat(FG); }
+function fgIco(g){ return fgIsEnge(g) ? ic("engef") : FGICO; }
 function fgWatch(){
   if(fgUnsub || !fbDb || !acct.user) return; var k = "rp-fg-"+acct.user.uid;
   try { FG = JSON.parse(lsGet(k)||"[]") || []; } catch(e){ FG = []; }
@@ -178,11 +186,13 @@ function fgWatch(){
   }, function(){});
 }
 function fgStop(){ if(fgUnsub) fgUnsub(); fgUnsub = null; FG = []; FGED = null; }
-function fgGet(id){ return FG.filter(function(g){ return g.id===id; })[0]; }
+function fgGet(id){ return FG.filter(function(g){ return g.id===id; })[0] || (id===FGENGE ? {id:FGENGE, n:FGENGE_N, m:[]} : undefined); }
+function fgEngeHas(uid0){ var g = fgGet(FGENGE); return !!uid0 && g.m.indexOf(uid0) > -1; }
 // Mitglieder, die (noch) Freunde sind
 function fgMem(g){ var ok = {}; FR.friends.forEach(function(f){ if(f.uid) ok[f.uid] = 1; }); return g.m.filter(function(u){ return ok[u]; }); }
 function fgOf(uid0){ return FG.filter(function(g){ return g.m.indexOf(uid0) > -1; }); }
 function fgPut(g){
+  if(fgIsEnge(g)) g.n = FGENGE_N;
   var i = FG.map(function(x){ return x.id; }).indexOf(g.id); if(i > -1) FG[i] = g; else FG.push(g); FG.sort(fgSort);
   if(acct.user) lsSet("rp-fg-"+acct.user.uid, JSON.stringify(FG));
   if(fbDb && acct.user) fgCol().doc(g.id).set({n:g.n, m:g.m, at:Date.now()}).catch(function(e){ toast("Gruppe nicht gespeichert: "+(e && e.message), false); });
@@ -236,14 +246,14 @@ document.addEventListener("input", function(e){ var q = e.target; if(q.id!=="frF
 function fgListHTML(top){
   if(!FR.friends.length) return "<p class=\"note\">Gruppen gibt es für Freunde.</p>";
   var h = "<div class=\"ag-grp fg-grp\">";
-  FG.forEach(function(g){ var n = fgMem(g).length;
-    h += "<button type=\"button\" class=\"ag-row fg-row\" data-act=\"fgopen\" data-g=\""+esc(g.id)+"\"><span class=\"fg-ic\">"+FGICO+"</span><span class=\"fn\"><b>"+esc(g.n)+"</b><small>"+(n===1 ? "1 Person" : n+" Personen")+"</small></span><em class=\"chev\">›</em></button>"; });
-  if(top) return FG.length ? h+"</div>" : "<p class=\"note\">Noch keine Gruppen. Mit + legst du eine an, z. B. Familie oder enger Freundeskreis.</p>";
+  fgAll().forEach(function(g){ var n = fgMem(g).length;
+    h += "<button type=\"button\" class=\"ag-row fg-row"+(fgIsEnge(g) ? " fg-enge" : "")+"\" data-act=\"fgopen\" data-g=\""+esc(g.id)+"\"><span class=\"fg-ic\">"+fgIco(g)+"</span><span class=\"fn\"><b>"+esc(g.n)+"</b><small>"+(n===1 ? "1 Person" : n ? n+" Personen" : fgIsEnge(g) ? "Noch niemand – im Profil hinzufügen" : "0 Personen")+"</small></span><em class=\"chev\">›</em></button>"; });
+  if(top) return h+"</div>";
   h += "<button type=\"button\" class=\"ag-row fg-row\" data-act=\"fgnew\"><span class=\"fg-ic add\">"+FRSADD+"</span><span class=\"fn\"><b>Neue Gruppe</b>"+(FG.length ? "" : "<small>Nur für dich sichtbar – z. B. Familie, enger Freundeskreis</small>")+"</span></button>";
   return h+"</div>";
 }
 function openFgEd(id, uid0){
-  var g = id && fgGet(id), cp = $("catPop"); FGED = {id:g ? g.id : "", n:g ? g.n : "", sel:{}, back:!cp.hidden && !!cp.querySelector(".fr-pop")};   // back: aus der Gruppenliste geöffnet
+  var g = id && fgGet(id), cp = $("catPop"); FGED = {id:g ? g.id : "", enge:fgIsEnge(g), n:g ? g.n : "", sel:{}, back:!cp.hidden && !!cp.querySelector(".fr-pop")};   // back: aus der Gruppenliste geöffnet
   (g ? fgMem(g) : uid0 ? [uid0] : []).forEach(function(u){ FGED.sel[u] = 1; });
   frSearchDone("fg"); renderFgEd(true);
   if(!g) setTimeout(function(){ var i = $("fgName"); if(i) i.focus(); }, 60);
@@ -262,12 +272,12 @@ function renderFgEd(first){
   if(!FGED) return; if(!first) fgKeep();   // beim Öffnen nicht den Namen aus dem zuletzt offenen (nur versteckten) Fenster übernehmen
   var us = gbMem(), n = us.length, av = us.slice(0, 5);
   var h = "<div class=\"pop-card ask-card fg-card gb-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Gruppe\"><div class=\"pop-head\"><h4>"+(FGED.id ? "Gruppe bearbeiten" : "Neue Gruppe")+"</h4><button type=\"button\" class=\"x\" data-act=\"fgcancel\" aria-label=\"Schließen\">×</button></div>"+
-    "<div class=\"gb-top\"><div class=\"gb-stk\""+(av.length ? "" : " data-n=\"0\"")+" aria-hidden=\"true\">"+(av.length ? av.map(function(u){ return chAv(u, "gb-av"); }).join("") : "<span class=\"gb-av gb-av0\">"+FGICO+"</span>")+"</div>"+
-    "<label class=\"gb-nm\"><input type=\"text\" id=\"fgName\" maxlength=\"40\" value=\""+esc(FGED.n)+"\" placeholder=\"Name der Gruppe\" autocomplete=\"off\" enterkeyhint=\"done\" aria-label=\"Name der Gruppe\"><span class=\"gb-pen\">"+ic("edit")+"</span></label>"+
+    "<div class=\"gb-top\"><div class=\"gb-stk\""+(av.length ? "" : " data-n=\"0\"")+" aria-hidden=\"true\">"+(av.length ? av.map(function(u){ return chAv(u, "gb-av"); }).join("") : "<span class=\"gb-av gb-av0\">"+(FGED.enge ? ic("engef") : FGICO)+"</span>")+"</div>"+
+    "<label class=\"gb-nm\"><input type=\"text\" id=\"fgName\" maxlength=\"40\""+(FGED.enge ? " readonly" : "")+" value=\""+esc(FGED.n)+"\" placeholder=\"Name der Gruppe\" autocomplete=\"off\" enterkeyhint=\"done\" aria-label=\"Name der Gruppe\">"+(FGED.enge ? "" : "<span class=\"gb-pen\">"+ic("edit")+"</span>")+"</label>"+
     "<p class=\"gb-sub\">"+ic("lock")+"<span>"+(n ? n+(n===1 ? " Person" : " Personen") : "Noch niemand")+" · nur für dich sichtbar</span></p></div>"+
     "<div class=\"gb-isl\"><button type=\"button\" class=\"gb-row gb-add\" data-act=\"gbadd\"><span class=\"gb-ci\">"+ic("plus")+"</span><b>Personen hinzufügen</b>"+ic("chev", "gb-chev")+"</button>"+
       us.map(function(u){ var nm = atn(chName(u)); return "<div class=\"gb-row\">"+chAv(u, "gb-rav")+"<b>"+esc(nm)+"</b><button type=\"button\" class=\"gb-rm\" data-act=\"fgtog\" data-uid=\""+esc(u)+"\" aria-label=\""+esc(nm)+" entfernen\">"+GBMIN+"</button></div>"; }).join("")+"</div>"+
-    (FGED.id ? "<div class=\"gb-isl gb-del\"><button type=\"button\" class=\"gb-row\" data-act=\"fgdel\" data-g=\""+esc(FGED.id)+"\">"+ic("del")+"<b>Gruppe löschen</b></button></div>" : "")+
+    (FGED.id && !FGED.enge ? "<div class=\"gb-isl gb-del\"><button type=\"button\" class=\"gb-row\" data-act=\"fgdel\" data-g=\""+esc(FGED.id)+"\">"+ic("del")+"<b>Gruppe löschen</b></button></div>" : "")+
     "<div class=\"pop-foot\"><button type=\"button\" class=\"pf-go\" data-act=\"fgsave\">Fertig</button></div></div>";
   if(first){ var cp = $("catPop"); cp.innerHTML = h; cp.hidden = false; } else catKeep(h);
   gbNmFit($("fgName"));
@@ -307,13 +317,15 @@ function fgSave(){
 document.addEventListener("keydown", function(e){ if(e.target && e.target.id==="fgName" && e.key==="Enter" && !e.isComposing){ e.preventDefault(); e.target.blur(); } });
 // Gruppen eines Freundes direkt am Freund umschalten (Pop-up am Knopf)
 function fgForHTML(uid0){
-  return "<div class=\"dc-dh\">Gruppen für "+esc(atn(chName(uid0)))+"</div>"+FG.map(function(g){ var on = g.m.indexOf(uid0) > -1;
+  return "<div class=\"dc-dh\">Gruppen für "+esc(atn(chName(uid0)))+"</div>"+fgAll().map(function(g){ var on = g.m.indexOf(uid0) > -1;
     return "<button type=\"button\" class=\"fg-keep\" data-act=\"fgset\" data-g=\""+esc(g.id)+"\" data-uid=\""+esc(uid0)+"\" role=\"menuitemcheckbox\" aria-checked=\""+on+"\"><span class=\"ai"+(on ? " on" : "")+"\">"+(on ? "✓" : "")+"</span><span>"+esc(g.n)+"</span></button>"; }).join("")+
     "<button type=\"button\" data-act=\"fgnew\" data-uid=\""+esc(uid0)+"\" role=\"menuitem\"><span class=\"ai\">"+FRSADD+"</span><span>Neue Gruppe …</span></button>";
 }
 function fgSet(gid, uid0){
   var g = fgGet(gid); if(!g) return; var m = g.m.indexOf(uid0) > -1 ? g.m.filter(function(u){ return u!==uid0; }) : g.m.concat([uid0]);
   fgPut({id:g.id, n:g.n, m:m}); var mm = $("jpMenu"); if(mm && mm.getAttribute("data-kind")==="fgfor") mm.innerHTML = fgForHTML(uid0);
+  if(mm && mm.getAttribute("data-kind")==="frmenu" && typeof frMenuHTML==="function") mm.innerHTML = frMenuHTML(uid0);
+  if(fgIsEnge(g)){ toast(m.indexOf(uid0) > -1 ? atn(chName(uid0))+" ist jetzt enger Freund" : atn(chName(uid0))+" ist kein enger Freund mehr", false); if(typeof cfMirror==="function") cfMirror(uid0, m.indexOf(uid0) > -1); }
 }
 // Schnellauswahl in Freunde-Auswahlen: Gruppen, von denen mindestens eine Person zur Wahl steht
 function fgQuickHTML(cand, act, sel){

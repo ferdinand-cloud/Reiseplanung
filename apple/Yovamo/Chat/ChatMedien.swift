@@ -452,8 +452,9 @@ final class SprachSpieler: NSObject, AVAudioPlayerDelegate {
             defer { if laedt == nachricht { laedt = nil } }
             guard let d = await ton(cid: cid, vo: vo) else { fehler[nachricht] = "Nicht verfügbar"; return }
             do {
-                try AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
-                try AVAudioSession.sharedInstance().setActive(true)
+                // nicht auf dem Hauptthread (Xcode „AVAudioSession Hang Risk“, TonSitzung.swift)
+                try await TonSitzung.aktivieren(.playback, modus: .spokenAudio)
+                guard laedt == nachricht else { return }   // inzwischen andere Nachricht gewählt oder gestoppt
                 let s = try AVAudioPlayer(data: d)
                 s.delegate = self
                 s.prepareToPlay()

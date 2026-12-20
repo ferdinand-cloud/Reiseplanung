@@ -68,7 +68,8 @@ struct StoryErstellen: View {
 
     private var creator: Bool { ProfilLader.shared.profil(ich)?.creator == true }
     private var stunden: Int { UserDefaults.standard.integer(forKey: "rp-stdur-\(ich)") == 24 ? 24 : 48 }
-    private var gruppen: [Freundesgruppe] { AnkuendigenModell.shared.gruppen.filter { !$0.mitglieder.isEmpty } }
+    /// „Enge Freunde“ zuerst (19.12.2026), leere Gruppen nicht wählbar
+    private var gruppen: [Freundesgruppe] { GruppenSpeicher.mitEngen(AnkuendigenModell.shared.gruppen).filter { !$0.mitglieder.isEmpty } }
 
     /// Reise, nach der das Mediathek-Raster gruppiert (laufende bzw. zuletzt begonnene)
     private var rahmen: StoryReiseRahmen? {
@@ -523,10 +524,13 @@ struct StoryErstellen: View {
         arbeitet = true
         defer { arbeitet = false }
         let name = ProfilLader.shared.profil(ich)?.name ?? ""
+        var extra: [String: Any] = teilen ? [:] : ["fw": false]
+        // Enge Freunde (19.12.2026): nur Anzeige-Merkmal wie Web `cf`, Rechte laufen über `to`
+        if stufe == "g" && gruppe == ChatFilterListe.engeID { extra["cf"] = true }
         let f = await Self.posten(ich: ich, name: name, jpeg: gross, vorschau: "data:image/jpeg;base64," + klein.base64EncodedString(),
                                   text: String(tx.prefix(200)), stufe: stufe, markiert: Array(markiert.prefix(20)), stunden: stunden,
                                   ort: ort?.felder, reise: ort?.reise ?? reiseName, an: an.map { Array($0.prefix(200)) },
-                                  extra: teilen ? [:] : ["fw": false])
+                                  extra: extra)
         if let f { fehler = f } else { schliessen() }
     }
 

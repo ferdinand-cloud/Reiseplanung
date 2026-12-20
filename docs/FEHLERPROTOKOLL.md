@@ -6,6 +6,14 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 20.12.2026 · iPhone-App: Chat lässt sich nicht mehr zurückwischen (Rückschritt aus „Leiste beim Öffnen“)
+
+**Meldung:** Mac-Prüfer 20.12. ~00:40 nach Zusammenführen von ff03ffe (main 0657a43): Zurückwischen aus dem Chat geht nicht mehr; `testChatMitteWischenZurUebersicht` und `testArchivierterChatRandWischen` wurden übersprungen statt rot.
+**Ursache:** `leisteBeimOeffnen()` rief `tab.setTabBarHidden(true, animated: true)` direkt beim Hereinschieben, außerhalb des Übergangs. Beleg Mac: `viewWillDisappear` kommt beim Wischen gar nicht mehr; ohne diese Zeile geht es wieder. Die Tests merkten es nicht, weil wirkungsloses Wischen als „Geste kam im Simulator nicht an“ übersprungen wird.
+**Lösung:** Ausblenden im Übergang: `k.animate(alongsideTransition: { _ in tab.setTabBarHidden(true, animated: false) })`, Abbruch-Teil bleibt (Lösung des Mac-Prüfers: Mitte-Wischen 5/5, Randwischen Archiv 3/3, testChatOeffnenOhneSprung 4/4). Die beiden Wischtests nutzen `pflicht: true` und werden rot statt übersprungen.
+**Commit/Version:** Zweig `iphone/chat-oeffnen`, siehe Git.
+**Test:** `testChatMitteWischenZurUebersicht`, `testArchivierterChatRandWischen`, `testChatOeffnenOhneSprung`.
+
 ## 19.12.2026 · iPhone-App: Beim Öffnen eines Chats bleibt die Leiste unten erst stehen (Pro Max)
 
 **Meldung:** Ferdinand 19.12. 22:51: Auf dem iPhone Pro Max (neueste Version) ist beim Öffnen eines Chats die Leiste unten zuerst noch da, der Chat sitzt zu hoch, Name und Bild im Kopf fehlen; dann verschwindet die Leiste ruckartig und der Chat rutscht nach unten. Auf dem iPhone Pro nicht. Nachtrag: auf dem Pro springen in einem Chat mit Fotos die Nachrichten beim Öffnen.
@@ -13,6 +21,14 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 **Lösung:** `leisteBeimZurueck()` (ChatLeisteZurueck.swift) blendet die Leiste auch beim Öffnen selbst aus: `setTabBarHidden(true, animated: true)` zu Beginn des Hereinschiebens (Apple empfiehlt `setTabBarHidden` statt `hidesBottomBarWhenPushed`, Apple-Forum 789148), Abbruch blendet wieder ein; nur wenn Ziel des Übergangs diese Seite ist (sonst verrutschte das abgebrochene Zurückwischen um 49 pt). Springen der Blasen: offen, wartet auf Bildschirmaufnahme vom Gerät.
 **Commit/Version:** Zweig `iphone/chat-oeffnen`, siehe Git.
 **Test:** `testChatOeffnenOhneSprung` (neu), `testZurueckWischenAbgebrochen`, `testChatOhneLeiste`; alle 31 Chat-Tests auf 18 Pro Max: 27 grün, 4 übersprungen.
+
+## 19.12.2026 · iPhone-App: Xcode warnt „AVAudioSession Hang Risk“
+
+**Meldung:** Ferdinand 19.12. 23:48 (Bild aus Xcode, zwei Starts): „AVAudioSession Hang Risk – This method can lead to UI unresponsiveness if called on the main thread.“
+**Ursache:** `setCategory`/`setActive` liefen auf dem Hauptthread: Sprachnachricht abspielen (`SprachSpieler.umschalten`), aufnehmen (`SprachAufnahme.starten`/`beenden`) und Ansagen der Navigation (`NavigationModell.sprechen`/`beenden`). Die Aufrufe warten auf den Audio-Dienst des Systems und können je nach Lage (Bluetooth, Anruf, andere App spielt) blockieren; Xcodes Thread Performance Checker meldet das. Mit dem Hänger beim ersten Tippen hat es nichts zu tun (dort kein Audio-Aufruf; Ursache Debugger, siehe Eintrag darunter).
+**Lösung:** Neu `Leistung/TonSitzung.swift`: alle Sitzungs-Aufrufe auf einer eigenen seriellen Warteschlange (`aktivieren` mit `await`, `beenden` ohne Warten, Reihenfolge bleibt). Abspielen prüft nach dem Warten, ob inzwischen eine andere Nachricht gewählt wurde.
+**Commit/Version:** Zweig `iphone/chat-tippen`, siehe Git.
+**Test:** `TonSitzungTests` (läuft nicht auf dem Hauptthread, Reihenfolge, Fehler kommen zurück, Quelltext-Wache: `AVAudioSession.sharedInstance()` nur in TonSitzung.swift).
 
 ## 19.12.2026 · Chat: Tipp auf die fixierte Nachricht wirkt erst, wenn der Verlauf nicht mehr scrollt
 

@@ -251,7 +251,7 @@ final class NavigationModell {
     func beenden() {
         AnkunftTeilen.shared.ende(ziel: fuehrungName, art: art, eta: ankunftMs, angekommen: angekommen)
         sprecher.stopSpeaking(at: .immediate)
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        TonSitzung.beenden()
         laeuft = false
         fuehrung = nil; fortschritt = nil; fuehrungsZiel = nil; fuehrungVerbindung = nil
         amWeg = []; kandidaten = []; zwischen = []
@@ -386,13 +386,14 @@ final class NavigationModell {
     }
 
     private func sprechen(_ text: String) {
-        let sitzung = AVAudioSession.sharedInstance()
-        try? sitzung.setCategory(.playback, mode: .voicePrompt, options: [.duckOthers, .interruptSpokenAudioAndMixWithOthers])
-        try? sitzung.setActive(true)
         sprecher.stopSpeaking(at: .immediate)
-        let u = AVSpeechUtterance(string: text)
-        u.voice = AVSpeechSynthesisVoice(language: "de-DE")
-        sprecher.speak(u)
+        // Sitzung nicht auf dem Hauptthread (Xcode „AVAudioSession Hang Risk“, Leistung/TonSitzung.swift), dann sprechen
+        Task {
+            try? await TonSitzung.aktivieren(.playback, modus: .voicePrompt, optionen: [.duckOthers, .interruptSpokenAudioAndMixWithOthers])
+            let u = AVSpeechUtterance(string: text)
+            u.voice = AVSpeechSynthesisVoice(language: "de-DE")
+            sprecher.speak(u)
+        }
     }
 
     // MARK: Optionen (Web rp-navopt)

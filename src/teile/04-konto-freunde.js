@@ -905,6 +905,9 @@ function frMenuHTML(uid1){
   var on = aboOn(uid1);
   return "<div class=\"dc-dh\">"+esc(atn(chName(uid1) || frName(uid1)))+"</div>"+
     "<button type=\"button\" class=\"fg-keep\" data-act=\"abotgl\" data-uid=\""+esc(uid1)+"\" role=\"menuitemcheckbox\" aria-checked=\""+on+"\"><span class=\"ai"+(on ? " on" : "")+"\">"+(on ? "✓" : "")+"</span><span>Abonniert<small class=\"frm-s\">Beiträge in Entdecken – nur du siehst das</small></span></button>"+
+    // Enge Freunde (Ferdinand 19.12.2026): hängt an der Person, gilt überall (Chat-Filter, Stories, Auswahlen) – nur du siehst das
+    (function(){ var en = typeof fgEngeHas==="function" && fgEngeHas(uid1);
+      return "<button type=\"button\" class=\"fg-keep\" data-act=\"fgset\" data-g=\"enge\" data-uid=\""+esc(uid1)+"\" role=\"menuitemcheckbox\" aria-checked=\""+en+"\"><span class=\"ai"+(en ? " on" : "")+"\">"+(en ? "✓" : "")+"</span><span>Enger Freund<small class=\"frm-s\">Chat-Filter und Stories für enge Freunde – nur du siehst das</small></span></button>"; })()+
     "<button type=\"button\" data-act=\"folunf\" data-uid=\""+esc(uid1)+"\" role=\"menuitem\" class=\"frm-end\"><span class=\"ai\">"+FRRMICO+"</span><span>Freundschaft beenden</span></button>";
 }
 function frResHTML(){
