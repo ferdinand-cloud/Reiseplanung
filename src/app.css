@@ -7382,6 +7382,18 @@ body.profopen .kvtop,body.navon .kvtop,body.sheetfull .kvtop,body.srch-open .kvt
 body.k2e .kvline:not([hidden]){display:flex;flex-direction:column;align-items:center;gap:8px;position:fixed;z-index:15;left:max(12px,env(safe-area-inset-left,0px));width:46px;padding:7px 0;border-radius:23px;isolation:isolate;
   background:var(--lg-bg);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);border:.5px solid var(--lg-bd);box-shadow:var(--lg-sh)}
 .kvline::before{content:"";position:absolute;left:50%;top:22px;bottom:22px;width:2px;margin-left:-1px;background:color-mix(in srgb,var(--ink) 14%,transparent);z-index:-1;border-radius:1px}
+/* Tageslinie eingeklappt = Punktlinie (Ferdinand 20.12.2026, Entwurf C): 18 px schmal am linken Rand, ein Punkt je Stopp, unten der Ausklapp-Pfeil.
+   Wischen quer gehört der Linie (touch-action), das Tippziel der Punktlinie ist unsichtbar auf 44 px vergrößert. */
+.kvline{touch-action:pan-y}
+body.k2e .kvline.mini:not([hidden]){width:18px;padding:0;border-radius:9px;left:max(6px,env(safe-area-inset-left,0px))}
+.kvline.mini::before{display:none}
+.kv-mini{position:relative;width:18px;margin:0;padding:8px 0 6px;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:5px;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.kv-mini::after{content:"";position:absolute;top:-6px;bottom:-6px;left:-6px;width:44px}
+.kv-mini i{width:6px;height:6px;border-radius:50%;background:var(--dc);flex:none}
+.kv-mini i.dn{background:color-mix(in srgb,var(--dc) 35%,var(--sheet,#fff))}
+.kv-mini i.slot{background:none;box-shadow:inset 0 0 0 1.2px color-mix(in srgb,var(--dc) 70%,transparent)}
+.kv-mini i.nx{width:8px;height:8px;margin:3px 0;box-shadow:0 0 0 1.5px var(--sheet,#fff),0 0 0 3px var(--dc)}
+.kv-mini svg{width:11px;height:11px;flex:none;margin-top:1px}
 .kv-st{position:relative;width:32px;height:32px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;background:var(--dc);color:#fff;font:700 13.5px/1 var(--f-body);cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.18);-webkit-tap-highlight-color:transparent}
 .kv-st i{font-style:normal}
 .kv-st.slot{background:var(--sheet,#fff);color:var(--muted);box-shadow:inset 0 0 0 1.6px color-mix(in srgb,var(--dc) 70%,transparent)}

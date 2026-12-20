@@ -82,6 +82,14 @@ function kvLineRender(){
     if(a===1){ a = 0; } if(b===n - 1){ b = n; } // ein einzelner Rest: lieber zeigen als „+1“
   }
   var h = "";
+  if(kvMini){ // eingeklappt: Punktlinie (ein Punkt je Stopp in Tagesreihenfolge, erledigte blass, nächster mit Ring), darunter der Ausklapp-Pfeil
+    var mx = Math.max(3, Math.floor((sp.bot - sp.top - 70) / 11)), pts = s.ids.slice(0, mx).map(function(id){ var dn = !!T().done[id] && P(id).k!=="slot";
+      return "<i class=\""+(dn ? "dn" : id===nxId ? "nx" : P(id).k==="slot" ? "slot" : "")+"\"></i>"; }).join("");
+    h = "<button type=\"button\" class=\"kv-mini\" data-act=\"kvmini\" style=\"--dc:"+dayColor(s.d)+"\" aria-expanded=\"false\" aria-label=\"Tagesleiste ausklappen"+(s.ids.length ? " ("+s.ids.length+(s.ids.length===1 ? " Stopp" : " Stopps")+")" : "")+"\">"+pts+KVCHEV+"</button>";
+    el.classList.add("mini"); if(el.hidden) el.hidden = false;
+    if(el._h!==h){ el._h = h; el.innerHTML = h; }
+    kvLinePlace(); if(!$("kvPlan").hidden) kvPlanRender(); return; }
+  el.classList.remove("mini");
   if(dnIds.length && a===0) h += "<button type=\"button\" class=\"kv-dg\" data-act=\"kvplan\" style=\"--dc:"+dayColor(s.d)+"\" aria-label=\""+dnIds.length+" erledigte "+(dnIds.length===1 ? "Stopp" : "Stopps")+"\"><span class=\"kv-dgs\" aria-hidden=\"true\">"+KVCHK+"</span><b aria-hidden=\"true\">"+dnIds.length+"</b></button>";
   if(a > 0) h += "<button type=\"button\" class=\"kv-more\" data-act=\"kvshift\" data-to=\""+Math.max(0, a - (b - a))+"\" aria-label=\""+a+" Stopps davor zeigen\">+"+a+"</button>";
   for(var i = a; i < b; i++){ var id = ids[i], p = P(id), dn = !!T().done[id], isN = i===nx && !ro;
@@ -104,6 +112,34 @@ function kvLinePlace(){
   var y = Math.round((sp.top + sp.bot)/2 - hh/2); y = Math.max(Math.round(sp.top + 8), y);
   if(el._y!==y){ el._y = y; el.style.top = y+"px"; var tt = $("toast"); if(tt && !tt.hidden && typeof tPlace==="function") tPlace(); }   // sichtbare Meldung rückt mit der Auswahl mit
 }
+
+/* ---- Tageslinie einklappen (Ferdinand 20.12.2026, Entwurf C „Punktlinie“) ----
+   Die Linie nach links wischen: sie folgt dem Finger (nur transform/opacity) und wird über der Schwelle zur schmalen Punktlinie am linken Rand.
+   Antippen der Punktlinie oder Ziehen nach rechts klappt sie wieder aus. Gemerkt je Gerät (rp-kvmini). Regeln: docs/BEWEGUNG.md Block 9. */
+var kvMini = false, kvSwT = 0, KVSW = null; try { kvMini = localStorage.getItem("rp-kvmini")==="1"; } catch(e){}
+function kvFxOff(){ return !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) || !Element.prototype.animate; }
+function kvMiniSet(on, x0){ // x0 = Verschiebung, an der der Finger losließ (die Bewegung läuft von dort weiter)
+  var el = $("kvLine"); if(!el || kvMini===!!on && x0==null) return;
+  var go = function(){ kvMini = !!on; try { if(on) localStorage.setItem("rp-kvmini", "1"); else localStorage.removeItem("rp-kvmini"); } catch(e){}
+    el.style.transform = ""; el.style.opacity = ""; if(on) kvPlanClose(); el._h = ""; kvLineRender();
+    if(!kvFxOff() && !el.hidden) el.animate([{transform:"translateX("+(on ? -14 : -36)+"px)", opacity:0}, {transform:"none", opacity:1}], {duration:on ? 220 : 300, easing:"cubic-bezier(.32,.72,0,1)"}); };
+  if(on && !kvFxOff() && !el.hidden){ var a = el.animate([{transform:"translateX("+(x0 || 0)+"px)", opacity:Math.max(.2, 1 + (x0 || 0)/70)}, {transform:"translateX(-64px)", opacity:0}], {duration:180, easing:"cubic-bezier(.2,.8,.2,1)", fill:"forwards"});
+    a.onfinish = a.oncancel = function(){ a.onfinish = a.oncancel = null; go(); try { a.cancel(); } catch(e){} }; }
+  else go();
+}
+(function(){ var el = $("kvLine"); if(!el) return;
+  el.addEventListener("pointerdown", function(e){ if(!kv() || e.button || document.body.classList.contains("kvdrag")) return; KVSW = {id:e.pointerId, x:e.clientX, y:e.clientY, dx:0, on:false, t:Date.now()}; });
+  el.addEventListener("pointermove", function(e){ var w = KVSW; if(!w || w.id!==e.pointerId) return; var dx = e.clientX - w.x, dy = e.clientY - w.y;
+    if(!w.on){ if(Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)){ KVSW = null; return; } if(Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy)*1.2) return;
+      w.on = true; try { el.setPointerCapture(e.pointerId); } catch(er){} }
+    w.dx = dx; var m = kvMini ? Math.max(-4, Math.min(dx, 26)) : (dx > 0 ? Math.min(6, dx*.25) : Math.max(dx, -64)); // gegen die Richtung nur ein Hauch Gummiband
+    el.style.transform = "translateX("+m+"px)"; el.style.opacity = kvMini ? "" : String(Math.max(.2, 1 + Math.min(0, m)/70)); w.m = m; });
+  var end = function(e){ var w = KVSW; if(!w || w.id!==e.pointerId) return; KVSW = null; if(!w.on) return; kvSwT = Date.now();
+    var v = w.dx / Math.max(1, Date.now() - w.t), hit = e.type==="pointerup" && (kvMini ? (w.dx > 16 || v > .35) : (w.dx < -22 || v < -.35));
+    if(hit){ if(kvMini){ el.style.transform = ""; kvMiniSet(false); } else { el.style.transform = ""; el.style.opacity = ""; kvMiniSet(true, w.m || 0); } }
+    else { var m = w.m || 0, o = el.style.opacity || 1; el.style.transform = ""; el.style.opacity = ""; if(!kvFxOff()) el.animate([{transform:"translateX("+m+"px)", opacity:o}, {transform:"none", opacity:1}], {duration:300, easing:"cubic-bezier(.32,.72,0,1)"}); } };
+  el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
+})();
 
 /* ---- Kompakter Plan (Tipp auf die Linie) ---- */
 var kvLegOpen = -1;
@@ -521,6 +557,8 @@ document.addEventListener("click", function(e){
     if(sheetState!=="min") setSheet("min"); if(!$("srchPop").hidden) closeSearch();
     tmTab = ""; tmQ = ""; $("tripMenu").innerHTML = tmHTML(); tmPh(); // frisch: Welt oder Reise (Globus kann sich seit dem letzten Aufbau geändert haben)
     $("tripMenu").hidden = false; $("tripBtn").setAttribute("aria-expanded", true); placeFloating(); kvTopRender(); }
+  if((a==="kvplan" || a==="kvmini" || a==="kvshift") && Date.now() - kvSwT < 350) return; // der Tipp am Ende eines Wischens zählt nicht
+  if(a==="kvmini") kvMiniSet(false);
   else if(a==="kvplan"){ if($("kvPlan").hidden) kvPlanOpen(); else kvPlanClose(); }
   else if(a==="kvplanx") kvPlanClose();
   else if(a==="kvfull"){ kvPlanClose(); closeMenus(); if(!$("srchPop").hidden) closeSearch(true); tab = "day"; sheetTab = "day"; renderSheet(); setSheet("mid"); kvLoop(); }

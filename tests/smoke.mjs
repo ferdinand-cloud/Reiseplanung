@@ -515,6 +515,41 @@ await test("Tagesleiste (Punkte 4+5, 09.12.): schwebende Karte folgt dem Finger 
   ok(await visible("#toast [data-act=undo]"), "Herausgezogen: kein Rückgängig");
   await cdp.detach();
 });
+await test("Tagesleiste einklappen (20.12.2026, Entwurf C Punktlinie): nach links wischen klappt ein, Punktlinie antippen oder nach rechts ziehen klappt aus", async () => {
+  await seed(); await rp(`closeMenus(); setSheet("min"); kvMiniSet(false); true`); await page.waitForTimeout(400);
+  ok(await visible("#kvLine .kv-st") && !(await rp(`$("kvLine").classList.contains("mini")`)), "Tagesleiste ist am Anfang nicht ausgeklappt");
+  const n = await rp(`kvStops().ids.length`);
+  const wisch = async (sel, dx, dy = 0) => { const b = await page.locator(sel).first().boundingBox(), x = b.x + b.width/2, y = b.y + b.height/2;
+    await page.mouse.move(x, y); await page.mouse.down(); for (let i = 1; i <= 6; i++){ await page.mouse.move(x + dx*i/6, y + dy*i/6); await page.waitForTimeout(25); } return async () => { await page.mouse.up(); await page.waitForTimeout(700); }; };
+  // kurzes Wischen: Leiste folgt dem Finger und gleitet zurück
+  let los = await wisch("#kvLine .kv-st", -14);
+  ok(/translateX\(-1\d/.test(await rp(`$("kvLine").style.transform`)), "Tagesleiste folgt dem Finger beim Wischen nicht");
+  await los();
+  ok(!(await rp(`kvMini`)) && !(await rp(`$("kvLine").style.transform`)) && (await rp(`$("kvPlan").hidden`)), "kurzes Wischen klappt ein, lässt die Leiste verschoben oder öffnet den Plan");
+  // senkrechtes Ziehen klappt nicht ein
+  los = await wisch("#kvLine .kv-st", -4, 60); await los();
+  ok(!(await rp(`kvMini`)), "senkrechtes Ziehen klappt die Tagesleiste ein");
+  // über die Schwelle: eingeklappt, Punktlinie mit einem Punkt je Stopp und Pfeil, schmal am linken Rand
+  los = await wisch("#kvLine .kv-st", -50); await los();
+  ok(await rp(`kvMini && $("kvLine").classList.contains("mini") && $("kvPlan").hidden`), "Wischen nach links klappt die Tagesleiste nicht ein");
+  const m = await rp(`(function(){ var r = $("kvLine").getBoundingClientRect(), b = document.querySelector("#kvLine .kv-mini"); return {w:r.width, l:r.left, pts:b.querySelectorAll("i").length, pf:!!b.querySelector("svg"), st:!!document.querySelector("#kvLine .kv-st"), hit:document.elementFromPoint(r.left + 36, r.top + r.height/2)===b}; })()`);
+  ok(m.w <= 20 && m.l <= 8 && m.pts===n && m.pf && !m.st, "Punktlinie falsch: "+JSON.stringify(m)+" bei "+n+" Stopps");
+  ok(m.hit, "Tippziel der Punktlinie ist nicht auf 44 px vergrößert");
+  ok(await rp(`localStorage.getItem("rp-kvmini")==="1"`), "Eingeklappt wird nicht gemerkt");
+  await rp(`kvRender(); true`); ok(await rp(`$("kvLine").classList.contains("mini")`), "Neuzeichnen klappt die Leiste wieder aus");
+  // Antippen klappt aus
+  await page.locator("#kvLine .kv-mini").click(); await page.waitForTimeout(500);
+  ok(!(await rp(`kvMini`)) && await visible("#kvLine .kv-st") && (await rp(`$("kvPlan").hidden`)), "Antippen der Punktlinie klappt nicht aus oder öffnet den Plan");
+  // wieder ein, dann nach rechts ziehen klappt aus
+  los = await wisch("#kvLine .kv-st", -50); await los();
+  ok(await rp(`kvMini`), "zweites Einklappen geht nicht");
+  los = await wisch("#kvLine .kv-mini", 30); await los();
+  ok(!(await rp(`kvMini`)) && await visible("#kvLine .kv-st") && (await rp(`$("kvPlan").hidden`)) && !(await rp(`localStorage.getItem("rp-kvmini")`)), "Ziehen nach rechts klappt die Punktlinie nicht aus");
+  // Tipp auf einen Kreis öffnet weiter den kompakten Plan
+  await page.locator("#kvLine .kv-st").first().click(); await page.waitForTimeout(300);
+  ok(!(await rp(`$("kvPlan").hidden`)), "Tipp auf die Tagesleiste öffnet den Plan nicht mehr");
+  await rp(`kvPlanClose(); true`);
+});
 await test("Tagesleiste: künftige Stopp-Nummer beim Anheben zählt Platzhalter nicht mit (19.12.2026, IMG_3540)", async () => {
   await seed();
   const r = await rp(`(function(){ T().places.s1 = {id:"s1", n:"Mittagessen", k:"slot", alt:[]}; var it = [{id:"p1"},{id:"s1"},{id:"p2"}];
