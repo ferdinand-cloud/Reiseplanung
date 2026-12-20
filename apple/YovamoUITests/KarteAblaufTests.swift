@@ -288,18 +288,24 @@ final class KarteAblaufTests: XCTestCase {
         XCTAssertEqual(stapel.label, "2 erledigte Stopps")
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH '1. '")).firstMatch.exists, "Erledigter Stopp steht noch einzeln in der Linie")
         XCTAssertFalse(app.buttons["Erledigte zuklappen"].exists, "Fächer gibt es nicht mehr")
-        // Rollen: Stapel wandert nach oben aus dem Bild der Linie
+        // Rollen mit festen Wegen über die Linie (kurzes Wischen auf einem Kreis zählte als Tipp, Mac-Prüfung 20.12.2026).
+        // Die Leiste darf beim Öffnen schon zum nächsten Stopp gerollt sein: der Stapel ist der Anfang der Liste.
+        let x = stapel.frame.midX
+        func ziehen(_ dy: CGFloat) {
+            // in der Mitte der Linie (Bildschirmmitte), weg von Kopfleiste und Plus
+            let mitte = app.frame.height * 0.5
+            let a = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: dy > 0 ? mitte - 90 : mitte + 90))
+            a.press(forDuration: 0.05, thenDragTo: a.withOffset(CGVector(dx: 0, dy: dy)))
+            sleep(1)
+        }
+        ziehen(160)
+        XCTAssertTrue(stapel.isHittable, "Stapel nach dem Zurückrollen nicht da")
         let y0 = stapel.frame.midY
-        let kreis = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '5. '")).firstMatch
-        XCTAssertTrue(kreis.waitForExistence(timeout: 3), "Linie fehlt")
-        kreis.press(forDuration: 0.05, thenDragTo: app.buttons.matching(NSPredicate(format: "label BEGINSWITH '3. '")).firstMatch)
-        sleep(1)
+        ziehen(-160)
         XCTAssertTrue(!stapel.isHittable || stapel.frame.midY < y0 - 20, "Stapel bleibt oben fest: \(y0) → \(stapel.frame.midY)")
         bild("erledigt-gerollt")
-        // zurückrollen und antippen: kompakter Plan
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH '4. '")).firstMatch.swipeDown()
-        sleep(1)
-        XCTAssertTrue(stapel.waitForExistence(timeout: 2) && stapel.isHittable, "Stapel nach dem Zurückrollen nicht da")
+        ziehen(160)
+        XCTAssertTrue(stapel.isHittable, "Stapel nach dem Zurückrollen nicht da")
         stapel.tap()
         XCTAssertTrue(app.staticTexts.matching(identifier: "kplan-name").firstMatch.waitForExistence(timeout: 3), "Stapel öffnet den Plan nicht")
     }
