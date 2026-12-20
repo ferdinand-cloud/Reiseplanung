@@ -1186,6 +1186,23 @@ await test("Kartenansicht V1: Tag wählen zeigt jedes Ziel als eigene Insel", as
   const isl = await page.locator("#catPop .dp-isl").evaluateAll(a => a.map(x => [x.querySelector(".dp-z b").textContent, x.querySelectorAll(".dp-r").length]));
   ok(isl.length >= 2 && isl.some(x => x[0]==="Boston" && x[1] >= 1) && isl.reduce((a, x) => a + x[1], 0)===await rp(`days().length`), "Ziele nicht als Inseln: "+JSON.stringify(isl));
 });
+/* Ferdinand 20.12.2026: Tag auf der Karte wählen, aufs Profil (oder anderswohin) und über die Leiste zurück – der Tag bleibt */
+await test("Kartenansicht: gewählter Tag bleibt nach Wechsel über die Leiste", async () => {
+  await seed(); await rp(`setSheet("min"); true`); await page.waitForTimeout(300);
+  await click("#kvTop .kv-day"); await page.waitForTimeout(500);
+  const rows = page.locator("#catPop .dp-r"); const n = await rows.count();
+  ok(n >= 3, "Zu wenige Tage im Menü: "+n);
+  await rows.nth(n - 1).click(); await page.waitForTimeout(500);
+  const k0 = await rp(`cur`), t0 = (await page.locator("#kvTop .kv-day").innerText()).trim();
+  ok(k0 && k0===await rp(`days()[days().length-1].key`), "Letzter Tag nicht gewählt: "+k0);
+  for(const tb of ["#tbProf", "#tbChat", "#tbDisc", "#tbSearch"]){
+    if(!(await visible(tb))) continue;
+    await click(tb); await page.waitForTimeout(600);
+    await click("#tbMap"); await page.waitForTimeout(600);
+    const k = await rp(`cur`), t = (await page.locator("#kvTop .kv-day").innerText()).trim();
+    ok(k===k0 && t===t0, "Nach "+tb+" und zurück springt der Tag: "+k+" / "+t+" statt "+k0+" / "+t0);
+  }
+});
 await test("Suche: mehrere Arten gleichzeitig wählbar (Mehrfachauswahl)", async () => {
   await seed(); await rp(`openSearch(false); true`); await page.waitForTimeout(500);
   await click("#srCats [data-v=essen]"); await page.waitForTimeout(150); await click("#srCats [data-v=park]"); await page.waitForTimeout(150);
