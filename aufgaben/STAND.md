@@ -1,16 +1,15 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1204** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1205** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
-## Wartet auf deine Entscheidung (5)
+## Wartet auf deine Entscheidung (4)
 
 - [App Check für Web- und iPhone-App vorbereiten](wartet-auf-dich/2026-12-13-app-check.md) – Debug-Token eintragen und App-Check-Metriken (Firestore/Storage) als Screenshot schicken, danach Freigabe zum Erzwingen · Anleitung in docs/APP-CHECK.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2jZfa23fvbFrVSDS5vC6m3)
 - [Repo privat stellen und Mac als Prüfrechner](wartet-auf-dich/2026-12-17-repo-privat-mac-runner.md) – Gesamtplan (Strato entschieden 17.12.) – offen: ÖPNV/Transitous, Freigabe-Weg, Madrid/Chicago · Vorschläge in Projektdatei repo-privat/gesamtplan-2026-12-17.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2UcBiCM9xSu2YEUBwPb6Bi))
 - [Codequalität und Leistung analysieren](wartet-auf-dich/2026-12-19-code-analyse.md) – welche Funde zuerst angegangen werden (Vorschlag Paket 1 „Schnell und billig“) · Vorschläge in docs/analyse-2026-12-19/0-gesamtbericht.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFT6ZuJYVTKvYfo753C5qVV8))
 - [iPhone-App in TestFlight bringen](wartet-auf-dich/2026-12-19-testflight.md) – erst Apple-Mitgliedschaft abschließen (Stand 19.12. 02:21: „Kauf abschließen … bis 48 h“), dann Schritte 2–7 · Anleitung in docs/TESTFLIGHT.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF4sK4LsW6a4MGZ9uouXbrac))
-- [Freunde-Standort auf der Karte antippen: Menü von unten](wartet-auf-dich/2026-12-20-freund-auf-karte-antippen.md) – Untermenü „Wie lange ausblenden“ – A Auswahl am Knopf, B zweiter Bereich von unten oder C im Menü selbst (Menü selbst entschieden: Entwurf 3 Kompakt) · Vorschläge in Projektdateien freund-antippen/ausblenden/ · Thread: Freunde-Standort auf der Karte antippen
 
-## Zu testen am iPhone (127)
+## Zu testen am iPhone (128)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
@@ -119,6 +118,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Entdecken mit Demo-Beispielen füllen](zu-testen/2026-12-20-entdecken-demo.md) – Entdecken › Alle/Inspiration zeigt 18 Orte von 4 Beispielkonten (gelbes Schild „Beispielkonto“, Foto-Nachweis unten), Profil einer Demo-Person zeigt „Beispielkonto“ · Web v1180, iPhone nach dem Sammellauf (Zweig iphone/entdecken-demo)
 - [Entdecken-Vollbild durchscrollbar machen](zu-testen/2026-12-20-entdecken-vollbild-scrollen.md) – Entdecken › Tipp aufs Foto öffnet das Vollbild seitenfüllend (× oben), darin nach unten weiterscrollen, × schließt und die Karte sitzt wieder bündig · Web v1194, iPhone nach Sammellauf (iphone/entdecken-vollbild 791e58ee, Fix IMG_3577/3578)
 - [Fenster von unten im ÖPNV-Stil vereinheitlichen](zu-testen/2026-12-20-fenster-von-unten-oepnv-stil.md) – iPhone-App – alle Fenster von unten (auch über der Karte, Ortskarte, Chat-Plus, Tavi) mit festem grauem Grund und weißen Blöcken statt Glas; alle Suchfelder als graues Apple-Suchfeld (z. B. „In Gemerkt suchen“) · iphone/blatt-stil
+- [Freunde-Standort auf der Karte antippen: Menü von unten](zu-testen/2026-12-20-freund-auf-karte-antippen.md) – Karte › Freund antippen: Menü „Kompakt“ (grauer Grund), Kapsel „Du teilst: …“ umstellen, Kreise Nachricht/Profil/Route/Ausblenden, Ausblenden mit Dauer am Knopf, Zeile „Gerade auf Reise“ · v1205
 - [Geteiltes Profil im Chat öffnen](zu-testen/2026-12-20-geteiltes-profil-im-chat-oeffnen.md)
 - [Gewählten Tag auf der Karte behalten](zu-testen/2026-12-20-gewaehlten-tag-auf-der-karte-behalten.md) – Tag auf der Karte wählen, aufs Profil (oder Chats/Entdecken) und über die Leiste zurück – Tag bleibt · iPhone-App (nach Sammellauf in main)
 - [Harte Kante im Kopf der Bereiche von unten (iPhone-App)](zu-testen/2026-12-20-harte-kante-kopf-bereiche.md) – iPhone-App – Reise-Menü, Karten-Menü und ÖPNV-Bereich: Kopf und Inhalt auf einem grauen Grund ohne Kante, weiße Blöcke sichtbar; beim Scrollen läuft der Inhalt unter dem Kopf weich aus; „Alle · Keine“ neben „Verkehrsmittel“ · iphone/kopf-kante
