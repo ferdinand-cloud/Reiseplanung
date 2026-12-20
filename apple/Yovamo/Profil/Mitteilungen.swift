@@ -450,6 +450,7 @@ struct MitteilungenSeite: View {
                         }
                         .padding(.horizontal, 16)
                     }
+                    .scrollGrundAus()
                     .scrollIndicators(.hidden)
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)

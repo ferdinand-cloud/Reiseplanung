@@ -256,6 +256,7 @@ struct ChatFotoVollbild: View {
                 }
                 .padding(.horizontal, 180)
             }
+            .scrollGrundAus()
             .frame(height: 52)
             .onAppear { p.scrollTo(aktuell, anchor: .center) }
             .onChange(of: aktuell) { _, a in withAnimation(Bewegung.bereich) { p.scrollTo(a, anchor: .center) } }

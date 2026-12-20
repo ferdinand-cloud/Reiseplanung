@@ -45,6 +45,7 @@ struct ReiseRueckblickSeite: View {
             }
             .padding(.bottom, 60)
         }
+        .scrollGrundAus()
         .scrollIndicators(.hidden)
         .ignoresSafeArea(edges: .top)
         .background(RueckblickFarbe.grund.ignoresSafeArea())
@@ -172,6 +173,7 @@ struct ReiseRueckblickSeite: View {
                 .scrollTargetLayout()
                 .padding(.horizontal, 18)
             }
+            .scrollGrundAus()
             .scrollTargetBehavior(.viewAligned)
             .scrollIndicators(.hidden)
             .padding(.horizontal, -18)

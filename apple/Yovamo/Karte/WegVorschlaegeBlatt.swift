@@ -79,12 +79,14 @@ struct WegVorschlaegeBlatt: View {
                         }
                     }
                 }
+                .scrollGrundAus()
                 .scrollIndicators(.hidden)
                 inhalt(gezeigt)
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 20)
         }
+        .scrollGrundAus()
         .safeAreaInset(edge: .top) { BereichKopf(titel: "Vorschläge auf dem Weg") }
         .bereich()
         .task {

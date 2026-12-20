@@ -620,6 +620,7 @@ struct FilterKapseln: View {
                 .padding(.leading, 16)
                 .padding(.trailing, 18)
             }
+            .scrollGrundAus()
             .scrollIndicators(.hidden)
             // Kapseln laufen vor dem festen Knopf weich aus (wischbar)
             .mask(LinearGradient(stops: [.init(color: .black, location: 0.9), .init(color: .clear, location: 1)], startPoint: .leading, endPoint: .trailing))

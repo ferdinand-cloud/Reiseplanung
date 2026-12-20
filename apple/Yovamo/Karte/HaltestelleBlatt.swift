@@ -37,6 +37,7 @@ struct HaltestelleBlatt: View {
                         }
                     }
                 }
+                .scrollGrundAus()
             }
             Spacer(minLength: 0)
             HauptAktion(titel: "Hinlaufen", symbol: "location", aktion: {

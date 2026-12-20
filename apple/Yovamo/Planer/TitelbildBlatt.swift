@@ -33,6 +33,7 @@ struct TitelbildBlatt: View {
                 .padding(.horizontal, 16)
                 .padding(.bottom, 20)
             }
+            .scrollGrundAus()
             .background(Farbe.grund)
             .navigationTitle("Titelbild")
             .navigationBarTitleDisplayMode(.inline)

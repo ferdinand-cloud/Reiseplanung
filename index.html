@@ -10343,11 +10343,101 @@ body.k2e .lyk-b[aria-pressed="true"] .lyk-c,#body .dkb.on .dkc,body.k2e #body .k
 .offm .off-sw .sw-mini{margin-left:8px}
 .offm .off-run{display:flex;align-items:center;gap:12px;padding:0 14px 10px 62px;margin-top:-4px}
 .offm .off-bar{flex:1 1 auto;height:3px;border-radius:2px;background:color-mix(in srgb,var(--ink) 10%,transparent);overflow:hidden}
-.offm .off-bar i{display:block;height:100%;border-radius:2px;background:var(--accent);transition:width .3s ease}
+.offm .off-bar i{display:block;height:100%;border-radius:2px;background:var(--acglas),var(--accent);transition:width .3s ease}
 .offm .off-stop{border:0;background:none;padding:4px 0;font:500 13.5px/1.2 var(--f-body,inherit);color:var(--accent);cursor:pointer}
 .offm .rs-li[data-act="offload"]{border-top:.5px solid rgba(60,60,67,.14)}
 .offm .rs-li[data-act="offload"] small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pl .note.off-fn{margin:8px 6px 0}
+/* Reise-Menü: Bereiche als Karten mit Kopfzeile (Ferdinand 20.12.2026, Entwurf B) – grauer Grund, jede Karte weiß mit Überschrift innen;
+   Reise-Kopf + Knöpfe = erste Karte (Kopf steht fest, Knöpfe rollen mit: beim Scrollen wird der Kopf allein zur runden Karte) */
+#tripMenu .tm-head,#tripMenu .tm-head[aria-current="true"]{background:var(--pg-isl,var(--card));border-radius:16px 16px 0 0;padding:12px 12px 4px 12px;transition:border-radius .2s}
+#tripMenu .tm-acts{background:var(--pg-isl,var(--card));border-radius:0 0 16px 16px;margin:0 0 2px !important;padding:10px 4px 12px}
+#tripMenu .tm-top:not(:has(+ .tm-body > .tm-acts)) .tm-head,#tripMenu.tm-scr .tm-head{border-radius:16px;padding-bottom:12px}
+body.k2e #tripMenu:has(.tm-top + .tm-body > .tm-acts){gap:0}
+body.k2e #tripMenu:has(.tm-top + .tm-body > .tm-acts) .tm-grip{margin-bottom:12px}
+#tripMenu .tm-acts .tm-rb .k{background:var(--fill);box-shadow:none}
+#tripMenu .tm-fld{background:var(--pg-isl,var(--card))}
+#tripMenu section.tm-kt{flex:none;margin:10px 0 0;padding:12px 0 0;border-radius:16px;background:var(--pg-isl,var(--card));overflow:hidden}
+#tripMenu .tm-res>section.tm-kt:first-child{margin-top:4px}
+#tripMenu .tm-kth{display:flex;align-items:baseline;gap:0;padding:0 14px 8px;min-height:20px}
+#tripMenu .tm-kth b{font:600 15px/1.2 var(--f-body);color:var(--ink)}
+#tripMenu .tm-kth small{flex:1;min-width:0;font:400 13px/1.2 var(--f-body);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tripMenu .tm-kth b:last-child{flex:1}
+#tripMenu .tm-kth button.tm-all{flex:none;width:auto;height:auto;margin:0 0 0 auto;padding:2px 0 2px 10px;border:0;border-radius:0;background:none;color:var(--accent);font:500 14.5px/1.2 var(--f-body);display:flex;align-items:center;gap:3px}
+#tripMenu .tm-kth button.tm-all svg{width:13px;height:13px;color:var(--accent)}
+#tripMenu section.tm-kt .tm-list{margin:0;border-radius:0;background:none}
+#tripMenu section.tm-kt .tm-list button.tm-row{padding-left:14px}
+#tripMenu section.tm-kt .tm-list button.tm-row~button.tm-row::before{left:62px}
+#tripMenu section.tm-kn button.tm-hero{background:none;box-shadow:none;border-radius:0;padding:0 12px 12px}
+/* Freunde und Ziele: Kapseln, seitlich wischbar (Ausnahme „nichts seitlich verschiebbar“: Wisch-Leiste) */
+#tripMenu section.tm-kt .tm-frs,#tripMenu section.tm-kt .tm-zs{display:flex;gap:8px;margin:0;padding:0 14px 12px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scroll-padding:0 14px;scrollbar-width:none}
+#tripMenu section.tm-kt .tm-zs::-webkit-scrollbar{display:none}
+#tripMenu section.tm-kt button.tm-fr,#tripMenu section.tm-kt button.tm-z{flex:none;width:auto;max-width:220px;min-height:0;margin:0;padding:4px 14px 4px 4px;border:0;border-radius:26px;background:var(--fill);box-shadow:none;display:flex;flex-direction:row;align-items:center;gap:9px;text-align:left;scroll-snap-align:start;color:var(--ink)}
+#tripMenu section.tm-kt button.tm-z[aria-current="true"]{box-shadow:inset 0 0 0 1.5px var(--accent)}
+#tripMenu section.tm-kt .tm-fa{width:42px;height:42px;flex:0 0 42px;padding:2px}
+#tripMenu section.tm-kt .tm-fa .tm-fav{width:38px;height:38px;font-size:15px}
+#tripMenu section.tm-kt .tm-tt.tm-fb{width:18px;height:18px;border-radius:6px;right:-3px;bottom:-3px;box-shadow:0 0 0 2px var(--pg-isl,var(--card))}
+#tripMenu section.tm-kt .tm-zi{width:38px;height:38px;background:var(--pg-isl,var(--card))}
+#tripMenu section.tm-kt :is(.tm-fr,.tm-z) .tm-rn{display:flex;flex-direction:column;gap:1px;min-width:0}
+#tripMenu section.tm-kt :is(.tm-fr,.tm-z) .tm-rn b{margin:0;max-width:150px;font:500 15px/1.2 var(--f-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tripMenu section.tm-kt :is(.tm-fr,.tm-z) .tm-rn small{max-width:150px;font:400 12.5px/1.2 var(--f-body);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* ---------- Titelbild wählen (Ferdinand 20.12.2026, Entwurf A „Eine Seite“): Vorschau oben, Mediathek, Fotos der Reise, Motive, Ohne Bild ---------- */
+#cvPop > .cv-card{display:flex;flex-direction:column;height:calc(100dvh - env(safe-area-inset-top,0px) - 56px);max-height:calc(100dvh - env(safe-area-inset-top,0px) - 56px) !important;width:100%;text-align:left;padding-bottom:0 !important}
+#cvPop .pop-head{position:relative}
+#cvPop .pop-head .cv-bk{position:absolute;left:0;top:50%;translate:0 -50%;width:30px;height:30px;border:0;border-radius:50%;background:var(--fill);color:var(--ink);display:grid;place-items:center;padding:0;cursor:pointer}
+#cvPop .pop-head .cv-bk svg{width:17px;height:17px;stroke-width:1.25}
+#cvPop .pop-head:has(.cv-bk) h4{flex:1;text-align:center}
+.cv-body{flex:1 0 auto}
+.cv-hero{position:relative;height:186px;margin:2px 0 14px;border-radius:20px;overflow:hidden;background:var(--fill);display:grid;place-items:center;box-shadow:0 8px 22px rgba(30,30,50,.14),0 2px 6px rgba(30,30,50,.06)}
+.cv-hero.lt{background:linear-gradient(160deg,color-mix(in srgb,var(--cc) 82%,#fff),var(--cc))}
+.cv-hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.cv-hero img:not([src]){visibility:hidden}
+.cv-hero i{font:600 56px/1 var(--f-body);font-style:normal;color:#fff;margin-top:-28px}
+.cv-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.36),rgba(0,0,0,0) 55%);pointer-events:none}
+.cv-tt{position:absolute;left:16px;right:16px;bottom:13px;z-index:1;color:#fff;display:flex;flex-direction:column;gap:3px}
+.cv-tt b{font:600 21px/1.15 var(--f-body);text-shadow:0 1px 6px rgba(0,0,0,.28);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cv-tt small{font:400 13.5px/1.2 var(--f-body);color:rgba(255,255,255,.9)}
+.cv-isl{background:var(--pg-isl,rgba(255,255,255,.78));border-radius:16px;overflow:hidden;margin:0 0 6px}
+.cv-row{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:9px 14px;border:0;background:none;color:var(--ink);font:inherit;text-align:left;box-sizing:border-box;cursor:pointer}
+.cv-isl > .cv-row + .cv-row{border-top:.5px solid rgba(60,60,67,.14)}
+.cv-ri{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--fill,rgba(118,118,128,.12));color:color-mix(in srgb,var(--ink) 72%,transparent)}
+.cv-ri svg{width:17px;height:17px;stroke-width:1.25}
+.cv-ri.cv-bu{border-radius:8px;background:var(--cc);color:#fff;font:600 11.5px/1 var(--f-body)}
+.cv-rt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.cv-rt b{font:500 15.5px/1.25 var(--f-body)}
+.cv-rt small{font:400 13.5px/1.25 var(--f-body);color:var(--muted)}
+.cv-ch{flex:none;color:var(--muted);display:grid}
+.cv-ch svg{width:16px;height:16px;stroke-width:1.25}
+.cv-o{flex:none;width:24px;height:24px;border-radius:50%;box-sizing:border-box;border:1.5px solid color-mix(in srgb,var(--ink) 22%,transparent);display:grid;place-items:center}
+.cv-o.on{border:0;background:var(--acglas),var(--accent);color:var(--onac,#fff)}
+.cv-o svg{width:15px;height:15px;stroke-width:2}
+.cv-sec{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:16px 6px 8px;font:600 12.5px/1.2 var(--f-body);color:var(--muted)}
+.cv-sec em{font-style:normal;font-weight:400;text-align:right}
+.cv-sec button{border:0;background:none;padding:0;color:var(--muted);font:400 13.5px/1.2 var(--f-body);display:inline-flex;align-items:center;gap:2px;cursor:pointer}
+.cv-sec button svg{width:13px;height:13px;stroke-width:1.5}
+/* seitliche Wisch-Leisten (gewollt, scroll-snap x) */
+.cv-hr{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -16px;padding:0 16px 2px;scroll-padding:0 16px;overscroll-behavior-x:contain}
+.cv-hr::-webkit-scrollbar{display:none}
+.cv-hr > *{scroll-snap-align:start;flex:none}
+.cv-p,.cv-g,.cv-mo{position:relative;display:block;border:0;padding:0;overflow:hidden;background:var(--fill);cursor:pointer}
+.cv-p{width:78px;height:78px;border-radius:12px}
+.cv-p img,.cv-g img,.cv-mo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.cv-p img:not([src]),.cv-g img:not([src]){visibility:hidden}
+.cv-g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cv-mo{height:104px;border-radius:14px}
+.cv-mo.cv-mo-s{width:146px;height:91px}
+.cv-mo b{position:absolute;left:9px;bottom:7px;font:600 11px/1 var(--f-body);letter-spacing:.04em;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.22)}
+.cv-mo[data-v=winter] b{color:#7E8088;text-shadow:none}
+:is(.cv-p,.cv-g,.cv-mo).on::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 3px var(--accent)}
+.cv-ck{position:absolute;right:7px;top:7px;z-index:1;width:22px;height:22px;border-radius:50%;background:var(--acglas),var(--accent);color:var(--onac,#fff);display:grid;place-items:center;box-shadow:0 0 0 1.5px #fff}
+.cv-ck svg{width:14px;height:14px;stroke-width:2}
+#cvPop .cv-grid{grid-template-columns:repeat(3,1fr);gap:3px;max-height:none;overflow:visible;border-radius:12px}
+.cv-g{height:0;padding:0 0 100%;border-radius:0}
+#cvPop .cv-cols{margin:4px 2px 10px}
+#cvPop .cv-note{margin:6px 6px 0;color:var(--muted);font:400 13.5px/1.35 var(--f-body)}
+.cv-foot{position:sticky;bottom:0;margin:auto -16px 0;padding:22px 16px calc(12px + env(safe-area-inset-bottom,0px));background:linear-gradient(to bottom,transparent,var(--sheet) 20px);z-index:2}
+.cv-go{display:flex;align-items:center;justify-content:center;width:100%;height:50px;border:0;border-radius:14px;background:var(--acglas),var(--accent);color:var(--onac,#fff);font:600 16.5px/1 var(--f-body);cursor:pointer;box-shadow:var(--acsh)}
+.cv-go:disabled{background:var(--fill,rgba(118,118,128,.12));color:var(--muted);box-shadow:none;cursor:default}
 /*@@ ende @@*/
 </style>
 </head>
@@ -10583,6 +10673,7 @@ var IC = {
   roam:"<path d=\"M10 2.5v15M2.5 10h15M7.8 4.7 10 2.5l2.2 2.2M7.8 15.3l2.2 2.2 2.2-2.2M4.7 7.8 2.5 10l2.2 2.2M15.3 7.8l2.2 2.2-2.2 2.2\"/>", // Stöbern: Karte frei, ohne Reise
   compass:"<circle cx=\"10\" cy=\"10\" r=\"7.5\"/><path d=\"m13 7-1.8 4.2L7 13l1.8-4.2z\"/>", // Entdecken, Inspiration
   mail:"<rect x=\"2.5\" y=\"4.5\" width=\"15\" height=\"11\" rx=\"2\"/><path d=\"M2.5 6l7.5 5 7.5-5\"/>", // Einladung
+  bild:"<rect x=\"3\" y=\"4.5\" width=\"14\" height=\"11\" rx=\"2.2\"/><circle cx=\"7.4\" cy=\"8.4\" r=\"1.3\"/><path d=\"M3.4 14l4-3.6 2.9 2.4 2.6-2.2 3.8 3.2\"/>", // Foto aus der Mediathek
   sync:"<path d=\"M16 10a6 6 0 1 1-1.8-4.3M16 3.5v3.2h-3.2\"/>", // Abgleichen
   sort:"<path d=\"M6.5 16.5v-13M3.5 6.5l3-3 3 3M13.5 3.5v13M10.5 13.5l3 3 3-3\"/>", // Sortieren
   filter:"<path d=\"M3 5h14M5.5 10h9M8 15h4\"/>", // Filtern (Kategorien)
@@ -20203,7 +20294,11 @@ function cvPastel(c){ if(!c) return c; var i = CV_OLD.indexOf(String(c).toUpperC
 function coverOwn(id){ if(!isViewerOf(id)) return null; try { return JSON.parse(lsGet("rp-cover-"+id)||"null"); } catch(e){ return null; } }
 function coverSet(id){ var t = S.trips[id]; if(!t) return null; return coverOwn(id) || t.cover || null; }
 function tripPhotos(id){ var t = S.trips[id], ps = (t && t.photos) || {}, out = []; Object.keys(ps).forEach(function(k){ (ps[k]||[]).forEach(function(x){ if(out.indexOf(x) < 0) out.push(x); }); }); return out; }
-function tripCover(id){ var c = coverSet(id), all = tripPhotos(id); if(c && c.txt) return null; if(c && c.ph && all.indexOf(c.ph) > -1) return c.ph; return all.length ? all[all.length-1] : null; }
+/* Titelbild-Quellen (Ferdinand 20.12.2026, Entwurf A „Eine Seite“): {mo} gezeichnetes Motiv (bilder/titel/<mo>.svg), {st} Foto aus der Mediathek
+   (nur Titelbild, Storage trips/<id>/titel/<hash>), {img} Mediathek-Foto eines Beobachters (nur auf dem Gerät), {ph} Foto der Reise, {txt,col} Buchstaben. */
+function coverSrc(id, c){ var all = tripPhotos(id); if(c && c.txt) return null; if(c && c.mo && TMO[c.mo]) return "mo:"+c.mo; if(c && spIs(c.st)) return c.st;
+  if(c && typeof c.img==="string" && c.img.slice(0, 5)==="data:") return c.img; if(c && c.ph && all.indexOf(c.ph) > -1) return c.ph; return all.length ? all[all.length-1] : null; }
+function tripCover(id){ return coverSrc(id, coverSet(id)); }
 function tripInitials(n){ var w = String(n||"?").trim().split(/[\s\-–]+/).filter(Boolean); return (w.length > 1 ? w[0][0]+w[1][0] : (w[0]||"?")[0]).toUpperCase(); }
 function tripColor(id){ var c = coverSet(id); if(c && c.col) return cvPastel(c.col); var h = 0; String(id).split("").forEach(function(ch){ h = (h*31 + ch.charCodeAt(0)) >>> 0; }); return CV_COLS[h % CV_COLS.length]; }
 function coverSave(id, v){
@@ -20212,33 +20307,81 @@ function coverSave(id, v){
   fxXfade(function(){ if(profOpen) renderProfile();
     if(PL.open && /^set/.test(PL.v)) plRender(); }, 300);   // neues Titelbild blendet weich über (R4-7)
 }
+/* Gezeichnete Motive (Postkarte, Pastellflächen) – Dateien aus tools/titelmotive/erzeugen.mjs. Städte mit Suchwörtern (Reisename, Ziele). */
+var TMO = {paris:{n:"Paris", w:["paris"]}, newyork:{n:"New York", w:["new york", "nyc", "manhattan", "brooklyn"]}, rom:{n:"Rom", w:["rom", "roma", "rome"]},
+  london:{n:"London", w:["london"]}, barcelona:{n:"Barcelona", w:["barcelona"]}, lissabon:{n:"Lissabon", w:["lissabon", "lisboa", "lisbon"]},
+  strand:{n:"Strand"}, stadt:{n:"Stadt"}, berge:{n:"Berge"}, roadtrip:{n:"Roadtrip"}, insel:{n:"Insel"}, winter:{n:"Winter"}};
+var TMO_ALLG = ["strand", "stadt", "berge", "roadtrip", "insel", "winter"];
+function tmoCities(){ return Object.keys(TMO).filter(function(k){ return TMO[k].w; }); }
+function tmoFile(k){ return "bilder/titel/"+k+".svg"; }
+// passendes Stadt-Motiv zur Reise: Reisename und Ziele (orte) nach Suchwörtern durchsuchen
+function tmoFor(id){ var t = S.trips[id]; if(!t) return null; var txt = " "+[t.name].concat((t.orte||[]).map(function(o){ return o && o.n; })).filter(Boolean).join(" ").toLowerCase().replace(/[^a-z0-9äöüß]+/g, " ")+" ";
+  var hit = null; tmoCities().some(function(k){ return TMO[k].w.some(function(w){ if(txt.indexOf(" "+w+" ") > -1){ hit = k; return true; } return false; }); }); return hit; }
 var CVP = null;
-function openCoverPick(id, mode){
-  closeJpMore(); var t = S.trips[id]; if(!t) return;
-  var c = coverSet(id) || {}; CVP = {id:id, mode:mode || (c.ph ? "photo" : c.txt ? "letters" : "auto"), col:cvPastel(c.col) || tripColor(id)};
-  var el = buPop("cvPop", function(){ el.hidden = true; CVP = null; }); // Bereich von unten (08.12.2026)
+function openCoverPick(id){
+  closeJpMore(); var t = S.trips[id]; if(!t) return; var c = coverSet(id);
+  CVP = {id:id, v:"main", cur:c ? JSON.stringify(c) : "", sel:c ? JSON.parse(JSON.stringify(c)) : null, col:cvPastel(c && c.col) || tripColor(id), busy:false};
+  if(CVP.sel && CVP.sel.txt) CVP.col = cvPastel(CVP.sel.col) || CVP.col;
+  buPop("cvPop", cvClose); // Bereich von unten (08.12.2026)
   renderCoverPick();
 }
+function cvClose(){ var el = $("cvPop"); if(el) el.hidden = true; CVP = null; }
+function cvSame(a, b){ return JSON.stringify(a || null)===JSON.stringify(b || null); }
+// gewählt? je Art: auto (null), ph, mo, st/img (Mediathek), txt
+function cvIs(k, v){ var s = CVP && CVP.sel; if(k==="auto") return !s; if(!s) return false; if(k==="lib") return !!(s.st || s.img); if(k==="txt") return !!s.txt; return s[k]===v; }
+function cvTile(cls, act, attr, inner, on, lbl){ return "<button type=\"button\" class=\""+cls+(on ? " on" : "")+"\" data-act=\""+act+"\" "+attr+" aria-pressed=\""+!!on+"\""+(lbl ? " aria-label=\""+esc(lbl)+"\"" : "")+">"+inner+(on ? "<span class=\"cv-ck\">"+ic("ok")+"</span>" : "")+"</button>"; }
+function cvMo(k, big){ return cvTile("cv-mo"+(big ? "" : " cv-mo-s"), "cvmo", "data-v=\""+k+"\"", "<img src=\""+tmoFile(k)+"\" alt=\"\" decoding=\"async\"><b>"+esc(TMO[k].n)+"</b>", cvIs("mo", k), TMO[k].n); }
+function cvPh(x, cls){ return cvTile(cls, "cvph", "data-ph=\""+esc(x)+"\"", "<img data-cvth=\""+esc(x)+"\" alt=\"\">", cvIs("ph", x), "Foto der Reise"); }
 function renderCoverPick(){
-  var el = $("cvPop"); if(!el || !CVP) return; var t = S.trips[CVP.id], c = coverSet(CVP.id) || {};
-  var h = "<div class=\"pop-card cv-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Titelbild\">"+buHead("Titelbild", "data-act=\"cvclose\"")+
-    "<div class=\"pf-seg cv-seg\" role=\"tablist\"><button type=\"button\" role=\"tab\" data-act=\"cvmode\" data-v=\"auto\" aria-selected=\""+(CVP.mode==="auto")+"\">Automatisch</button><button type=\"button\" role=\"tab\" data-act=\"cvmode\" data-v=\"photo\" aria-selected=\""+(CVP.mode==="photo")+"\">Foto</button><button type=\"button\" role=\"tab\" data-act=\"cvmode\" data-v=\"letters\" aria-selected=\""+(CVP.mode==="letters")+"\">Buchstaben</button></div>";
-  if(CVP.mode==="auto"){
-    var la = tripPhotos(CVP.id).slice(-1)[0], on = !c.ph && !c.txt;
-    h += "<p class=\"note cv-note\">Das Titelbild ist immer das neueste Foto der Reise und wechselt mit jedem neuen Foto.</p>"+
-      (la ? "<div class=\"cv-grid cv-one\"><button type=\"button\" class=\"on\" data-act=\"cvauto\"><img data-cvth=\""+la+"\" alt=\"\"></button></div>" : "<div class=\"cv-prev\" style=\"--cc:"+tripColor(CVP.id)+"\"><i>"+esc(tripInitials(t.name))+"</i><b>Noch keine Fotos – bis dahin Buchstaben</b></div>")+
-      "<div class=\"pop-foot\"><button type=\"button\" class=\"pf-go cv-ok\" data-act=\"cvauto\""+(on ? " disabled" : "")+">"+(on ? "Ist eingestellt" : "Automatisch verwenden")+"</button></div>";
-  } else if(CVP.mode==="photo"){
-    var all = tripPhotos(CVP.id).slice().reverse();
-    h += all.length ? "<div class=\"cv-grid\">"+all.map(function(x){ return "<button type=\"button\" data-act=\"cvph\" data-ph=\""+x+"\""+(c.ph===x ? " class=\"on\"" : "")+"><img data-cvth=\""+x+"\" alt=\"\"></button>"; }).join("")+"</div>"
-      : "<p class=\"note\">In dieser Reise gibt es noch keine Fotos. Wähle stattdessen Buchstaben.</p>";
+  var el = $("cvPop"); if(!el || !CVP) return; var id = CVP.id, t = S.trips[id]; if(!t){ cvClose(); return; }
+  var sc = el.querySelector(".cv-card"), st = sc && !el.hidden && CVP.lv===CVP.v ? sc.scrollTop : 0; CVP.lv = CVP.v;
+  var all = tripPhotos(id).slice().reverse(), sel = CVP.sel, src = coverSrc(id, sel), nm = t.name || "Reise", h = "";
+  var back = CVP.v!=="main" ? "<button type=\"button\" class=\"cv-bk\" data-act=\"cvback\" aria-label=\"Zurück\">"+ic("back")+"</button>" : "";
+  var title = CVP.v==="photos" ? "Fotos der Reise" : CVP.v==="letters" ? "Buchstaben" : "Titelbild";
+  h += "<div class=\"pop-card cv-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Titelbild\"><div class=\"pop-head\">"+back+"<h4>"+title+"</h4><button type=\"button\" class=\"x\" data-act=\"cvclose\" aria-label=\"Schließen\">×</button></div><div class=\"cv-body\">";
+  if(CVP.v==="photos"){
+    h += "<div class=\"cv-grid\">"+all.map(function(x){ return cvPh(x, "cv-g"); }).join("")+"</div>";
   } else {
-    h += "<div class=\"cv-prev\" style=\"--cc:"+CVP.col+"\"><i>"+esc(tripInitials(t.name))+"</i><b>"+esc(t.name||"Reise")+"</b></div>"+
-      "<div class=\"cv-cols\" role=\"radiogroup\" aria-label=\"Farbe\">"+CV_COLS.map(function(k){ return "<button type=\"button\" role=\"radio\" data-act=\"cvcol\" data-v=\""+k+"\" aria-checked=\""+(k===CVP.col)+"\" style=\"background:"+k+"\" aria-label=\"Farbe\"></button>"; }).join("")+"</div>"+
-      "<div class=\"pop-foot\"><button type=\"button\" class=\"pf-go cv-ok\" data-act=\"cvletters\">Übernehmen</button></div>";
+    // Vorschau wie die Reise-Kachel (zeigt die Wahl, bevor sie gespeichert ist)
+    var when = t.start && t.end ? rangeLabel(t.start, t.end) : "", col = sel && sel.txt ? cvPastel(sel.col) || CVP.col : tripColor(id);
+    h += "<div class=\"cv-hero"+(src ? "" : " lt")+"\" style=\"--cc:"+col+"\">"+(src ? "<img "+(src.slice(0, 3)==="mo:" ? "src=\""+tmoFile(src.slice(3))+"\"" : "data-ph=\""+esc(src)+"\"")+" alt=\"\">" : "<i>"+esc(tripInitials(nm))+"</i>")+
+      "<div class=\"cv-tt\"><b>"+esc(nm)+"</b>"+(when ? "<small>"+esc(when)+"</small>" : "")+"</div></div>";
   }
-  buShow(el, h+"</div>"); cvThumbs(el);
+  if(CVP.v==="letters"){
+    h += "<div class=\"cv-cols\" role=\"radiogroup\" aria-label=\"Farbe\">"+CV_COLS.map(function(k){ return "<button type=\"button\" role=\"radio\" data-act=\"cvcol\" data-v=\""+k+"\" aria-checked=\""+(k===CVP.col)+"\" style=\"background:"+k+"\" aria-label=\"Farbe\"></button>"; }).join("")+"</div>"+
+      "<p class=\"cv-note\">Die Anfangsbuchstaben der Reise auf einer Pastellfarbe.</p>";
+  } else if(CVP.v==="main"){
+    var vw = isViewerOf(id);
+    h += "<div class=\"cv-isl\"><label class=\"cv-row cv-lib\"><span class=\"cv-ri\">"+ic("bild")+"</span><span class=\"cv-rt\"><b>Aus Mediathek wählen</b><small>"+(cvIs("lib") ? "Eigenes Foto gewählt" : vw ? "Eigenes Foto, nur auf diesem Gerät" : "Eigenes Foto vom iPhone")+"</small></span>"+
+      (cvIs("lib") ? "<span class=\"cv-o on\">"+ic("ok")+"</span>" : "<span class=\"cv-ch\">"+ic("chev")+"</span>")+"<input type=\"file\" accept=\"image/*\" id=\"cvFile\" hidden></label></div>";
+    if(all.length) h += "<div class=\"cv-sec\"><span>Fotos der Reise</span>"+(all.length > 4 ? "<button type=\"button\" data-act=\"cvall\">Alle "+all.length+ic("chev")+"</button>" : "")+"</div>"+
+      "<div class=\"cv-hr\">"+all.slice(0, 12).map(function(x){ return cvPh(x, "cv-p"); }).join("")+"</div>";
+    var m = tmoFor(id), mo = (m ? [m] : []).concat(TMO_ALLG);
+    h += "<div class=\"cv-sec\"><span>Motive</span>"+(m ? "<em>"+esc(TMO[m].n)+" passt zum Reiseziel</em>" : "")+"</div><div class=\"cv-g2\">"+mo.map(function(k){ return cvMo(k, true); }).join("")+"</div>"+
+      "<div class=\"cv-sec\"><span>Weitere Reiseziele</span></div><div class=\"cv-hr\">"+tmoCities().filter(function(k){ return k!==m; }).map(function(k){ return cvMo(k, false); }).join("")+"</div>";
+    h += "<div class=\"cv-sec\"><span>Ohne Bild</span></div><div class=\"cv-isl\">"+
+      "<button type=\"button\" class=\"cv-row\" data-act=\"cvauto\" aria-pressed=\""+cvIs("auto")+"\"><span class=\"cv-ri\">"+ic("sync")+"</span><span class=\"cv-rt\"><b>Automatisch</b><small>Immer das neueste Foto der Reise</small></span><span class=\"cv-o"+(cvIs("auto") ? " on" : "")+"\">"+(cvIs("auto") ? ic("ok") : "")+"</span></button>"+
+      "<button type=\"button\" class=\"cv-row\" data-act=\"cvletters\"><span class=\"cv-ri cv-bu\" style=\"--cc:"+CVP.col+"\">"+esc(tripInitials(nm))+"</span><span class=\"cv-rt\"><b>Buchstaben</b><small>"+esc(tripInitials(nm))+" auf einer Pastellfarbe</small></span>"+
+        (cvIs("txt") ? "<span class=\"cv-o on\">"+ic("ok")+"</span>" : "<span class=\"cv-ch\">"+ic("chev")+"</span>")+"</button></div>";
+  }
+  var same = cvSame(sel, CVP.cur ? JSON.parse(CVP.cur) : null);
+  h += "</div><div class=\"cv-foot\"><button type=\"button\" class=\"cv-go\" data-act=\"cvok\""+(same || CVP.busy ? " disabled" : "")+">"+(CVP.busy ? "Wird hochgeladen …" : CVP.v==="photos" && !same ? "Übernehmen" : same ? "Ist eingestellt" : "Übernehmen")+"</button></div></div>";
+  buShow(el, h); sc = el.querySelector(".cv-card"); if(sc) sc.scrollTop = st; cvThumbs(el); fillPhotos(el);
 }
+// Wahl übernehmen: Mediathek-Foto zuerst hochladen (nur Titelbild, kein Foto der Reise – Ferdinand 20.12.2026)
+function cvSave(){
+  if(!CVP || CVP.busy) return; var id = CVP.id, sel = CVP.sel;
+  var done = function(v){ cvClose(); coverSave(id, v); toast(v ? "Titelbild gespeichert" : "Titelbild: automatisch", false); };
+  if(!sel || !sel.img || isViewerOf(id)) return done(sel);
+  if(!spOn() || !acct.user){ toast("Das Foto kann gerade nicht hochgeladen werden – bitte mit Internet und angemeldet erneut versuchen.", false); return; }
+  CVP.busy = true; renderCoverPick(); var b = d2blob(sel.img), data = sel.img;
+  spHash(b).then(function(hx){ var p = "trips/"+id+"/titel/"+hx; return spPut(p, b, {contentType:"image/jpeg", customMetadata:{by:acct.user.uid}}).then(function(){ SPU[p] = SPU[p] || URL.createObjectURL(b); PHC["st:"+p] = data; return "st:"+p; }); })
+    .then(function(ref){ if(CVP && CVP.id===id) done({st:ref}); else coverSave(id, {st:ref}); },
+      function(e){ if(CVP && CVP.id===id){ CVP.busy = false; renderCoverPick(); } toast("Hochladen fehlgeschlagen: "+(e && (e.code || e.message) || e), false); });
+}
+// Foto aus der Mediathek (Auswahl von iOS): verkleinern, als Vorschau zeigen; gespeichert wird erst mit „Übernehmen“
+function cvFile(f){ if(!f || !CVP) return; var id = CVP.id;
+  shrink(f).then(function(d){ if(!CVP || CVP.id!==id) return; CVP.sel = {img:d}; renderCoverPick(); }, function(e){ toast(e && e.message || "Bild konnte nicht gelesen werden", false); }); }
 /* Vorschaubilder für die Titelbild-Auswahl: 200 px, höchstens zwei gleichzeitig, nur was sichtbar ist.
    Originalfotos, die nur dafür geladen wurden, werden gleich wieder aus dem Speicher genommen (sonst Absturz bei vielen Fotos). */
 var CVTH = {}, cvQ = [], cvRun = 0, cvIO = null;
@@ -20266,7 +20409,7 @@ function cvPump(){
 }
 function cvThumbs(root){
   if(cvIO) cvIO.disconnect(); cvQ = [];
-  var imgs = root.querySelectorAll("img[data-cvth]"), grid = root.querySelector(".cv-grid");
+  var imgs = root.querySelectorAll("img[data-cvth]"), grid = root.querySelector(".cv-card") || root.querySelector(".cv-grid");
   imgs.forEach(function(im){ var u = CVTH[im.getAttribute("data-cvth")]; if(u) im.src = u; });
   if(!("IntersectionObserver" in window) || !grid){ imgs.forEach(function(im){ if(!im.getAttribute("src")) cvQ.push(im); }); cvPump(); return; }
   cvIO = new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting && !e.target.getAttribute("src")){ cvQ.push(e.target); cvIO.unobserve(e.target); } }); cvPump(); }, {root:grid, rootMargin:"120px 0px"});
@@ -32229,6 +32372,9 @@ function tmChatBtn(cur){ if(!cur || !S.trips[cur] || S.trips[cur].ziel || isView
 var TMCHEV = "<svg class=\"tm-chev\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 6l6 6-6 6\"/></svg>";
 var TMSQ = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"9\" cy=\"9\" r=\"5.5\"/><path d=\"m13 13 4 4\"/></svg>";
 function tmWorld(){ var zs = zsOn(); return zs===BRW || (!zs && (noTrip() || (typeof kvWorld==="function" && kvWorld()))); }
+// Bereiche als Karten mit Kopfzeile (Ferdinand 20.12.2026, Entwurf B): jeder Bereich eine weiße Karte, Überschrift IN der Karte,
+// rechts optional ein Link (z. B. „Alle · 12 ›“); Freunde und Ziele als seitlich wischbare Kapseln
+function tmKarte(cls, titel, zusatz, rechts, inhalt){ return "<section class=\"tm-kt "+cls+"\"><div class=\"tm-kth\"><b>"+esc(titel)+"</b>"+(zusatz ? "<small>&nbsp;· "+esc(zusatz)+"</small>" : "")+(rechts||"")+"</div>"+inhalt+"</section>"; }
 function tmThumb(id){ var t = S.trips[id]; if(!t) return "";
   if(t.ziel) return "<span class=\"tm-tt tm-tz\">"+ZBM+"</span>";
   var cov = typeof tripCover==="function" ? tripCover(id) : null;
@@ -32247,8 +32393,8 @@ function tmNext(){ var tk = todayKey(), own = tmLists().now.filter(function(id){
 function tmPlanned(t){ var n = 0; Object.keys(t.order||{}).forEach(function(k){ if(k >= t.start && k <= t.end && (t.order[k]||[]).some(function(x){ var p = t.places && t.places[x]; return p && p.k!=="hotel"; })) n++; }); return n; }
 function tmHero(id){ var t = S.trips[id], tk = todayKey(), all = stsDays(t.start, t.end) + 1, run = t.start <= tk;
   var sub = run ? "Läuft · Tag "+(stsDays(t.start, tk) + 1)+" von "+all : (function(w){ return (w===1 ? "Morgen" : "In "+w+" Tagen")+" · "+tmPlanned(t)+" von "+all+" Tagen geplant"; })(stsDays(tk, t.start));
-  return "<p class=\"tm-gh\">Als Nächstes</p><button type=\"button\" class=\"tm-hero\" data-act=\"trip\" data-trip=\""+esc(id)+"\">"+tmThumb(id).replace("tm-tt", "tm-tt tm-big")+
-    "<span class=\"tm-rn\"><b>"+esc(t.name||"Reise")+"</b><small>"+esc(sub)+"</small></span><span class=\"tm-open\">Öffnen</span></button>"; }
+  return tmKarte("tm-kn", "Als Nächstes", "", "", "<button type=\"button\" class=\"tm-hero\" data-act=\"trip\" data-trip=\""+esc(id)+"\">"+tmThumb(id).replace("tm-tt", "tm-tt tm-big")+
+    "<span class=\"tm-rn\"><b>"+esc(t.name||"Reise")+"</b><small>"+esc(sub)+"</small></span><span class=\"tm-open\">Öffnen</span></button>"); }
 // Freunde unterwegs: geteilter Standort und/oder laufende Reise, die ich beobachte (Ferdinand 10.12.: Entwurf B, Reihe seitlich wischbar)
 function tmFriends(){ var by = {}, out = [];
   var vis = typeof frlVisible==="function" && FRL && FRL.got ? frlVisible() : [];
@@ -32257,13 +32403,13 @@ function tmFriends(){ var by = {}, out = [];
     if(!by[u]){ by[u] = {uid:u}; out.push(by[u]); } if(!by[u].trip) by[u].trip = id; });
   return out; }
 function tmFriendsHTML(L){ if(!L.length) return "";
-  return "<p class=\"tm-gh\">Freunde unterwegs</p><div class=\"tm-frs\" role=\"list\">"+L.map(function(f){ var t = f.trip && S.trips[f.trip], nw = !!(t && typeof obsNew==="function" && obsNew(f.trip).n > 0);
+  return tmKarte("tm-kf", "Freunde unterwegs", "", "", "<div class=\"tm-frs\" role=\"list\">"+L.map(function(f){ var t = f.trip && S.trips[f.trip], nw = !!(t && typeof obsNew==="function" && obsNew(f.trip).n > 0);
     var sub = t ? (t.name||"Reise") : (f.v && f.v.city) || "Standort geteilt";
     return "<button type=\"button\" class=\"tm-fr"+(nw ? " new" : f.v ? " loc" : "")+"\" role=\"listitem\" data-act=\"tmfr\" data-uid=\""+esc(f.uid)+"\""+(f.trip ? " data-trip=\""+esc(f.trip)+"\"" : "")+" aria-label=\""+esc(chName(f.uid)+" · "+sub)+"\">"+
-      "<span class=\"tm-fa\">"+chAv(f.uid, "tm-fav")+(t ? tmThumb(f.trip).replace("tm-tt", "tm-tt tm-fb") : "")+"</span><b>"+esc(chName(f.uid))+"</b><small>"+esc(sub)+"</small></button>"; }).join("")+"</div>"; }
+      "<span class=\"tm-fa\">"+chAv(f.uid, "tm-fav")+(t ? tmThumb(f.trip).replace("tm-tt", "tm-tt tm-fb") : "")+"</span><span class=\"tm-rn\"><b>"+esc(chName(f.uid))+"</b><small>"+esc(sub)+"</small></span></button>"; }).join("")+"</div>"); }
 function tmZieleHTML(){ var Z0 = zielIds(); if(!Z0.length) return "";
-  return "<p class=\"tm-gh\">Ziele · gemerkte Orte je Stadt</p><div class=\"tm-zs\">"+Z0.map(function(id){ var n = zOpenPl(id).length;
-    return "<button type=\"button\" class=\"tm-z\" data-act=\"scopeset\" data-ctx=\"map\" data-v=\""+esc(id)+"\" data-frn=\""+esc(tmFrn(id, "z"))+"\" aria-current=\""+(zsOn()===id)+"\"><span class=\"tm-zi\">"+ZBM+"</span><span class=\"tm-rn\"><b>"+esc(S.trips[id].name||"Ziel")+"</b><small>"+n+" gemerkt</small></span></button>"; }).join("")+"</div>"; }
+  return tmKarte("tm-kz", "Ziele", "gemerkte Orte je Stadt", "", "<div class=\"tm-zs\">"+Z0.map(function(id){ var n = zOpenPl(id).length;
+    return "<button type=\"button\" class=\"tm-z\" data-act=\"scopeset\" data-ctx=\"map\" data-v=\""+esc(id)+"\" data-frn=\""+esc(tmFrn(id, "z"))+"\" aria-current=\""+(zsOn()===id)+"\"><span class=\"tm-zi\">"+ZBM+"</span><span class=\"tm-rn\"><b>"+esc(S.trips[id].name||"Ziel")+"</b><small>"+n+" gemerkt</small></span></button>"; }).join("")+"</div>"); }
 function tmField(){ var ph = tmTab==="all" ? "Reisen suchen" : "Reisen, Ziele, Freunde";
   return "<div class=\"tm-sf\"><label class=\"tm-fld\">"+TMSQ+"<input type=\"search\" class=\"tm-q\" placeholder=\""+ph+"\" aria-label=\""+ph+"\" value=\""+esc(tmQ)+"\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\" enterkeyhint=\"search\"></label>"+
     "<button type=\"button\" class=\"tm-abb\" data-act=\"tmabb\""+(tmQ ? "" : " hidden")+">Abbrechen</button></div>"; }
@@ -32305,9 +32451,11 @@ function tmResHTML(){
   var nx = w ? tmNext() : "", cur = !w && !zsOn() ? S.cur : "";
   var more = L.now.concat(L.obs.filter(function(id){ return tripOpenSt(id); })).filter(function(id){ return id!==nx && id!==cur; }), top3 = more.slice(0, 3), nAll = tmAllIds().length;
   var h = (nx ? tmHero(nx) : "")+tmFriendsHTML(tmFriends());
-  if(!w || top3.length) h += "<p class=\"tm-gh\">"+(w ? "Weitere Reisen" : "Wechseln")+"</p><div class=\"tm-list\">"+(w ? "" : "<button type=\"button\" class=\"tm-row tm-wrow\" data-act=\"tmwelt\"><span class=\"tm-tt tm-glob\">"+ic("globe")+"</span><span class=\"tm-rn\"><b>Welt</b><small>Freunde auf der Karte, Reisen anderer</small></span>"+TMCHEV+"</button>")+
-    top3.map(function(id){ return tmTripRow(id); }).join("")+"</div>";
-  if(nAll > 1) h += "<button type=\"button\" class=\"tm-all\" data-act=\"tmall\">Alle Reisen · "+nAll+TMCHEV+"</button>";
+  // „Alle · n ›“ rechts in der Kopfzeile von „Wechseln“ (Entwurf B), ohne Wechseln-Karte als eigene Karte „Reisen“
+  var alle = nAll > 1 ? "<button type=\"button\" class=\"tm-all\" data-act=\"tmall\" aria-label=\"Alle Reisen · "+nAll+"\">Alle · "+nAll+TMCHEV+"</button>" : "";
+  if(!w || top3.length) h += tmKarte("tm-kw", w ? "Weitere Reisen" : "Wechseln", "", alle, "<div class=\"tm-list\">"+(w ? "" : "<button type=\"button\" class=\"tm-row tm-wrow\" data-act=\"tmwelt\"><span class=\"tm-tt tm-glob\">"+ic("globe")+"</span><span class=\"tm-rn\"><b>Welt</b><small>Freunde auf der Karte, Reisen anderer</small></span>"+TMCHEV+"</button>")+
+    top3.map(function(id){ return tmTripRow(id); }).join("")+"</div>");
+  else if(alle) h += tmKarte("tm-kw", "Reisen", "", alle, "");
   h += tmZieleHTML()+"<button type=\"button\" class=\"tm-new\" data-act=\"tripnew\">"+ic("plus")+"<span>Neue Reise</span></button>";
   return h;
 }
@@ -33900,6 +34048,10 @@ function fstDel(tid, id){ var r = fstRef(tid, id); if(!r) return Promise.resolve
 var PHERR = {}, PHMEM = {};
 function phGet(id){
   if(PHC[id]) return Promise.resolve(PHC[id]);
+  // Titelbilder (20.12.2026): gezeichnetes Motiv, Mediathek-Foto in Storage oder nur auf dem Gerät (Beobachter) – keine Fotos der Reise
+  if(typeof id==="string" && id.slice(0, 3)==="mo:") return Promise.resolve(PHC[id] = "bilder/titel/"+id.slice(3).replace(/[^a-z]/g, "")+".svg");
+  if(typeof id==="string" && id.slice(0, 5)==="data:") return Promise.resolve(id);
+  if(typeof id==="string" && id.slice(0, 3)==="st:") return spData(id).then(function(d){ if(d) PHC[id] = d; else PHERR[id] = "Titelbild konnte nicht geladen werden."; return d; });
   return idbDo("readonly", function(st){ return st.get(id); }).catch(function(){ return null; }).then(function(r){
     if(r && r.data){ PHC[id] = r.data; delete PHERR[id]; return r.data; }
     if(!fbDb || !acct.user){ PHERR[id] = "Nicht angemeldet."; return null; }
@@ -37206,11 +37358,14 @@ document.addEventListener("click", function(e){
           save(); renderAll();
           toast(pft.fin ? "„"+pfNm+"“ ist abgeschlossen und steht unter „Vergangene Reisen“" : "„"+pfNm+"“ ist wieder offen", false); });
       break;
-    case "cvmode": if(CVP){ CVP.mode = t.getAttribute("data-v"); renderCoverPick(); } break;
-    case "cvcol": if(CVP){ CVP.col = t.getAttribute("data-v"); renderCoverPick(); } break;
-    case "cvph": if(CVP){ var cvid = CVP.id; $("cvPop").hidden = true; CVP = null; coverSave(cvid, {ph:t.getAttribute("data-ph")}); toast("Titelbild gespeichert", false); } break;
-    case "cvletters": if(CVP){ var cvid2 = CVP.id, cvc = CVP.col; $("cvPop").hidden = true; CVP = null; coverSave(cvid2, {txt:1, col:cvc}); toast("Titelbild gespeichert", false); } break;
-    case "cvauto": if(CVP){ var cva = CVP.id; $("cvPop").hidden = true; CVP = null; coverSave(cva, null); toast("Titelbild: automatisch", false); } break;
+    case "cvph": if(CVP){ CVP.sel = {ph:t.getAttribute("data-ph")}; renderCoverPick(); } break;
+    case "cvmo": if(CVP){ CVP.sel = {mo:t.getAttribute("data-v")}; renderCoverPick(); } break;
+    case "cvauto": if(CVP){ CVP.sel = null; renderCoverPick(); } break;
+    case "cvletters": if(CVP){ CVP.v = "letters"; CVP.sel = {txt:1, col:CVP.col}; renderCoverPick(); } break;
+    case "cvcol": if(CVP){ CVP.col = t.getAttribute("data-v"); CVP.sel = {txt:1, col:CVP.col}; renderCoverPick(); } break;
+    case "cvall": if(CVP){ CVP.v = "photos"; renderCoverPick(); } break;
+    case "cvback": if(CVP){ CVP.v = "main"; renderCoverPick(); } break;
+    case "cvok": cvSave(); break;
     case "pfcvopen": closeJpMore(); openCoverPick(t.getAttribute("data-trip")); break;
     case "pfdel": closeJpMore(); var pdr = null; if(PL.open && /^set/.test(PL.v)){ pdr = PL.ret; closePl(); } var pdid = t.getAttribute("data-trip"), pdt = S.trips[pdid]; if(!pdt || !canDelTrip(pdid)) break;
       undoSnap = snapshot(); pdt.arch = Date.now(); if(pdid===S.cur){ ensureLive(); sel = null; tdraft = null; tab = "day"; pickDefaultDay(); }
@@ -37220,7 +37375,7 @@ document.addEventListener("click", function(e){
     case "pfrecap": closeJpMore(); var prt = t.getAttribute("data-trip"); if(S.trips[prt]){ wmOpen(prt, NaN, NaN); openTripRecap(); } break;
     case "shopen": shOpen(S.cur); break;
     case "shclose": shClose(); break;
-    case "cvclose": $("cvPop").hidden = true; CVP = null; break;
+    case "cvclose": cvClose(); break;
     case "pftab": profTab = t.getAttribute("data-v"); renderProfile(); break;
     case "pfview": lsSet("rp-pfview", segFlip(t, pfView(), "tl", "grid")); renderProfile(); break;
     case "wmfull": wmFull(!WMFULL); break;
@@ -37768,6 +37923,7 @@ document.addEventListener("change", function(e){
   if(t.id==="listSel"){ activeList = t.value; renderSheet(); scheduleOverlay(); return; }
   if(t.id==="nbAdd"){ if(t.value){ nbHi[t.value] = 1; saveNb(); nbFromMap(); applyNb(); scheduleOverlay(); fitNb(t.value); } return; }
   if(t.id==="wList"){ draft.list = t.value; return; }
+  if(t.id==="cvFile"){ cvFile(t.files && t.files[0]); t.value = ""; return; }
   if(t.hasAttribute && t.hasAttribute("data-f") && tdraft){ setPath(tdraft, t.getAttribute("data-f"), t.value); tfPillSync(t); return; }
   if(!act) return;
   var holder = t.closest("[data-id]"), id = holder ? holder.getAttribute("data-id") : null;

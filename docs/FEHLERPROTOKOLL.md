@@ -1753,3 +1753,15 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Ursache: Seit dem Wechsel ohne Animation (791e58ee) behält der Bedienungshilfen-Rahmen des Knopfs nach dem Größenwechsel die alte Größe.
 - Lösung (iphone/entdecken-vollbild, Vorschlag Mac-Prüfer): `.id(vollbild)` am Knopf, SwiftUI legt ihn je Zustand neu an; `contentTransition` entfernt. Regel docs/FALLEN.md 6.
 - Test: derselbe Oberflächentest, auf dem Mac mit dieser Zeile grün.
+
+## 20.12.2026 – iPhone: Kopf der Bereiche von unten grau abgesetzt, Inhalt weiß (harte Kante)
+- Symptom (Ferdinand, IMG_3581–3583): Reise-Menü, Karten-Menü und ÖPNV zeigen einen grauen Kopf über weißem Inhalt mit harter Kante; die weißen Blöcke sind nicht mehr zu sehen, im ÖPNV-Bereich klebt „Verkehrsmittel“ am Kopf und „Alle · Keine“ wirken verrutscht.
+- Ursache: Seit dem ÖPNV-Stil (iphone/blatt-stil, 20.12.) setzt `BlattGrund` `.scrollContentBackground(.visible)` für das ganze Blatt, damit Listen grau-weiß zeichnen. Das gilt über die Umgebung auch für einfache `ScrollView`s: sie malen einen eigenen weißen Grund über das Grau. Kopf und Fußknopf liegen außerhalb und bleiben grau. Belegt an den Ablauf-Bildern: `oepnv-filter.png` vom 16.12. Rand grau (242,242,247), vom 20.12. weiß (255,255,255).
+- Lösung: alle 110 `ScrollView`s der App mit `.scrollGrundAus()`; unter einem `BereichKopf` und im Reise-Menü `.weicheKante()` (Wahl A: Inhalt läuft beim Scrollen weich aus). ÖPNV-Bereich: Abstand über der Überschrift, „Alle · Keine“ in der Zeile der Überschrift, wenn kein Hinweistext da ist.
+- Test: `BlattGrundTests.jedeScrollViewOhneEigenenGrund`, `KarteAblaufTests.testKartenMenueFilterBereich`.
+
+## 20.12.2026 – iPhone: Reise-Einstellungen stürzen in der Vorschau ab (Mac-Prüflauf)
+- Symptom: `testReiseMenueSeiteZurueckMenueSofortDa` rot, Absturz sobald die Einstellungen aus dem Reise-Menü öffnen.
+- Ursache: `MitverfolgenAnfragen.starten()` (beim Erscheinen von `ReiseEinstellungen`) rief `Auth.auth()` vor der Prüfung `FirebaseStart.an` auf; in der Vorschau ist Firebase nicht gestartet. Bisher öffnete kein Oberflächentest die Einstellungen.
+- Lösung (iphone/menue-zurueck, c546aa5): Prüfung zuerst, ebenso in `MitverfolgenSeite.ich`. Regel docs/FALLEN.md 8.
+- Test: derselbe Oberflächentest im Sammellauf.

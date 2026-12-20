@@ -966,6 +966,7 @@ struct TagesplanSeite: View {
                     .padding(.leading, 60)
                     .padding(.trailing, 16)
                 }
+                .scrollGrundAus()
                 .scrollIndicators(.hidden)
                 .padding(.bottom, 10)
             }
@@ -1083,6 +1084,7 @@ struct TagesLeiste: View {
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
             }
+            .scrollGrundAus()
             .scrollIndicators(.hidden)
             .glassEffect(.regular, in: Capsule())
             .padding(.horizontal, 12)

@@ -344,6 +344,7 @@ struct ChatFotoBearbeiten: View {
                         }
                         .scrollTargetLayout()
                     }
+                    .scrollGrundAus()
                     .scrollIndicators(.hidden)
                     .scrollTargetBehavior(.paging)
                     .scrollPosition(id: $seite)
@@ -432,6 +433,7 @@ struct ChatFotoBearbeiten: View {
                     }
                     .padding(.horizontal, 12)
                 }
+                .scrollGrundAus()
                 .disabled(zeichnen || arbeitet)
             }
             HStack(alignment: .bottom, spacing: 10) {

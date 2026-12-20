@@ -142,6 +142,7 @@ struct StoryErstellen: View {
                 }
             }
         }
+        .scrollGrundAus()
         .background(Farbe.grund)
         .overlay { if arbeitet && !formOffen { ProgressView().controlSize(.large) } }
         .navigationTitle("Neue Story")
@@ -326,6 +327,7 @@ struct StoryErstellen: View {
                 }
                 .padding(.leading, 44)
             }
+            .scrollGrundAus()
             .scrollIndicators(.hidden)
         }
         Toggle(isOn: $teilen) { zeile("square.and.arrow.up", "Freunde dürfen teilen", "In ihrer Story erneut teilen", pfeil: false) }

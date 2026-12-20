@@ -197,6 +197,7 @@ struct StoriesLeiste: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 6)
         }
+        .scrollGrundAus()
         .scrollIndicators(.hidden)
         .onChange(of: personen, initial: true) { m.personenSetzen(personen) }
         .task(id: ich) { m.starten(ich: ich) }

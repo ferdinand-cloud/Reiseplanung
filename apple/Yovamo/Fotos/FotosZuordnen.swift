@@ -141,6 +141,7 @@ struct FotosZuordnenBlatt: View {
             .padding(.horizontal, 16)
             .padding(.bottom, 24)
         }
+        .scrollGrundAus()
         .safeAreaInset(edge: .bottom) {
             HauptAktion(titel: anzahlAn == 1 ? "1 Foto übernehmen" : "\(anzahlAn) Fotos übernehmen") { Task { await uebernehmen() } }
                 .disabled(anzahlAn == 0 || !modell.darfSchreiben)
