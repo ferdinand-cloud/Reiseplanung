@@ -741,17 +741,27 @@ document.addEventListener("click", function(e){
     case "rspmap": case "rspday": case "rspgo": case "rspls": case "rspchat": case "rspoff": rspAct(act, t); break;
     case "kstopen": case "kstx": case "kstadd": case "kstedit": case "kstedx": case "kstmode": case "kstpon": case "kstrest": case "kstsave": case "kstedel": case "kstbelx":
     case "kstbg": case "kstbgx": case "kstbgsel": case "kstpaid": case "kstzdel": case "kstsetopen": case "kstsetx": case "kstclose": case "kstreopen": kstAct(act, t); break;   // Abrechnung (09p-abrechnung.js)
-    case "pffin": closeJpMore(); var pft = S.trips[t.getAttribute("data-trip")]; if(!pft || !canManage(t.getAttribute("data-trip"))) break;
-      var pfDone = tripStatus(pft)==="done"; delete pft.fin; delete pft.reo;
-      if(!pfDone) pft.fin = 1; else if(tripStatus(pft)==="done") pft.reo = 1; // Enddatum vorbei: Wieder öffnen merkt sich das als reo
-      if(finEd===pft.id){ finEd = ""; finM = ""; } // Ansicht/Bearbeiten folgt wieder dem neuen Status
-      save(); renderAll();
-      toast(pft.fin ? "„"+(pft.name||"Reise")+"“ ist abgeschlossen und steht unter „Vergangene Reisen“" : "„"+(pft.name||"Reise")+"“ ist wieder offen", false); break;
-    case "cvmode": if(CVP){ CVP.mode = t.getAttribute("data-v"); renderCoverPick(); } break;
-    case "cvcol": if(CVP){ CVP.col = t.getAttribute("data-v"); renderCoverPick(); } break;
-    case "cvph": if(CVP){ var cvid = CVP.id; $("cvPop").hidden = true; CVP = null; coverSave(cvid, {ph:t.getAttribute("data-ph")}); toast("Titelbild gespeichert", false); } break;
-    case "cvletters": if(CVP){ var cvid2 = CVP.id, cvc = CVP.col; $("cvPop").hidden = true; CVP = null; coverSave(cvid2, {txt:1, col:cvc}); toast("Titelbild gespeichert", false); } break;
-    case "cvauto": if(CVP){ var cva = CVP.id; $("cvPop").hidden = true; CVP = null; coverSave(cva, null); toast("Titelbild: automatisch", false); } break;
+    case "pffin": closeJpMore(); var pfid = t.getAttribute("data-trip"), pft = S.trips[pfid]; if(!pft || !canManage(pfid)) break;
+      var pfNm = pft.name || "Reise", pfWas = tripStatus(pft)==="done";
+      // Wechsel aktiv ↔ abgeschlossen nur nach Rückfrage (Ferdinand 20.12.2026)
+      askConfirm(pfWas ? "Reise wieder öffnen?" : "Reise abschließen?",
+        pfWas ? "„"+pfNm+"“ wird wieder aktiv und lässt sich weiter planen und bearbeiten." : "„"+pfNm+"“ kommt zu den vergangenen Reisen und öffnet sich in der Ansicht. Du kannst sie jederzeit wieder öffnen.",
+        pfWas ? "Wieder öffnen" : "Abschließen", function(){
+          if(!S.trips[pfid] || (tripStatus(pft)==="done")!==pfWas) return;
+          delete pft.fin; delete pft.reo;
+          if(!pfWas) pft.fin = 1; else if(tripStatus(pft)==="done") pft.reo = 1; // Enddatum vorbei: Wieder öffnen merkt sich das als reo
+          if(finEd===pft.id){ finEd = ""; finM = ""; } // Ansicht/Bearbeiten folgt wieder dem neuen Status
+          save(); renderAll();
+          toast(pft.fin ? "„"+pfNm+"“ ist abgeschlossen und steht unter „Vergangene Reisen“" : "„"+pfNm+"“ ist wieder offen", false); });
+      break;
+    case "cvph": if(CVP){ CVP.sel = {ph:t.getAttribute("data-ph")}; renderCoverPick(); } break;
+    case "cvmo": if(CVP){ CVP.sel = {mo:t.getAttribute("data-v")}; renderCoverPick(); } break;
+    case "cvauto": if(CVP){ CVP.sel = null; renderCoverPick(); } break;
+    case "cvletters": if(CVP){ CVP.v = "letters"; CVP.sel = {txt:1, col:CVP.col}; renderCoverPick(); } break;
+    case "cvcol": if(CVP){ CVP.col = t.getAttribute("data-v"); CVP.sel = {txt:1, col:CVP.col}; renderCoverPick(); } break;
+    case "cvall": if(CVP){ CVP.v = "photos"; renderCoverPick(); } break;
+    case "cvback": if(CVP){ CVP.v = "main"; renderCoverPick(); } break;
+    case "cvok": cvSave(); break;
     case "pfcvopen": closeJpMore(); openCoverPick(t.getAttribute("data-trip")); break;
     case "pfdel": closeJpMore(); var pdr = null; if(PL.open && /^set/.test(PL.v)){ pdr = PL.ret; closePl(); } var pdid = t.getAttribute("data-trip"), pdt = S.trips[pdid]; if(!pdt || !canDelTrip(pdid)) break;
       undoSnap = snapshot(); pdt.arch = Date.now(); if(pdid===S.cur){ ensureLive(); sel = null; tdraft = null; tab = "day"; pickDefaultDay(); }
@@ -761,7 +771,7 @@ document.addEventListener("click", function(e){
     case "pfrecap": closeJpMore(); var prt = t.getAttribute("data-trip"); if(S.trips[prt]){ wmOpen(prt, NaN, NaN); openTripRecap(); } break;
     case "shopen": shOpen(S.cur); break;
     case "shclose": shClose(); break;
-    case "cvclose": $("cvPop").hidden = true; CVP = null; break;
+    case "cvclose": cvClose(); break;
     case "pftab": profTab = t.getAttribute("data-v"); renderProfile(); break;
     case "pfview": lsSet("rp-pfview", segFlip(t, pfView(), "tl", "grid")); renderProfile(); break;
     case "wmfull": wmFull(!WMFULL); break;
@@ -815,15 +825,18 @@ document.addEventListener("click", function(e){
     case "plset": PL.v = "set"; PL.from = "plan"; plRender(); $("plView").scrollTop = 0; break;
     case "plstays": PL.v = "stay"; PL.from = "plan"; plRender(); $("plView").scrollTop = 0; scheduleOverlay(); break;
     case "plclose": if(PL.dir && PL.v===PL.dir) PL.v = "set";   // direkt aus der Reiseseite geöffnet: Zurück schließt
-      else if(/^set[mvli]$/.test(PL.v)){ PL.v = PL.v==="seti" ? (PL.ir==="viewer" ? "setv" : "setm") : "set"; PL.q = ""; plRender(); $("plView").scrollTop = 0; break; }
+      else if(/^set[mvl]$/.test(PL.v)){ PL.v = "set"; PL.q = ""; plRender(); $("plView").scrollTop = 0; break; }
       if(PL.v!=="plan" && PL.from==="plan"){ if(PL.v==="stay") setTimeout(scheduleOverlay, 0); PL.v = "plan"; plRender(); $("plView").scrollTop = 0; } else { var plr = PL.ret; closePl(); if(!plr || plr.pg!=="map") fitDay(); if(plr) pgBack(plr); } break; // von der Karte: Ausschnitt bleibt, kein Raus-/Reinzoomen (09.12.2026)
     case "plrng": if(isRO()) break; tdraft = tripToDraft(T(), "edit"); tdraft.pl = 1; ortInit(tdraft); rngOpen("start"); break;
     case "plnn": var pi = +t.getAttribute("data-i"), pdl = +t.getAttribute("data-d"); plEdit(function(d){ var u0 = ortUsed(d); ortStep(pi, pdl); return ortUsed(d)!==u0 || pdl < 0 ? true : false; }); break;
-    case "plleg": var li = +t.getAttribute("data-i"); PL.leg = PL.leg===li ? -1 : li; plRender(); break;
-    case "plmode": var mi = +t.getAttribute("data-i"), mo = T().orte[mi]; if(mo && !isRO()){ mo.v = t.getAttribute("data-v"); save(); dirty(); } PL.leg = -1; plRender(); break;
+    case "plleg": var li = t.getAttribute("data-i"); if(/^\d+$/.test(li)) li = +li; PL.leg = PL.leg===li ? -1 : li; plRender(); break;
+    case "plmode": var mk = t.getAttribute("data-i"), mv = t.getAttribute("data-v"), mo = /^\d+$/.test(mk) ? T().orte[+mk] : null;   // Hinreise/Abreise: an der Reise (hinv/abv), sonst am Ziel (v)
+      if(!isRO()){ if(mk==="hin" || mk==="ab"){ T()[mk==="hin" ? "hinv" : "abv"] = mv; save(); dirty(); } else if(mo){ mo.v = mv; save(); dirty(); } }
+      if(mv==="plane" && !isRO()){ plRender(); break; }   // Flug: Wahl bleibt offen, darunter „Flugdaten eintragen“
+      PL.leg = -1; plRender(); break;
     case "pladd": if(isRO()) break; plAddPop(t, +t.getAttribute("data-i")); break;
     case "pladdx": PL.add = null; plRender(); break;
-    case "plzt": var zk2 = t.getAttribute("data-k"); if(PL.zc[zk2]) delete PL.zc[zk2]; else PL.zc[zk2] = 1; plRender(); break;
+    case "plzt": PL.zo[t.getAttribute("data-k")] = t.getAttribute("aria-expanded")!=="true"; plRender(); break;
     case "plfl": if(isRO()) break; tdraft = tripToDraft(T(), "edit"); tdraft.back = "pl"; tab = "trip"; renderSheet(); flAdd(); break;
     case "plstay": if(t.getAttribute("data-hid")) stayOpen({hid:t.getAttribute("data-hid")}); else stayOpen({f:t.getAttribute("data-f"), t:t.getAttribute("data-t")}); break;
     case "plgm": var gk = t.getAttribute("data-k"); if(PL.gm[gk]) delete PL.gm[gk]; else PL.gm[gk] = true; plRender(); break;
@@ -917,10 +930,13 @@ document.addEventListener("click", function(e){
       if(act==="obsvplan") ov.plan = ok0; else ov[ok0] = !obsCfg(T())[ok0];
       T().obsV = ov; save(); plRender(); break;
     case "rsgo": PL.v = t.getAttribute("data-v"); plRender(); $("plView").scrollTop = 0; break;
-    case "rsinv": var rsv = t.getAttribute("data-v")==="viewer" ? "viewer" : "member"; if(rsv==="member" ? !canManage(S.cur) : isViewerOf(S.cur)) break; invRole = rsv; PL.ir = rsv; PL.q = ""; PL.v = "seti"; plRender(); $("plView").scrollTop = 0; break;
+    case "rsinv": var rsv = t.getAttribute("data-v")==="viewer" ? "viewer" : "member"; if(rsv==="member" ? !canManage(S.cur) : isViewerOf(S.cur)) break; invpOpen(rsv); break;
+    case "invpx": invpClose(); break;
+    case "invpsel": invpTog(t); break;
+    case "invprole": invpRole(t.getAttribute("data-v")); break;
+    case "invpsend": invpSend(); break;
     case "rsrole": rsRoleMenu(t.getAttribute("data-uid"), t); break;
     case "rsinvm": rsInvMenu(t.getAttribute("data-mail"), t); break;
-    case "rsmail": var rsm = (PL.q||"").trim().toLowerCase(); if(/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(rsm)){ invRole = PL.ir || "member"; invSend(rsm); } else { var rq0 = $("rsQ"); if(rq0) rq0.focus(); } break;
     case "mremove": closeJpMore(); memberRemove(S.cur, t.getAttribute("data-uid")); break;
     case "madmin": closeJpMore(); memberAdmin(S.cur, t.getAttribute("data-uid"), t.getAttribute("data-v")==="admin"); break;
     case "mleave": closeJpMore(); leaveAsk(t.getAttribute("data-trip") || S.cur); break;
@@ -984,7 +1000,7 @@ document.addEventListener("click", function(e){
     case "dsapply": dsApply(); break;
     case "offload": offStart(); break;
     case "offstop": offStop(); break;
-    case "offdel": askConfirm("Offline-Karte löschen?", "Die gespeicherten Kacheln dieser Reise werden vom Gerät entfernt. Die Reise selbst bleibt.", "Löschen", offDel); break;
+    case "offtgl": offToggle(); break;
     case "wlist": activeList = t.getAttribute("data-l"); closeCatPop(); renderSheet(); scheduleOverlay(); break;
     case "wsort": var sv = t.getAttribute("data-v").split(":"); wView = sv[0]; if(sv[1]){ wDistDir = sv[1]; lsSet("rp-wdir", wDistDir); } lsSet("rp-wview", wView); closeCatPop(); renderSheet(); break;
     case "wreset": catFilter = {}; grpSel = ""; wZiel = ""; activeList = "open"; wishQuery = ""; nbSel = {}; applyNb(); renderSheet(); scheduleOverlay(); break;
@@ -1303,6 +1319,7 @@ document.addEventListener("change", function(e){
   if(t.id==="listSel"){ activeList = t.value; renderSheet(); scheduleOverlay(); return; }
   if(t.id==="nbAdd"){ if(t.value){ nbHi[t.value] = 1; saveNb(); nbFromMap(); applyNb(); scheduleOverlay(); fitNb(t.value); } return; }
   if(t.id==="wList"){ draft.list = t.value; return; }
+  if(t.id==="cvFile"){ cvFile(t.files && t.files[0]); t.value = ""; return; }
   if(t.hasAttribute && t.hasAttribute("data-f") && tdraft){ setPath(tdraft, t.getAttribute("data-f"), t.value); tfPillSync(t); return; }
   if(!act) return;
   var holder = t.closest("[data-id]"), id = holder ? holder.getAttribute("data-id") : null;
@@ -1363,7 +1380,6 @@ document.addEventListener("submit", function(e){
     invSend(im);
     return;
   }
-  if(id==="rsForm"){ var rsq = ($("rsQ").value||"").trim().toLowerCase(); if(/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(rsq)){ invRole = PL.ir || "member"; invSend(rsq); } return; }
   if(id==="locForm"){ locSave(); return; }
   if(id==="phcForm"){
     var pt = ($("phcIn").value||"").trim(); if(!pt || !jp || !jp.view || ugcStop(pt)) return;
