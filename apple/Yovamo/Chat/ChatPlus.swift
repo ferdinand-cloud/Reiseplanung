@@ -603,13 +603,15 @@ struct KameraAufnahme: UIViewControllerRepresentable {
 /// Weiterleiten an (chFwdOpen): Freund wählen, Nachricht geht in dessen Chat
 struct WeiterleitenWahl: View {
     let modell: ChatModell
+    /// mehrere aus der Auswahl: „N Nachrichten weiterleiten an“ (wie Web chSelFwd)
+    var titel = "Weiterleiten an"
     let waehlen: (String) -> Void
     @Environment(\.dismiss) private var schliessen
 
     var body: some View {
         NavigationStack {
             FreundWahlListe(modell: modell, prompt: "Freunde suchen") { u in waehlen(u); schliessen() }
-                .navigationTitle("Weiterleiten an")
+                .navigationTitle(titel)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark").foregroundStyle(Farbe.text) }.tint(Farbe.text) } }
         }

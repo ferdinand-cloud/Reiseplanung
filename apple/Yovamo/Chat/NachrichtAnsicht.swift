@@ -63,7 +63,7 @@ struct NachrichtZeile: View, Equatable {
         // Weiterleiten-Kreis neben Fotos (WhatsApp)
         .overlay(alignment: eigen ? .leading : .trailing) {
             if !m.album.isEmpty {
-                Button { aktion(.weiterleiten) } label: {
+                Button { aktion(.fotoWeiterleiten) } label: {
                     Image(systemName: "arrowshape.turn.up.right.fill")
                         .font(.system(size: 14))
                         .foregroundStyle(Farbe.text.opacity(0.75))

@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import FirebaseFirestore
 import FirebaseStorage
 import YovamoKern
@@ -29,39 +30,76 @@ struct AuswahlKreis: View {
     }
 }
 
-/// Glasleiste unten statt der Eingabe: Papierkorb links, „N ausgewählt“ rechts
+/// Glasleiste unten statt der Eingabe, je Art wie Ferdinands Bilder:
+/// Löschen (IMG_3580): Papierkorb links, „N ausgewählt“ rechts. Weiterleiten (IMG_3579): Pfeil links, Zahl mittig, Teilen rechts.
+/// ⋯ › Nachrichten auswählen: Papierkorb · Zahl · Weiterleiten.
 struct AuswahlLeiste: View {
+    var art: ChatLoeschen.Art = .loeschen
     let anzahl: Int
     let loeschen: () -> Void
+    var weiterleiten: () -> Void = {}
+    var teilen: () -> Void = {}
+
     var body: some View {
-        HStack {
-            Button(action: loeschen) {
-                Image(systemName: "trash")
-                    .font(.system(size: 21, weight: .regular))
-                    .foregroundStyle(Farbe.text)
-                    .frame(width: 44, height: 44)
-                    .contentShape(.circle)
+        HStack(spacing: 0) {
+            switch art {
+            case .loeschen:
+                knopf("trash", "Ausgewählte löschen", "chat-auswahl-loeschen", loeschen)
+                Spacer()
+                zahl
+            case .weiterleiten:
+                knopf("arrowshape.turn.up.right", "Ausgewählte weiterleiten", "chat-auswahl-weiterleiten", weiterleiten)
+                zahl.frame(maxWidth: .infinity)
+                knopf("square.and.arrow.up", "Ausgewählte teilen", "chat-auswahl-teilen", teilen)
+            case .alle:
+                knopf("trash", "Ausgewählte löschen", "chat-auswahl-loeschen", loeschen)
+                zahl.frame(maxWidth: .infinity)
+                knopf("arrowshape.turn.up.right", "Ausgewählte weiterleiten", "chat-auswahl-weiterleiten", weiterleiten)
             }
-            .buttonStyle(.plain)
-            .disabled(anzahl == 0)
-            .opacity(anzahl == 0 ? 0.35 : 1)
-            .accessibilityLabel("Ausgewählte löschen")
-            .accessibilityIdentifier("chat-auswahl-loeschen")
-            Spacer()
-            Text(ChatLoeschen.leiste(anzahl))
-                .font(.body)
-                .foregroundStyle(Farbe.text)
-                .monospacedDigit()
-                .accessibilityIdentifier("chat-auswahl-zahl")
         }
         .padding(.leading, 8)
-        .padding(.trailing, 20)
+        .padding(.trailing, art == .loeschen ? 20 : 8)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .frame(minHeight: 52)
         .glassEffect(.regular, in: .capsule)
         .padding(.horizontal, 12)
         .padding(.vertical, 2)
     }
+
+    private var zahl: some View {
+        Text(ChatLoeschen.leiste(anzahl))
+            .font(.body)
+            .foregroundStyle(Farbe.text)
+            .monospacedDigit()
+            .accessibilityIdentifier("chat-auswahl-zahl")
+    }
+
+    private func knopf(_ symbol: String, _ name: String, _ kennung: String, _ tun: @escaping () -> Void) -> some View {
+        Button(action: tun) {
+            Image(systemName: symbol)
+                .font(.system(size: 21, weight: .regular))
+                .foregroundStyle(Farbe.text)
+                .frame(width: 44, height: 44)
+                .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .disabled(anzahl == 0)
+        .opacity(anzahl == 0 ? 0.35 : 1)
+        .accessibilityLabel(name)
+        .accessibilityIdentifier(kennung)
+    }
+}
+
+/// Gewählte zum Weiterleiten (sheet(item:))
+struct WeiterleitAuswahl: Identifiable {
+    let nachrichten: [ChatNachricht]
+    var id: String { nachrichten.map(\.id).joined(separator: ",") }
+}
+
+/// Inhalt fürs Teilen-Blatt (sheet(item:))
+struct TeilenInhalt: Identifiable {
+    let id = UUID()
+    let dinge: [Any]
 }
 
 /// Rückfrage als Bereich von unten (Aufbau wie ChatMehrBlatt: Titel mittig, × rechts, eine Insel mit roten Zeilen)
@@ -129,6 +167,27 @@ struct GeloeschtBlase: View {
 }
 
 extension ChatModell {
+    /// Mehrere Nachrichten in Chat-Reihenfolge an einen Freund weiterleiten (Web `chFwdMany`): Text/Ort wie `weiterleiten`,
+    /// Fotos werden kopiert (`fotosWeiterleiten`); nacheinander, damit die Reihenfolge beim Empfänger stimmt
+    func nachrichtenWeiterleiten(_ ms: [ChatNachricht], aus quelle: String, an u: String) async throws {
+        for m in ms where ChatLoeschen.weiterleitbar(m) {
+            if m.album.isEmpty { try await weiterleiten(m, an: u) } else { try await fotosWeiterleiten(m, aus: quelle, an: u) }
+        }
+    }
+
+    /// Fürs Teilen-Blatt: Text der Nachrichten plus Fotos der Alben (vom Gerät/Storage)
+    func teilenInhalt(_ ms: [ChatNachricht], aus quelle: String) async -> [Any] {
+        var dinge: [Any] = []
+        let text = ChatLoeschen.teilenText(ms)
+        if !text.isEmpty { dinge.append(text) }
+        for m in ms {
+            for b in m.album {
+                if let d = try? await Self.fotoDaten(chat: quelle, bild: b), let bild = UIImage(data: d) { dinge.append(bild) }
+            }
+        }
+        return dinge
+    }
+
     /// Für mich löschen: mehrere auf einmal privat ausblenden (chcfg hide)
     func nachrichtenVerbergen(_ cid: String, _ ids: [String]) {
         guard !ids.isEmpty else { return }

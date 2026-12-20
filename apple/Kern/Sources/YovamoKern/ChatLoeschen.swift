@@ -7,6 +7,32 @@ public enum ChatLoeschen {
     /// wählbar: echte Nachrichten (keine Systemzeilen)
     public static func waehlbar(_ m: ChatNachricht) -> Bool { m.system == nil }
 
+    /// Wofür die Auswahl läuft (Web `CHSEL.art`): Halten › Löschen (IMG_3580), Halten › Weiterleiten (IMG_3579, 20.12.2026),
+    /// ⋯ › Nachrichten auswählen (beides)
+    public enum Art: Sendable { case loeschen, weiterleiten, alle }
+
+    /// wählbar je Art: beim Weiterleiten nur, was sich weiterleiten lässt (Text, Ort, Foto/Album; keine gelöschten,
+    /// Sprachnachrichten, Abstimmungen)
+    public static func waehlbar(_ m: ChatNachricht, art: Art) -> Bool {
+        guard waehlbar(m) else { return false }
+        return art != .weiterleiten || weiterleitbar(m)
+    }
+
+    public static func weiterleitbar(_ m: ChatNachricht) -> Bool {
+        !m.geloescht && (!m.album.isEmpty || ChatTeilen.weiterleitung(m) != nil)
+    }
+
+    /// Gewählte in Chat-Reihenfolge (so werden sie weitergeleitet)
+    public static func inReihenfolge(_ alle: [ChatNachricht], _ ids: Set<String>, art: Art) -> [ChatNachricht] {
+        alle.filter { ids.contains($0.id) && waehlbar($0, art: art) }
+    }
+
+    /// Text fürs Teilen-Blatt: je Nachricht Text und Ortsname, Absätze dazwischen
+    public static func teilenText(_ ms: [ChatNachricht]) -> String {
+        ms.map { m in [m.text, m.ort?.name ?? m.foto?.name ?? ""].filter { !$0.isEmpty }.joined(separator: "\n") }
+            .filter { !$0.isEmpty }.joined(separator: "\n\n")
+    }
+
     /// „Für alle löschen“ nur, wenn alle gewählten eigene, noch nicht gelöschte Nachrichten sind (und der Chat schreibbar ist)
     public static func fuerAlleMoeglich(_ auswahl: [ChatNachricht], ich: String, kannSchreiben: Bool = true) -> Bool {
         kannSchreiben && !auswahl.isEmpty && auswahl.allSatisfy { $0.von == ich && !$0.geloescht && $0.system == nil }
