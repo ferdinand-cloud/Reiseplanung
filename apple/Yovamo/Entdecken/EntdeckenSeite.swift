@@ -241,12 +241,11 @@ struct EntdeckenSeite: View {
                         }
                     }
                 }
-                // Reel läuft oben weich in den hellen Kopf über (wie .dc-feed mit Verlauf)
-                .overlay(alignment: .top) {
-                    LinearGradient(colors: [Color(uiColor: .systemBackground), Color(uiColor: .systemBackground).opacity(0)],
-                                   startPoint: .top, endPoint: .bottom)
-                        .frame(height: 36).allowsHitTesting(false)
-                }
+                // Übergang oben (Ferdinand 20.12.2026, Entwurf B, wie Web v1187): kein Verlauf mehr – das Reel ist eine Karte mit
+                // runden oberen Ecken (28), links/rechts 8 eingerückt, klare Kante mit feinem Schatten, unten bis zum Rand
+                .clipShape(UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28, style: .continuous))
+                .shadow(color: .black.opacity(liste.isEmpty ? 0 : 0.1), radius: 10, y: -3)
+                .padding(.horizontal, 8).padding(.top, 8)
                 .ignoresSafeArea(edges: .bottom)
             }
             .toolbar(.hidden, for: .navigationBar)
@@ -453,7 +452,7 @@ struct VorschlagKarte: View {
                     .accessibilityLabel("Vollbild")
                 }
                 .foregroundStyle(.white)
-                .padding(.top, 44).padding(.trailing, 12)
+                .padding(.top, 14).padding(.trailing, 14)   // in der Kartenecke (vorher 44: unter dem Verlauf)
             }
         }
         .clipped()
