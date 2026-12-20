@@ -197,8 +197,9 @@ final class ChatAblaufTests: XCTestCase {
     @MainActor func testChatScrollenLaesstLeisteGross() throws {
         starten()
         oeffne("Ludwig")
+        // endet mit Wischen nach oben (Inhalt nach unten = Leiste würde klein); kein Wischen nach unten danach, sonst
+        // machte das die Leiste ohnehin wieder groß und der Test sähe den alten Fehler nicht (Mac-Prüfer 20.12.2026)
         for _ in 0..<3 { app.swipeDown(velocity: .fast); app.swipeUp(velocity: .slow) }
-        app.swipeDown(velocity: .slow)
         try randWischen(bis: "Chats", pflicht: true)
         let leiste = app.tabBars.firstMatch
         XCTAssertTrue(leiste.waitForExistence(timeout: 3), "Nach dem Chat fehlt die Leiste unten")
