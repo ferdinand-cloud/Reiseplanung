@@ -49,6 +49,7 @@ Pausiert (Grundumfang fertig): Standort/Startseite, Wunschliste/Rückblick, Stor
 | Tagesleiste nach links einklappen, Punktlinie (20.12.) | `Karte/TagesLinieEinklappen.swift` (neu), Kern `TagesleisteEinklappen.swift` (+ `TagesleisteEinklappenTests`); kleiner Eingriff `Karte/KarteSeite.swift` (Tageslinie in `TagesLinieEinklappbar`), Oberflächentest `KarteAblaufTests.testTagesleisteEinklappenUndAusklappen` | Tagesleiste nach links einklappen | `iphone/tagesleiste-einklappen` |
 | Gewählten Tag auf der Karte behalten (20.12.) | kleine Eingriffe `Karte/KarteSeite.swift` (`gestartetFuer` in `reiseStarten`), `Karte/KartenTeile.swift` (`accessibilityValue` der Tageskapsel), Test `KarteAblaufTests.testGewaehlterTagBleibtNachReiterwechsel` | Gewählten Tag auf der Karte behalten | `iphone/karte-tag-behalten` |
 
+| Reisende als Gesichter-Stapel auf der Reiseseite (20.12.) | `Reisen/ReisendeStapel.swift` (neu); kleiner Eingriff `Reisen/ReiseSeite.swift` (`metaZeile`), Test `YovamoTests/ReisendeStapelTests` | Reisende auf der Übersicht neu zeigen | `iphone/reisende-stapel` |
 | Status der Reise in den Reise-Einstellungen oben mit Rückfrage (20.12.) | kleiner Eingriff `Planer/ReiseEinstellungen.swift` (Abschnitt „Status“ unter Name, Knopf Abschließen/Wieder öffnen, Alert) | Reisestatus oben mit Bestätigung | `iphone/reisestatus` |
 
 Regeln:
