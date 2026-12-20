@@ -1191,6 +1191,10 @@ function fstDel(tid, id){ var r = fstRef(tid, id); if(!r) return Promise.resolve
 var PHERR = {}, PHMEM = {};
 function phGet(id){
   if(PHC[id]) return Promise.resolve(PHC[id]);
+  // Titelbilder (20.12.2026): gezeichnetes Motiv, Mediathek-Foto in Storage oder nur auf dem Gerät (Beobachter) – keine Fotos der Reise
+  if(typeof id==="string" && id.slice(0, 3)==="mo:") return Promise.resolve(PHC[id] = "bilder/titel/"+id.slice(3).replace(/[^a-z]/g, "")+".svg");
+  if(typeof id==="string" && id.slice(0, 5)==="data:") return Promise.resolve(id);
+  if(typeof id==="string" && id.slice(0, 3)==="st:") return spData(id).then(function(d){ if(d) PHC[id] = d; else PHERR[id] = "Titelbild konnte nicht geladen werden."; return d; });
   return idbDo("readonly", function(st){ return st.get(id); }).catch(function(){ return null; }).then(function(r){
     if(r && r.data){ PHC[id] = r.data; delete PHERR[id]; return r.data; }
     if(!fbDb || !acct.user){ PHERR[id] = "Nicht angemeldet."; return null; }

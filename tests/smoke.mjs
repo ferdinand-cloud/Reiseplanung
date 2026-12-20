@@ -3992,24 +3992,49 @@ await test("Profil: Reisen ohne ⋯ (Reiseseite), Titelbild in den Reise-Einstel
   ok(hb && nb && hb.y + hb.height <= nb.y && hb.height > 150, "Titelbild steht nicht groß über dem Namen");
   ok(await page.locator("#plView .rs-hero img[src]").count()===1, "Aktuelles Titelbild fehlt in den Reise-Einstellungen");
   await shot("reise-einstellungen-titelbild");
+  // Titelbild wählen neu (Ferdinand 20.12.2026, Entwurf A „Eine Seite“): Vorschau oben, Mediathek, Fotos der Reise, Motive, Ohne Bild; „Übernehmen“ speichert
   await click("#plView .rs-cvchg");
-  ok(await page.locator("#cvPop .cv-seg [data-act=cvmode]").count()===3, "Titelbild-Pop-up ohne die drei Optionen");
-  await shot("titelbild-popup");
-  await click("#cvPop [data-act=cvmode][data-v=photo]");
-  ok(await visible("#cvPop .cv-grid"), "Foto-Auswahl öffnet nicht");
-  await page.locator("#cvPop [data-act=cvph]").last().click(); await page.waitForTimeout(200);
-  ok(!!(await rp(`S.trips.t_test.cover && S.trips.t_test.cover.ph`)), "Titelbild wird nicht gespeichert");
+  ok(await visible("#cvPop .cv-hero") && await visible("#cvPop .cv-lib input[type=file]") === false && await page.locator("#cvPop .cv-lib input[type=file]").count()===1, "Titelbild: Vorschau oder Mediathek-Zeile fehlt");
+  ok(await page.locator("#cvPop .cv-p[data-act=cvph]").count() > 0, "Titelbild: Fotos der Reise fehlen");
+  ok(await page.locator("#cvPop [data-act=cvmo]").count()===12, "Titelbild: Motive fehlen (6 allgemein + 6 Städte): "+await page.locator("#cvPop .cv-g2 [data-act=cvmo]").count()+"/"+await page.locator("#cvPop .cv-hr [data-act=cvmo]").count()+" "+await rp(`T().name+" "+JSON.stringify(T().orte)`));
+  ok(await page.locator("#cvPop [data-act=cvauto] .cv-o.on").count()===1 && await rp(`$("cvPop").querySelector(".cv-go").disabled`), "Titelbild: Automatisch nicht als eingestellt markiert");
+  const fb = await page.locator("#cvPop .cv-go").boundingBox(); ok(fb && fb.y + fb.height <= 844, "Übernehmen liegt nicht im Bild");
+  await shot("titelbild-auswahl");
+  // Motiv: Vorschau ändert sich sofort, gespeichert erst mit „Übernehmen“
+  await click("#cvPop .cv-g2 [data-act=cvmo][data-v=strand]");
+  ok(await rp(`!S.trips.t_test.cover`) && /strand\.svg$/.test(await page.locator("#cvPop .cv-hero img").getAttribute("src")), "Motiv: Vorschau fehlt oder schon gespeichert");
+  await click("#cvPop .cv-go");
+  ok(await rp(`S.trips.t_test.cover && S.trips.t_test.cover.mo==="strand" && tripCover("t_test")==="mo:strand"`), "Motiv wird nicht gespeichert");
+  await page.waitForTimeout(400);
+  ok(await page.locator("#plView .rs-hero img").getAttribute("data-ph")==="mo:strand" && await rp(`/strand\.svg$/.test($("plView").querySelector(".rs-hero img").src)`), "Reise-Einstellungen zeigen das Motiv nicht");
+  // passende Stadt steht zuerst
+  await rp(`S.trips.t_test.orte = [{n:"Paris"}]; true`);
+  await click("#plView .rs-cvchg");
+  ok(await page.locator("#cvPop .cv-g2 [data-act=cvmo]").first().getAttribute("data-v")==="paris" && /Paris passt/.test(await page.locator("#cvPop .cv-sec em").first().textContent()), "Passende Stadt steht nicht zuerst");
+  ok(await page.locator("#cvPop .cv-g2 [data-act=cvmo].on").count()===1, "Gewähltes Motiv nicht markiert");
+  // Foto der Reise über „Alle“
+  const nAll = await rp(`tripPhotos("t_test").length`);
+  if(nAll > 4){ await click("#cvPop [data-act=cvall]"); ok(await page.locator("#cvPop .cv-grid [data-act=cvph]").count()===nAll, "Alle Fotos der Reise fehlen"); await page.locator("#cvPop .cv-grid [data-act=cvph]").last().click(); }
+  else await page.locator("#cvPop .cv-p[data-act=cvph]").last().click();
+  await click("#cvPop .cv-go"); await page.waitForTimeout(200);
+  ok(!!(await rp(`S.trips.t_test.cover && S.trips.t_test.cover.ph`)), "Titelbild-Foto wird nicht gespeichert");
   ok(await page.locator("#plView .rs-hero img").getAttribute("data-ph")===await rp(`S.trips.t_test.cover.ph`), "Reise-Einstellungen zeigen das neue Titelbild nicht");
+  // Buchstaben: eigene Ebene mit Farben, zurück und übernehmen
   await click("#plView .rs-cvchg");
-  ok(await page.locator("#cvPop .cv-grid button.on").count()===1, "Gewähltes Foto nicht markiert");
-  await click("#cvPop [data-act=cvmode][data-v=letters]");
-  await page.locator("#cvPop [data-act=cvcol]").nth(2).click();
   await click("#cvPop [data-act=cvletters]");
+  ok(await visible("#cvPop .cv-cols") && await visible("#cvPop .cv-bk"), "Buchstaben-Ebene öffnet nicht");
+  await page.locator("#cvPop [data-act=cvcol]").nth(2).click();
+  await click("#cvPop .cv-go");
   ok(await rp(`!!(S.trips.t_test.cover && S.trips.t_test.cover.txt)`), "Buchstaben-Modus wird nicht gespeichert");
   ok(await page.locator("#plView .rs-hero.lt i").count()===1, "Reise-Einstellungen zeigen nach Buchstaben-Wahl noch ein Foto");
+  // Mediathek (Beobachter-frei: hier Mitreisende/r, Hochladen ohne Konto nicht möglich → Meldung, nichts gespeichert); Vorschau zeigt das Foto
   await click("#plView .rs-cvchg");
-  await click("#cvPop [data-act=cvmode][data-v=auto]");
-  await click("#cvPop .cv-ok[data-act=cvauto]");
+  await page.setInputFiles("#cvFile", {name:"t.png", mimeType:"image/png", buffer:Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP4z8DAwMDAxMDAwMDAAAANHQEDasKb6QAAAABJRU5ErkJggg==", "base64")});
+  await page.waitForTimeout(400);
+  ok(await rp(`!!(CVP && CVP.sel && CVP.sel.img)`) && /^data:image\/jpeg/.test(await page.locator("#cvPop .cv-hero img").getAttribute("src") || ""), "Mediathek-Foto erscheint nicht in der Vorschau");
+  ok(await page.locator("#cvPop .cv-lib .cv-o.on").count()===1, "Mediathek-Zeile nicht als gewählt markiert");
+  await click("#cvPop [data-act=cvauto]");
+  await click("#cvPop .cv-go");
   ok(await rp(`!S.trips.t_test.cover`), "Automatisch setzt nicht zurück");
   await click("#plView [data-act=plclose]"); await page.waitForTimeout(200); ok(!(await visible("#plView")), "Reise-Einstellungen schließen nicht");
   ok(await visible("#rspView"), "Zurück aus den Reise-Einstellungen führt nicht zur Reiseseite"); await click("#rspView [data-act=rspclose]"); await page.waitForTimeout(600);

@@ -9,7 +9,7 @@ import { join } from "node:path";
 
 // zur Laufzeit per fetch/<script src>/Service Worker geladen: unverändert mitkopieren
 export const STATIC = ["sw.js", "manifest.webmanifest", "firebase.js", "pmtiles.js", "maplibre-gl.js", "maplibre-gl.css",
-  "maplibre-LICENSE.txt", "beispiel", "bus.json", "nyc-sched.json", "airports.json", "laender.json", "icons", "fonts", "pdfjs", "tz-lookup.js"];
+  "maplibre-LICENSE.txt", "beispiel", "bus.json", "nyc-sched.json", "airports.json", "laender.json", "icons", "fonts", "pdfjs", "tz-lookup.js", "bilder"];
 
 function statisch() {
   let out = "";
