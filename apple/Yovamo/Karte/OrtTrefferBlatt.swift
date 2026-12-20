@@ -117,6 +117,7 @@ struct OrtTrefferBlatt: View {
         .frame(maxHeight: .infinity, alignment: .top)
         // Höhe nach Inhalt wie Web poiCard (Freunde, Öffnungszeiten, ÖPNV kommen nach und nach dazu)
         .presentationDetents([.height(hoehe), .large])
+        .blattGrund()
         .presentationDragIndicator(.visible)
         .presentationBackgroundInteraction(.enabled(upThrough: .height(hoehe)))
         .presentationContentInteraction(.resizes)   // wie alle Bereiche: Wischen ändert erst die Höhe (Ferdinand 18.12.2026)

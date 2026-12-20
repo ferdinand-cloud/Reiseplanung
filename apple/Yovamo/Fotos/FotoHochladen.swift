@@ -335,6 +335,7 @@ struct MediathekImport: ViewModifier {
                     Task { await einordnen(mitMetadaten) }
                 }
                 .presentationDetents([.height(300)])
+                .blattGrund()
             }
             .fotoFortschritt($stand)
     }

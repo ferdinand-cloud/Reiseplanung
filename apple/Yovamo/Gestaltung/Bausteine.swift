@@ -130,8 +130,7 @@ extension View {
     /// `klein`: zusätzliche kleine Raststufe (Web Ortskarte `cardMini`: nur Kopf und Knopfleiste, weiter ziehen schließt)
     /// `stufe`: wie `hoehe`, aber als feste Klasse (Stufenwechsel rechnet nur den Bereich, nicht den Besitzer neu)
     /// `stufeMelden`: gewählte Stufe an den Inhalt geben (nur Ortskarte, für `.scrolltErstHoch()`)
-    /// `glas`: Ausnahme vom ÖPNV-Stil (`BlattGrund`), Apples Glas bleibt (Ortskarte, Chat-Plus; Klärung mit Ferdinand 20.12.2026)
-    func bereich(karteFrei: Bool = false, nurHoch: Bool = false, klein: CGFloat? = nil, hoehe: Binding<PresentationDetent>? = nil, stufeMelden: Bool = false, stufe: BereichStufe? = nil, glas: Bool = false) -> some View {
+    func bereich(karteFrei: Bool = false, nurHoch: Bool = false, klein: CGFloat? = nil, hoehe: Binding<PresentationDetent>? = nil, stufeMelden: Bool = false, stufe: BereichStufe? = nil) -> some View {
         self
             .environment(\.imBlatt, true)
             .modifier(BereichHoehen(nurHoch: nurHoch, klein: klein, hoehe: hoehe, stufeMelden: stufeMelden, stufe: stufe))
@@ -141,7 +140,7 @@ extension View {
             // Ferdinand 18.12.2026 – vorher `.scrolls`: halbhoch scrollte der Inhalt, die hohe Stufe ging kaum auf)
             .presentationContentInteraction(.resizes)
             .modifier(BlattObenMelden(aktiv: karteFrei))
-            .modifier(BlattGrund(aktiv: !karteFrei && !glas))
+            .modifier(BlattGrund(aktiv: true))
     }
 
     /// Grund eines Bereichs von unten im ÖPNV-Stil (für Blätter mit eigenen Höhen statt `.bereich()`), siehe `BlattGrund`
@@ -167,7 +166,8 @@ extension View {
 /// Trennlinien und grauen Abschnittsüberschriften – nicht Apples Glas, das iOS 26 halbhohen Blättern sonst gibt
 /// (vorher sah „Freunde auf der Karte“ als `List` gläsern aus, „ÖPNV“ mit eigenem Grund fest grau).
 /// `.scrollContentBackground(.visible)` gilt über die Umgebung für jede `List`/`Form` darin: sie zeichnet ihren
-/// grauen Grund und weiße Zeilen wieder selbst. Ausnahme: Bereiche über der Karte (`karteFrei`) bleiben Glas.
+/// grauen Grund und weiße Zeilen wieder selbst. Ohne Ausnahme, auch über der Karte, Ortskarte und Chat-Plus
+/// (Ferdinand 20.12.2026, Karte „Wirklich alles ÖPNV-Stil“). Nur Foto-/Story-Vollbild behalten ihren dunklen/klaren Grund.
 private struct BlattGrund: ViewModifier {
     let aktiv: Bool
     func body(content: Content) -> some View {

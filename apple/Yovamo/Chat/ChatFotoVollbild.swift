@@ -116,6 +116,7 @@ struct ChatFotoVollbild: View {
                     g.reagieren(e.nachricht, emoji: x, ich: modell.ich)
                 }
                 .presentationDetents([.medium, .large])
+                .blattGrund()
                 .presentationDragIndicator(.visible)
             }
         }

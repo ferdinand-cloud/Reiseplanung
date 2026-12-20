@@ -71,7 +71,7 @@ struct OrtBlatt: View {
 private struct EigeneHoehen: ViewModifier {
     let aktiv: Bool
     func body(content: Content) -> some View {
-        if aktiv { content.bereich(stufeMelden: true, glas: true) } else { content }
+        if aktiv { content.bereich(stufeMelden: true) } else { content }
     }
 }
 

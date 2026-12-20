@@ -342,7 +342,7 @@ struct GespraechAnsicht: View {
                             name: { modell.name($0) }, einladen: reiseEinladen) { m, letzte in rohSenden(m, letzte: letzte, ort: letzte) }
         }
         .sheet(isPresented: $taviOffen) {
-            TaviBlatt(lage: .welt, kontext: .chat(c.map { modell.titel($0, reisen: reisen) } ?? "Chat")).presentationDetents([.large])
+            TaviBlatt(lage: .welt, kontext: .chat(c.map { modell.titel($0, reisen: reisen) } ?? "Chat")).presentationDetents([.large]).blattGrund()
         }
         .navigationDestination(isPresented: $sucheOffen) {
             ChatInfoSuche(modell: modell, g: g, cid: cid) { id in

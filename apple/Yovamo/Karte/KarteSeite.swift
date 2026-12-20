@@ -197,6 +197,7 @@ struct KarteSeite: View {
                         tag = f.abTag
                     }
                     .presentationDetents([.height(250)])
+                    .blattGrund()
                 }
                 .sheet(item: $markiert) { p in
                     MarkierterPunktBlatt(punkt: p, modell: modell, tag: tag, nurAnsicht: unterwegs && !beobachter) { f in plusStand = f }
@@ -371,6 +372,7 @@ struct KarteSeite: View {
                     Task { try? await Task.sleep(for: .milliseconds(350)); bereich = .gemerkt }
                 }
                 .presentationDetents([.height(220)])
+                .blattGrund()
             }
             .sheet(item: $sammelListe) { l in
                 if let r = modell.reise {
@@ -380,7 +382,7 @@ struct KarteSeite: View {
                 }
             }
             .sheet(item: $leihradStation) { w in
-                LeihradBlatt(id: w.id).presentationDetents([.height(330)])
+                LeihradBlatt(id: w.id).presentationDetents([.height(330)]).blattGrund()
             }
             // Ort der Grundkarte oder Suchtreffer: Ortskarte wie Web poiCard
             .sheet(item: $suchZiel, onDismiss: { bereichZurueckHolen() }) { t in
@@ -392,7 +394,7 @@ struct KarteSeite: View {
                 .zielOeffnen { id in suchZiel = nil; zielKarte.wrappedValue = id }
             }
             .sheet(item: $haltestelle, onDismiss: { bereichZurueckHolen() }) { h in
-                HaltestelleBlatt(station: h).presentationDetents([.height(h.linien.isEmpty ? 190 : 230)])
+                HaltestelleBlatt(station: h).presentationDetents([.height(h.linien.isEmpty ? 190 : 230)]).blattGrund()
             }
             .modifier(KartenNavigation(seite: self))
             .modifier(KartenZielAnsicht(seite: self))

@@ -100,6 +100,7 @@ struct VerbindungenAnsicht: View {
         }
         .task(id: etappe.id) { await modell.laden(etappe) }
         .presentationDetents([.height(150), .medium, .large], selection: $hoehe)
+        .blattGrund()
         .presentationBackgroundInteraction(.enabled(upThrough: .medium))
     }
 
