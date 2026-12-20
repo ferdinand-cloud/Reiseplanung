@@ -7267,8 +7267,9 @@ await test("Regel BEWEGUNG.md Block 2 (10.12.): Reise nachtragen, Tipps holen, N
   await rp(`PROF = {name:"tester"}; profTab = "mine"; lsSet("rp-pfview", "tl"); openProfile(); true`); await page.waitForTimeout(300);
   ok((await chk(`rnOpen(); true`, "#rnPop")) === "ok", "Reise nachtragen: "+await chk(`rnClose(); rnOpen(); true`, "#rnPop"));
   // Namensfeld bekommt den Fokus erst nach dem Einfahren (sonst schiebt iOS den fahrenden Bereich)
-  await rp(`rnClose(); rnOpen(); true`); await page.waitForTimeout(Math.round(T*1000) - 150);
-  ok(await rp(`document.activeElement && document.activeElement.id`) !== "rnName", "Fokus kommt mitten in der Fahrt");
+  // Zeitpunkt im Browser messen (nicht per Hin und Her mit dem Test): auf langsamen Action-Rechnern kam die Abfrage sonst erst nach dem Einfahren an (20.12.2026)
+  const early = await page.evaluate(T => new Promise(res => { window.__rp(`rnClose(); rnOpen(); true`); setTimeout(() => res(document.activeElement && document.activeElement.id), Math.round(T*1000) - 150); }), T);
+  ok(early !== "rnName", "Fokus kommt mitten in der Fahrt");
   await page.waitForFunction(() => document.activeElement && document.activeElement.id==="rnName", null, {timeout:1500}).catch(() => {});
   ok(await rp(`document.activeElement && document.activeElement.id`) === "rnName", "Namensfeld bekommt nach dem Einfahren keinen Fokus");
   await rp(`document.activeElement.blur(); rnClose(); closeProfile(); FR.friends = [{uid:"u_anna", email:"a@x.de"}]; var z = zielNew("Rom", {id:"o1", n:"Rom", la:41.9, lo:12.5, r:30000}); save(); openZiele(z); true`); await page.waitForTimeout(400);
