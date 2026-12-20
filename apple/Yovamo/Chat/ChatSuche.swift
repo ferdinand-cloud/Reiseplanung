@@ -129,8 +129,17 @@ struct ChatSucheLeiste: View {
                 .frame(maxWidth: .infinity)
                 .accessibilityIdentifier("chat-suche-zahl")
             Button { kalender = true } label: {
-                Image(systemName: "calendar.badge.magnifyingglass")
+                // „calendar.badge.magnifyingglass“ gibt es in SF Symbols nicht (leerer Kreis, Mac-Prüfung 20.12.2026):
+                // Kalender mit kleiner Lupe unten rechts wie WhatsApp
+                Image(systemName: "calendar")
                     .font(.system(size: 19))
+                    .overlay(alignment: .bottomTrailing) {
+                        Image(systemName: "magnifyingglass")
+                            .font(.system(size: 9, weight: .semibold))
+                            .padding(1.5)
+                            .background(Circle().fill(.background))
+                            .offset(x: 4, y: 4)
+                    }
                     .foregroundStyle(Farbe.text)
                     .frame(width: 48, height: 48)
             }
