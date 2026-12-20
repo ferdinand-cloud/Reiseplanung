@@ -123,11 +123,18 @@ struct ChatSucheLeiste: View {
                 pfeil("chevron.down", "Neuerer Treffer", id: "chat-suche-runter", aus: suche.index <= 0) { suche.schritt(-1) }
             }
             .glassEffect(.regular.interactive(), in: .capsule)
-            Text(zahl)
-                .font(.footnote).foregroundStyle(Farbe.leise)
-                .lineLimit(1)
-                .frame(maxWidth: .infinity)
-                .accessibilityIdentifier("chat-suche-zahl")
+            // Trefferzahl in eigener Glaskapsel: über Fotos sonst kaum lesbar (Mac-Prüfung 20.12.2026)
+            ZStack {
+                if !zahl.isEmpty {
+                    Text(zahl)
+                        .font(.footnote.weight(.medium)).foregroundStyle(Farbe.text)
+                        .lineLimit(1)
+                        .padding(.horizontal, 12).frame(height: 30)
+                        .glassEffect(.regular, in: .capsule)
+                        .accessibilityIdentifier("chat-suche-zahl")
+                }
+            }
+            .frame(maxWidth: .infinity)
             Button { kalender = true } label: {
                 // „calendar.badge.magnifyingglass“ gibt es in SF Symbols nicht (leerer Kreis, Mac-Prüfung 20.12.2026):
                 // Kalender mit kleiner Lupe unten rechts wie WhatsApp
