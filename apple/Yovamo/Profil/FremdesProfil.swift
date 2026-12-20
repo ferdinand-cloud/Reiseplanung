@@ -372,6 +372,12 @@ struct FreundschaftKnopf: View {
                             Label("Abonniert", systemImage: "rectangle.stack.badge.person.crop")
                             Text("Beiträge in Entdecken – nur du siehst das")
                         }
+                        // Enge Freunde (Ferdinand 19.12.2026): hängt an der Person, gilt für Chat-Filter und Stories
+                        Toggle(isOn: Binding(get: { GruppenSpeicher.istEngerFreund(uid) },
+                                             set: { v in tun { await GruppenSpeicher.engerFreund(ich: ich, person: uid, an: v) } })) {
+                            Label("Enger Freund", systemImage: "person.crop.circle.badge.checkmark")
+                            Text("Chat-Filter und Stories für enge Freunde – nur du siehst das")
+                        }
                         Button("Freundschaft beenden", systemImage: "person.badge.minus", role: .destructive) { frage = .beenden }
                     } label: {
                         PillText("Freunde", betont: true)

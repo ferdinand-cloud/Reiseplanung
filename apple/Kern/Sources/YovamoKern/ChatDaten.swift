@@ -190,6 +190,8 @@ public struct ChatEinstellung: Sendable, Hashable {
     public var hintergrundFoto = ""
     /// Mit Stern markierte Nachrichten (`star`: Nachrichten-ID → true, seit 18.12.2026), wiederzufinden in der Chat-Info
     public var markiert: Set<String> = []
+    /// Chat als Favorit markiert (`fav`, Chat-Filter, seit 19.12.2026) – hängt nur am Chat, nicht an der Person
+    public var favorit = false
 
     public init() {}
 
@@ -204,6 +206,7 @@ public struct ChatEinstellung: Sendable, Hashable {
         if d["look"] != nil { aussehen = ChatAussehen(felder: d["look"]) }
         hintergrundFoto = ChatFeld.text(d["bgph"])
         markiert = Set(ChatFeld.karte(d["star"]).compactMap { ChatFeld.wahr($0.value) ? $0.key : nil })
+        favorit = ChatFeld.wahr(d["fav"])
     }
 
     /// Neue Einstellung (chcfg) vor der alten im Chat-Dokument, wie `cfgGet`/`cfgOld`

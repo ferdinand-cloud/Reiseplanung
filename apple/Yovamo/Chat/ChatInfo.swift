@@ -62,6 +62,14 @@ struct ChatInfo: View {
             geteiltAbschnitt(geteilt)
 
             Section {
+                // Favorit (Chat-Filter, Ferdinand 19.12.2026): hängt nur am Chat, gleich wie Web chifav
+                let fav = modell.favorit(c)
+                Button { modell.favorisieren(c, !fav) } label: {
+                    Label { Text(fav ? "Aus Favoriten entfernen" : "Zu Favoriten").foregroundStyle(Farbe.text) }
+                        icon: { ChatInfo.symbolKreis(fav ? "star.fill" : "star") }
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("chat-info-favorit")
                 zeile("paintbrush", "Chat-Design", aussehen.name) { .design }
             }
 
