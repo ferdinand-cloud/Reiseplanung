@@ -7244,6 +7244,36 @@ div.frl-li{cursor:default}
 [data-theme=dark] .frl-seg button[aria-checked="true"]{background:#636366}
 .frl-foot{position:sticky;bottom:0;padding:8px 0 2px;background:linear-gradient(to top,var(--pg-top,var(--sheet)) 70%,transparent)}
 .frl-pause{display:block;width:100%;height:50px;border:0;border-radius:25px;background:var(--acglas),var(--accent);color:var(--onac,#fff);font:600 16px/1 var(--f-body);cursor:pointer}
+/* Menü für eine Person (Ferdinand 20.12.2026, Entwurf 3 „Kompakt“): fester grauer Grund, weiße Blöcke, kein Glas (festgelegter Stil der Bereiche von unten) */
+#frlPop > .pop-card.frl-k{--frlg:#F2F2F7;--frlw:#fff;background:var(--frlg) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;box-shadow:0 -10px 30px rgba(0,0,0,.12) !important}
+[data-theme=dark] #frlPop > .pop-card.frl-k{--frlg:#1C1C1E;--frlw:#2C2C2E}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #frlPop > .pop-card.frl-k{--frlg:#1C1C1E;--frlw:#2C2C2E} }
+#frlPop > .pop-card > .pop-head.frl-kh{grid-template-columns:48px minmax(0,1fr) 36px;gap:12px;padding:22px 16px 10px;margin-bottom:0;background:var(--frlg);-webkit-backdrop-filter:none;backdrop-filter:none}
+#frlPop .frl-kh .frl-oav{grid-column:1;grid-row:1;width:48px;height:48px}
+#frlPop .frl-kh .frl-avk{width:48px;height:48px;font-size:20px}
+#frlPop .frl-kh .frl-kt{grid-column:2;grid-row:1;min-width:0;display:grid;gap:2px}
+#frlPop .frl-kh .frl-kt h4{grid-column:auto;grid-row:auto;text-align:left;font:600 21px/1.15 var(--f-body);letter-spacing:-.01em;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#frlPop .frl-kh .frl-kt small{font:400 13.5px/1.3 var(--f-body);color:var(--muted)}
+#frlPop .frl-kh .x{grid-column:3;align-self:start}
+.frl-kc{display:flex;margin:0 0 16px}
+.frl-tk{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 9px 0 11px;border:0;border-radius:16px;background:var(--frlw,#fff);color:var(--ink);font:500 13.5px/1 var(--f-body);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.frl-tk i{width:8px;height:8px;border-radius:50%;background:rgba(127,127,135,.55)}
+.frl-tk.on i{background:#6FAE8A}
+.frl-tk svg{width:15px;height:15px;color:var(--muted)}
+.frl-k .frl-ex{display:block;margin:-8px 2px 14px;font:400 13px/1.3 var(--f-body);color:var(--muted)}
+.frl-k .rsp-bs{justify-content:space-between;margin:0 0 4px}
+.frl-k .rsp-b{width:72px;font-weight:500}
+.frl-k .rsp-b > span{background:var(--frlw,#fff);box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.frl-k .rsp-b.frl-main > span{background:var(--acglas),var(--accent);color:var(--onac,#fff);box-shadow:var(--acsh)}
+.frl-k .rsp-b.frl-dis{opacity:.4}
+.frl-k .frl-isl{background:var(--frlw,#fff);box-shadow:none;margin:12px 0 0}
+.frl-trip .frl-li{min-height:64px;padding:10px 12px}
+.frl-trip .tm-tt{width:44px;height:44px;flex:0 0 44px;border-radius:11px;overflow:hidden;display:grid;place-items:center;background:var(--cc,var(--fill));color:#fff;font:600 14px/1 var(--f-body)}
+.frl-trip .tm-tt img{width:100%;height:100%;object-fit:cover;display:block}
+.frl-trip .tm-tt i{font-style:normal}
+#frlPop .frl-kh .x{background:rgba(118,118,128,.14)}
+.frl-trip .frl-lt small{font:600 12.5px/1.2 var(--f-body)}
+.addmenu.jpmenu[data-kind^="frl"]{z-index:120}
 /* Liste beim Antippen eines Profilbilds */
 #frlPop .frl-body{padding:0 2px 6px}
 .frl-r{display:flex;align-items:center;gap:8px;padding:0 12px 0 0}

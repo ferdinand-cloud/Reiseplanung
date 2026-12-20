@@ -83,8 +83,20 @@ function frlListen(on){
 /* sichtbare Freunde: noch befreundet, nicht abgelaufen, nicht ausgeblendet */
 function frlVisible(all){
   var now = Date.now(), fr = {}; FR.friends.forEach(function(f){ fr[f.uid] = 1; });
-  var hid = FRL.cfg.hid || {};
-  return FRL.list.filter(function(v){ return fr[v.uid] && (!v.ex || v.ex > now) && now - v.at < 864e5 && (all || !hid[v.uid]); });
+  return FRL.list.filter(function(v){ return fr[v.uid] && (!v.ex || v.ex > now) && now - v.at < 864e5 && (all || !frlHid(v.uid)); });
+}
+/* Ausgeblendet (Ferdinand 20.12.2026: mit Dauer): flcfg.hid[uid] = true (bis man es ändert) oder Zahl = ausgeblendet bis zu diesem Zeitpunkt (ms).
+   Abgelaufene Einträge zählen nicht mehr; die iPhone-App liest nur true (Zahl = dort sichtbar). */
+function frlHid(u){ var h = (FRL.cfg.hid || {})[u]; return h===true || (typeof h==="number" && h > Date.now()); }
+function frlHidBis(u){ var h = (FRL.cfg.hid || {})[u]; if(typeof h!=="number" || h <= Date.now()) return "";
+  var d = new Date(h), t = new Date(); return d.toDateString()===t.toDateString() ? "bis "+frlHm(h) : "bis "+["So","Mo","Di","Mi","Do","Fr","Sa"][d.getDay()]+"., "+d.getDate()+"."+(d.getMonth()+1)+"."; }
+var FRL_HID = [["1h", "1 Stunde"], ["heute", "Bis heute Abend"], ["woche", "1 Woche"], ["immer", "Bis ich es ändere"]], frlHidT = 0;
+function frlHidSet(u, k){
+  var n = Date.now(), v = true; if(k==="1h") v = n + 3600e3; else if(k==="woche") v = n + 7*864e5; else if(k==="heute"){ var d = new Date(); d.setHours(23, 59, 59, 0); v = d.getTime(); }
+  var hd = {}; hd[u] = v; frlSave({hid:hd});
+  // läuft die Zeit ab, erscheint die Person von selbst wieder (höchstens 24 Std. vormerken, sonst zeichnet der nächste Start neu)
+  if(typeof v==="number" && v - n < 864e5){ clearTimeout(frlHidT); frlHidT = setTimeout(function(){ scheduleOverlay(); frlUi(); }, v - n + 500); }
+  return v;
 }
 
 /* ---------- Schreiben: eigene Position in die Briefkästen der Freunde (nur bei offener App) ---------- */
@@ -203,26 +215,59 @@ function frlListOpen(here){
   var h1 = FRLHERE.map(function(u){ return by[u]; }).filter(Boolean), hs = {}; h1.forEach(function(v){ hs[v.uid] = 1; });
   var rest = vis.filter(function(v){ return !hs[v.uid]; }).sort(function(a, b){ return me ? dist(me, a) - dist(me, b) : b.at - a.at; });
   var el = buPop("frlPop", frlListClose);
-  // Ein Freund angetippt: Karte mit Bild, Ort · Zeit · Entfernung und Knöpfen Nachricht · Profil · Hinzoomen (Ferdinand 16.12.2026)
+  // Ein Freund angetippt: Menü „Kompakt“ (Ferdinand 20.12.2026, Entwurf 3) – Kopf mit Bild/Name/Ort, Kapsel „Du teilst: …“, vier Kreise, „Gerade auf Reise“
   var one = h1.length===1 ? h1[0] : null;
-  var body = one ? "<div class=\"frl-one\"><button type=\"button\" class=\"frl-oav\" data-act=\"frlprof\" data-uid=\""+esc(one.uid)+"\" aria-label=\"Profil von "+esc(chName(one.uid))+"\">"+chAv(one.uid, "frl-av frl-avbig")+"</button>"+
-      "<small>"+esc([one.city || (one.g==="c" ? "Ungefährer Ort" : ""), frlAgo(one.at), frlKm(one)].filter(Boolean).join(" · "))+"</small>"+
-      (FRLEX.length ? "<small class=\"frl-ex\">Auch hier: "+esc(FRLEX.map(atn).join(", "))+"</small>" : "")+"</div>"+
-      "<div class=\"rsp-bs frl-bs\"><button type=\"button\" class=\"rsp-b\" data-act=\"frlchat\" data-uid=\""+esc(one.uid)+"\"><span>"+FRLCH+"</span>Nachricht</button>"+
-      "<button type=\"button\" class=\"rsp-b\" data-act=\"frlprof\" data-uid=\""+esc(one.uid)+"\"><span>"+ic("user")+"</span>Profil</button>"+
-      "<button type=\"button\" class=\"rsp-b\" data-act=\"frlgo\" data-uid=\""+esc(one.uid)+"\"><span>"+ic("pin")+"</span>Hinzoomen</button></div>"+
-      (rest.length ? "<div class=\"frl-h\">Weitere</div><div class=\"frl-isl\" role=\"list\">"+rest.map(frlRow).join("")+"</div>" : "") : "";
+  var body = one ? frlOneHtml(one) : "";
   if(!one) body = (h1.length ? "<div class=\"frl-h\">Hier · "+h1.length+"</div><div class=\"frl-isl\" role=\"list\">"+h1.map(frlRow).join("")+"</div>" : "")+
     (rest.length ? "<div class=\"frl-h\">"+(h1.length ? "Weitere" : "Freunde")+"</div><div class=\"frl-isl\" role=\"list\">"+rest.map(frlRow).join("")+"</div>" : "")+
     (!h1.length && !rest.length ? "<p class=\"note\">Gerade teilt niemand seinen Standort mit dir.</p>" : "");
-  buShow(el, "<div class=\"pop-card frl-card\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"frlT\">"+buHead("<span id=\"frlT\">"+(one ? esc(chName(one.uid)) : "Freunde")+"</span>", "data-act=\"frlx\"")+"<div class=\"frl-body\">"+body+"</div></div>");
+  buShow(el, "<div class=\"pop-card frl-card"+(one ? " frl-k" : "")+"\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"frlT\">"+(one ? frlOneHead(one) : buHead("<span id=\"frlT\">Freunde</span>", "data-act=\"frlx\""))+"<div class=\"frl-body\">"+body+"</div></div>");
+  if(one && typeof fillPhotos==="function") fillPhotos(el);   // Titelbild der Reise
   el.onclick = function(ev){ var t = ev.target.closest && ev.target.closest("[data-act]"); if(!t) return; ev.stopPropagation(); var a = t.getAttribute("data-act"), u = t.getAttribute("data-uid");
+    var jm = $("jpMenu"); if(jm && /^frl/.test(jm.getAttribute("data-kind") || "")){ var same = jm.getAttribute("data-kind")===a; closeJpMore(); if(same || !/^frl(share|hide)$/.test(a)) return; }   // offenes Menü am Knopf: Tipp daneben schließt nur das Menü
     if(a==="frlx") frlListClose();
+    else if(a==="frlshare") frlShareMenu(u, t);
+    else if(a==="frlhide") jpPopover("frlh", t, "<div class=\"vp-h\">"+esc(chName(u))+" ausblenden für</div>"+FRL_HID.map(function(o){ return "<button type=\"button\" role=\"menuitem\" data-act=\"frlmhid\" data-v=\""+o[0]+"\" data-uid=\""+esc(u)+"\"><span>"+o[1]+"</span></button>"; }).join(""), "frlhide");
+    else if(a==="frlroute"){ var rv = by[u]; if(!rv) return; if(rv.g!=="e"){ toast(chName(u)+" teilt nur die Stadt – eine Route geht nur zum genauen Standort", false); return; } frlListClose(); navPreview({la:rv.la, lo:rv.lo, n:chName(u)}); }
+    else if(a==="frltrip"){ var tid = t.getAttribute("data-trip"); if(!tid || !S.trips[tid]) return; frlListClose(); zsSet(""); grpSel = ""; S.cur = tid; save(); sel = null; tdraft = null; activeList = "open"; catFilter = {}; nbSel = {}; applyNb(); dirty(); pickDefaultDay(); renderAll(); fitDay(); }
     else if(a==="frlgo"){ var v = by[u]; if(v && map) map.flyTo({center:[v.lo, v.la], zoom:Math.max(map.getZoom(), v.g==="c" ? 10 : 14), duration:900}); }
     else if(a==="frlprof"){ frlListClose(); pfoOpen(u); }
     else if(a==="frlchat"){ var cid = chWith(u); if(!cid) return; frlListClose(); openChPage(cid); } };
 }
-function frlListClose(){ var el = $("frlPop"); if(el){ el.hidden = true; el.innerHTML = ""; } FRLHERE = null; FRLEX = []; }
+/* Menü für eine Person: Kopf (Profilbild öffnet das Profil), Kapsel mit dem eigenen Teilen, vier Kreise, laufende Reise */
+var FRLUD = "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 6.3 8 3.5l3 2.8M5 9.7l3 2.800 3-2.800\"/></svg>";
+var FRLEYE = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 4l16 16M9.900 5.800A9 9 0 0 1 12 5.500c5 0 8.500 4.500 9.500 6.500-.4.900-1.300 2.200-2.600 3.400M6.300 7.700C4.400 9 3.100 10.800 2.500 12c1 2 4.500 6.500 9.500 6.500 1.500 0 2.800-.4 4-1\"/><path d=\"M9.900 10a3 3 0 0 0 4.100 4.100\"/></svg>";
+var FRLRT = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"6\" cy=\"18.500\" r=\"2.200\"/><circle cx=\"18\" cy=\"5.500\" r=\"2.200\"/><path d=\"M8.200 18.500H15a3.300 3.300 0 0 0 0-6.600H9a3.200 3.200 0 0 1 0-6.400h6.800\"/></svg>";
+function frlTripOf(u){ return Object.keys(S.trips || {}).filter(function(id){ var t = S.trips[id], m = META[id]; return t && m && !t.ziel && (m.members || []).indexOf(u) > -1 && tripStatus(t)==="now"; })[0] || null; }
+function frlTripSub(id){ var t = S.trips[id], a = parseD(t.start), b = parseD(t.end), nm = t.name || "Reise"; if(!a || !b) return nm;
+  var n = Math.round((b - a)/864e5) + 1, d = Math.min(n, Math.max(1, Math.round((parseD(todayKey()) - a)/864e5) + 1)); return nm+" · Tag "+d+" von "+n; }
+function frlShareLbl(u){ var g = frlG(u); if(!frlOn() || g==="off") return {on:false, t:"Du teilst nicht"};
+  var stop = frlPaused() || ghostOn(); return {on:!stop, t:"Du teilst: "+(g==="e" ? "Genau" : "Stadt")+(stop ? " · pausiert" : "")}; }
+function frlOneHead(v){ var u = esc(v.uid), nm = esc(chName(v.uid));
+  return "<div class=\"pop-head frl-kh\"><button type=\"button\" class=\"frl-oav\" data-act=\"frlprof\" data-uid=\""+u+"\" aria-label=\"Profil von "+nm+"\">"+chAv(v.uid, "frl-av frl-avk")+"</button>"+
+    "<div class=\"frl-kt\"><h4 id=\"frlT\">"+nm+"</h4><small>"+esc([v.city || (v.g==="c" ? "Ungefährer Ort" : ""), frlAgo(v.at), frlKm(v)].filter(Boolean).join(" · "))+"</small></div>"+
+    "<button type=\"button\" class=\"x\" data-act=\"frlx\" aria-label=\"Schließen\">×</button></div>"; }
+function frlOneHtml(v){ var u = esc(v.uid), nm = esc(chName(v.uid)), sh = frlShareLbl(v.uid), tid = frlTripOf(v.uid);
+  var kr = function(act, ico, lbl, cls){ return "<button type=\"button\" class=\"rsp-b"+(cls ? " "+cls : "")+"\" data-act=\""+act+"\" data-uid=\""+u+"\"><span>"+ico+"</span>"+lbl+"</button>"; };
+  return "<div class=\"frl-kc\"><button type=\"button\" class=\"frl-tk"+(sh.on ? " on" : "")+"\" data-act=\"frlshare\" data-uid=\""+u+"\" aria-haspopup=\"menu\" aria-label=\""+esc(sh.t)+", ändern\"><i aria-hidden=\"true\"></i>"+esc(sh.t)+FRLUD+"</button></div>"+
+    (FRLEX.length ? "<small class=\"frl-ex\">Auch hier: "+esc(FRLEX.map(atn).join(", "))+"</small>" : "")+
+    "<div class=\"rsp-bs frl-bs\">"+kr("frlchat", FRLCH, "Nachricht", "frl-main")+kr("frlprof", ic("user"), "Profil")+kr("frlroute", FRLRT, "Route", v.g==="e" ? "" : "frl-dis")+kr("frlhide", FRLEYE, "Ausblenden")+"</div>"+
+    (tid ? "<div class=\"frl-isl frl-trip\"><button type=\"button\" class=\"frl-li\" data-act=\"frltrip\" data-trip=\""+esc(tid)+"\">"+tmThumb(tid)+"<span class=\"frl-lt\"><small>Gerade auf Reise</small><b>"+esc(frlTripSub(tid))+"</b></span><span class=\"frl-go\" aria-hidden=\"true\">›</span></button></div>" : ""); }
+// Kapsel „Du teilst: …“: kleine Auswahl am Knopf (Genau · Stadt · Aus); ist das Teilen ganz aus, führt der Tipp in die Einstellungen
+function frlShareMenu(u, btn){
+  if(!frlOn()){ frlListClose(); if(typeof lfOpen==="function"){ lfOpen("frl"); LF.pg = {kind:"frl", k:"frl-teilen", t:"Mein Standort teilen"}; $("lsB")._frl = ""; frlUi(); $("laySub").scrollTop = 0; } return; }
+  var g = frlG(u), sub = {e:"genauer Standort", c:"nur die Stadt", off:"sieht dich nicht"};
+  jpPopover("frls", btn, "<div class=\"vp-h\">"+esc(chName(u))+" sieht deinen Standort</div>"+FRL_G.map(function(o){ return "<button type=\"button\" role=\"menuitemradio\" aria-checked=\""+(g===o[0])+"\" data-act=\"frlmje\" data-v=\""+o[0]+"\" data-uid=\""+esc(u)+"\"><span class=\"cm-t\"><b>"+o[1]+"</b><small>"+sub[o[0]]+"</small></span>"+(g===o[0] ? "<b class=\"ck\">✓</b>" : "")+"</button>"; }).join(""), "frlshare");
+}
+// Auswahl in den beiden kleinen Menüs (liegen als #jpMenu über dem Bereich)
+document.addEventListener("click", function(e){
+  var t = e.target.closest && e.target.closest("#jpMenu [data-act^=frlm]"); if(!t) return;
+  e.stopPropagation(); e.preventDefault();
+  var a = t.getAttribute("data-act"), v = t.getAttribute("data-v"), u = t.getAttribute("data-uid"); closeJpMore();
+  if(a==="frlmje"){ var je = {}; je[u] = v; frlSave({je:je}); if(FRLHERE && $("frlPop") && !$("frlPop").hidden) frlListOpen(); }
+  else if(a==="frlmhid"){ frlHidSet(u, v); var hb = frlHidBis(u); frlListClose(); toast(chName(u)+" ausgeblendet"+(hb ? " "+hb : ""), false, "Wieder zeigen: Karten-Menü › Freunde"); }
+}, true);
+function frlListClose(){ var jm = $("jpMenu"); if(jm && /^frl/.test(jm.getAttribute("data-kind") || "")) closeJpMore(); var el = $("frlPop"); if(el){ el.hidden = true; el.innerHTML = ""; } FRLHERE = null; FRLEX = []; }
 
 /* ---------- Karten-Menü: Knopf „Freunde“ (Werkzeug-Zeile) und Bereich „Freunde auf der Karte“ ---------- */
 var FRLICO = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+IC.friends+"</svg>";
@@ -241,13 +286,13 @@ function frlShareSub(){
   return ["An", n===1 ? "1 Freund" : n+" Freunde", !b ? "immer" : c.dur==="heute" ? "bis heute Abend" : "bis "+frlHm(b)].join(" · ");
 }
 function frlMainHtml(){
-  var on = frlOn(), vis = frlVisible(true).sort(function(a, b){ return chName(a.uid).localeCompare(chName(b.uid), "de"); }), hid = FRL.cfg.hid || {};
+  var on = frlOn(), vis = frlVisible(true).sort(function(a, b){ return chName(a.uid).localeCompare(chName(b.uid), "de"); });
   var h = "<div class=\"frl-isl\"><div class=\"frl-li\"><span class=\"frl-lt\"><b>Freunde zeigen</b></span>"+frlSw("frlshow", frlShow(), "Freunde zeigen")+"</div></div>";
   if(!on) h += "<p class=\"frl-note\">Freunde siehst du nur, solange du selbst deinen Standort teilst.</p>";
   else {
     h += "<div class=\"frl-h\">Wen du auf der Karte siehst</div>";
-    h += vis.length ? "<div class=\"frl-isl\" role=\"list\">"+vis.map(function(v){ var sh = !hid[v.uid];
-      return "<button type=\"button\" class=\"frl-li\" role=\"checkbox\" aria-checked=\""+sh+"\" data-act=\"frlhid\" data-uid=\""+esc(v.uid)+"\">"+chAv(v.uid, "frl-av")+"<span class=\"frl-lt\"><b>"+esc(chName(v.uid))+"</b><small>"+esc([v.city, frlAgo(v.at)].filter(Boolean).join(" · "))+"</small></span><span class=\"frl-ck\" aria-hidden=\"true\"></span></button>"; }).join("")+"</div>"
+    h += vis.length ? "<div class=\"frl-isl\" role=\"list\">"+vis.map(function(v){ var sh = !frlHid(v.uid), hb = frlHidBis(v.uid);
+      return "<button type=\"button\" class=\"frl-li\" role=\"checkbox\" aria-checked=\""+sh+"\" data-act=\"frlhid\" data-uid=\""+esc(v.uid)+"\">"+chAv(v.uid, "frl-av")+"<span class=\"frl-lt\"><b>"+esc(chName(v.uid))+"</b><small>"+esc([v.city, frlAgo(v.at), hb ? "ausgeblendet "+hb : ""].filter(Boolean).join(" · "))+"</small></span><span class=\"frl-ck\" aria-hidden=\"true\"></span></button>"; }).join("")+"</div>"
       : "<p class=\"frl-note\">Gerade teilt noch niemand seinen Standort mit dir.</p>";
     h += "<p class=\"frl-note\">Ändert nur, was du siehst. Ob jemand dich sieht, stellst du unten ein.</p>";
   }
@@ -311,6 +356,6 @@ document.addEventListener("click", function(e){
   else if(a==="frlnf") frlSave({nf:v});
   else if(a==="frlje"){ var je = {}; je[u] = v; frlSave({je:je}); }
   else if(a==="frlja"){ var ja = {}; ja[u] = frlG(u)==="off" ? "c" : "off"; frlSave({je:ja}); }   // Einschalten beginnt mit „Stadt“
-  else if(a==="frlhid"){ var hd = {}; hd[u] = !(FRL.cfg.hid || {})[u]; frlSave({hid:hd}); }
+  else if(a==="frlhid"){ var hd = {}; hd[u] = !frlHid(u); frlSave({hid:hd}); }
   else if(a==="frlpause"){ if(frlPaused()) frlSave({pause:null}); else { frlSave({pause:frlTs(Date.now() + 3600e3)}); toast("Pausiert bis "+frlHm(Date.now() + 3600e3), false); } }
 }, true);

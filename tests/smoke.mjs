@@ -19139,15 +19139,63 @@ await test("Standort mit Freunden: Antippen am Globus zoomt hinein, sonst Karte 
     document.body.classList.remove("mapspace"); var t2 = frlTap(m.x, m.y);
     map.flyTo = orig; var pop = document.getElementById("frlPop");
     var knoepfe = pop ? [...pop.querySelectorAll(".frl-bs [data-act]")].map(function(b){ return b.getAttribute("data-act"); }) : [];
-    return {t1:t1, flog:fl.length, zoom:fl[0] && fl[0].zoom, offen1:offen1, t2:t2, offen2:!!pop && !pop.hidden, eins:!!(pop && pop.querySelector(".frl-one")), knoepfe:knoepfe}; })()`);
+    return {t1:t1, flog:fl.length, zoom:fl[0] && fl[0].zoom, offen1:offen1, t2:t2, offen2:!!pop && !pop.hidden, eins:!!(pop && pop.querySelector(".frl-kh")), knoepfe:knoepfe}; })()`);
   ok(!r.fehlt, "Freund nicht gezeichnet");
   ok(r.t1 && r.flog===1 && r.zoom >= 9 && !r.offen1, "Am Globus zoomt der Tipp nicht hinein: "+JSON.stringify(r));
   ok(r.t2 && r.offen2, "Ohne Globus öffnet die Liste nicht: "+JSON.stringify(r));
-  // ein Freund: Karte mit Nachricht · Profil · Hinzoomen (Ferdinand 16.12.2026)
-  ok(r.eins && r.knoepfe.join()==="frlchat,frlprof,frlgo", "Karte für einen Freund mit Nachricht/Profil fehlt: "+JSON.stringify(r));
+  // ein Freund: Menü „Kompakt“ mit Nachricht · Profil · Route · Ausblenden (Ferdinand 20.12.2026)
+  ok(r.eins && r.knoepfe.join()==="frlchat,frlprof,frlroute,frlhide", "Menü für einen Freund mit Nachricht/Profil/Route/Ausblenden fehlt: "+JSON.stringify(r));
   await page.evaluate(() => Promise.all(document.getElementById("frlPop").getAnimations({subtree:true}).map(a => a.finished.catch(() => {})))); await shot("freunde-eins");
   await page.click('#frlPop .frl-bs [data-act=frlprof]'); await page.waitForTimeout(300);
   ok(await rp(`$("frlPop").hidden`), "Profil-Knopf schließt den Bereich nicht");
+});
+
+/* Ferdinand 20.12.2026: Tipp auf einen Freund öffnet das Menü „Kompakt“ (Entwurf 3) im festgelegten Stil der Bereiche von unten (grauer Grund,
+   weiße Blöcke, kein Glas): Kapsel „Du teilst: …“ zum Umstellen, vier Kreise, „Gerade auf Reise“; Ausblenden fragt am Knopf nach der Dauer. */
+await test("Standort mit Freunden: Menü für eine Person – Teilen umstellen, Ausblenden mit Dauer, Gerade auf Reise", async () => {
+  await seed();
+  const r = await rp(`(function(){ var c = map.getCenter(), now = Date.now(), tk = todayKey();
+    FRL.got = true; FRL.cfg = {on:true, show:true, je:{u_anna:"e"}}; FR.friends = [{uid:"u_anna"}]; LOC.list = [];
+    FRL.list = [{uid:"u_anna", la:c.lat, lo:c.lng, at:now, g:"e", city:"SoHo"}];
+    // laufende Reise, bei der die Person mitreist
+    var t = JSON.parse(JSON.stringify(S.trips[S.cur])); t.name = "Annas Reise"; t.start = tk; t.end = tk; delete t.fin; delete t.ziel; S.trips.t_anna = t; META.t_anna = {owner:"u_anna", members:["u_anna"], viewers:[acct.user ? acct.user.uid : "ich"]};
+    document.body.classList.remove("mapspace"); drawLocs(); frlDraw(); var m = FRLMK[0]; if(!m) return {fehlt:true};
+    frlTap(m.x, m.y); var pop = document.getElementById("frlPop"), card = pop.querySelector(".pop-card"), cs = getComputedStyle(card);
+    return {grund:cs.backgroundColor, glas:cs.backdropFilter || cs.webkitBackdropFilter, kapsel:(pop.querySelector(".frl-tk") || {}).textContent, an:!!pop.querySelector(".frl-tk.on"),
+      reise:(pop.querySelector(".frl-trip b") || {}).textContent, name:(pop.querySelector("#frlT") || {}).textContent, angemeldet:!!acct.user}; })()`);
+  ok(!r.fehlt, "Freund nicht gezeichnet");
+  ok(r.grund==="rgb(242, 242, 247)" && (!r.glas || r.glas==="none"), "Menü nicht im festgelegten Stil (grauer Grund, kein Glas): "+JSON.stringify(r));
+  ok(/Du teilst: Genau/.test(r.kapsel || ""), "Kapsel „Du teilst: Genau“ fehlt: "+JSON.stringify(r));
+  ok(/Annas Reise · Tag 1 von 1/.test(r.reise || ""), "„Gerade auf Reise“ fehlt: "+JSON.stringify(r));
+  await page.evaluate(() => Promise.all(document.getElementById("frlPop").getAnimations({subtree:true}).map(a => a.finished.catch(() => {})))); await shot("freunde-menue-kompakt");
+  // Kapsel: kleine Auswahl am Knopf, „Stadt“ wählen → Kapsel zeigt es, Bereich bleibt offen
+  await page.click('#frlPop .frl-tk'); await page.waitForSelector('#jpMenu[data-kind=frlshare]');
+  const m1 = await rp(`(function(){ var m = $("jpMenu"), r = m.getBoundingClientRect(); return {n:m.querySelectorAll("[data-act=frlmje]").length, gew:(m.querySelector("[aria-checked=true] b") || {}).textContent, drin:r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight, oben:document.elementFromPoint(r.left + 20, r.top + 20)===m || m.contains(document.elementFromPoint(r.left + 20, r.top + 20))}; })()`);
+  ok(m1.n===3 && m1.gew==="Genau" && m1.drin && m1.oben, "Auswahl Genau/Stadt/Aus am Knopf stimmt nicht: "+JSON.stringify(m1));
+  await shot("freunde-menue-teilen");
+  await page.click('#jpMenu [data-act=frlmje][data-v=c]'); await page.waitForTimeout(150);
+  const s1 = await rp(`({g:frlG("u_anna"), kapsel:$("frlPop").querySelector(".frl-tk").textContent, offen:!$("frlPop").hidden, menue:!!$("jpMenu")})`);
+  ok(s1.g==="c" && /Du teilst: Stadt/.test(s1.kapsel) && s1.offen && !s1.menue, "Umstellen auf Stadt wirkt nicht: "+JSON.stringify(s1));
+  // Tipp daneben schließt nur das kleine Menü, nicht den Bereich
+  await page.click('#frlPop [data-act=frlhide]'); await page.waitForSelector('#jpMenu[data-kind=frlhide]'); await shot("freunde-menue-ausblenden");
+  const hn = await rp(`[...$("jpMenu").querySelectorAll("[data-act=frlmhid]")].map(function(b){ return b.textContent; }).join("|")`);
+  ok(hn==="1 Stunde|Bis heute Abend|1 Woche|Bis ich es ändere", "Zeiträume beim Ausblenden stimmen nicht: "+hn);
+  await page.click('#frlPop .frl-trip .frl-li'); await page.waitForTimeout(150);
+  const d1 = await rp(`({menue:!!$("jpMenu"), offen:!$("frlPop").hidden && S.cur!=="t_anna"})`);
+  ok(!d1.menue && d1.offen, "Tipp neben das Menü schließt nicht nur das Menü: "+JSON.stringify(d1));
+  // Ausblenden für 1 Stunde: Person verschwindet, Bereich zu, nach Ablauf wieder da; „Bis ich es ändere“ = true
+  await page.click('#frlPop [data-act=frlhide]'); await page.waitForSelector('#jpMenu[data-kind=frlhide]');
+  await page.click('#jpMenu [data-act=frlmhid][data-v="1h"]'); await page.waitForTimeout(150);
+  const h1 = await rp(`(function(){ var h = FRL.cfg.hid.u_anna, vor = frlVisible().length, zu = $("frlPop").hidden; FRL.cfg.hid.u_anna = Date.now() - 1000; var nach = frlVisible().length;
+    frlHidSet("u_anna", "immer"); return {dauer:Math.round((h - Date.now())/60000), vor:vor, zu:zu, nach:nach, immer:FRL.cfg.hid.u_anna, weg:frlVisible().length, alle:frlVisible(true).length}; })()`);
+  ok(h1.dauer >= 59 && h1.dauer <= 60 && h1.vor===0 && h1.zu, "Ausblenden für 1 Stunde wirkt nicht: "+JSON.stringify(h1));
+  ok(h1.nach===1, "Nach Ablauf der Zeit erscheint die Person nicht wieder: "+JSON.stringify(h1));
+  ok(h1.immer===true && h1.weg===0 && h1.alle===1, "„Bis ich es ändere“ blendet nicht dauerhaft aus: "+JSON.stringify(h1));
+  // Route nur beim genauen Standort: bei „Stadt“ blass und mit Hinweis statt Route
+  const rt = await rp(`(function(){ FRL.cfg.hid = {}; FRL.list[0].g = "c"; drawLocs(); frlDraw(); var m = FRLMK[0]; frlTap(m.x, m.y); var b = $("frlPop").querySelector("[data-act=frlroute]"); b.click();
+    return {blass:b.classList.contains("frl-dis"), offen:!$("frlPop").hidden, vorschau:!!(typeof NAVPV!=="undefined" && NAVPV)}; })()`);
+  ok(rt.blass && rt.offen && !rt.vorschau, "Route bei „nur Stadt“ nicht gesperrt: "+JSON.stringify(rt));
+  await rp(`(function(){ frlListClose(); delete S.trips.t_anna; delete META.t_anna; FRL.list = []; FRL.cfg = {}; })()`);
 });
 
 /* Ferdinand 16.12.2026: zwei Personen an derselben Stelle – man muss sehen, dass es zwei sind */

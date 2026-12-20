@@ -197,7 +197,7 @@ Chat-Bilder und Sprachnachrichten: neu als Datei in Storage (`al[i].st`, `vo.st`
 
 ## Standort mit Freunden
 
-- `flcfg/{uid}` = `{on, dur, bis, pause, nf, je {uid: 'e'|'c'|'off'}, show, hid, at}` – privat.
+- `flcfg/{uid}` = `{on, dur, bis, pause, nf, je {uid: 'e'|'c'|'off'}, show, hid, at}` – privat. `hid {uid: true | Zahl}` = auf der eigenen Karte ausgeblendet: `true` = bis man es ändert, Zahl = bis zu diesem Zeitpunkt (ms, seit 20.12.2026, Web); abgelaufene Zahl oder `false` = sichtbar. Die Regeln prüfen nur „Karte, höchstens 2000 Einträge“.
 - `fl/{empfänger}/von/{absender}` = `{la, lo, g: 'e'|'c', city, at (Serverzeit), ex (≤ 25 h, TTL)}` – bei `'c'` auf 0,05° gerundet. Lesen nur der Empfänger, solange er selbst teilt.
 
 ## Mitteilungen
