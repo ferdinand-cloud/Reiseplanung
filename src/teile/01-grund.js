@@ -141,7 +141,7 @@ var FX = (function(){
   function settle(el, cls){ if(!el.classList.contains(cls)) return; var L = [el].concat(Array.prototype.slice.call(el.children, 0, 6)), b = L.map(anOf);
     el.classList.remove(cls);
     L.forEach(function(n, i){ var a = anOf(n); if(a!=="none" && a!==b[i]){ n.style.setProperty("animation", "none", "important"); n.setAttribute("data-fxrest", ""); } }); }
-  function unrest(el){ if(!el || !el.querySelectorAll) return; [el].concat(Array.prototype.slice.call(el.querySelectorAll(":scope > [data-fxrest]"))).forEach(function(n){ if(n.hasAttribute("data-fxrest")){ n.style.removeProperty("animation"); n.removeAttribute("data-fxrest"); } }); }
+  function unrest(el){ if(!el || !el.querySelectorAll) return; [el].concat(Array.prototype.slice.call(el.querySelectorAll(":scope > [data-fxrest]"))).forEach(function(n){ if(n.hasAttribute("data-fxrest") && !n.hasAttribute("data-fxstill")){ /* data-fxstill: steht ruhig da (fxStill, Rückkehr) */ n.style.removeProperty("animation"); n.removeAttribute("data-fxrest"); } }); }
   // Kopie zum Ausblenden: Eingaben, Haken und Scrollstellen wie im Original, keine IDs (sonst fände $() die Kopie)
   function ghost(el, deep){
     var g = el.cloneNode(deep), all = deep ? el.querySelectorAll("*") : [];
