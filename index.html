@@ -10594,7 +10594,7 @@ var FX = (function(){
   function settle(el, cls){ if(!el.classList.contains(cls)) return; var L = [el].concat(Array.prototype.slice.call(el.children, 0, 6)), b = L.map(anOf);
     el.classList.remove(cls);
     L.forEach(function(n, i){ var a = anOf(n); if(a!=="none" && a!==b[i]){ n.style.setProperty("animation", "none", "important"); n.setAttribute("data-fxrest", ""); } }); }
-  function unrest(el){ if(!el || !el.querySelectorAll) return; [el].concat(Array.prototype.slice.call(el.querySelectorAll(":scope > [data-fxrest]"))).forEach(function(n){ if(n.hasAttribute("data-fxrest")){ n.style.removeProperty("animation"); n.removeAttribute("data-fxrest"); } }); }
+  function unrest(el){ if(!el || !el.querySelectorAll) return; [el].concat(Array.prototype.slice.call(el.querySelectorAll(":scope > [data-fxrest]"))).forEach(function(n){ if(n.hasAttribute("data-fxrest") && !n.hasAttribute("data-fxstill")){ /* data-fxstill: steht ruhig da (fxStill, Rückkehr) */ n.style.removeProperty("animation"); n.removeAttribute("data-fxrest"); } }); }
   // Kopie zum Ausblenden: Eingaben, Haken und Scrollstellen wie im Original, keine IDs (sonst fände $() die Kopie)
   function ghost(el, deep){
     var g = el.cloneNode(deep), all = deep ? el.querySelectorAll("*") : [];
@@ -39175,16 +39175,23 @@ function pgNow(){ return profOpen ? "prof" : ntPage ? "nt" : lsPage ? "ls" : dcP
 function mapSnap(){ var b = $("body"), tm = $("tripMenu"), tmb = tm && (tm.querySelector(".tm-body") || tm);
   return {sh:sheetState, tab:tab, cur:cur, bsc:b ? b.scrollTop : 0, tm:!!tm && !tm.hidden, tmTab:tmTab, tmsc:tmb ? tmb.scrollTop : 0, sel:sel,
     cam:map ? {center:map.getCenter(), zoom:map.getZoom(), bearing:map.getBearing(), pitch:map.getPitch()} : null}; }
+/* Zurück an eine Stelle: Was wieder aufgeht (Reise-Menü), steht sofort da und fährt nicht neu von unten ein (Ferdinand 20.12.2026, IMG_3586:
+   „direkt diese Ansicht wieder da, nicht dass das Menü erst wieder hochfährt“). Die Einfahr-Animation ruht, bis das Element wieder zu ist;
+   das nächste echte Öffnen fährt wie immer. */
+function fxStill(el){ if(!el) return; el.style.setProperty("animation", "none", "important"); el.setAttribute("data-fxrest", ""); el.setAttribute("data-fxstill", "");
+  if(el.__fxsMo) return; el.__fxsMo = new MutationObserver(function(){ if(!el.hidden || !el.hasAttribute("data-fxstill")) return;
+    el.removeAttribute("data-fxstill"); el.removeAttribute("data-fxrest"); el.style.removeProperty("animation"); });
+  el.__fxsMo.observe(el, {attributes:true, attributeFilter:["hidden"]}); }
 function mapRestore(m, noCam){ if(!m) return;
   if(m.tab!==tab || m.cur!==cur){ if(m.tab!=="trip") tab = m.tab; if(!m.cur || dayByKey(m.cur) || m.cur==="all") cur = m.cur; renderSheet(); }
   if(!desktop.matches && m.sh!==sheetState) setSheet(m.sh);
   var b = $("body"); if(b){ b.scrollTop = m.bsc; requestAnimationFrame(function(){ b.scrollTop = m.bsc; }); }
   if(m.sel && m.sel!==sel && (m.sel==="poi" || P(m.sel))) select(m.sel);
-  if(m.tm && $("tripMenu").hidden){ var tm = $("tripMenu"); tmTab = m.tmTab; tmQ = ""; tmSq = false; tm.innerHTML = tmHTML(); tmPh(); tm.hidden = false; $("tripBtn").setAttribute("aria-expanded", true); placeFloating();
+  if(m.tm && $("tripMenu").hidden){ var tm = $("tripMenu"); tmTab = m.tmTab; tmQ = ""; tmSq = false; tm.innerHTML = tmHTML(); tmPh(); fxStill(tm); tm.hidden = false; $("tripBtn").setAttribute("aria-expanded", true); placeFloating();
     var tmb = tm.querySelector(".tm-body") || tm; tmb.scrollTop = m.tmsc; requestAnimationFrame(function(){ tmb.scrollTop = m.tmsc; }); }
   if(m.cam && map && !noCam) setTimeout(function(){ map.easeTo(Object.assign({duration:450}, m.cam)); }, 40); }
 function pgFrom(to){ var k = pgNow() || "map", el = PGV[k] && $(PGV[k]), big = !el || el.getElementsByTagName("*").length > 2500 || el.getElementsByTagName("img").length > 30 || k==="dc";
-  return {to:to || null, pg:k, ms:k==="map" ? mapSnap() : null, rs:k==="prof" && RSP ? RSP.id : "", rsc:RSP ? ($("rspView")||{}).scrollTop || 0 : 0, sc:el ? el.scrollTop : 0, html:el && !big ? el.innerHTML : "", cls:el ? el.className : ""}; }
+  return {to:to || null, pg:k, ms:k==="map" ? RETNOW || mapSnap() : null, rs:k==="prof" && RSP ? RSP.id : "", rsc:RSP ? ($("rspView")||{}).scrollTop || 0 : 0, sc:el ? el.scrollTop : 0, html:el && !big ? el.innerHTML : "", cls:el ? el.className : ""}; }
 function pgBack(b){ if(!b || !b.pg) return; if(b.acc) setTimeout(function(){ accReturn(b.acc); }, 0); if(b.pg==="map"){ mapRestore(b.ms); return; }
   swbQuiet(function(){ if(b.pg==="prof") openProfile(); else if(b.pg==="nt") openNtPage(); else if(b.pg==="ls") openLsPage(); else if(b.pg==="dc") openDcPage(); else if(b.pg==="gs") openGsPage(); });
   var el = $(PGV[b.pg]); if(el) el.scrollTop = b.sc || 0;
@@ -39196,6 +39203,9 @@ function pgBack(b){ if(!b || !b.pg) return; if(b.acc) setTimeout(function(){ acc
    geöffnet hat, wieder zu ist (×, Zurück, Wischen …) und man nicht auf eine andere Seite gewechselt ist, kommt die Lage zurück –
    ohne dass jede Funktion es einzeln können muss. Gilt nur für Dinge direkt unter <body>, die über [hidden] ein- und ausgeblendet werden. */
 var RETW = [], retTok = 0;
+/* Lage VOR dem laufenden Tipp (merkt der Klick-Abhörer unten, bevor die Aktion Menüs schließt): Seiten, die im selben Tipp aufgehen (Planer aus dem
+   Reise-Menü), merken damit das offene Menü und stellen es beim Zurück sofort wieder her, nicht erst über RETW Bilder später (Ferdinand 20.12.2026). */
+var RETNOW = null;
 function retLost(m){ return (m.tm && $("tripMenu").hidden) || (!desktop.matches && m.sh!=="min" && sheetState==="min"); }
 function retBig(el){ if(!el || el.hidden || el.id==="tripMenu" || el.id==="sheet") return false; var r = el.getBoundingClientRect(); return r.height > innerHeight * 0.2 && r.width > 0; }
 function retCheck(){ RETW = RETW.filter(function(w){ if(w.els.some(function(el){ return !el.hidden && el.isConnected; })) return true;
@@ -39210,7 +39220,8 @@ function retCheck(){ RETW = RETW.filter(function(w){ if(w.els.some(function(el){
     // Kartenansicht: Suche · Wunschliste · Plan sind EIN Umschalter (#kvSel) – Suche ersetzt den Plan, legt sich nicht darüber.
     // Wegwischen/× der Suche schließt dann alles, statt den Plan wieder hochzuholen (Fehler 08.12.2026, IMG_3359)
     if(e.target.closest("[data-act=kvsel]")) return;
-    var m = mapSnap(); if(!m.tm && (desktop.matches || m.sh==="min")) return; // nichts offen, das verloren gehen könnte
+    var m = mapSnap(); RETNOW = m; setTimeout(function(){ if(RETNOW===m) RETNOW = null; }, 0);
+    if(!m.tm && (desktop.matches || m.sh==="min")) return; // nichts offen, das verloren gehen könnte
     var tok = ++retTok, shown = [], kids = [].slice.call(document.body.children), was = kids.map(function(el){ return el.hidden; });
     setTimeout(function(){ if(tok!==retTok || !retLost(m) || pgNow()) return; // ein späterer Tipp gilt (nur dessen Lage vorher zählt)
       document.body.childNodes.forEach(function(el){ if(el.nodeType!==1) return; var i = kids.indexOf(el); if((i < 0 || was[i]) && retBig(el)) shown.push(el); });

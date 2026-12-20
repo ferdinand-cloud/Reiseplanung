@@ -170,6 +170,9 @@ struct EntdeckenSeite: View {
     /// Vollbild wie Web `body.dcfull` (Ferdinand 09.12./20.12.2026): Griff, Stories und Leiste weg, das Reel randlos über den ganzen
     /// Bildschirm – man scrollt darin weiter von oben nach unten durch die Beiträge. Raus nur per × oben rechts, derselbe Beitrag bleibt stehen.
     @State private var vollbild = false
+    /// Beitrag, auf dem Vollbild an/aus stehen bleiben muss. Eigener Zustand, weil `aktuell` (scrollPosition) während des
+    /// Größenwechsels auf den vorigen Beitrag springt, der dann kurz oben steht (Ferdinand 20.12.2026, IMG_3577/IMG_3578)
+    @State private var vollbildZiel: String?
     /// erneutes Antippen des Reiters (Web tbHome → pageTop): Reel zurück zum ersten Vorschlag
     @Environment(\.reiterNochmal) private var reiterNochmal
     private var sicherheit: Sicherheit { Sicherheit.shared }
@@ -234,7 +237,7 @@ struct EntdeckenSeite: View {
                                     LazyVStack(spacing: 0) {
                                         ForEach(l) { v in
                                             VorschlagKarte(v: v, ich: uid, mitte: mitte, meldung: $meldung, blockZiel: $blockZiel,
-                                                           vollbild: vollbild, umschalten: vollbildSetzen)
+                                                           vollbild: vollbild, umschalten: { an in vollbildSetzen(an, auf: v.id) })
                                                 .frame(width: geo.size.width, height: geo.size.height)
                                                 .id(v.id)
                                         }
@@ -242,17 +245,26 @@ struct EntdeckenSeite: View {
                                     .scrollTargetLayout()
                                 }
                                 .scrollTargetBehavior(.paging)
-                                .scrollPosition(id: $aktuell)
+                                .scrollPosition(id: $aktuell, anchor: .top)
                                 .refreshable { await modell.neuLaden(mitte) }
                                 .scrollIndicators(.hidden)
                                 .leisteScrollen()
-                                // Ein seitenweise einrastendes ScrollView verliert beim Ändern seiner Höhe (Vollbild an/aus) die Lage
-                                // zwischen zwei Seiten (Apple-Foren, iOS 26/27: „Paged ScrollView loses page alignment when resized“).
-                                // Darum nach jeder Höhenänderung ohne Bewegung auf denselben Beitrag zurück (Web: f.scrollTop = i·Höhe).
+                                // Ein seitenweise einrastendes ScrollView behält beim Ändern seiner Höhe (Vollbild an/aus) den alten
+                                // Versatz in Punkten – bei neuer Seitenhöhe steht es dann zwischen zwei Beiträgen (Apple-Foren, iOS 26/27:
+                                // „Paged ScrollView loses page alignment when resized“; IMG_3577/IMG_3578: × mitten im Bild, Foto oben
+                                // abgeschnitten). Darum auf den gemerkten Beitrag zurück: sofort, nach dem nächsten Layout und kurz danach
+                                // noch einmal, immer ohne Bewegung (ein sofortiges scrollTo allein kam vor dem Neu-Layout und wirkte nicht).
                                 .onChange(of: geo.size.height) {
-                                    guard let a = aktuell else { return }
-                                    var t = Transaction(); t.disablesAnimations = true
-                                    withTransaction(t) { proxy.scrollTo(a, anchor: .top) }
+                                    guard let a = vollbildZiel ?? aktuell else { return }
+                                    let hin = {
+                                        var t = Transaction(); t.disablesAnimations = true
+                                        withTransaction(t) { proxy.scrollTo(a, anchor: .top); aktuell = a }
+                                    }
+                                    hin()
+                                    DispatchQueue.main.async {
+                                        hin()
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { hin(); vollbildZiel = nil }
+                                    }
                                 }
                             }
                         }
@@ -321,11 +333,15 @@ struct EntdeckenSeite: View {
 
     private func zu() { withAnimation(Bewegung.bereich) { bereichOffen = false } }
 
-    /// Vollbild an/aus wie Web `dcFs` (0,35 s, Apple-Kurve); derselbe Beitrag bleibt stehen (onChange der Höhe)
-    private func vollbildSetzen(_ an: Bool) {
+    /// Vollbild an/aus wie Web `dcFs`; derselbe Beitrag bleibt stehen (onChange der Höhe).
+    /// Ohne Gleiten: Würde die Höhe animiert, wüchse jede Seite des einrastenden ScrollViews mit, der Versatz aber nicht –
+    /// der Beitrag rutschte sichtbar zwischen zwei Seiten (Ferdinand 20.12.2026, IMG_3577/IMG_3578). Darum ein Wechsel ohne Bewegung.
+    private func vollbildSetzen(_ an: Bool, auf id: String) {
         guard an != vollbild else { return }
         if an { bereichOffen = false }
-        withAnimation(.timingCurve(0.32, 0.72, 0, 1, duration: 0.35)) { vollbild = an }
+        vollbildZiel = id
+        var t = Transaction(); t.disablesAnimations = true
+        withTransaction(t) { vollbild = an }
     }
 
     /// Griff oben mittig wie Web `fbGripHTML` (Name der Auswahl klein); im iPhone als „Leiser Titel“
@@ -483,11 +499,13 @@ struct VorschlagKarte: View {
                         .font(.system(size: vollbild ? 17 : 13, weight: vollbild ? .semibold : .medium))
                         .frame(width: vollbild ? 44 : 34, height: vollbild ? 44 : 34)
                         .glassEffect(.regular.tint(.black.opacity(0.15)).interactive(), in: .circle)
-                        .contentTransition(.symbolEffect(.replace))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(vollbild ? "Vollbild schließen" : "Vollbild")
                 .accessibilityIdentifier("entdecken.vollbild")
+                // eigene Identität je Zustand: ohne Animation behielt der Bedienungshilfen-Rahmen nach dem Wechsel die alte
+                // Größe 34 pt, obwohl das × 44 pt groß gezeichnet war (Mac-Prüflauf 20.12.2026, FALLEN 6)
+                .id(vollbild)
             }
             .foregroundStyle(.white)
             // in der Kartenecke; im Vollbild unter der Statusleiste (Web `top: safe-area + 6px; right: 10px`)
