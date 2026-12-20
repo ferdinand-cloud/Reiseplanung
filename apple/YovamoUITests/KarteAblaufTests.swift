@@ -99,7 +99,7 @@ final class KarteAblaufTests: XCTestCase {
         // 1) Planer, zurück per ‹
         app.buttons["Planer"].firstMatch.tap()
         let zurueck = app.buttons["Zurück"].firstMatch
-        XCTAssertTrue(app.staticTexts["Route"].waitForExistence(timeout: 5), "Planer öffnet nicht")
+        XCTAssertTrue(app.buttons["Reiseziel"].firstMatch.waitForExistence(timeout: 5), "Planer öffnet nicht")
         bild("menue-planer-offen")
         XCTAssertTrue(zurueck.waitForExistence(timeout: 3), "‹ im Planer fehlt")
         zurueck.tap()
