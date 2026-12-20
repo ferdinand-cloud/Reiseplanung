@@ -3,7 +3,8 @@ import MapKit
 import YovamoKern
 
 // Freunde auf der Hauptkarte (Web: frlDraw/frlTap/frlListOpen in 23-freunde-standort.js):
-// nur Profilbilder ohne Namen, nahe Personen gebündelt mit Zahl; Antippen öffnet die Liste „Hier · N / Weitere“.
+// nur Profilbilder ohne Namen, nahe Personen gebündelt mit Zahl; Antippen öffnet bei einer Person das Menü „Kompakt“
+// (Ferdinand 20.12.2026), bei mehreren die Liste „Hier · N / Weitere“.
 
 /// In den Map-Inhalt der Karte: `FreundeAufKarte()`
 struct FreundeAufKarte: MapContent {
@@ -67,13 +68,17 @@ struct FreundeGruppeBild: View {
 extension View {
     /// An die Karte hängen (einmal): startet Standort mit Freunden und zeigt beim Antippen eines Profilbilds
     /// den Bereich „Freunde“ (Hier · N / Weitere). `zeigen`: Karte fliegt zur Person (genau = nah, Stadt = weiter weg).
-    func freundeAufKarte(uid: String, zeigen: @escaping (CLLocationCoordinate2D, Bool) -> Void) -> some View {
-        modifier(FreundeAufKarteModifier(uid: uid, zeigen: zeigen))
+    /// `reisen`/`reiseOeffnen`: für die Zeile „Gerade auf Reise“ im Menü einer Person (Tipp wählt die Reise).
+    func freundeAufKarte(uid: String, reisen: [ReiseKopf] = [], reiseOeffnen: @escaping (String) -> Void = { _ in },
+                         zeigen: @escaping (CLLocationCoordinate2D, Bool) -> Void) -> some View {
+        modifier(FreundeAufKarteModifier(uid: uid, reisen: reisen, reiseOeffnen: reiseOeffnen, zeigen: zeigen))
     }
 }
 
 struct FreundeAufKarteModifier: ViewModifier {
     let uid: String
+    var reisen: [ReiseKopf] = []
+    var reiseOeffnen: (String) -> Void = { _ in }
     var zeigen: (CLLocationCoordinate2D, Bool) -> Void
 
     func body(content: Content) -> some View {
@@ -81,7 +86,8 @@ struct FreundeAufKarteModifier: ViewModifier {
         content
             .task(id: uid) { FreundeStandort.shared.starten(uid: uid) }
             .sheet(item: $mb.offen) { o in
-                FreundeHierListe(uid: uid, hier: o.hier, auch: o.auch) { v in
+                FreundeHierListe(uid: uid, hier: o.hier, auch: o.auch, reisen: reisen,
+                                 reiseOeffnen: { id in mb.offen = nil; reiseOeffnen(id) }) { v in
                     mb.offen = nil
                     zeigen(CLLocationCoordinate2D(latitude: v.breite, longitude: v.laenge), v.genauigkeit == .genau)
                 }
@@ -159,8 +165,12 @@ struct FreundeHierListe: View {
     let uid: String
     let hier: [String]
     var auch: [String] = []
+    var reisen: [ReiseKopf] = []
+    var reiseOeffnen: (String) -> Void = { _ in }
     var zeigen: (FreundPosition) -> Void
     @State private var chat: ChatZielId?
+    @State private var einstellungen = false
+    @State private var hinweis: UntenMeldung?
     @Environment(\.dismiss) private var schliessen
     private var m: FreundeStandort { .shared }
 
@@ -174,7 +184,8 @@ struct FreundeHierListe: View {
         }
         NavigationStack {
             List {
-                // Ein Freund angetippt: Karte mit Nachricht · Profil · Hinzoomen (Ferdinand 16.12.2026)
+                // Ein Freund angetippt: Menü „Kompakt“ (Ferdinand 20.12.2026, Entwurf 3): Kopf, Kapsel „Du teilst: …“,
+                // vier Kreise Nachricht · Profil · Route · Ausblenden, Zeile „Gerade auf Reise“
                 if h.count == 1, let v = h.first {
                     Section { person(v) }
                 } else if !h.isEmpty {
@@ -192,13 +203,15 @@ struct FreundeHierListe: View {
             .listSectionSpacing(.compact)
             .contentMargins(.top, 4, for: .scrollContent)
             .profilZiele(uid: uid)
-            .navigationTitle(h.count == 1 ? ProfilLader.shared.name(h[0].uid) : "Freunde")
+            .navigationTitle(h.count == 1 ? "" : "Freunde")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }.tint(Farbe.text) }
             }
         }
         .reisechatSeite($chat)
+        .sheet(isPresented: $einstellungen) { FreundeEinstellungen().bereich() }
+        .untenMeldung($hinweis)
     }
 
     private func unterzeile(_ v: FreundPosition) -> String {
@@ -212,32 +225,132 @@ struct FreundeHierListe: View {
         chat = ChatZielId(id: ChatKennung.zweier(uid, v.uid))
     }
 
-    /// Ein Freund: Bild, Ort · Zeit · Entfernung, darunter runde Knöpfe wie im Reise-Menü
-    private func person(_ v: FreundPosition) -> some View {
-        VStack(spacing: 14) {
+    /// Ein Freund (Web frlOneHead/frlOneHtml): Kopf mit Bild (= Profil), Name, Ort · Zeit · Entfernung; Kapsel mit dem eigenen Teilen
+    /// (kleine Auswahl am Knopf); vier Kreise; laufende Reise. Fester grauer Grund, weiße Blöcke (Stil der Bereiche von unten).
+    @ViewBuilder private func person(_ v: FreundPosition) -> some View {
+        let name = ProfilLader.shared.name(v.uid)
+        VStack(alignment: .leading, spacing: 16) {
             NavigationLink(value: ProfilZiel(uid: v.uid)) {
-                VStack(spacing: 6) {
-                    ProfilBild(uid: v.uid, groesse: 72)
-                    Text(unterzeile(v)).font(.system(size: 13.5)).foregroundStyle(Farbe.leise).multilineTextAlignment(.center)
-                    if !auch.isEmpty {
-                        Text("Auch hier: " + ListFormatter.localizedString(byJoining: auch))
-                            .font(.system(size: 13.5)).foregroundStyle(Farbe.leise).multilineTextAlignment(.center)
+                HStack(spacing: 12) {
+                    ProfilBild(uid: v.uid, groesse: 48)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(name).font(.system(size: 21, weight: .semibold)).foregroundStyle(Farbe.text).lineLimit(1)
+                        Text(unterzeile(v)).font(.system(size: 13.5)).foregroundStyle(Farbe.leise).lineLimit(2)
                     }
+                    Spacer(minLength: 0)
                 }
-                .frame(maxWidth: .infinity)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("Profil von \(name)")
+            teilenKapsel(v, name)
+            if !auch.isEmpty {
+                Text("Auch hier: " + ListFormatter.localizedString(byJoining: auch))
+                    .font(.system(size: 13)).foregroundStyle(Farbe.leise)
+            }
             HStack(alignment: .top, spacing: 0) {
                 Button { nachricht(v) } label: { Label("Nachricht", systemImage: "bubble.left") }
-                    .labelStyle(RundBeschriftet()).buttonStyle(.plain).frame(maxWidth: .infinity)
-                NavigationLink(value: ProfilZiel(uid: v.uid)) { Label("Profil", systemImage: "person.crop.circle") }
-                    .labelStyle(RundBeschriftet()).buttonStyle(.plain).frame(maxWidth: .infinity)
-                Button { zeigen(v) } label: { Label("Hinzoomen", systemImage: "scope") }
-                    .labelStyle(RundBeschriftet()).buttonStyle(.plain).frame(maxWidth: .infinity)
+                    .labelStyle(RundBeschriftetStil(haupt: true)).buttonStyle(.plain).frame(maxWidth: .infinity)
+                NavigationLink(value: ProfilZiel(uid: v.uid)) { Label("Profil", systemImage: "person") }
+                    .labelStyle(RundBeschriftetStil()).buttonStyle(.plain).frame(maxWidth: .infinity)
+                Button { route(v, name) } label: { Label("Route", systemImage: "point.topleft.down.to.point.bottomright.curvepath") }
+                    .labelStyle(RundBeschriftetStil()).buttonStyle(.plain).frame(maxWidth: .infinity)
+                    .opacity(v.genauigkeit == .genau ? 1 : 0.4)
+                // Ausblenden: kleine Auswahl am Knopf mit der Dauer (Ferdinand 20.12.2026, Entwurf A)
+                Menu {
+                    Section("\(name) ausblenden für") {
+                        ForEach(AusblendDauer.allCases, id: \.self) { d in
+                            Button(d.titel) {
+                                Task {
+                                    await m.ausblenden(v.uid, dauer: d)
+                                    let bis = m.ausgeblendetBisText(v.uid)
+                                    schliessen()
+                                    MitreisendeStandort.shared.meldung = UntenMeldung(bis.isEmpty ? "\(name) ausgeblendet" : "\(name) \(bis)",
+                                                                                      symbol: "eye.slash", unter: "Wieder zeigen: Karten-Menü › Freunde")
+                                }
+                            }
+                        }
+                    }
+                } label: {
+                    Label("Ausblenden", systemImage: "eye.slash")
+                }
+                .labelStyle(RundBeschriftetStil()).buttonStyle(.plain).frame(maxWidth: .infinity)
+                .accessibilityIdentifier("freund-ausblenden")
+            }
+            if let r = StandortLogik.reiseVon(v.uid, reisen: reisen, heute: heuteSchluessel()) {
+                Button { reiseOeffnen(r.id) } label: {
+                    HStack(spacing: 12) {
+                        ReiseBildKreis(reise: r, groesse: 44)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Gerade auf Reise").font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Farbe.leise)
+                            Text(reiseZeile(r)).font(.system(size: 15.5, weight: .medium)).foregroundStyle(Farbe.text).lineLimit(1)
+                        }
+                        Spacer(minLength: 4)
+                        Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Farbe.leise)
+                    }
+                    .padding(.horizontal, 12).padding(.vertical, 10)
+                    .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("freund-reise")
             }
         }
-        .padding(.vertical, 8)
+        .padding(.vertical, 4)
         .listRowBackground(Color.clear)
+        .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
+    }
+
+    /// „New York · Tag 3 von 6“
+    private func reiseZeile(_ r: ReiseKopf) -> String {
+        let n = r.name.isEmpty ? "Reise" : r.name
+        guard let t = StandortLogik.tagVon(start: r.start, ende: r.ende, heute: heuteSchluessel()) else { return n }
+        return "\(n) · Tag \(t.tag) von \(t.von)"
+    }
+
+    /// Kapsel „Du teilst: Genau“: Tipp öffnet die kleine Auswahl Genau · Stadt · Aus; ist das Teilen ganz aus, die Einstellungen
+    @ViewBuilder private func teilenKapsel(_ v: FreundPosition, _ name: String) -> some View {
+        let t = m.teilenText(v.uid)
+        let bild = HStack(spacing: 6) {
+            Circle().fill(t.an ? Color(red: 0.435, green: 0.682, blue: 0.541) : Color.gray.opacity(0.55)).frame(width: 8, height: 8)
+            Text(t.text).font(.system(size: 13.5, weight: .medium)).foregroundStyle(Farbe.text)
+            Image(systemName: "chevron.up.chevron.down").font(.system(size: 10, weight: .medium)).foregroundStyle(Farbe.leise)
+        }
+        .padding(.leading, 11).padding(.trailing, 9).frame(height: 32)
+        .background(Color(uiColor: .secondarySystemGroupedBackground), in: Capsule())
+        if m.aktiv {
+            let g = m.einstellung.genauigkeit(v.uid)
+            Menu {
+                Section("\(name) sieht deinen Standort") {
+                    ForEach(StandortGenauigkeit.allCases, id: \.self) { w in
+                        Button { Task { await m.genauigkeit(w, fuer: v.uid) } } label: {
+                            if w == g { Label(w.titel, systemImage: "checkmark") } else { Text(w.titel) }
+                        }
+                    }
+                }
+            } label: { bild }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(t.text), ändern")
+            .accessibilityIdentifier("freund-teilen")
+        } else {
+            Button { einstellungen = true } label: { bild }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(t.text), Einstellungen öffnen")
+        }
+    }
+
+    /// Route zum genauen Standort (Web navPreview); bei „nur Stadt“ Hinweis statt Route
+    private func route(_ v: FreundPosition, _ name: String) {
+        guard v.genauigkeit == .genau else {
+            hinweis = UntenMeldung("\(name) teilt nur die Stadt – eine Route geht nur zum genauen Standort", symbol: "location.slash")
+            return
+        }
+        schliessen()
+        Task {
+            // erst den Bereich wegfahren, dann die Vorschau öffnen (zwei Blätter an derselben Ansicht zeigt SwiftUI nicht, FALLEN 2)
+            try? await Task.sleep(for: .milliseconds(450))
+            NavigationModell.shared.vorschau(.init(id: "fr|\(v.uid)", name: name, lage: Lage(breite: v.breite, laenge: v.laenge)))
+        }
     }
 
     private func zeile(_ v: FreundPosition) -> some View {

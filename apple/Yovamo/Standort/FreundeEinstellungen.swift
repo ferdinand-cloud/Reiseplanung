@@ -24,13 +24,13 @@ struct FreundeEinstellungen: View {
                             Text("Gerade teilt noch niemand seinen Standort mit dir.").foregroundStyle(Farbe.leise)
                         }
                         ForEach(vis) { v in
-                            let an = !m.einstellung.ausgeblendet.contains(v.uid)
+                            let an = !m.istAusgeblendet(v.uid)
                             Button { Task { await m.ausblenden(v.uid) } } label: {
                                 HStack(spacing: 12) {
                                     ProfilBild(uid: v.uid, groesse: 38)
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(ProfilLader.shared.name(v.uid)).foregroundStyle(Farbe.text)
-                                        Text([v.stadt, StandortLogik.vorZeit(v.um, jetzt: Date().timeIntervalSince1970 * 1000)]
+                                        Text([v.stadt, StandortLogik.vorZeit(v.um, jetzt: Date().timeIntervalSince1970 * 1000), m.ausgeblendetBisText(v.uid)]
                                                 .filter { !$0.isEmpty }.joined(separator: " · "))
                                             .font(.system(size: 13)).foregroundStyle(Farbe.leise)
                                     }

@@ -1519,7 +1519,8 @@ private struct KartenStart: ViewModifier {
                 .startseite(uid: seite.uid, reisen: seite.reisen, gewaehlteId: seite.gewaehlteIdBindung, tag: seite.tagBindung,
                             welt: seite.weltBindung, auswahl: seite.auswahlBindung,
                             drehen: { k in seite.steuerungGlobus(k) }) { id in seite.weltZentrum(id) }
-                .freundeAufKarte(uid: seite.uid) { c, genau in seite.fliegen(c, genau: genau) }
+                .freundeAufKarte(uid: seite.uid, reisen: seite.reisen.reisen,
+                                 reiseOeffnen: { id in seite.gewaehlteIdBindung.wrappedValue = id; seite.weltBindung.wrappedValue = false }) { c, genau in seite.fliegen(c, genau: genau) }
                 .mitreisendeStandort(uid: seite.uid, reisen: seite.reisen.reisen, aktuell: seite.aktuellerKopf?.id)
         } else {
             content

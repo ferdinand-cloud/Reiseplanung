@@ -15,6 +15,47 @@ struct FreundeStandortTests {
         #expect(e.empfaenger(freunde: ["a", "b", "c"]) == ["a": .genau, "c": .stadt])
     }
 
+    /// Ferdinand 20.12.2026: Ausblenden mit Dauer – hid[uid] = true (bis man es ändert) oder Zeitpunkt in ms
+    @Test func ausblendenMitDauer() {
+        let e = StandortEinstellung(felder: ["hid": ["a": true, "b": false, "c": 5000.0, "d": 900.0]])
+        #expect(e.ausgeblendet == ["a"] && e.ausgeblendetBis == ["c": 5000, "d": 900])
+        #expect(e.istAusgeblendet("a", jetzt: 1000) && !e.istAusgeblendet("b", jetzt: 1000))
+        #expect(e.istAusgeblendet("c", jetzt: 1000) && !e.istAusgeblendet("c", jetzt: 6000))   // nach Ablauf wieder sichtbar
+        #expect(!e.istAusgeblendet("d", jetzt: 1000))
+        #expect(e.ausgeblendete(jetzt: 1000) == ["a", "c"] && e.ausgeblendete(jetzt: 6000) == ["a"])
+        var k = Calendar(identifier: .gregorian)
+        k.timeZone = TimeZone(identifier: "UTC")!
+        let jetzt = Date(timeIntervalSince1970: 86_400 * 10 + 3600 * 15)   // Tag 10, 15 Uhr UTC
+        #expect(AusblendDauer.stunde.bis(jetzt: jetzt, kalender: k) == (86_400 * 10 + 3600 * 16) * 1000)
+        #expect(AusblendDauer.heute.bis(jetzt: jetzt, kalender: k) == (86_400 * 11 - 1) * 1000)
+        #expect(AusblendDauer.woche.bis(jetzt: jetzt, kalender: k) == (86_400 * 17 + 3600 * 15) * 1000)
+        #expect(AusblendDauer.immer.bis(jetzt: jetzt, kalender: k) == nil)
+        #expect(AusblendDauer.allCases.map(\.titel) == ["1 Stunde", "Bis heute Abend", "1 Woche", "Bis ich es ändere"])
+    }
+
+    /// Menü einer Person: Kapsel „Du teilst: …“, „Gerade auf Reise“ mit „Tag n von m“
+    @Test func menueEinerPerson() {
+        let e = StandortEinstellung(felder: ["on": true, "je": ["a": "e", "b": "c", "x": "off"], "pause": 5000.0])
+        #expect(StandortLogik.teilenText(e, fuer: "a", jetzt: 6000).text == "Du teilst: Genau" && StandortLogik.teilenText(e, fuer: "a", jetzt: 6000).an)
+        #expect(StandortLogik.teilenText(e, fuer: "b", jetzt: 6000).text == "Du teilst: Stadt")
+        #expect(StandortLogik.teilenText(e, fuer: "a", jetzt: 4000).text == "Du teilst: Genau · pausiert" && !StandortLogik.teilenText(e, fuer: "a", jetzt: 4000).an)
+        #expect(StandortLogik.teilenText(e, fuer: "a", jetzt: 6000, verborgen: true).text == "Du teilst: Genau · pausiert")
+        #expect(StandortLogik.teilenText(e, fuer: "x", jetzt: 6000).text == "Du teilst nicht")
+        #expect(StandortLogik.teilenText(StandortEinstellung(felder: [:]), fuer: "a", jetzt: 0).text == "Du teilst nicht")
+        let mitte = StandortLogik.tagVon(start: "2026-12-18", ende: "2026-12-23", heute: "2026-12-20")
+        #expect(mitte?.tag == 3 && mitte?.von == 6)
+        let danach = StandortLogik.tagVon(start: "2026-12-18", ende: "2026-12-23", heute: "2026-12-30")
+        #expect(danach?.tag == 6 && danach?.von == 6)
+        let davor = StandortLogik.tagVon(start: "2026-12-18", ende: "2026-12-23", heute: "2026-12-01")
+        #expect(davor?.tag == 1 && davor?.von == 6)
+        #expect(StandortLogik.tagVon(start: "", ende: "2026-12-23", heute: "2026-12-20") == nil)
+        let laeuft = ReiseKopf(id: "t1", felder: ["members": ["a", "ich"], "json": #"{"name":"New York","start":"2026-12-18","end":"2026-12-23"}"#])
+        let vorbei = ReiseKopf(id: "t2", felder: ["members": ["a"], "json": #"{"name":"Rom","start":"2026-11-01","end":"2026-11-05"}"#])
+        #expect(StandortLogik.reiseVon("a", reisen: [vorbei, laeuft], heute: "2026-12-20")?.id == "t1")
+        #expect(StandortLogik.reiseVon("b", reisen: [vorbei, laeuft], heute: "2026-12-20") == nil)
+        #expect(StandortLogik.reiseVon("a", reisen: [vorbei, laeuft], heute: "2026-12-30") == nil)
+    }
+
     @Test func standardIstAus() {
         let e = StandortEinstellung(felder: [:])
         #expect(!e.aktiv(jetzt: 0) && e.zeigen && e.neueFreunde == .aus)
