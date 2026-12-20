@@ -4,3 +4,4 @@ Eingang: 2026-12-21 · Quelle: Projektchat · Thread: [App-Store-Start vorbereit
 Entscheiden: Anbieter (Person/Firma) + Anschrift/E-Mail fürs Impressum, Startländer, DSA-Händlerstatus, Abrechnung als Finanzinfo, Prüf-Konto, Adresse der Rechtstexte · Vorschläge in Projektdateien app-store/1-checkliste.md (Abschnitt D)
 Entschieden: 2026-12-21 – Startländer weltweit inkl. USA (Altersabfrage Declared Age Range vor dem Start bauen)
 Entschieden: 2026-12-21 – Anbieter ist eine Firma (Impressum Variante B, Apple-Konto auf Organisation umstellen, DSA-Händler)
+Entschieden: 2026-12-21 – Abrechnung als „Andere Finanzinfos“ angeben
