@@ -235,6 +235,11 @@ final class ProfilAblaufTests: XCTestCase {
         XCTAssertFalse(auswahl.exists, "Vollbild: Auswahl oben noch zu sehen")
         XCTAssertGreaterThanOrEqual(zu.frame.width, 43, "× im Vollbild kleiner als 44 pt")
         XCTAssertGreaterThan(zu.frame.minX, app.frame.width * 0.7, "× nicht oben rechts")
+        // seitenfüllend: × sitzt oben unter der Statusleiste, nicht mitten im Bild (IMG_3578, 20.12.2026: Beitrag begann erst
+        // in der Mitte, oben schien der vorige durch)
+        XCTAssertLessThan(zu.frame.minY, 120, "Vollbild: × nicht oben – Beitrag steht zwischen zwei Seiten (y=\(zu.frame.minY))")
+        XCTAssertTrue(app.buttons["Katz Deli"].firstMatch.exists && app.buttons["Katz Deli"].firstMatch.frame.maxY < app.frame.height,
+                      "Vollbild: Name des Beitrags unten nicht im Bild")
         bild("entdecken-vollbild")
         let xPunkt = CGVector(dx: zu.frame.midX, dy: zu.frame.midY)
         // weiterscrollen: nächster Beitrag, Vollbild bleibt
@@ -246,6 +251,17 @@ final class ProfilAblaufTests: XCTestCase {
         // × an derselben Stelle oben rechts (der vorige Beitrag liegt im Stapel noch außerhalb des Bildes)
         app.coordinate(withNormalizedOffset: .zero).withOffset(xPunkt).tap()
         XCTAssertTrue(auswahl.waitForExistence(timeout: 4), "× schließt das Vollbild nicht")
+        // nach dem Schließen sitzt die Karte wieder bündig unter Auswahl/Stories: ihr Knopf steht in der oberen Hälfte,
+        // der Beitrag ist nicht verschoben (IMG_3577: Foto oben abgeschnitten, unten schwarz, nächster Beitrag schon im Bild)
+        sleep(1)
+        let knoepfe = app.buttons.matching(NSPredicate(format: "label == 'Vollbild'")).allElementsBoundByIndex
+            .filter { $0.frame.minY > 0 && $0.frame.minY < app.frame.height }
+        XCTAssertEqual(knoepfe.count, 1, "Nach dem Schließen sind zwei Beiträge angeschnitten im Bild: \(knoepfe.map { $0.frame.minY })")
+        if let k = knoepfe.first {
+            XCTAssertGreaterThan(k.frame.minY, auswahl.frame.maxY, "Karte nach dem Schließen unter die Auswahl gerutscht")
+            XCTAssertLessThan(k.frame.minY, app.frame.height * 0.5, "Karte nach dem Schließen verschoben (Knopf bei y=\(k.frame.minY))")
+        }
+        bild("entdecken-vollbild-zu")
     }
 
     /// Profil › Fotos › Foto: rechts Herz und Kommentare wie Web dcvMeta (Ferdinand 16.12. Variante B), × schließt

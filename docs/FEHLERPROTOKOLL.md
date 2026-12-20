@@ -1741,3 +1741,15 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Ursache: `ChatModell.einstellen` übernimmt Änderungen „sofort anzeigen“ nur für bekannte Felder; `fav` fehlte (beim Bau von Favoriten am 19.12. nicht ergänzt) – ohne Firebase (Vorschau/Tests) schaltet er nie.
 - Lösung: `case "fav": e.favorit = (v as? Bool) ?? false` im Sofort-Block.
 - Test: `ChatAblaufTests.testFavoritImChatOhneSpaetenHinweis`.
+
+## 20.12.2026 – iPhone: Entdecken-Vollbild öffnen/schließen verschiebt den Beitrag
+- Symptom (Ferdinand, IMG_3577/IMG_3578): Im Vollbild beginnt der Beitrag erst in der Mitte, oben scheint der vorige mit Person/Nachweis durch, × und 1/3 sitzen mitten im Bild. Nach dem Schließen ist das Foto oben abgeschnitten, darunter schwarz, der nächste Beitrag schon im Bild.
+- Ursache: Vollbild an/aus ändert die Höhe des seitenweise einrastenden ScrollViews (jede Seite = Feldhöhe). Der Versatz bleibt dabei in alten Punkten (Index × alte Höhe), passt also nicht mehr zu den neuen Seiten. Das `scrollTo` im `onChange` der Höhe lief vor dem Neu-Layout (der Wechsel war animiert) und wirkte nicht; zusätzlich sprang `aktuell` (scrollPosition) auf den vorigen Beitrag. Web nicht betroffen (`dcFs` setzt `scrollTop = i·Höhe` nach dem Klassenwechsel, Test prüft das).
+- Lösung (iphone/entdecken-vollbild): angetippten Beitrag merken (`vollbildZiel`), Wechsel ohne Animation, `scrollPosition(id:anchor: .top)`, `scrollTo` sofort, nach dem nächsten Layout und 0,15 s später, immer ohne Bewegung. Regel docs/FALLEN.md 6.
+- Test: `ProfilAblaufTests.testEntdeckenVollbildScrollen` prüft × oben, Name im Bild, nach dem Schließen nur eine Karte im Bild unter der Auswahl.
+
+## 20.12.2026 – iPhone: × im Entdecken-Vollbild meldet 34 statt 44 pt (Mac-Prüflauf)
+- Symptom: `testEntdeckenVollbildScrollen` rot, „× im Vollbild kleiner als 44 pt“ (gemessen 34); im Bild ist das × richtig groß.
+- Ursache: Seit dem Wechsel ohne Animation (791e58ee) behält der Bedienungshilfen-Rahmen des Knopfs nach dem Größenwechsel die alte Größe.
+- Lösung (iphone/entdecken-vollbild, Vorschlag Mac-Prüfer): `.id(vollbild)` am Knopf, SwiftUI legt ihn je Zustand neu an; `contentTransition` entfernt. Regel docs/FALLEN.md 6.
+- Test: derselbe Oberflächentest, auf dem Mac mit dieser Zeile grün.
