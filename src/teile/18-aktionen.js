@@ -1206,6 +1206,8 @@ document.addEventListener("click", function(e){
         if(t.getAttribute("data-seg") && lmm==="oepnv" && legMode(lp[0], lp[1])==="ferry") lmm = "ferry";
         setLegMode(lp[0], lp[1], lmm); renderSheet(); scheduleOverlay(); openLegModes(lmi, null, true); } else closeJpMore(); break;
     case "lmfrom": lmSetFrom(t.getAttribute("data-from")); openLegModes(parseInt(t.getAttribute("data-leg"),10), null, true); break;
+    case "lmfromopen": lmFromMenu(); break;
+    case "lmfromclose": lmFromMenu(false); break;
     case "lmnone": break;
     case "lmclose": closeJpMore(); break;
     case "legvis": var lp = dayLegs(cur)[+t.getAttribute("data-leg")]; if(lp){ var hk = legKey(lp[0], lp[1]); if(!layers.route){ dayLegs(cur).forEach(function(pr){ legHid[legKey(pr[0], pr[1])] = 1; }); layers.route = true; lsSet("nyc-l-route","1"); applyLayers(); }
