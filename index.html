@@ -3037,11 +3037,6 @@ body.wmfull .tabbar{display:none}
 .dc-also{margin:6px 0 0;font-size:13px;color:var(--muted)}.dc-also b{color:#5E9970}
 .offrow .note{margin:0 0 8px}.offacts{display:flex;gap:8px}
 .dschip svg{width:15px;height:15px}
-.ds-list{max-height:52vh;overflow:auto;display:grid;gap:10px;margin-bottom:12px}
-.ds-h{display:flex;align-items:center;gap:8px}.ds-h .b{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;color:#fff;font:600 12px/1 var(--f-body)}
-.ds-h .b.y{color:#222}.ds-h small{margin-left:auto;color:var(--muted);font-size:12px}
-.ds-day p{margin:5px 0 0 30px;display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px}
-.ds-day p span{display:inline-flex;align-items:center;gap:3px}.ds-day p svg{width:14px;height:14px;color:var(--cc)}
 .jp-info{margin:2px 2px 10px}.jp-info .note{margin:0;font-size:13.5px}
 .ohl{display:flex;gap:7px;align-items:flex-start;margin:6px 0 0;font-size:13px;color:var(--muted)}
 .ohl svg{flex:0 0 15px;width:15px;height:15px;margin-top:1px}
@@ -6981,7 +6976,12 @@ body.k2e #body .k2seg .dkb, .pf-seg > button{flex:1 1 0 !important;min-width:0}
 .gmc span{max-width:62px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gmc small{font:400 11.5px/1 var(--f-body);color:var(--muted)}
 .gmc[aria-pressed=true] i{background:var(--acglas),var(--accent);color:var(--onac,#fff);box-shadow:none}
-.gm-line{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 2px 0}
+.gm-line{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin:4px 2px 0}
+/* Umschalter Offen · Eingeplant · Zurückgestellt (Ferdinand 20.12.2026: deutlich sichtbar statt leisem Menü) */
+.gm-seg{display:flex;padding:2px;margin:10px 2px 0;border-radius:10px;background:var(--fill)}
+.gm-seg button{flex:1 1 0;min-width:0;border:0;background:none;padding:7px 4px;border-radius:8px;font:500 13.5px/1.15 var(--f-body);color:var(--ink);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gm-seg button small{color:var(--muted);font-weight:500}
+.gm-seg button[aria-checked="true"]{background:var(--sheet);background:var(--seg-on,var(--sheet));box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:600}
 .gm-line button{display:inline-flex;align-items:center;gap:4px;border:0;background:none;padding:6px 4px;font:400 13.5px/1.2 var(--f-body);color:var(--muted);cursor:pointer}
 .gm-line button b{font-weight:600;color:var(--ink)}
 .gm-line button svg{width:12px;height:12px}
@@ -34825,55 +34825,6 @@ function lkTake(asZiel){
   d.p.forEach(function(p){ if(Object.keys(t.places).some(function(k){ return samePl(t.places[k], p); })) return; var id = uid("w"); t.places[id] = {id:id, n:p.n, c:p.c, la:p.la, lo:p.lo, addr:p.addr, note:p.note, list:lid}; if(d.by) t.places[id].rec = {by:"", name:d.by}; n++; });
   save(); dirty(); tab = "wish"; renderAll(); toast(n+(n===1 ? " Ort" : " Orte")+" in der Liste „"+d.n+"“", false);
 }
-/* ---------- Tagesvorschlag: angezeigte Wünsche nach Nähe auf die (verbleibenden) Reisetage verteilen ---------- */
-var DSP = null;
-function dsPool(){ return listPool().filter(function(p){ return !dayOf(p.id) && !p.of && !p.park && p.k!=="hotel" && p.c!=="hotel" && p.k!=="photo" && hasLoc(p) && catOk(p.c) && nbMatch(p) && grpOk(p) && qMatch(p); }); }
-function dsPlan(ps){
-  var tk = todayKeySafe(), ds = days().filter(function(d){ return !tk || d.key >= tk; });
-  if(!ds.length || !ps.length) return null;
-  var N = ps.length, ex = ds.map(function(d){ return ord(d.key).map(P).filter(function(p){ return p && hasLoc(p) && p.k!=="hotel"; }); });
-  var tot = N + ex.reduce(function(a, e){ return a + e.length; }, 0), per = Math.ceil(tot/ds.length);
-  var cap = ds.map(function(d, i){ var c = per - ex[i].length; if(d.hint) c = Math.ceil(c/2); return Math.max(0, c); });
-  while(cap.reduce(function(a, b){ return a + b; }, 0) < N) cap = cap.map(function(c){ return c + 1; });
-  var mid = function(a){ return a.length ? {la:a.reduce(function(s, p){ return s + +p.la; }, 0)/a.length, lo:a.reduce(function(s, p){ return s + +p.lo; }, 0)/a.length} : null; };
-  // Startpunkte: vorhandene Stopps eines Tages, sonst möglichst weit auseinanderliegende Wünsche
-  var ctr = ex.map(mid), all = mid(ps);
-  ds.forEach(function(d, i){ if(ctr[i]) return; var best = null, bd = -1;
-    ps.forEach(function(p){ var m = ctr.filter(Boolean).reduce(function(a, c){ return Math.min(a, dist(p, c)); }, ctr.some(Boolean) ? 1e12 : dist(p, all)); if(m > bd){ bd = m; best = p; } });
-    ctr[i] = {la:+best.la, lo:+best.lo}; });
-  var asg = [];
-  for(var it = 0; it < 12; it++){
-    var pairs = []; ps.forEach(function(p, a){ ctr.forEach(function(c, b){ pairs.push([dist(p, c), a, b]); }); });
-    pairs.sort(function(x, y){ return x[0] - y[0]; });
-    var left = cap.slice(), na = []; asg = ps.map(function(){ return -1; });
-    pairs.forEach(function(x){ if(asg[x[1]] < 0 && left[x[2]] > 0){ asg[x[1]] = x[2]; left[x[2]]--; } });
-    ctr = ds.map(function(d, i){ na = ex[i].concat(ps.filter(function(p, a){ return asg[a]===i; })); return mid(na) || ctr[i]; });
-  }
-  // je Tag in eine kurze Reihenfolge bringen (nächster Nachbar ab letztem Stopp bzw. Hotel)
-  return ds.map(function(d, i){
-    var rest = ps.filter(function(p, a){ return asg[a]===i; }), out = [], at = ex[i].length ? ex[i][ex[i].length-1] : d.hotel || null;
-    while(rest.length){ var j = 0; if(at){ var bd = 1e12; rest.forEach(function(p, k){ var dd = dist(at, p); if(dd < bd){ bd = dd; j = k; } }); } at = rest[j]; out.push(rest.splice(j, 1)[0]); }
-    return {d:d, ps:out, n0:ex[i].length};
-  }).filter(function(x){ return x.ps.length; });
-}
-function openDaySug(){
-  var ps = dsPool(); DSP = dsPlan(ps);
-  var h = "<div class=\"pop-card ds-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Auf Tage verteilen\"><div class=\"pop-head\"><h4>Auf Tage verteilen</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>";
-  if(!DSP) h += "<p class=\"note nt-empty\">"+(!ps.length ? "Keine offenen gemerkten Orte mit Adresse – die angezeigten Orte brauchen eine Adresse." : "Keine Reisetage mehr übrig.")+"</p>";
-  else {
-    h += "<p class=\"note\" style=\"margin:0 2px 10px\">"+ps.length+(ps.length===1 ? " Ort" : " Orte")+" nach Nähe gruppiert"+(listPool().filter(function(p){ return !dayOf(p.id) && hasLoc(p); }).length > ps.length ? " (nur die angezeigten)" : "")+". Bereits geplante Stopps bleiben.</p><div class=\"ds-list\">";
-    DSP.forEach(function(x){ h += "<div class=\"ds-day\"><div class=\"ds-h\"><span class=\"b"+yel(x.d)+"\" style=\"background:"+dayColor(x.d)+"\">"+x.d.n+"</span><b>"+esc(x.d.lbl)+"</b><small>"+(x.n0 ? x.n0+" geplant + " : "")+x.ps.length+" neu</small></div><p>"+x.ps.map(function(p){ return "<span style=\"--cc:"+catCol(p.c)+"\">"+icon(p.c)+esc(p.n)+"</span>"; }).join("")+"</p></div>"; });
-    h += "</div><div class=\"pf-acts\"><button type=\"button\" class=\"btn g\" data-act=\"catclose\">Abbrechen</button><button type=\"button\" class=\"btn\" data-act=\"dsapply\">Übernehmen</button></div>";
-  }
-  h += "</div>";
-  var cp = $("catPop"); cp.innerHTML = h; cp.hidden = false;
-}
-function dsApply(){
-  if(!DSP || isRO()) return; var n = 0, snap = snapshot();
-  DSP.forEach(function(x){ x.ps.forEach(function(p){ if(P(p.id) && !dayOf(p.id)){ delete T().places[p.id].park; ord(x.d.key).splice(insertIdx(x.d.key), 0, p.id); n++; } }); });
-  var nd = DSP.length; DSP = null; closeCatPop();
-  save(); dirty(); renderAll(); undoSnap = snap; toast(n+(n===1 ? " Ort" : " Orte")+" auf "+nd+(nd===1 ? " Tag" : " Tage")+" verteilt", true);
-}
 function renderWish(){
   var t = T();
   var pool = listPool();
@@ -34902,7 +34853,6 @@ function renderWish(){
     chip("cat", catLbl, ck.length>0)+
     (gs.length ? chip("grp", grpLbl, !!grpSel) : "")+
     "<button type=\"button\" class=\"fchip sort\" data-act=\"wfilt\" data-k=\"sort\" aria-haspopup=\"dialog\">"+ic("sort", "ii")+" Sortiert: "+esc(sortLbl)+CHEV+"</button>"+
-    (!isRO() && days().length > 1 ? "<button type=\"button\" class=\"fchip dschip\" data-act=\"dsopen\" aria-haspopup=\"dialog\" title=\"Gemerkte Orte nach Nähe auf die Tage verteilen\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"4.5\" width=\"14\" height=\"12\" rx=\"2\"/><path d=\"M3 8.5h14M7 3v3M13 3v3M7 12h2M11 12h2\"/></svg>Auf Tage verteilen</button>" : "")+
     "<button type=\"button\" class=\"fchip dschip\" data-act=\"lkshare\" title=\"Angezeigte Orte als Link teilen\" aria-label=\"Angezeigte Orte als Link teilen\">"+ic("share")+"Teilen</button></div>";
   var anyF = keys.length || ck.length || grpSel || activeList!=="open" || wishQuery.trim() || zfOn();
   if(anyF){
@@ -34918,17 +34868,18 @@ function renderWish(){
   h += "<div id=\"wishRes\">"+wishResults()+"</div>";
   return h;
 }
-/* ---------- Gemerkt (Telefon, Entwurf C2, Ferdinand 08.12.2026): Kategorien als runde Knöpfe (Mehrfachauswahl), leise Zeile
-   mit Status-Menü (Offen/Eingeplant/Zurückgestellt/Aus Zielen) und Ordnen-Menü (Bezirk/Gruppe/Kategorie/Entfernung),
+/* ---------- Gemerkt (Telefon, Entwurf C2, Ferdinand 08.12.2026): Kategorien als runde Knöpfe (Mehrfachauswahl),
+   Umschalter Offen · Eingeplant · Zurückgestellt (Ferdinand 20.12.2026, statt des unscheinbaren Status-Menüs) und
+   Ordnen-Menü (Bezirk/Gruppe/Kategorie/Tag/Entfernung; „Auf Tage verteilen“ entfernt 20.12.2026),
    „Passt zu …“ als Kärtchen-Leiste, Liste in Abschnitten, je Abschnitt nah am Tag zuerst ---------- */
-var GMDD = null, gmStat = "open", gmView = /^(nb|grp|cat|dist)$/.test(lsGet("rp-gmview")||"") ? lsGet("rp-gmview") : "nb";
-var GMV = {nb:"Bezirk", grp:"Gruppe", cat:"Kategorie", dist:"Entfernung"};
+var GMDD = null, gmStat = "open", gmView = /^(nb|grp|cat|tag|dist)$/.test(lsGet("rp-gmview")||"") ? lsGet("rp-gmview") : "nb";
+var GMV = {nb:"Bezirk", grp:"Gruppe", cat:"Kategorie", tag:"Tag", dist:"Entfernung"};
 function gmFc(p){ return nbMatch(p) && qMatch(p) && grpOk(p); }
 function gmAll(st){ var t = T(), lp = function(p){ return activeList==="open" || inList(p, activeList); };
   if(st==="planned") return Object.keys(t.places).map(P).filter(function(p){ return p && !p.of && p.k!=="slot" && dayOf(p.id) && lp(p); });
   if(st==="parked") return parkedWishes().filter(lp);
   return listPool().filter(function(p){ return !dayOf(p.id); }); }
-function gmView0(){ if(gmView==="grp" && !groups().length) return "nb"; if(gmView==="nb" && !gmAll(gmStat).some(function(p){ return !!nbOf(p); })) return "cat"; return gmView; }
+function gmView0(){ if(gmView==="grp" && !groups().length) return "nb"; if(gmView==="tag" && !days().length) return "cat"; if(gmView==="nb" && !gmAll(gmStat).some(function(p){ return !!nbOf(p); })) return "cat"; return gmView; }
 // Bezug „nah am Tag“: Stopps des gewählten Tags, sonst Hotel/Ort des Tags, sonst Standort/Hotel der Reise
 function gmAnch(){ var D = dayByKey(cur), a = D ? ord(cur).map(P).filter(hasLoc) : [];
   if(!a.length && D && D.hotel && hasLoc(D.hotel)) a = [D.hotel]; if(!a.length && D && D.ort && hasLoc(D.ort)) a = [D.ort];
@@ -34940,23 +34891,19 @@ function gmHead(){
   var b = function(act, v, on, ico, lbl, n){ return "<button type=\"button\" class=\"gmc\" data-act=\""+act+"\" data-cat=\""+v+"\" aria-pressed=\""+on+"\"><i>"+ico+"</i><span>"+esc(lbl)+"</span><small>"+n+"</small></button>"; };
   var h = "<div class=\"gm-cats\" role=\"group\" aria-label=\"Kategorien\">"+b("gmcat", "", all, ic("list"), "Alle", base.length);
   CATS.forEach(function(c){ if(cc[c[0]] || catFilter[c[0]]) h += b("gmcat", c[0], !!catFilter[c[0]], icon(c[0]), c[1].split(/ [&+] /)[0], cc[c[0]]||0); });
-  var lbl = {open:"Offen", planned:"Schon eingeplant", parked:"Zurückgestellt"}[gmStat], n = gmAll(gmStat).filter(function(p){ return gmFc(p) && catOk(p.c); }).length;
-  return h+"</div><div class=\"gm-line\"><button type=\"button\" class=\"gm-st\" data-act=\"gmstpick\" aria-haspopup=\"menu\"><b>"+lbl+" · "+n+"</b>"+CHEV+"</button>"+
-    "<button type=\"button\" class=\"gm-so\" data-act=\"gmsortpick\" aria-haspopup=\"menu\">Nach <b>"+GMV[gmView0()]+"</b>"+CHEV+"</button></div>";
-}
-function gmStMenu(){
-  var fc = function(p){ return gmFc(p) && catOk(p.c); }, zo = isRO() ? 0 : zOfferItems(S.cur).length;
-  var r = function(v, t, n){ var on = gmStat===v; return "<button type=\"button\" role=\"menuitemradio\" data-act=\"gmst\" data-v=\""+v+"\" aria-checked=\""+on+"\"><span class=\"cm-t\"><b>"+t+"</b></span><small class=\"gm-n\">"+n+"</small>"+(on ? "<b class=\"ck\">✓</b>" : "")+"</button>"; };
-  return "<div class=\"vp-h\">Anzeigen</div>"+r("open", "Offen", gmAll("open").filter(fc).length)+r("planned", "Schon eingeplant", gmAll("planned").filter(fc).length)+r("parked", "Zurückgestellt", gmAll("parked").filter(fc).length)+
-    (zo ? "<button type=\"button\" role=\"menuitem\" data-act=\"zoffer\"><span class=\"cm-t\"><b>Aus deinen Zielen übernehmen</b></span><small class=\"gm-n\">"+zo+"</small></button>" : "");
+  var fc = function(p){ return gmFc(p) && catOk(p.c); };
+  h += "</div><div class=\"gm-seg\" role=\"radiogroup\" aria-label=\"Anzeigen\">"+[["open", "Offen"], ["planned", "Eingeplant"], ["parked", "Zurückgestellt"]].map(function(x){
+    return "<button type=\"button\" role=\"radio\" data-act=\"gmst\" data-v=\""+x[0]+"\" aria-checked=\""+(gmStat===x[0])+"\">"+x[1]+" <small>"+gmAll(x[0]).filter(fc).length+"</small></button>"; }).join("")+"</div>";
+  return h+"<div class=\"gm-line\"><button type=\"button\" class=\"gm-so\" data-act=\"gmsortpick\" aria-haspopup=\"menu\">Nach <b>"+GMV[gmView0()]+"</b>"+CHEV+"</button></div>";
 }
 function gmSortMenu(){
   var v0 = gmView0(), r = function(v){ var on = v0===v; return "<button type=\"button\" role=\"menuitemradio\" data-act=\"gmsort\" data-v=\""+v+"\" aria-checked=\""+on+"\"><span class=\"cm-t\"><b>"+GMV[v]+"</b></span>"+(on ? "<b class=\"ck\">✓</b>" : "")+"</button>"; };
   var f = function(act, k, t, val){ return "<button type=\"button\" role=\"menuitem\" data-act=\""+act+"\""+(k ? " data-k=\""+k+"\"" : "")+"><span class=\"cm-t\"><b>"+t+"</b>"+(val ? "<small>"+esc(val)+"</small>" : "")+"</span></button>"; };
-  var nk = nbKeys(), h = "<div class=\"vp-h\">Ordnen nach</div>"+r("nb")+(groups().length ? r("grp") : "")+r("cat")+r("dist");
+  var nk = nbKeys(), h = "<div class=\"vp-h\">Ordnen nach</div>"+r("nb")+(groups().length ? r("grp") : "")+r("cat")+(days().length ? r("tag") : "")+r("dist");
   h += "<div class=\"vp-h\">Filter</div>"+f("wfilt", "nb", "Bezirke", nk.length ? nk.join(", ") : "Alle")+(groups().length ? f("wfilt", "grp", "Gruppe", !grpSel ? "Alle" : grpSel==="none" ? "Ohne Gruppe" : grpName(grpSel)) : "")+
     (T().lists.length ? f("wfilt", "list", "Liste", activeList==="open" ? "Alle" : activeList==="none" ? "Ohne Liste" : listName(activeList)) : "")+(zMulti() ? f("wfilt", "zf", "Ziel", zfOn() ? ((zDated().filter(function(o){ return o.id===wZiel; })[0] || {}).n || "") : "Alle") : "");
-  if(!isRO()) h += "<div class=\"vp-h\">Aktionen</div>"+(days().length > 1 ? f("dsopen", "", "Auf Tage verteilen") : "")+f("lkshare", "", "Angezeigte teilen")+(groups().length ? f("grpmanage", "", "Gruppen bearbeiten") : "");
+  var zo = isRO() ? 0 : zOfferItems(S.cur).length;
+  if(!isRO()) h += "<div class=\"vp-h\">Aktionen</div>"+(zo ? f("zoffer", "", "Aus deinen Zielen übernehmen", zo+(zo===1 ? " Ort" : " Orte")) : "")+f("lkshare", "", "Angezeigte teilen")+(groups().length ? f("grpmanage", "", "Gruppen bearbeiten") : "");
   return h;
 }
 function gmCards(){
@@ -34972,6 +34919,7 @@ function gmList(fc){
   var dd = {}; arr.forEach(function(p){ dd[p.id] = gmD(p, A); });
   var byD = function(a, b){ var x = dd[a.id], y = dd[b.id]; if(x==null) return y==null ? a.n.localeCompare(b.n, "de") : 1; if(y==null) return -1; return x - y; };
   var secs = [];
+  if(v==="tag") return gmByDay(arr);
   if(v==="dist") secs.push({t: A.length ? "Nah am Tag zuerst" : "Alle", ps: arr});
   else if(v==="cat") CATS.forEach(function(c){ var ps = arr.filter(function(p){ return p.c===c[0]; }); if(ps.length) secs.push({t:c[1], ps:ps, ic:icon(c[0], "ci")}); });
   else if(v==="grp"){ groups().forEach(function(g){ var ps = arr.filter(function(p){ return inGrp(p, g.id); }); if(ps.length) secs.push({t:g.n, ps:ps, ic:GRPICO}); });
@@ -34981,6 +34929,24 @@ function gmList(fc){
   secs.forEach(function(s){ s.ps.sort(byD); s.d = dd[s.ps[0].id]; });
   if(v!=="cat") secs.sort(function(a, b){ if(a.last || b.last) return (a.last ? 1 : 0) - (b.last ? 1 : 0); if(a.d==null) return b.d==null ? 0 : 1; if(b.d==null) return -1; return a.d - b.d; });
   GMDD = dd; try { return secs.map(function(s){ return "<div class=\"sec gm-sec\"><h4>"+(s.ic||"")+"<span>"+esc(s.t)+" · "+s.ps.length+"</span>"+(s.d!=null && v!=="dist" ? "<small>"+fmtDist(s.d)+"</small>" : "")+"</h4><ul class=\"wl\">"+s.ps.map(wishRow).join("")+"</ul></div>"; }).join(""); } finally { GMDD = null; }
+}
+/* Ordnen nach Tag (Ferdinand 20.12.2026): eingeplante Orte unter „Tag n“ in der Reihenfolge des Tages, nicht eingeplante unter
+   „Nah an Tag n“ (Tag mit dem nächsten Stopp, sonst Hotel/Ort des Tages; nächster zuerst), ohne Lage „Ohne Tag“; rechts das Datum */
+function gmDayAnch(D){ var a = ord(D.key).map(P).filter(function(p){ return p && hasLoc(p); });
+  if(!a.length && D.hotel && hasLoc(D.hotel)) a = [D.hotel]; if(!a.length && D.ort && hasLoc(D.ort)) a = [D.ort]; return a; }
+function gmByDay(arr){
+  var ds = days(), an = ds.map(gmDayAnch), pl = {}, nh = {}, none = [];
+  arr.forEach(function(p){ var k = dayOf(p.id); if(k){ (pl[k] = pl[k] || []).push(p); return; }
+    var bi = -1, bd = Infinity; ds.forEach(function(D, i){ var d = gmD(p, an[i]); if(d!=null && d < bd){ bd = d; bi = i; } });
+    if(bi < 0) none.push(p); else (nh[ds[bi].key] = nh[ds[bi].key] || []).push({p:p, d:bd}); });
+  var sec = function(t, D, ps){ return "<div class=\"sec gm-sec\"><h4><span>"+esc(t)+" · "+ps.length+"</span>"+(D ? "<small>"+esc(D.lbl)+"</small>" : "")+"</h4><ul class=\"wl\">"+ps.map(wishRow).join("")+"</ul></div>"; };
+  var h = "";
+  ds.forEach(function(D){
+    if(pl[D.key]){ var o = ord(D.key); h += sec("Tag "+D.n, D, pl[D.key].sort(function(a, b){ return o.indexOf(a.id) - o.indexOf(b.id); })); }
+    if(nh[D.key]) h += sec("Nah an Tag "+D.n, D, nh[D.key].sort(function(a, b){ return a.d - b.d || a.p.n.localeCompare(b.p.n, "de"); }).map(function(x){ return x.p; }));
+  });
+  if(none.length) h += sec("Ohne Tag", null, none.sort(function(a, b){ return a.n.localeCompare(b.n, "de"); }));
+  return h;
 }
 /* Filter der Wunschliste als Auswahlfenster */
 var wfiltK = "";
@@ -37800,7 +37766,6 @@ document.addEventListener("click", function(e){
     case "wzf": wZiel = t.getAttribute("data-z") || ""; renderSheet(); scheduleOverlay(); if(!$("catPop").hidden) closeCatPop(); break;
     case "wgrp": grpSel = t.getAttribute("data-g"); renderSheet(); scheduleOverlay(); if(wfiltK==="grp" && !$("catPop").hidden) closeCatPop(); break;
     case "wfilt": openWFilt(t.getAttribute("data-k")); break;
-    case "dsopen": closeMenus(); openDaySug(); break;
     case "askopen": { var az = t.getAttribute("data-z"); openAsk(az && Z(az) ? Z(az).name : (T().orte[0] && T().orte[0].n) || T().name || "meine Reise", az || ""); break; }
     case "askpick": askKeep(); if(ASK){ var au = t.getAttribute("data-uid"); if(ASK.sel[au]) delete ASK.sel[au]; else ASK.sel[au] = 1; renderAsk(); } break;
     case "askaud": askKeep(); if(ASK){ ASK.aud = t.getAttribute("data-v") || "all"; renderAsk(); } break;
@@ -37812,7 +37777,6 @@ document.addEventListener("click", function(e){
     case "lkclose": LKIN = null; closeCatPop(); break;
     case "lkwish": lkTake(false); break;
     case "lkziel": lkTake(true); break;
-    case "dsapply": dsApply(); break;
     case "offload": offStart(); break;
     case "offstop": offStop(); break;
     case "offtgl": offToggle(); break;
@@ -38075,7 +38039,6 @@ document.addEventListener("click", function(e){
     case "zisave": ziSave(); break;
     case "zicancel": ziClose(); break;
     case "gmcat": var gc = t.getAttribute("data-cat"); delete catFilter._none; if(!gc) catFilter = {}; else if(catFilter[gc]) delete catFilter[gc]; else catFilter[gc] = 1; renderSheet(); scheduleOverlay(); renderWishCats(); break; // Gemerkt: Mehrfachauswahl, „Alle“ setzt zurück
-    case "gmstpick": jpPopover("gmst", t, gmStMenu(), "gmst"); break;
     case "gmst": gmStat = t.getAttribute("data-v") || "open"; renderSheet(); break;
     case "gmsortpick": jpPopover("gmsort", t, gmSortMenu(), "gmsort"); break;
     case "gmsort": gmView = t.getAttribute("data-v") || "nb"; lsSet("rp-gmview", gmView); renderSheet(); break;

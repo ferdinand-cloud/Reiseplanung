@@ -3878,13 +3878,13 @@ await test("Abgeschlossene Reise: Ansicht wie Beobachter, „Reise bearbeiten“
   ok(await page.locator("#jpMenu .sc-b.on").count()===0, "„Vergangene Reisen“ in der Liste noch hervorgehoben");
 });
 
-await test("Gemerkt (Entwurf C2): Kategorie-Kreise mit Mehrfachauswahl, Status-Menü, Ordnen nach Bezirk/Gruppe/Kategorie, Passt zu Tag als Kärtchen", async () => {
+await test("Gemerkt (Entwurf C2): Kategorie-Kreise mit Mehrfachauswahl, Umschalter Offen/Eingeplant/Zurückgestellt, Ordnen nach Bezirk/Gruppe/Kategorie/Tag, Passt zu Tag als Kärtchen", async () => {
   await seed(); const Y = await rp(`dayOf("p4")`);
   await rp(`(function(){ cur = "${Y}"; [["w1","Balthazar","essen",40.7226,-73.9981],["w2","Whitney","kultur",40.7396,-74.0089],["w3","Neiberhud","cafe",40.7258,-74.0021],["w4","Lombardi","essen",40.7216,-73.9956],["w5","Met","kultur",40.7794,-73.9632]].forEach(function(x){ T().places[x[0]] = {id:x[0], n:x[1], c:x[2], la:x[3], lo:x[4]}; }); T().places.p7.park = 1; catFilter = {}; gmStat = "open"; gmView = "nb"; setTripMode("edit"); tab = "wish"; setSheet("full"); renderAll(); return true; })()`); await page.waitForTimeout(300);
   if(!(await rp(`k2()`))) return;
-  const h = await rp(`(function(){ var b = $("body"); return {cats: b.querySelectorAll(".gm-cats .gmc").length, all: b.querySelector(".gm-cats .gmc[data-cat='']").getAttribute("aria-pressed"), chips: b.querySelectorAll(".fchips").length, tiles: b.querySelectorAll(".wtiles").length, st: b.querySelector(".gm-st").textContent, so: b.querySelector(".gm-so").textContent, cards: b.querySelectorAll(".gm-cards .gm-cd").length, secs: b.querySelectorAll("#wishRes .gm-sec").length }; })()`);
+  const h = await rp(`(function(){ var b = $("body"); return {cats: b.querySelectorAll(".gm-cats .gmc").length, all: b.querySelector(".gm-cats .gmc[data-cat='']").getAttribute("aria-pressed"), chips: b.querySelectorAll(".fchips").length, tiles: b.querySelectorAll(".wtiles").length, st: [].map.call(b.querySelectorAll(".gm-seg [data-act=gmst]"), function(x){ return x.textContent; }).join("|"), son: (b.querySelector(".gm-seg [aria-checked=true]")||{}).textContent, so: b.querySelector(".gm-so").textContent, cards: b.querySelectorAll(".gm-cards .gm-cd").length, secs: b.querySelectorAll("#wishRes .gm-sec").length }; })()`);
   ok(h.cats >= 3 && h.all==="true" && !h.chips && !h.tiles, "Kopf nicht als Kategorie-Kreise oder alte Chips/Kacheln noch da "+JSON.stringify(h));
-  ok(/^Offen · \d+/.test(h.st) && /Nach Bezirk/.test(h.so) && h.cards >= 1 && h.secs >= 1, "Leise Zeile, Kärtchen oder Abschnitte fehlen "+JSON.stringify(h));
+  ok(/^Offen \d+\|Eingeplant \d+\|Zurückgestellt \d+$/.test(h.st) && /^Offen/.test(h.son||"") && /Nach Bezirk/.test(h.so) && h.cards >= 1 && h.secs >= 1, "Leise Zeile, Kärtchen oder Abschnitte fehlen "+JSON.stringify(h));
   await shot("gemerkt-c2");
   // Mehrfachauswahl
   await click("#body .gmc[data-cat=essen]"); await page.waitForTimeout(150);
@@ -3893,12 +3893,21 @@ await test("Gemerkt (Entwurf C2): Kategorie-Kreise mit Mehrfachauswahl, Status-M
   ok(m.k==="essen,kultur" && m.ok && m.on===2, "Mehrfachauswahl der Kategorien klappt nicht "+JSON.stringify(m));
   await click("#body .gmc[data-cat='']"); await page.waitForTimeout(150);
   ok(await rp(`!catAny()`), "„Alle“ setzt die Kategorien nicht zurück");
-  // Status-Menü: Zurückgestellt
-  await click("#body .gm-st"); await page.waitForTimeout(200);
-  ok(await page.locator("#jpMenu[data-kind=gmst] [data-act=gmst]").count()===3, "Status-Menü ohne Offen/Eingeplant/Zurückgestellt");
-  await click("#jpMenu [data-act=gmst][data-v=parked]"); await page.waitForTimeout(200);
-  ok(await rp(`gmStat==="parked" && !!document.querySelector("#wishRes li.wi[data-id=p7]") && !document.querySelector("#body .gm-cards")`), "Zurückgestellt zeigt den zurückgestellten Ort nicht");
-  await click("#body .gm-st"); await page.waitForTimeout(200); await click("#jpMenu [data-act=gmst][data-v=open]"); await page.waitForTimeout(200);
+  // Umschalter (Ferdinand 20.12.2026): Zurückgestellt
+  const sg = await rp(`(function(){ var g = document.querySelector("#body .gm-seg"), r = g.getBoundingClientRect(), w = document.querySelector("#body .gm-cats").getBoundingClientRect(); return {w: r.width, cw: w.width}; })()`);
+  ok(sg.w > sg.cw * 0.8, "Umschalter nicht über die volle Breite "+JSON.stringify(sg));
+  await click("#body .gm-seg [data-v=parked]"); await page.waitForTimeout(200);
+  ok(await rp(`gmStat==="parked" && !!document.querySelector("#wishRes li.wi[data-id=p7]") && !document.querySelector("#body .gm-cards") && document.querySelector("#body .gm-seg [data-v=parked]").getAttribute("aria-checked")==="true"`), "Zurückgestellt zeigt den zurückgestellten Ort nicht");
+  // Eingeplant nach Tag: Abschnitt „Tag n“ mit p4
+  await click("#body .gm-seg [data-v=planned]"); await page.waitForTimeout(200);
+  await click("#body .gm-so"); await page.waitForTimeout(200);
+  ok(await page.locator("#jpMenu [data-act=dsopen]").count()===0, "„Auf Tage verteilen“ noch im Ordnen-Menü");
+  await click("#jpMenu [data-act=gmsort][data-v=tag]"); await page.waitForTimeout(200);
+  const tg = await rp(`(function(){ var n = days().filter(function(d){ return d.key===dayOf("p4"); })[0].n, h = [].map.call(document.querySelectorAll("#wishRes .gm-sec h4 span"), function(x){ return x.textContent; }); var s = [].filter.call(document.querySelectorAll("#wishRes .gm-sec"), function(x){ return x.querySelector("h4 span").textContent.indexOf("Tag "+n+" ·")===0; })[0]; return {h: h.join("|"), p4: !!(s && s.querySelector("li.wi[data-id=p4]")), so: document.querySelector("#body .gm-so").textContent}; })()`);
+  ok(tg.p4 && /Nach Tag/.test(tg.so), "Ordnen nach Tag: eingeplanter Ort nicht unter seinem Tag "+JSON.stringify(tg));
+  await click("#body .gm-seg [data-v=open]"); await page.waitForTimeout(200);
+  const tn = await rp(`[].map.call(document.querySelectorAll("#wishRes .gm-sec h4 span"), function(x){ return x.textContent; }).join("|")`);
+  ok(/^Nah an Tag \d+ · \d/.test(tn), "Offene Orte nicht unter „Nah an Tag n“: "+tn);
   // Ordnen nach Kategorie per Pop-up
   await click("#body .gm-so"); await page.waitForTimeout(200);
   ok(await page.locator("#jpMenu[data-kind=gmsort] [data-act=gmsort]").count() >= 3, "Ordnen-Menü ohne Bezirk/Kategorie/Entfernung");
@@ -8457,13 +8466,12 @@ await test("Wünsche zurückstellen, ein-/ausblenden, zurückholen, weiterhin l�
   ok(await rp(`!!T().places.p6`), "Zurückstellen hat den Wunsch gelöscht");
   await rp(`select(null); tab = "wish"; setSheet("full"); renderSheet();`); await page.waitForTimeout(300);
   ok(!(await visible("#wishRes li[data-id=p6]")), "Zurückgestellter Wunsch steht noch in der Wunschliste");
-  if(await rp(`k2()`)){ // Telefon (Gemerkt, Entwurf C2): Status-Menü in der leisen Zeile statt Kacheln
-    await click("#body .gm-st"); await page.waitForTimeout(150);
-    const pt = await page.locator("#jpMenu [data-act=gmst][data-v=parked]").innerText();
-    ok(pt.includes("Zurückgestellt") && pt.includes("1"), "Menüpunkt „Zurückgestellt“ fehlt");
-    await click("#jpMenu [data-act=gmst][data-v=planned]"); await page.waitForTimeout(150);
+  if(await rp(`k2()`)){ // Telefon (Gemerkt, Entwurf C2): Umschalter Offen/Eingeplant/Zurückgestellt statt Kacheln (20.12.2026)
+    const pt = await page.locator("#body .gm-seg [data-act=gmst][data-v=parked]").innerText();
+    ok(pt.includes("Zurückgestellt") && pt.includes("1"), "Umschalter „Zurückgestellt“ fehlt");
+    await click("#body .gm-seg [data-v=planned]"); await page.waitForTimeout(150);
     ok(await rp(`(function(){ var ids = Object.keys(T().places).filter(function(k){ return !P(k).of && dayOf(k); }); return ids.length > 0 && ids.every(function(k){ return !!document.querySelector('#wishRes li[data-id="'+k+'"]'); }); })()`), "„Schon eingeplant“ zeigt die eingeplanten Orte nicht");
-    await click("#body .gm-st"); await page.waitForTimeout(150); await click("#jpMenu [data-act=gmst][data-v=parked]"); await page.waitForTimeout(150);
+    await click("#body .gm-seg [data-v=parked]"); await page.waitForTimeout(150);
   } else {
     const pt = await page.locator("#wishRes .wtiles [data-act=wparked]").innerText();
     ok(pt.includes("Zurückgestellt") && pt.includes("1"), "Kachel „Zurückgestellt“ fehlt");
@@ -9375,13 +9383,13 @@ await test("Ziele: neue Reise bietet gemerkte Orte an, Besuch erscheint sofort i
   await rp(`document.getElementById("toast").hidden = true; true`);
   await rp(`tab = "wish"; renderSheet(); true`); await page.waitForTimeout(150);
   const ZK = await rp(`k2()`), ZS = ZK ? "#jpMenu [data-act=zoffer]" : "#body .wtiles [data-act=zoffer]";
-  if(ZK){ await click("#body .gm-st"); await page.waitForTimeout(150); }
+  if(ZK){ await click("#body .gm-so"); await page.waitForTimeout(150); }
   const zt = await page.locator(ZS).innerText();
   ok(zt.includes("2") && /Im Ziel gemerkt|Aus deinen Zielen/.test(zt), "„Im Ziel gemerkt“ in der Wunschliste fehlt");
   await shot("wunsch-kacheln");
   await click(ZS); await page.waitForTimeout(150);
   await click("#cfPop .cf-ok"); await page.waitForTimeout(200);
-  if(ZK){ await click("#body .gm-st"); await page.waitForTimeout(150); }
+  if(ZK){ await click("#body .gm-so"); await page.waitForTimeout(150); }
   ok(await page.locator(ZK ? "#jpMenu [data-act=zoffer]" : "#body [data-act=zoffer]:not([disabled])").count()===0, "Angebot bleibt nach dem Übernehmen stehen");
   if(ZK) await rp(`closeJpMore(); true`);
   ok(await rp(`Object.keys(T().places).filter(function(k){ return T().places[k].zl; }).length`)===2, "Orte nicht übernommen");
@@ -10339,22 +10347,10 @@ await test("Öffnungszeiten (online): Warnung bei später Uhrzeit, Anzeige in de
   await rp(`closeJPop(); cur = dayOf("p3"); tab = "plan"; renderAll(); true`); await page.waitForTimeout(300);
   ok(await rp(`var r = document.querySelector('.st[data-id="p3"] .ohx'); !!r && /zu/.test(r.textContent)`), "Hinweis im Tagesplan fehlt");
 });
-await test("Tagesvorschlag: angezeigte Wünsche nach Nähe auf die übrigen Tage verteilen", async () => {
-  await seed();
-  await rp(`[["q1","Bryant Park",40.7536,-73.9832],["q2","Grand Central",40.7527,-73.9772],["q3","DUMBO",40.7033,-73.9881],["q4","Brooklyn Museum",40.6712,-73.9636]].forEach(function(r){ T().places[r[0]] = {id:r[0], n:r[1], c:"sight", la:r[2], lo:r[3], list:"l_main", note:"", addr:"x"}; });
-    save(); tab = "wish"; renderAll(); true`);
-  await page.waitForTimeout(200);
-  if(await page.locator("#body .gm-so").count()){ await click("#body .gm-so"); await page.waitForTimeout(150); await click("#jpMenu [data-act=dsopen]"); } else await click("[data-act=dsopen]");
-  await page.waitForTimeout(200);
-  ok(await page.locator("#catPop .ds-day").count() >= 2, "Vorschau zeigt keine Tage");
-  await shot("tage-verteilen");
-  const n = await rp(`dsPool().length`);
-  await click("#catPop [data-act=dsapply]"); await page.waitForTimeout(250);
-  ok(await rp(`dsPool().length`)===0 && n >= 5, "Nicht alle Wünsche verteilt");
-  ok(await rp(`var tk = todayKeySafe(); ["q1","q2","q3","q4","p6","p7"].every(function(id){ var k = dayOf(id); return k && k >= tk; })`), "Wunsch auf vergangenen Tag gelegt");
-  ok(await rp(`dayOf("q1")===dayOf("q2")`), "Nahe Orte (Bryant Park, Grand Central) auf verschiedene Tage verteilt");
-  ok(await rp(`ord(days().filter(function(d){ return d.key===cur; })[0].key).slice(0,3).join()==="p1,p2,p3"`), "Bereits geplante Stopps verändert");
-  ok((await page.locator("#toast").innerText()).includes("verteilt"), "Hinweis mit Rückgängig fehlt");
+await test("Gemerkt: „Auf Tage verteilen“ ist entfernt (Ferdinand 20.12.2026)", async () => {
+  await seed(); await rp(`tab = "wish"; renderAll(); true`); await page.waitForTimeout(200);
+  ok(await page.locator("[data-act=dsopen]").count()===0 && await rp(`typeof openDaySug==="undefined"`), "„Auf Tage verteilen“ noch vorhanden");
+  if(await page.locator("#body .gm-so").count()){ await click("#body .gm-so"); await page.waitForTimeout(150); ok(await page.locator("#jpMenu [data-act=dsopen]").count()===0, "„Auf Tage verteilen“ im Ordnen-Menü"); }
 });
 await test("Offline-Paket: ÖPNV und Bezirke aller Ziele der Reise mitladen (Lissabon, Porto)", async () => {
   const OVQ = [];
