@@ -1727,4 +1727,4 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Symptom (Ferdinand): Im Chat Favorit setzen (Chat-Info-Kreis oder ⋯), beim Zurück zur Übersicht erscheint dort das Pop-up „Zu Favoriten hinzugefügt“.
 - Ursache: `ChatModell.favorisieren` setzt immer `modell.hinweis`; angezeigt wird der nur als Alert in `ChatSeite` (Übersicht). Im geöffneten Chat sieht man ihn nicht, er wartet bis zum Zurück.
 - Lösung (iphone/chat-kopf): `favorisieren(_:_:hinweisen:)`, aus dem Chat mit `hinweisen: false` – dort zeigt der Kreis (blau/Stern) den Zustand. Halten-Menü in der Übersicht meldet weiter.
-- Test: Mac-Prüfer (Chat-Info › Favorit, zurück zur Übersicht, kein Alert).
+- Test: Oberflächentest `ChatAblaufTests.testFavoritImChatOhneSpaetenHinweis` (Chat-Info › Favorit an/aus, zurück zur Übersicht, kein Alert).
