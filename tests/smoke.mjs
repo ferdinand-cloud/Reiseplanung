@@ -3998,7 +3998,8 @@ await test("Profil: Reisen ohne ⋯ (Reiseseite), Titelbild in den Reise-Einstel
   ok(await page.locator("#cvPop .cv-p[data-act=cvph]").count() > 0, "Titelbild: Fotos der Reise fehlen");
   ok(await page.locator("#cvPop [data-act=cvmo]").count()===12, "Titelbild: Motive fehlen (6 allgemein + 6 Städte): "+await page.locator("#cvPop .cv-g2 [data-act=cvmo]").count()+"/"+await page.locator("#cvPop .cv-hr [data-act=cvmo]").count()+" "+await rp(`T().name+" "+JSON.stringify(T().orte)`));
   ok(await page.locator("#cvPop [data-act=cvauto] .cv-o.on").count()===1 && await rp(`$("cvPop").querySelector(".cv-go").disabled`), "Titelbild: Automatisch nicht als eingestellt markiert");
-  const fb = await page.locator("#cvPop .cv-go").boundingBox(); ok(fb && fb.y + fb.height <= 844, "Übernehmen liegt nicht im Bild");
+  // erst nach dem Einfahren messen (im Volllauf lief der Bereich beim Messen noch von unten herein)
+  ok(await page.waitForFunction(() => { const b = document.querySelector("#cvPop .cv-go"); return b && b.getBoundingClientRect().bottom <= innerHeight; }, null, {timeout:3000}).then(() => true).catch(() => false), "Übernehmen liegt nicht im Bild");
   await shot("titelbild-auswahl");
   // Motiv: Vorschau ändert sich sofort, gespeichert erst mit „Übernehmen“
   await click("#cvPop .cv-g2 [data-act=cvmo][data-v=strand]");
@@ -4149,7 +4150,7 @@ await test("Titelbild-Auswahl: viele Fotos als sauberes Raster, nur sichtbare ge
   await rp(`(function(){ var t = S.trips.t_test, ids = []; for(var i = 0; i < 90; i++){ var id = "phx"+i; ids.push(id); PHC[id] = PHC["ph_"+["a","b","c"][i%3]]; } t.photos.p4 = t.photos.p4.concat(ids); PROF = {name:"tester"}; openProfile(); })()`);
   await page.waitForTimeout(300);
   await pfSet("t_test");
-  await click("#plView .rs-cvchg"); await click("#cvPop [data-act=cvmode][data-v=photo]");
+  await click("#plView .rs-cvchg"); await click("#cvPop [data-act=cvall]");   // Entwurf A (20.12.2026): „Alle n“ öffnet das Raster
   await page.waitForTimeout(900);
   const g = await page.evaluate(() => { const b = [...document.querySelectorAll("#cvPop .cv-grid button")].slice(0, 6).map(x => x.getBoundingClientRect());
     return {n: document.querySelectorAll("#cvPop .cv-grid button").length, w: b[0].width, h: b[0].height, row2: b[3].top - b[0].top, loaded: document.querySelectorAll("#cvPop .cv-grid img[src]").length}; });
@@ -6037,7 +6038,7 @@ await test("REGELN 08.12.: frühere Mitte-Pop-ups von unten, × rechts, Hauptakt
   await seed();
   // Geometrie des offenen Bereichs: unten bündig, volle Breite, × in der rechten Hälfte, Hauptaktion (pf-go/sh-go/.row .btn) unten, volle Breite, blau
   const geo = (root) => rp(`(function(){ var c = document.querySelector(${JSON.stringify(root)}); if(!c) return null; var r = c.getBoundingClientRect();
-    var x = c.querySelector(".pop-head .x, .sh-head .sh-x[aria-label=Schließen], :scope > .ag-x"), go = c.querySelector(".pop-foot .pf-go, .sh-foot .sh-go, .row > .btn:not(.g)");
+    var x = c.querySelector(".pop-head .x, .sh-head .sh-x[aria-label=Schließen], :scope > .ag-x"), go = c.querySelector(".pop-foot .pf-go, .sh-foot .sh-go, .cv-foot .cv-go, .row > .btn:not(.g)");
     var xr = x ? x.getBoundingClientRect() : null, gr = go ? go.getBoundingClientRect() : null;
     return JSON.stringify({b:Math.round(innerHeight - r.bottom), w:Math.round(r.width), iw:innerWidth, x:xr ? Math.round((xr.left + xr.right)/2 - (r.left + r.right)/2) : null,
       go:gr ? {w:Math.round(gr.width), cw:Math.round(r.width), bot:Math.round(r.bottom - gr.bottom), bg:getComputedStyle(go).backgroundColor} : null, acc:getComputedStyle(document.documentElement).getPropertyValue("--accent").trim()}); })()`).then(JSON.parse);
@@ -6045,7 +6046,7 @@ await test("REGELN 08.12.: frühere Mitte-Pop-ups von unten, × rechts, Hauptakt
   const cases = [
     ["PDF", `pdfAsk()`, "#pdfPop > .pop-card", true, `$("pdfPop").hidden = true`],
     ["Passwort", `pwOpen("")`, "#pwPop > .pop-card", true, `pwClose()`],
-    ["Titelbild", `openCoverPick("t_test", "trip"); CVP.mode = "letters"; renderCoverPick()`, "#cvPop > .pop-card", true, `$("cvPop").hidden = true; CVP = null`],
+    ["Titelbild", `openCoverPick("t_test", "trip")`, "#cvPop > .pop-card", true, `cvClose()`],
     ["Text zum Foto", `captPrompt(["ph_a"], true)`, "#capPop > .pop-card", true, `$("capPop").hidden = true; $("capPop").innerHTML = ""`],
     ["Einplanen", `PLANCTX = {pid:"p6", name:"Joe's Pizza"}; planAsk()`, "#planPop > .pop-card", false, `planPopClose(); PLANCTX = null`],
     ["Mitreisende", `shOpen("t_test")`, "#shPop > .ag-card", false, `shClose()`],

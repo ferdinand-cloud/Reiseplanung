@@ -47,6 +47,8 @@ Pausiert (Grundumfang fertig): Standort/Startseite, Wunschliste/Rückblick, Stor
 | Tagesleiste nach links einklappen, Punktlinie (20.12.) | `Karte/TagesLinieEinklappen.swift` (neu), Kern `TagesleisteEinklappen.swift` (+ `TagesleisteEinklappenTests`); kleiner Eingriff `Karte/KarteSeite.swift` (Tageslinie in `TagesLinieEinklappbar`), Oberflächentest `KarteAblaufTests.testTagesleisteEinklappenUndAusklappen` | Tagesleiste nach links einklappen | `iphone/tagesleiste-einklappen` |
 | Gewählten Tag auf der Karte behalten (20.12.) | kleine Eingriffe `Karte/KarteSeite.swift` (`gestartetFuer` in `reiseStarten`), `Karte/KartenTeile.swift` (`accessibilityValue` der Tageskapsel), Test `KarteAblaufTests.testGewaehlterTagBleibtNachReiterwechsel` | Gewählten Tag auf der Karte behalten | `iphone/karte-tag-behalten` |
 
+| Status der Reise in den Reise-Einstellungen oben mit Rückfrage (20.12.) | kleiner Eingriff `Planer/ReiseEinstellungen.swift` (Abschnitt „Status“ unter Name, Knopf Abschließen/Wieder öffnen, Alert) | Reisestatus oben mit Bestätigung | `iphone/reisestatus` |
+
 Regeln:
 - Nur in den eigenen Ordnern ändern. Neue Kern-Logik als **neue Datei** in `Kern/Sources/YovamoKern/` mit eigenem Namen (z. B. `Chat….swift`) plus Tests in `Kern/Tests/`; bestehende Kern-Dateien, `project.yml` (z. B. neue Firebase-Produkte) und `Yovamo/Haupt/` nur nach Absprache mit dem Haupt-Thread.
 - Schreiben: Reisen nur über `ReiseSpeicher` (Vertrag DATENMODELL.md „Reise schreiben ohne eigenen Filter“, Server-Filter live seit 13.12.); andere Sammlungen nach DATENMODELL.md und Regeln. Lückenliste: `LUECKEN.md`.
