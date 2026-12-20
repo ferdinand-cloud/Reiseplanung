@@ -1107,7 +1107,9 @@ await test("Effekte: kleine Effekte – „Alle anzeigen“ klappt weich auf, le
   ok(/grab/.test(gr.log) && Math.abs(parseFloat((gr.s.match(/,\s*(-?[\d.]+)px/) || [])[1]) - gr.y) <= 1, "Fahrender Bereich lässt sich nicht greifen (bleibt nicht unter dem Finger stehen): "+JSON.stringify(gr));
   // Wisch-Fläche (R3-6): erst neutral, ab der Schwelle gedämpft gefärbt, Symbol gleich groß
   const sw = {}; await rp(`var d = document.createElement("div"); d.innerHTML = "<div class=\\"nt-sw swr-on\\"><span class=\\"nt-swl\\"></span><span class=\\"nt-swr\\"><svg></svg></span></div>"; document.body.appendChild(d);
-    d.id = "fxSw"; var w = d.firstChild; window.__swa = getComputedStyle(w.querySelector(".nt-swr")).backgroundColor; w.classList.add("far"); true`); await page.waitForTimeout(350);
+    d.id = "fxSw"; var w = d.firstChild; window.__swa = getComputedStyle(w.querySelector(".nt-swr")).backgroundColor; w.classList.add("far"); true`);
+  // auf die fertige Farbe warten statt fest 350 ms: unter Last war der Übergang (0,22 s) noch unterwegs → rgba(194,89,80,.906) (20.12.2026)
+  await page.waitForFunction(() => { const e = document.querySelector("#fxSw .nt-swr"); return !!e && !e.getAnimations().length && getComputedStyle(e).backgroundColor==="rgb(196, 88, 79)"; }, null, {timeout:4000}).catch(() => {});
   Object.assign(sw, await rp(`var d = $("fxSw"), w = d.firstChild, o = {a:__swa, b:getComputedStyle(w.querySelector(".nt-swr")).backgroundColor, sv:getComputedStyle(w.querySelector(".nt-swr svg")).transform}; d.remove(); o`));
   ok(/rgba\(118, 118, 128/.test(sw.a) && /rgb\(196, 88, 79\)/.test(sw.b) && sw.sv==="none", "Wisch-Fläche färbt sich nicht gedämpft: "+JSON.stringify(sw));
   // Route unterwegs ruhig (R2-18) und Tastatur-Kurve (R6-14)
