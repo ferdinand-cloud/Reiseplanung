@@ -12,7 +12,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Offline verfügbar als Schalter mit Rückfrage](wartet-auf-dich/2026-12-20-offline-schalter.md) – Entwurf A, B oder C für den Offline-Schalter · Vorschläge in Projektdateien offline-schalter/ · Thread: Offline verfügbar als Schalter mit Rückfrage
 - [Reise-Menü in klare Bereiche teilen](wartet-auf-dich/2026-12-20-reise-menue-bereiche.md) – Reise-Menü-Bereiche A Inseln / B Karten mit Kopfzeile / C Trennbänder · Vorschläge in Projektdateien reise-menue-bereiche/ · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCwyfTYRMjtWRBhYUkoDmpb)
 
-## Zu testen am iPhone (122)
+## Zu testen am iPhone (123)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
@@ -129,6 +129,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Nachrichten auswählen wie WhatsApp (Weiterleiten + Löschen)](zu-testen/2026-12-20-nachrichten-auswaehlen-whatsapp.md)
 - [Planer: Ziele und Verkehrsmittel, Unterkunft und Tage klar trennen](zu-testen/2026-12-20-planer-ziele-verkehrsmittel.md) – Planer als Reisefaden – Ziel antippen klappt Unterkunft und Tage auf, Fahrt zwischen den Zielen ändern, Hinreise und Abreise einstellen (Flug: „Flugdaten eintragen“), Ziel gedrückt halten und verschieben · v1200 (Web; iPhone-App folgt)
 - [Reisestatus oben mit Bestätigung](zu-testen/2026-12-20-reisestatus-oben-bestaetigung.md) – Reise-Einstellungen › Status unter dem Namen, „Abschließen“/„Wieder öffnen“ fragt nach · v1197
+- [Schieberegler richtig einfärben](zu-testen/2026-12-20-schieberegler-einfaerben.md) – iPhone-App › Reise-Menü › Reise ankündigen: Schalter an = Akzentblau (wie Web), auch in anderen Bereichen von unten · iPhone-App nach Sammellauf
 - [Startpunkt der Route im Unterwegs-Menü klarmachen](zu-testen/2026-12-20-startpunkt-route-klar.md) – Tagesplan › Etappe antippen › „Unterwegs“ zeigt Von/Nach, „Ändern“ wechselt zwischen vorherigem Stopp und Mein Standort · Web v1194 · iPhone abdca2c7 (Zweig iphone/startpunkt-route, über den Sammellauf)
 - [Suchfeld auf der Suchseite oben fixieren](zu-testen/2026-12-20-suchfeld-oben-fixieren.md) – Suche (Reiter „Suchen“) – Feld bleibt beim Herunterziehen stehen; Treffer runterscrollen → Feld weg, ein Stück hoch → Feld wieder da · Web v1191 (live); iPhone-App sobald Zweig iphone/suche-feld im Sammellauf nach main kam
 - [Tagesleiste nach links einklappen](zu-testen/2026-12-20-tagesleiste-einklappen.md) – Auf der Karte die kleine Tagesleiste (Kreise links) nach links wischen → sie wird zur schmalen Punktlinie mit Pfeil; Punktlinie antippen oder nach rechts ziehen → Leiste klappt wieder aus · Web v1193 · iPhone in main (c9aa83d, nach „beides neu holen“)
