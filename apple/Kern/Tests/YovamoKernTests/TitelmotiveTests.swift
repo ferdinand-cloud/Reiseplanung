@@ -32,7 +32,7 @@ struct TitelmotiveTests {
         #expect(Titelmotive.anzeige(cover: try c(#"{"st":"st:trips/x/titel/abc123"}"#), fotos: fotos, reise: "t") == "p2")   // fremde Reise
         #expect(Titelmotive.anzeige(cover: try c(#"{"st":"st:trips/t/titel/../fotos/p1"}"#), fotos: fotos, reise: "t") == "p2")
         #expect(Titelmotive.anzeige(cover: try c(#"{"ph":"p1"}"#), fotos: fotos, reise: "t") == "p1")
-        #expect(Titelmotive.anzeige(cover: try c(#"{"txt":1,"col":"#D69189"}"#), fotos: fotos, reise: "t") == nil)
+        #expect(Titelmotive.anzeige(cover: try c(##"{"txt":1,"col":"#D69189"}"##), fotos: fotos, reise: "t") == nil)
         #expect(Titelmotive.art(cover: try c(#"{"mo":"paris"}"#)) == "motif")
         #expect(Titelmotive.art(cover: try c(#"{"st":"st:trips/t/titel/a"}"#)) == "library")
         #expect(Titelmotive.art(cover: nil) == "auto")
