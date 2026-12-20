@@ -51,6 +51,8 @@ final class ReiseModell {
         self.id = id
         self.ich = uid
         self.beobachter = beobachter
+        // Ohne Firebase (Vorschau/Oberflächentest) stürzt Firestore.firestore() ab: nichts laden (Fehler 20.12.2026)
+        guard FirebaseStart.an else { laedt = false; return }
         laedt = true
         let ref = Firestore.firestore().collection("trips").document(id)
         horcher.append(ref.addSnapshotListener { [weak self] s, f in
