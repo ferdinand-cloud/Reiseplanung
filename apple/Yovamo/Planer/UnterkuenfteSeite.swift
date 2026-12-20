@@ -83,7 +83,7 @@ struct UnterkuenfteSeite: View {
 
     /// erste Lücke, sonst die ganze Reise
     private var standardZeitraum: (von: String, bis: String) {
-        if let s = reise.planZiele.flatMap({ reise.nachtAbschnitte($0) }).first(where: { $0.unterkunft == nil }) { return (s.von, s.bis) }
+        if let s = reise.offeneNachtAbschnitte.first { return (s.von, s.bis) }
         return (reise.start, reise.ende)
     }
 
@@ -135,7 +135,7 @@ struct UnterkuenfteSeite: View {
 
     /// Nächte als Balken (Web `.sy-bar`): gebucht = Akzent, frei = schraffiert; Wochentag darunter; Zusammenfassung
     private var leiste: some View {
-        let offen = reise.planZiele.flatMap { reise.nachtAbschnitte($0) }.filter { $0.unterkunft == nil }
+        let offen = reise.offeneNachtAbschnitte
         let offenText = offen.prefix(2).map { "\(Datum.kurz($0.von))–\(Datum.kurz($0.bis))" }.joined(separator: ", ")
         return VStack(spacing: 6) {
             HStack(spacing: 3) {
@@ -164,7 +164,7 @@ struct UnterkuenfteSeite: View {
     /// Gebuchte Unterkünfte in Zeitfolge, fehlende Nächte als gestrichelte Karte dazwischen
     @ViewBuilder private var gebuchtUndLuecken: some View {
         let hs = reise.hotels.sorted { $0.von < $1.von }
-        let fehlt = beobachter ? [] : reise.planZiele.flatMap { reise.nachtAbschnitte($0) }.filter { $0.unterkunft == nil }
+        let fehlt = beobachter ? [] : reise.offeneNachtAbschnitte
         if !hs.isEmpty || !fehlt.isEmpty {
             Ueberschrift(text: "Gebucht")
             let eintraege: [(String, Hotel?, NachtAbschnitt?)] = (hs.map { ($0.von, $0, nil) } + fehlt.map { ($0.von, nil, $0) }).sorted { $0.0 < $1.0 }
