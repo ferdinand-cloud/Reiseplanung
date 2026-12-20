@@ -4,4 +4,6 @@ Eingang: 2026-12-20 · Quelle: Projektchat (IMG_3571) · Thread: Löschen-Menü 
 
 Das Menü von unten nach Linkswischen auf einen Ort („Zurück in Gemerkt“ / „Löschen“) gefällt Ferdinand nicht. Drei neue Entwürfe als Bilder, noch nichts bauen.
 
-Entscheiden: Aussehen des Menüs – A Ruhige Liste, B Runde Knöpfe oder C Zwei Kapseln · Vorschläge in Projektdateien loeschen-menue-tagesleiste/ (vergleich.png)
+Entschieden 20.12.: gar kein Menü, Wischen wie im Tagesplan.
+
+Prüfen: Tagesleiste auf der Karte – Ort nach links wischen löscht (Rückgängig in der Meldung), nach rechts wischen legt ihn zurück in Gemerkt, Herausziehen legt zurück in Gemerkt; kein Menü mehr · v1189 (Web); iPhone-App folgt über Zweig iphone/tagesleiste-wischen (dort ebenso, auch im Tagesplan: Löschen sofort mit Rückgängig)

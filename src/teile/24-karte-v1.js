@@ -444,7 +444,7 @@ function kvPoiAt(x, y){ if(!kvBase()) return null;
 /* ---- Orte in der offenen Tagesleiste verschieben (Ferdinand 09.12.2026, Punkt 5) ----
    Gedrückt halten (KVLP) hebt den Ort an; er schwebt dann genau wie beim Hineinziehen von der Karte als Karte über dem Finger (kvDropHint),
    die anderen Einträge gleiten an der passenden Stelle sanft beiseite. Loslassen in der Leiste = neue Stelle. Aus der Leiste herausgezogen
-   zeigt die Karte „Loslassen zum Entfernen“; Loslassen fragt: nach Gemerkt oder löschen (Ferdinand: „Nachfragen, welches“). */
+   zeigt die Karte „Loslassen: zurück in Gemerkt“; Loslassen nimmt den Ort aus dem Tag (Ferdinand 20.12.2026: kein Menü mehr; Platzhalter: löschen). */
 var KVLP = 300, KVRD = null; // wie Punkte auf der Karte halten (mvStart nach 300 ms, Ferdinand 09.12.2026)
 (function(){
   var lp = null, eat = 0;
@@ -461,7 +461,7 @@ var KVLP = 300, KVRD = null; // wie Punkte auf der Karte halten (mvStart nach 30
     var rb = (r.querySelector(".kvp-st") || r).getBoundingClientRect(); kvLiftY = y - (rb.top + rb.height/2);
     KVRD = {id:id, pid:pid, x:x, y:y, out:false}; eat = Date.now() + 600; kvDragOn(true); noSel(); move(x, y); }
   function outCard(x, y){ var c = kvLiftCard(KVRD.id), d = kvDropRect(); c.classList.add("kvl-out"); c.classList.add("kvl-on");
-    var sm = c.querySelector(".kvl-t small"); if(sm && sm.textContent!=="Loslassen zum Entfernen") sm.textContent = "Loslassen zum Entfernen";
+    var sm = c.querySelector(".kvl-t small"), tx = kvCanMerk(KVRD.id) ? "Loslassen: zurück in Gemerkt" : "Loslassen zum Löschen"; c.classList.toggle("kvl-del", !kvCanMerk(KVRD.id)); if(sm && sm.textContent!==tx) sm.textContent = tx;
     var w = d ? d.r.width - 12 : 260; c.style.width = Math.round(w)+"px"; c.style.left = Math.round(Math.max(6, Math.min(innerWidth - w - 6, x - w/2)))+"px";
     c.style.transform = "translate3d(0,"+Math.round(y - kvLiftY - 22)+"px,0)"; }
   function move(x, y){ if(!KVRD) return; KVRD.x = x; KVRD.y = y; var d = kvDropRect(), on = kvIn(d, x, y);
@@ -472,26 +472,27 @@ var KVLP = 300, KVRD = null; // wie Punkte auf der Karte halten (mvStart nach 30
     var fin = function(){ KVRD = null; kvDragOn(false); kvLiftY = KVLIFT; };
     if(cancel){ fin(); kvDropOff(); return; }
     if(!R.out){ kvDropAt(R.x, R.y, R.id); fin(); kvDropOff(); if(!$("kvPlan").hidden) kvPlanRender(); return; }
-    fin(); kvDropOff(); kvRowAsk(R.id); }
-  /* gleiche Rückfrage für Herausziehen und Wischen von rechts nach links (Ferdinand 09.12.2026: Löschen = überall rechts→links).
-     Aussehen (Ferdinand 20.12.2026, ersetzt Entwurf C „Menü an der Zeile“): Rückfrage von unten wie überall (askChoice/#cfPop, Entwurf C 11.12.)
-     mit genau zwei Wahlen „Zurück in Gemerkt“ und „Löschen“, darunter Abbrechen; Wegwischen/Tipp daneben = Abbrechen. */
-  function kvRowAsk(id){ var p = P(id), D = dayByKey(dayOf(id) || cur); if(!p) return;
-    askChoice("„"+(p.n || "Ort")+"“ aus "+(D ? "Tag "+D.n : "dem Tag")+" entfernen?", "", [
-      {lbl:"Zurück in Gemerkt", sub:"Bleibt in der Reise", fn:function(){ unplan(id); renderAll(); }},
-      {lbl:"Löschen", sub:"Aus der Reise entfernen", cls:"del", fn:function(){ deletePlace(id); }}]); }
-  /* Wischen von rechts nach links auf einem Ort der Leiste: Zeile folgt dem Finger, dahinter gedämpft rot „Entfernen“; über die Wisch-Schwelle
-     (Hälfte oder Schwung, wischGo) → Rückfrage; Abbrechen oder Entscheidung → Zeile gleitet zurück. Nach rechts passiert nichts. */
+    fin(); kvDropOff(); kvRowOut(R.id); }
+  /* Kein Menü mehr (Ferdinand 20.12.2026, ersetzt die Rückfrage von unten): Wischen wie im Tagesplan. Rechts → links = Löschen (mit Rückgängig),
+     links → rechts = zurück in Gemerkt (mit Rückgängig; nicht bei erledigten Stopps und Platzhaltern, weiterer Besuch = „Besuch entfernen“).
+     Herausziehen = zurück in Gemerkt; was nicht nach Gemerkt kann (Platzhalter), wird gelöscht. */
+  function kvCanMerk(id){ var p = P(id); return !!p && p.k!=="slot"; }
+  function kvRowOut(id){ if(kvCanMerk(id)){ unplan(id); renderAll(); } else deletePlace(id); }
+  /* Die Zeile folgt dem Finger, dahinter steht, was passiert (gedämpft, über der Wisch-Schwelle kräftig: rot Löschen, blau Gemerkt);
+     über die Schwelle (Hälfte oder Schwung, wischGo) gleitet sie ganz hinaus und es passiert sofort, sonst gleitet sie zurück. */
   var sw = null;
-  function swMove(x, y){ var dx = x - sw.x; if(!sw.on){ if(Math.abs(dx) < 8 && Math.abs(y - sw.y) < 8) return false; if(Math.abs(dx) <= Math.abs(y - sw.y)){ sw = null; return false; } sw.on = true; lpStop(); sw.r.classList.add("kvsw"); sw.st.style.transition = "none"; }
-    var now = performance.now(); sw.v = (sw.lx - x) / Math.max(1, now - sw.lt); sw.lx = x; sw.lt = now;
-    sw.dx = Math.max(0, -dx); sw.st.style.transform = "translate3d("+(-sw.dx).toFixed(1)+"px,0,0)"; sw.r.classList.toggle("far", sw.dx > sw.r.offsetWidth * WISCH.half); return true; }
+  function swMove(x, y){ var dx = x - sw.x; if(!sw.on){ if(Math.abs(dx) < 8 && Math.abs(y - sw.y) < 8) return false; if(Math.abs(dx) <= Math.abs(y - sw.y)){ sw = null; return false; }
+      var id = sw.r.getAttribute("data-id"), p = P(id); sw.rt = kvCanMerk(id) && !T().done[id];
+      if(dx > 0 && !sw.rt){ sw = null; return false; }
+      sw.on = true; lpStop(); sw.r.classList.add("kvsw"); sw.r.setAttribute("data-swr", p && p.of ? "Besuch entfernen" : "Gemerkt"); sw.st.style.transition = "none"; }
+    var now = performance.now(), d = sw.rt ? dx : Math.min(0, dx); sw.v = Math.abs(sw.lx - x) / Math.max(1, now - sw.lt); if((x - sw.lx) * d < 0) sw.v = 0; sw.lx = x; sw.lt = now;
+    sw.dx = d; sw.st.style.transform = "translate3d("+d.toFixed(1)+"px,0,0)"; sw.r.classList.toggle("kvsw-r", d > 0); sw.r.classList.toggle("far", Math.abs(d) > sw.r.offsetWidth * WISCH.half); return true; }
   function swEnd(){ var S0 = sw; sw = null; if(!S0 || !S0.on) return; eat = Date.now() + 400;
-    var back = function(){ S0.st.style.transition = "transform .3s "+EASE.sheet; S0.st.style.transform = ""; S0.r.classList.remove("far");
-      setTimeout(function(){ S0.st.style.transition = ""; S0.r.classList.remove("kvsw"); }, 320); };
-    if(wischGo(S0.dx, S0.r.offsetWidth, S0.v)){ S0.st.style.transition = "none"; S0.st.style.transform = ""; S0.r.classList.remove("far", "kvsw"); void S0.st.offsetWidth; S0.st.style.transition = "";
-      kvRowAsk(S0.r.getAttribute("data-id")); }
-    else back(); }
+    var w = S0.r.offsetWidth, id = S0.r.getAttribute("data-id");
+    if(wischGo(Math.abs(S0.dx), w, S0.v)){ var rt = S0.dx > 0; S0.r.classList.add("far"); S0.st.style.transition = "transform .2s "+EASE.sheet; S0.st.style.transform = "translate3d("+(rt ? w : -w)+"px,0,0)";
+      setTimeout(function(){ if(!P(id)) return; if(rt){ unplan(id); renderAll(); } else deletePlace(id); }, 200); }
+    else { S0.st.style.transition = "transform .3s "+EASE.sheet; S0.st.style.transform = ""; S0.r.classList.remove("far");
+      setTimeout(function(){ S0.st.style.transition = ""; S0.r.classList.remove("kvsw", "kvsw-r"); }, 320); } }
 
   document.addEventListener("click", function(e){ if(Date.now() < eat && e.target.closest && e.target.closest("#kvPlan")){ e.stopPropagation(); e.preventDefault(); } }, true);
   document.addEventListener("contextmenu", function(e){ if((lp || KVRD) && e.target.closest && e.target.closest("#kvPlan")) e.preventDefault(); });
