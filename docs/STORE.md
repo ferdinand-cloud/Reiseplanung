@@ -18,7 +18,7 @@ Pflege: Wer etwas an Melden/Blockieren/Konto löschen/Datenerhebung ändert, pas
 | Konto löschen in der App (5.1.1 v) | seit v397 (im Browser) | über Server-Function `kontoLoeschen` (13.12.2026, Hochladen mit Freigabe) | Web-App später auch auf die Function umstellen |
 | Anmeldung mit Apple (4.8) | nicht nötig: nur eigene E-Mail-Anmeldung | dto. | Pflicht, sobald Google-/Facebook-Login dazukommt |
 | Demo-Zugang für die Prüfung (2.1) | — | — | eigenes Prüf-Konto mit Beispielreise anlegen (Ferdinand entscheidet) |
-| Privacy Manifest | — | `apple/Yovamo/App/PrivacyInfo.xcprivacy` (21.12.: + ungefährer Standort, Produktinteraktion; Zweig `iphone/store-angaben`) | „Andere Finanzinfos“ (Abrechnung) entscheidet Ferdinand |
+| Privacy Manifest | — | `apple/Yovamo/App/PrivacyInfo.xcprivacy` (21.12.: + ungefährer Standort, Produktinteraktion; Zweig `iphone/store-angaben`) | + Andere Finanzinfos (Abrechnung, Ferdinand 21.12.) |
 | Exportkontrolle | — | `ITSAppUsesNonExemptEncryption = NO` steht in project.yml | — |
 | DSA-Händlerstatus (EU) | — | — | „kein Händler“, solange kostenlos und ohne Einnahmen |
 | Kommerzielle Nutzbarkeit der Dienste | — | — | siehe Memory „kommerzielle-nutzung-dienste“ (Transitous, GitHub Pages, Google Fonts) |
@@ -51,7 +51,7 @@ Keine Daten zum Tracking. Alle folgenden: **mit Identität verknüpft**, Zweck *
 | Kennungen › Geräte-ID | Push-Token (FCM/APNs), App Check |
 | Standort › Ungefährer Standort | Freunde-Standort „nur Stadt“ (seit 21.12. ergänzt) |
 | Nutzungsdaten › Produktinteraktion | Online-Status, Lesezeiten, Story-Aufrufe, Gefällt mir/Merken (seit 21.12. ergänzt) |
-| Finanzinformationen › Andere Finanzinfos | Abrechnung – Entscheidung Ferdinand offen (Empfehlung: angeben) |
+| Finanzinformationen › Andere Finanzinfos | Abrechnung (Ferdinand 21.12.: angeben) |
 | Standort › Genauer Standort | Standort mit Freunden/Mitreisenden teilen (auf dem Server) |
 | Nutzerinhalte › Fotos oder Videos | Reise-, Chat- und Story-Fotos |
 | Nutzerinhalte › Audiodaten | Sprachnachrichten |
