@@ -4301,7 +4301,7 @@ body.ro .navtools [data-act="addpop"]{display:none}
 /* Rechner mit Maus: Tag wird im Kopf der Planung gewählt – Tagesleiste auf der Karte nicht doppelt; Profil nutzt die Breite */
 @media (min-width:900px) and (min-height:501px){ body.mouse.tabday:not(.side-off):not(.zsel) #rail{display:none} }
 @media (min-width:1100px) and (min-height:501px){ body.mouse .pf{max-width:1080px} body.mouse .pf-grid{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))} }
-@media (min-width:1100px) and (min-height:501px){ body.mouse .ls-page .ag-grp.ls-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:1px;background:var(--hair)} body.mouse .ls-page .ag-grp.ls-list > *{background:var(--sheet)} }
+@media (min-width:1100px) and (min-height:501px){ body.mouse .ls-page .ag-grp.ls-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:1px;background:var(--hair)} body.mouse .ls-page .ag-grp.ls-list > *{background:var(--sheet)} body.mouse .ls-page .ag-grp.ls-list::after{content:"";background:var(--sheet)} } /* ungerade Zahl: leere letzte Zelle wie die Zeilen statt grauer Fläche (Rundgang 21.12.2026); gerade Zahl: eigene Zeile mit Höhe 0 */
 @media (min-width:900px) and (max-width:1199px) and (min-height:501px){ body:not(.side-off) .top .trip span{display:none} body:not(.side-off) .tabbar .tb{flex-basis:40px;width:40px} } /* neben der Planung ist es eng: nur der Reisename */
 /* Löschen/Entfernen überall gedämpft rot markiert, damit es sich von anderen Funktionen abhebt */
 :root{--del:#C4462F}

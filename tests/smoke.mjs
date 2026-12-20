@@ -20127,6 +20127,14 @@ await test("Rundgang 21.12.: lange Reisenamen enden mit … (Reise-Menü, Reises
   await rp(`PROF = {name:"tester"}; openProfile(); rspOpen("t_test"); true`); await page.waitForTimeout(600);
   ok(await page.evaluate(() => { const e = document.querySelector("#rspView .rsp-top"); return !!e && getComputedStyle(e, "::before").display==="block" && getComputedStyle(e, "::before").textOverflow==="ellipsis"; }), "Reiseseite: Kopf-Titel kann nicht mit … enden");
 });
+await test("Rundgang 21.12.: Liste am Rechner zweispaltig – bei ungerader Zahl keine graue leere Zelle", async () => {
+  await page.setViewportSize({width:1280, height:800}); await page.waitForTimeout(300);
+  await seed(); await rp(`var k = Object.keys(T().order).filter(function(d){ return T().order[d].indexOf("p4") > -1; })[0]; T().order[k].push("p6"); T().done.p6 = 1; renderAll(); document.body.classList.add("mouse"); openLsPage(); true`); await page.waitForTimeout(800);
+  const r = await page.evaluate(() => { const l = [...document.querySelectorAll(".ls-page .ag-grp.ls-list")].find(x => x.children.length % 2===1 && getComputedStyle(x).display==="grid");
+    if(!l) return null; const a = getComputedStyle(l, "::after"), c = getComputedStyle(l.children[0]); return {n:l.children.length, ab:a.backgroundColor, cb:c.backgroundColor, ah:a.height, ch:c.height}; });
+  ok(r, "Keine zweispaltige Liste mit ungerader Zahl gefunden: "+await page.evaluate(() => [...document.querySelectorAll(".ls-list")].map(x => x.className+"/"+x.children.length+"/"+getComputedStyle(x).display+"/"+!!x.closest(".ls-page")).join(" ")+" lsPage="+window.__rp("lsPage")+" W="+innerWidth+" mouse="+document.body.classList.contains("mouse")));
+  ok(r.ab===r.cb && r.ah===r.ch, "Leere letzte Zelle hebt sich grau ab: "+JSON.stringify(r));
+});
 srv.close();
 if(SHARD){ console.log("@@"+JSON.stringify(results)); process.exit(0); }
 report(results);
