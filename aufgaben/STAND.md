@@ -1,17 +1,16 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1194** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1193** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
-## Wartet auf deine Entscheidung (6)
+## Wartet auf deine Entscheidung (5)
 
 - [App Check für Web- und iPhone-App vorbereiten](wartet-auf-dich/2026-12-13-app-check.md) – Debug-Token eintragen und App-Check-Metriken (Firestore/Storage) als Screenshot schicken, danach Freigabe zum Erzwingen · Anleitung in docs/APP-CHECK.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2jZfa23fvbFrVSDS5vC6m3)
 - [Repo privat stellen und Mac als Prüfrechner](wartet-auf-dich/2026-12-17-repo-privat-mac-runner.md) – Gesamtplan (Strato entschieden 17.12.) – offen: ÖPNV/Transitous, Freigabe-Weg, Madrid/Chicago · Vorschläge in Projektdatei repo-privat/gesamtplan-2026-12-17.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2UcBiCM9xSu2YEUBwPb6Bi))
 - [Codequalität und Leistung analysieren](wartet-auf-dich/2026-12-19-code-analyse.md) – welche Funde zuerst angegangen werden (Vorschlag Paket 1 „Schnell und billig“) · Vorschläge in docs/analyse-2026-12-19/0-gesamtbericht.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFT6ZuJYVTKvYfo753C5qVV8))
 - [iPhone-App in TestFlight bringen](wartet-auf-dich/2026-12-19-testflight.md) – erst Apple-Mitgliedschaft abschließen (Stand 19.12. 02:21: „Kauf abschließen … bis 48 h“), dann Schritte 2–7 · Anleitung in docs/TESTFLIGHT.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF4sK4LsW6a4MGZ9uouXbrac))
 - [Startpunkt der Route im Unterwegs-Menü klarmachen](wartet-auf-dich/2026-12-20-startpunkt-route-klar.md) – Entwurf A Von/Nach · B Beschrifteter Umschalter · C Satz-Zeile · Vorschläge in Projektdateien startpunkt-route/ · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF6RxeqNGN6UaZamodYYyWkR)
-- [Tagesleiste nach links einklappen](wartet-auf-dich/2026-12-20-tagesleiste-einklappen.md) – Entwurf A Lasche am Rand, B Nächster Stopp als Kapsel oder C Punktlinie · Vorschläge in Projektdateien tagesleiste-einklappen/ · Thread: Tagesleiste nach links einklappen
 
-## Zu testen am iPhone (114)
+## Zu testen am iPhone (115)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
@@ -125,6 +124,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Löschen-Menü der Tagesleiste neu gestalten](zu-testen/2026-12-20-loeschen-menue-tagesleiste.md) – Tagesleiste auf der Karte – Ort nach links wischen löscht (Rückgängig in der Meldung), nach rechts wischen legt ihn zurück in Gemerkt, Herausziehen legt zurück in Gemerkt; kein Menü mehr · v1189 (Web); iPhone-App folgt über Zweig iphone/tagesleiste-wischen (dort ebenso, auch im Tagesplan: Löschen sofort mit Rückgängig)
 - [„Nach unten“ im Chat flüssig wie in der Claude-App](zu-testen/2026-12-20-nach-unten-fluessig.md) – Chat weit hochscrollen, „Nach unten“ antippen – gleitet in einer weichen Bewegung ans Ende, ohne Sprung am Anfang und ohne Anhalten (iPhone-App nach Pull/xcodegen und Web) · v1177
 - [Suchfeld auf der Suchseite oben fixieren](zu-testen/2026-12-20-suchfeld-oben-fixieren.md) – Suche (Reiter „Suchen“) – Feld bleibt beim Herunterziehen stehen; Treffer runterscrollen → Feld weg, ein Stück hoch → Feld wieder da · Web v1191 (live); iPhone-App sobald Zweig iphone/suche-feld im Sammellauf nach main kam
+- [Tagesleiste nach links einklappen](zu-testen/2026-12-20-tagesleiste-einklappen.md) – Auf der Karte die kleine Tagesleiste (Kreise links) nach links wischen → sie wird zur schmalen Punktlinie mit Pfeil; Punktlinie antippen oder nach rechts ziehen → Leiste klappt wieder aus · Web v1193 · iPhone-App folgt
 - [Übergang oben in Entdecken neu gestalten](zu-testen/2026-12-20-uebergang-oben-entdecken.md) – Entdecken – Foto als Karte mit runden oberen Ecken statt weißem Verlauf (Entwurf B) und Text auf dem Foto als „Nur Schrift“ ohne Kapseln (Entwurf 1), Web und iPhone-App · v1188
 - [Wegpunkt mit Rückfrage löschen](zu-testen/2026-12-20-wegpunkt-mit-rueckfrage-loeschen.md) – Beim „Weg lenken“ einen gesetzten Wegpunkt erneut antippen → daneben Mülleimer (rot) links vom Punkt, × rechts vom Punkt; × oder Tipp daneben behält ihn, Mülleimer löscht ihn · Web v1188 · iPhone nach dem Sammellauf (Zweig iphone/wegpunkt-loeschen)
 
