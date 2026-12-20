@@ -8207,9 +8207,11 @@ body.dcfull #dcView .dc-end{padding-bottom:calc(var(--sab) + 20px)}
 /* Umschaltleiste Suche · Gemerkt · Plan verschiebt sich nie (Ferdinand 09.12.2026, Punkt 1) – Tippen bleibt, iOS darf hier nichts schieben */
 #kvSel{touch-action:none}
 /* Tagesleiste: Ort gedrückt halten (0,3 s, Leuchtring wie auf der Karte) hebt ihn an (Punkt 5, 09.12.2026); herausgezogen = Entfernen (gedämpft rot) */
-.kvlift.kvl-out{box-shadow:0 10px 24px rgba(0,0,0,.16),0 0 0 1.5px color-mix(in srgb,var(--del,#C4584F) 55%,transparent)}
-.kvlift.kvl-out .kvl-t small{color:var(--del,#C4584F)}
-.kvlift.kvl-out .kvl-n{background:var(--del,#C4584F)}
+.kvlift.kvl-out{box-shadow:0 10px 24px rgba(0,0,0,.16),0 0 0 1.5px color-mix(in srgb,var(--accent) 55%,transparent)}
+.kvlift.kvl-out .kvl-t small{color:var(--accent)}
+.kvlift.kvl-out.kvl-del{box-shadow:0 10px 24px rgba(0,0,0,.16),0 0 0 1.5px color-mix(in srgb,var(--del,#C4584F) 55%,transparent)}
+.kvlift.kvl-out.kvl-del .kvl-t small{color:var(--del,#C4584F)}
+.kvlift.kvl-out.kvl-del .kvl-n{background:var(--del,#C4584F)}
 
 /* Routen-Menü „Navigieren zu“: „In Google Maps öffnen“ als abgesetzte graue Kapsel unter der Liste (Ferdinand 09.12.2026: „etwas abgesetzt als Kapsel“).
    Vorher ein ungestalteter Link (blau, unterstrichen, Symbol verzerrt), weil die Menü-Gestaltung nur für Knöpfe galt. */
@@ -8310,10 +8312,12 @@ body.chfdrag,body.chfdrag *{-webkit-user-select:none !important;user-select:none
 .chm-row > span{flex:1;text-align:left}
 .chpv-menu .chm-row > span{order:0}.chpv-menu .chm-row > i{order:1}
 .chm-head .chm-av{margin:0 4px 0 0 !important}
-/* Tagesleiste: Wischen von rechts nach links = Entfernen (Ferdinand 09.12.2026, wie überall), dahinter gedämpft rot, über der Schwelle kräftiger */
+/* Tagesleiste: Wischen wie im Tagesplan (Ferdinand 20.12.2026, kein Menü): rechts→links Löschen (rot), links→rechts Gemerkt (blau); dahinter gedämpft, über der Schwelle kräftig */
 #kvPlan .kvp-r.kvsw{overflow:hidden;border-radius:12px}
-#kvPlan .kvp-r.kvsw::before{content:"Entfernen";position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-end;padding-right:14px;border-radius:12px;background:rgba(118,118,128,.16);color:var(--muted);font:600 13px/1 var(--f-body);transition:background-color .22s ease,color .22s ease}
+#kvPlan .kvp-r.kvsw::before{content:"Löschen";position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-end;padding:0 14px;border-radius:12px;background:rgba(118,118,128,.16);color:var(--muted);font:600 13px/1 var(--f-body);transition:background-color .22s ease,color .22s ease}
 #kvPlan .kvp-r.kvsw.far::before{background:#C4584F;color:#fff}
+#kvPlan .kvp-r.kvsw.kvsw-r::before{content:attr(data-swr);justify-content:flex-start}
+#kvPlan .kvp-r.kvsw.kvsw-r.far::before{background:var(--acglas),var(--accent);color:var(--onac,#fff)}
 #kvPlan .kvp-r.kvsw .kvp-st{position:relative;z-index:1;background:var(--sheet,#fff)}
 /* Rückfrage Entfernen in der Tagesleiste: Menü an der Zeile (Entwurf C, Ferdinand 09.12.2026; BEWEGUNG 4 Nr. 5, 9 Nr. 1/3) */
 :is(#kvRm,#plhM){position:fixed;inset:0;z-index:99;outline:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}

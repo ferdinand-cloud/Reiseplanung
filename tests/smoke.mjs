@@ -464,7 +464,7 @@ await test("Kartenansicht V1: mit dem Finger in die Linie ziehen (iPhone) – Wu
   ok(await rp(`$("toast").hidden`), "Nach dem Ablegen erscheint eine Meldung (soll nicht, Aufleuchten reicht)");
   await cdp.detach();
 });
-await test("Tagesleiste (Punkte 4+5, 09.12.): schwebende Karte folgt dem Finger 1:1; Ort gedrückt halten, verschieben, herausziehen fragt Gemerkt/Löschen", async () => {
+await test("Tagesleiste (Punkte 4+5, 09.12.): schwebende Karte folgt dem Finger 1:1; Ort gedrückt halten, verschieben, herausziehen legt zurück in Gemerkt", async () => {
   await seed(); await rp(`closeMenus(); kvPlanClose(); select(null); setSheet("min"); true`); await page.waitForTimeout(400);
   const ids = async () => rp(`ord(cur).filter(function(x){ return !isHStop(x); }).join()`);
   const o0 = await ids(); ok(o0.split(",").length >= 3, "Zu wenige Stopps im Test: "+o0);
@@ -500,27 +500,19 @@ await test("Tagesleiste (Punkte 4+5, 09.12.): schwebende Karte folgt dem Finger 
   await T("touchEnd"); await page.waitForTimeout(400);
   ok((await ids()).split(",")[0]===id, "Ort nicht an den Anfang verschoben: "+await ids());
   ok(await rp(`!KVRD && !$("kvLift")`), "Verschieben endet nicht sauber");
-  // herausziehen → Rückfrage mit Gemerkt / Löschen
+  // herausziehen → ohne Menü zurück in Gemerkt (Ferdinand 20.12.2026: kein Menü mehr), mit Rückgängig
   if (await rp(`$("kvPlan").hidden`)) { await rp(`kvPlanOpen(true); true`); await page.waitForTimeout(300); }
   const b = await rowAt(1), id2 = (await ids()).split(",")[1];
   await T("touchStart", b[0], b[1]); await page.waitForTimeout(650);
   const out = await rp(`(function(){ var r = $("kvPlan").getBoundingClientRect(); return [Math.min(innerWidth - 10, r.right + 110), r.bottom + 120]; })()`);
   for(let k = 1; k <= 10; k++){ await T("touchMove", b[0] + (out[0] - b[0])*k/10, b[1] + (out[1] - b[1])*k/10); await page.waitForTimeout(20); }
   await page.waitForTimeout(150);
-  ok(await rp(`!!$("kvLift") && $("kvLift").classList.contains("kvl-out")`), "Herausgezogen: Karte zeigt nicht „Entfernen“");
-  await T("touchEnd"); await page.waitForTimeout(300);
-  ok(await visible("#cfPop .cfc"), "Keine Rückfrage von unten nach dem Herausziehen");
-  await page.waitForTimeout(350); await shot("tagesleiste-entfernen");
-  // Ferdinand 20.12.2026 (IMG_3557): Menü von unten, genau „Zurück in Gemerkt“ und „Löschen“ (kein Nach oben/unten), dazu Abbrechen
-  const opts = await rp(`[].map.call(document.querySelectorAll("#cfPop .cf-row [data-ci]"), function(b){ return b.firstChild.textContent; }).join("|")`);
-  ok(opts==="Zurück in Gemerkt|Löschen" && await rp(`/Abbrechen/.test(document.querySelector("#cfPop .cf-no").textContent) && document.querySelector("#cfPop [data-ci='1']").classList.contains("del")`), "Rückfrage hat nicht genau Zurück in Gemerkt/Löschen (rot)/Abbrechen: "+opts);
-  const geo = await rp(`(function(){ var c = document.querySelector("#cfPop .cfc").getBoundingClientRect(); return {b:Math.round(innerHeight - c.bottom), t:document.querySelector("#cfPop #cfT").textContent}; })()`);
-  ok(geo.b < 100 && geo.t.includes(await rp(`P("${id2}").n`)), "Rückfrage nicht unten oder ohne Ortsnamen: "+JSON.stringify(geo));
-  ok(!(await rp(`!!$("kvRm")`)), "Altes Menü an der Zeile erscheint noch");
-  ok(await rp(`ord(cur).indexOf("${id2}") > -1`), "Ort schon vor der Bestätigung entfernt");
-  await click("#cfPop [data-ci='0']"); await page.waitForTimeout(300);
-  ok(await rp(`$("cfPop").hidden`), "Menü bleibt nach der Wahl offen");
-  ok(await rp(`ord(cur).indexOf("${id2}")===-1 && !!P("${id2}") && !dayOf("${id2}")`), "Nach Gemerkt: Ort nicht aus dem Tag oder ganz weg");
+  ok(await rp(`!!$("kvLift") && $("kvLift").classList.contains("kvl-out") && /Gemerkt/.test($("kvLift").textContent)`), "Herausgezogen: Karte zeigt nicht „zurück in Gemerkt“");
+  await shot("tagesleiste-herausziehen");
+  await T("touchEnd"); await page.waitForTimeout(400);
+  ok(!(await visible("#cfPop .cfc")) && !(await rp(`!!$("kvRm")`)), "Nach dem Herausziehen erscheint noch ein Menü");
+  ok(await rp(`ord(cur).indexOf("${id2}")===-1 && !!P("${id2}") && !dayOf("${id2}")`), "Herausgezogen: Ort nicht aus dem Tag oder ganz weg");
+  ok(await visible("#toast [data-act=undo]"), "Herausgezogen: kein Rückgängig");
   await cdp.detach();
 });
 await test("Tagesleiste: künftige Stopp-Nummer beim Anheben zählt Platzhalter nicht mit (19.12.2026, IMG_3540)", async () => {
@@ -529,36 +521,45 @@ await test("Tagesleiste: künftige Stopp-Nummer beim Anheben zählt Platzhalter 
     return [kvNoAt(it, 3, "p3"), kvNoAt(it, 2, "p3"), kvNoAt(it, 0, "p3"), kvNoAt(it, 1, "s1")]; })()`);
   ok(r[0]==="3" && r[1]==="2" && r[2]==="1" && r[3]==="·", "Nummer an der Lücke falsch gezählt: "+JSON.stringify(r));
 });
-await test("Wischrichtung einheitlich (09.12.): Tagesleiste rechts→links fragt Gemerkt/Löschen (wie überall), nach rechts nichts", async () => {
+await test("Wischrichtung einheitlich (09.12./20.12.): Tagesleiste ohne Menü – rechts→links löscht, links→rechts zurück in Gemerkt, je mit Rückgängig", async () => {
   await seed(); await rp(`closeMenus(); kvPlanClose(); select(null); setSheet("min"); true`); await page.waitForTimeout(400);
   const ids = async () => rp(`ord(cur).filter(function(x){ return !isHStop(x); }).join()`);
   const cdp = await page.context().newCDPSession(page);
   const T = (type, x, y) => cdp.send("Input.dispatchTouchEvent", {type, touchPoints: type==="touchEnd" ? [] : [{x, y, id:1}]});
-  const swipe = async (x0, y, dxs) => { await T("touchStart", x0, y); for(const d of dxs){ await T("touchMove", x0 + d, y + 1); await page.waitForTimeout(16); } };
+  const swipe = async (x0, y, dxs) => { await T("touchStart", x0, y); for(const d of dxs){ await T("touchMove", x0 + d, y + 1); await page.waitForTimeout(30); } };
+  const box = async (id) => rp(`(function(){ var b = document.querySelector("#kvPlan .kvp-r[data-id=\\"${id}\\"]").getBoundingClientRect(); return [b.left, b.right, b.top + b.height/2, b.width]; })()`);
+  const cls = async (id) => rp(`document.querySelector("#kvPlan .kvp-r[data-id=\\"${id}\\"]").className`);
   await rp(`kvPlanOpen(true); true`); await page.waitForTimeout(300);
-  const o0 = (await ids()).split(","), id1 = o0[0];
-  const r = await rp(`(function(){ var b = document.querySelector("#kvPlan .kvp-r[data-id=\\"${id1}\\"]").getBoundingClientRect(); return [b.right - 20, b.top + b.height/2, b.width]; })()`);
-  // nach rechts: nichts
-  await swipe(r[0] - 140, r[1], [12, 40, 80, 120]); await T("touchEnd"); await page.waitForTimeout(400);
-  ok(!(await visible("#cfPop .cfc")) && (await ids())===o0.join(), "Tagesleiste: Wischen nach rechts löst etwas aus");
-  // nach links über die Hälfte: Rückfrage, erst nach Bestätigung entfernt
-  await swipe(r[0], r[1], [-12, -40, -80, -120, -160, -200]);
-  ok(await rp(`document.querySelector("#kvPlan .kvp-r[data-id=\\"${id1}\\"]").classList.contains("kvsw")`), "Tagesleiste: Zeile folgt dem Wischen nicht");
-  await T("touchEnd"); await page.waitForTimeout(400);
-  ok(await visible("#cfPop .cfc") && await rp(`/Zurück in Gemerkt/.test($("cfPop").textContent) && /Löschen/.test($("cfPop").textContent) && !/Nach oben/.test($("cfPop").textContent)`), "Tagesleiste: keine Rückfrage von unten nach dem Wischen");
-  ok(await rp(`(function(){ var st = document.querySelector("#kvPlan .kvp-r[data-id=\\"${id1}\\"] .kvp-st"); return !st.style.transform && !st.closest(".kvp-r").classList.contains("kvsw"); })()`), "Tagesleiste: gewischte Zeile bleibt unter dem Menü verschoben");
-  ok((await ids()).split(",").indexOf(id1) > -1, "Tagesleiste: schon vor der Bestätigung entfernt");
-  await shot("tagesleiste-wischen-rueckfrage");
-  await page.waitForTimeout(350); await click("#cfPop .cf-no"); await page.waitForTimeout(300);
-  ok(await rp(`$("cfPop").hidden`) && await rp(`getComputedStyle(document.querySelector("#kvPlan .kvp-r[data-id=\\"${id1}\\"]")).visibility==="visible"`), "Tagesleiste: Abbrechen schließt das Menü nicht / Zeile bleibt unsichtbar");
-  // Tipp daneben = Abbrechen, Tagesleiste bleibt offen
-  await swipe(r[0], r[1], [-12, -40, -80, -120, -160, -200]); await T("touchEnd"); await page.waitForTimeout(400);
-  await page.mouse.click(200, 30); await page.waitForTimeout(300);
-  ok(await rp(`$("cfPop").hidden`) && (await ids())===o0.join() && !(await rp(`$("kvPlan").hidden`)), "Tagesleiste: Tipp daneben schließt nicht nur das Menü");
-  ok((await ids())===o0.join() && await rp(`(function(){ var r = document.querySelector("#kvPlan .kvp-r[data-id=\\"${id1}\\"]"); return !r || !r.classList.contains("kvsw"); })()`), "Tagesleiste: Abbrechen lässt den Ort nicht stehen/Zeile nicht zurück");
-  await swipe(r[0], r[1], [-12, -40, -80, -120, -160, -200]); await T("touchEnd"); await page.waitForTimeout(400);
-  await click("#cfPop [data-ci='1']"); await page.waitForTimeout(400);
-  ok(!(await rp(`!!P("${id1}")`)), "Tagesleiste: „Löschen“ löscht den Ort nicht");
+  const o0 = (await ids()).split(","), id1 = o0[0], id2 = o0[1];
+  let r = await box(id1);
+  // kurz nach links und loslassen: nichts passiert, Zeile gleitet zurück
+  await swipe(r[1] - 20, r[2], [-12, -30, -40, -40, -40]); await page.waitForTimeout(120); await T("touchEnd"); await page.waitForTimeout(450);
+  ok((await ids())===o0.join() && !/kvsw/.test(await cls(id1)), "Tagesleiste: kurzes Wischen löst etwas aus oder Zeile bleibt verschoben");
+  // links → rechts über die Hälfte: dahinter „Gemerkt“ (blau), danach aus dem Tag, Ort bleibt in der Reise, kein Menü
+  await swipe(r[0] + 20, r[2], [12, 40, 80, 120, 160, 200]);
+  ok(/kvsw-r/.test(await cls(id1)) && /far/.test(await cls(id1)), "Tagesleiste: Zeile folgt dem Wischen nach rechts nicht / Fläche nicht kräftig");
+  ok(await rp(`getComputedStyle(document.querySelector("#kvPlan .kvp-r[data-id=\\"${id1}\\"]"), "::before").content.indexOf("Gemerkt") > -1`), "Tagesleiste: hinter der Zeile steht nicht „Gemerkt“");
+  await shot("tagesleiste-wischen-gemerkt");
+  await T("touchEnd"); await page.waitForTimeout(500);
+  ok(!(await visible("#cfPop .cfc")), "Tagesleiste: nach dem Wischen erscheint noch ein Menü");
+  ok(await rp(`!!P("${id1}") && !dayOf("${id1}")`), "Tagesleiste: Wischen nach rechts legt den Ort nicht zurück in Gemerkt");
+  ok(await visible("#toast [data-act=undo]") && !(await rp(`$("kvPlan").hidden`)), "Tagesleiste: kein Rückgängig nach Gemerkt oder Leiste zu");
+  await page.locator("#toast [data-act=undo]").click(); await page.waitForTimeout(400);
+  ok((await ids())===o0.join(), "Tagesleiste: Rückgängig nach Gemerkt stellt den Tag nicht wieder her");
+  // erledigter Stopp: nach rechts passiert nichts (wie im Tagesplan)
+  await rp(`T().done["${id2}"] = true; kvPlanRender(); true`); await page.waitForTimeout(200);
+  r = await box(id2);
+  await swipe(r[0] + 20, r[2], [12, 40, 80, 120, 160, 200]); await T("touchEnd"); await page.waitForTimeout(450);
+  ok(await rp(`dayOf("${id2}")===cur`), "Tagesleiste: erledigter Stopp lässt sich nach rechts wegwischen");
+  await rp(`delete T().done["${id2}"]; kvPlanRender(); true`); await page.waitForTimeout(200);
+  // rechts → links über die Hälfte: dahinter „Löschen“ (rot), danach sofort gelöscht, kein Menü
+  r = await box(id1);
+  await swipe(r[1] - 20, r[2], [-12, -40, -80, -120, -160, -200]);
+  ok(/kvsw/.test(await cls(id1)) && !/kvsw-r/.test(await cls(id1)) && await rp(`getComputedStyle(document.querySelector("#kvPlan .kvp-r[data-id=\\"${id1}\\"]"), "::before").content.indexOf("Löschen") > -1`), "Tagesleiste: hinter der Zeile steht nicht „Löschen“");
+  await shot("tagesleiste-wischen-loeschen");
+  await T("touchEnd"); await page.waitForTimeout(500);
+  ok(!(await visible("#cfPop .cfc")), "Tagesleiste: nach dem Wischen nach links erscheint noch ein Menü");
+  ok(!(await rp(`!!P("${id1}")`)), "Tagesleiste: Wischen nach links löscht den Ort nicht");
   // „Rückgängig“ im Hinweis wirkt beim ersten Tipp; die Tagesleiste bleibt dabei offen (Ferdinand 10.12.2026)
   ok(await visible("#toast [data-act=undo]") && !(await rp(`$("kvPlan").hidden`)), "Tagesleiste: kein Rückgängig nach Löschen oder Leiste zu");
   await page.locator("#toast [data-act=undo]").click(); await page.waitForTimeout(400);
