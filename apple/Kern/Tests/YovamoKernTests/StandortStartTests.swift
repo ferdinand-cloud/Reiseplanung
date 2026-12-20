@@ -26,9 +26,9 @@ struct FreundeStandortTests {
         var k = Calendar(identifier: .gregorian)
         k.timeZone = TimeZone(identifier: "UTC")!
         let jetzt = Date(timeIntervalSince1970: 86_400 * 10 + 3600 * 15)   // Tag 10, 15 Uhr UTC
-        #expect(AusblendDauer.stunde.bis(jetzt: jetzt, kalender: k) == (86_400 * 10 + 3600 * 16) * 1000)
-        #expect(AusblendDauer.heute.bis(jetzt: jetzt, kalender: k) == (86_400 * 11 - 1) * 1000)
-        #expect(AusblendDauer.woche.bis(jetzt: jetzt, kalender: k) == (86_400 * 17 + 3600 * 15) * 1000)
+        #expect(AusblendDauer.stunde.bis(jetzt: jetzt, kalender: k) == Double(921_600_000))
+        #expect(AusblendDauer.heute.bis(jetzt: jetzt, kalender: k) == Double(950_399_000))
+        #expect(AusblendDauer.woche.bis(jetzt: jetzt, kalender: k) == Double(1_522_800_000))
         #expect(AusblendDauer.immer.bis(jetzt: jetzt, kalender: k) == nil)
         #expect(AusblendDauer.allCases.map(\.titel) == ["1 Stunde", "Bis heute Abend", "1 Woche", "Bis ich es ändere"])
     }
