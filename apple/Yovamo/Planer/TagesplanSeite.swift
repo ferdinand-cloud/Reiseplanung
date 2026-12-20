@@ -1115,7 +1115,7 @@ private extension View {
 }
 
 /// iOS-Wischaktionen an Stopps (Web 3.3.1): links→rechts „Gemerkt“ (nicht bei erledigten Stopps und Platzhaltern),
-/// rechts→links „Löschen“ (rot, mit Rückfrage – iPhone-Regel). Weiterer Besuch: links „Besuch entfernen“.
+/// rechts→links „Löschen“ (rot, sofort, Meldung mit Rückgängig; Ferdinand 20.12.2026). Weiterer Besuch: links „Besuch entfernen“.
 private struct StoppWischen: ViewModifier {
     let zeile: PlanZeile
     let an: Bool

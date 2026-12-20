@@ -148,6 +148,62 @@ final class KarteAblaufTests: XCTestCase {
         XCTAssertEqual(n.dropFirst().first?.label, erster, "Früherer erster Stopp steht nicht an zweiter Stelle")
     }
 
+    /// Tagesleiste ohne Menü (Ferdinand 20.12.2026, IMG_3571): Wischen wie im Tagesplan. Rechts → links löscht sofort,
+    /// links → rechts legt zurück in Gemerkt, Herausziehen ebenso; immer ohne Nachfrage, mit „Rückgängig“ in der Meldung.
+    /// Platzhalter: nach rechts passiert nichts, nach links wird er gelöscht. Beispielreise heute: zwei Stopps + „Abendessen“.
+    @MainActor func testTagesleisteWischenOhneMenue() {
+        starten()
+        let stopp = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '1. '")).firstMatch
+        XCTAssertTrue(stopp.waitForExistence(timeout: 5), "Tageslinie fehlt")
+        let namen = app.staticTexts.matching(identifier: "kplan-name")
+        XCTAssertTrue(tippen(stopp, bis: namen.firstMatch, name: "wischen-leiste"), "Tagesleiste öffnet nicht")
+        func reihe() -> [String] { namen.allElementsBoundByIndex.filter { $0.exists }.sorted { $0.frame.minY < $1.frame.minY }.map(\.label) }
+        func zeile(_ n: String) -> XCUIElement { namen.matching(NSPredicate(format: "label == %@", n)).firstMatch }
+        let anfang = reihe()
+        XCTAssertGreaterThanOrEqual(anfang.count, 3, "Beispielreise: zwei Stopps und ein Platzhalter erwartet")
+        let erster = anfang[0], zweiter = anfang[1], platzhalter = "Abendessen"
+        XCTAssertTrue(anfang.contains(platzhalter), "Platzhalter „Abendessen“ fehlt in der Leiste")
+        let rueck = app.buttons["Rückgängig"].firstMatch
+        // seitlich über die Zeile: nach links von rechts innen (190 pt neben dem Namensanfang), nach rechts vom Namensanfang aus
+        func wischen(_ n: String, links: Bool) {
+            let a = zeile(n).coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5)).withOffset(CGVector(dx: links ? 190 : 4, dy: 0))
+            a.press(forDuration: 0.05, thenDragTo: a.withOffset(CGVector(dx: links ? -185 : 185, dy: 0)),
+                    withVelocity: .default, thenHoldForDuration: 0.15)
+        }
+        func zurueck(_ n: String, _ was: String) {
+            XCTAssertTrue(zeile(n).waitForNonExistence(timeout: 4), "\(was): „\(n)“ steht noch in der Leiste")
+            XCTAssertFalse(app.staticTexts["Ort löschen?"].exists, "\(was): es erscheint noch eine Rückfrage")
+            XCTAssertFalse(app.buttons["entfernen-loeschen"].exists, "\(was): das Menü von unten erscheint noch")
+            XCTAssertTrue(rueck.waitForExistence(timeout: 4), "\(was): Meldung ohne „Rückgängig“")
+            bild("wischen-\(was)")
+            rueck.tap()
+            XCTAssertTrue(zeile(n).waitForExistence(timeout: 5), "\(was): „Rückgängig“ holt „\(n)“ nicht zurück")
+            sleep(1)
+            XCTAssertEqual(reihe(), anfang, "\(was): nach „Rückgängig“ stimmt die Reihenfolge nicht")
+            // Meldung ist weg, bevor der nächste Schritt wieder auf „Rückgängig“ wartet
+            _ = rueck.waitForNonExistence(timeout: 8)
+        }
+        // 1. rechts → links: sofort gelöscht
+        wischen(zweiter, links: true)
+        zurueck(zweiter, "loeschen")
+        // 2. links → rechts: zurück in Gemerkt
+        wischen(zweiter, links: false)
+        zurueck(zweiter, "gemerkt")
+        // 3. Platzhalter: nach rechts passiert nichts, nach links gelöscht
+        wischen(platzhalter, links: false)
+        sleep(1)
+        XCTAssertEqual(reihe(), anfang, "Platzhalter lässt sich nach rechts wegwischen")
+        XCTAssertFalse(rueck.exists, "Wischen nach rechts auf dem Platzhalter löst etwas aus")
+        wischen(platzhalter, links: true)
+        zurueck(platzhalter, "platzhalter")
+        // 4. halten und aus der Leiste herausziehen: zurück in Gemerkt
+        let von = zeile(erster).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let fenster = app.windows.firstMatch.frame
+        let draussen = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: fenster.width - 24, dy: zeile(erster).frame.midY))
+        von.press(forDuration: 0.6, thenDragTo: draussen, withVelocity: .slow, thenHoldForDuration: 0.3)
+        zurueck(erster, "herausziehen")
+    }
+
     /// Weg lenken (Ferdinand 20.12.2026): erneuter Tipp auf einen gesetzten Wegpunkt löscht ihn nicht sofort, sondern zeigt
     /// zwei Kreise um den Punkt: Mülleimer (rot) links vom Punkt, × rechts davon (Web viaAskOpen, IMG_3570)
     @MainActor func testWegpunktLoeschenMitKreisen() {

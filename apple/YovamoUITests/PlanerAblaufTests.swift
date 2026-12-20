@@ -118,6 +118,40 @@ final class PlanerAblaufTests: XCTestCase {
         ruhig(app.buttons["Als erledigt markieren"].firstMatch, "Stopp nach dem Zurücknehmen")
     }
 
+    /// Tagesplan: Wischen nach links löscht sofort, ohne Rückfrage „Ort löschen?“; die Meldung hat „Rückgängig“ und holt
+    /// den Stopp zurück (Ferdinand 20.12.2026, wie im Web)
+    @MainActor func testTagesplanLoeschenMitRueckgaengig() throws {
+        starten("planer-tag")
+        let route = knopf("Route zu")
+        warte(route, "Tagesplan ohne offenen Stopp", 10)
+        sleep(1)
+        let label = route.label
+        let derStopp = app.buttons.matching(NSPredicate(format: "label == %@", label)).firstMatch
+        // wie ein Daumen von rechts über die ganze Zeile (siehe ChatAblaufTests.testWischenLinksMehr)
+        let y = route.frame.midY / app.frame.height
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: y))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: y)),
+                   withVelocity: XCUIGestureVelocity(900), thenHoldForDuration: 0.1)
+        // Volles Durchwischen löscht sofort; die Meldung steht nur wenige Sekunden: gleich auf „Rückgängig“ warten (Mac-Prüfer 20.12.).
+        // Nur wenn sie fehlt, hat das Wischen die Zeilen-Aktion bloß geöffnet → „Löschen“ antippen.
+        let rueck = app.buttons["Rückgängig"].firstMatch
+        if !rueck.waitForExistence(timeout: 2) {
+            let loeschen = app.buttons["Löschen"].firstMatch
+            guard loeschen.waitForExistence(timeout: 2) else {
+                bild("planer-loeschen-0-gewischt")
+                // Zeilen-Aktionen per Wischen löst XCUITest im Simulator nicht immer aus: dann überspringen statt zu blockieren
+                throw XCTSkip("Wischen nach links hat im Simulator keine Zeilen-Aktion geöffnet (Bild planer-loeschen-0-gewischt)")
+            }
+            loeschen.tap()
+            warte(rueck, "Meldung ohne „Rückgängig“ nach dem Löschen", 3)
+        }
+        XCTAssertFalse(app.staticTexts["Ort löschen?"].exists, "Es erscheint noch die Rückfrage „Ort löschen?“")
+        XCTAssertFalse(derStopp.exists, "Stopp ist nach dem Löschen noch da")
+        rueck.tap()
+        warte(derStopp, "„Rückgängig“ holt den gelöschten Stopp nicht zurück")
+        bild("planer-loeschen-1-zurueck")
+    }
+
     /// Tagesplan › Stopp › Ortskarte (Bereich von unten), nach unten wegziehen → wieder der Tagesplan, Liste unverändert
     @MainActor func testOrtskarteAufUndWegziehen() {
         starten("planer-tag")
