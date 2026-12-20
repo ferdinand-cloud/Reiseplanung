@@ -5165,7 +5165,7 @@ button.rs-li{cursor:pointer}
 .rs-add svg,.rs-ok svg{width:15px;height:15px}
 [data-act=rsmail]:not(.rs-on) b{color:var(--muted)}
 [data-act=rsmail].rs-on .rs-ic{background:var(--acglas),var(--accent,#467B95);color:var(--onac,#fff)}
-.rs-none{margin:6px 6px 0}
+.rs-none{margin:6px 0 0}
 #jpMenu[data-kind="rsrole"] [data-act="mremove"] b,#jpMenu[data-kind="rsinv"] [data-act="minvdel"] b{color:var(--del)}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .rs-li + .rs-li{border-top-color:rgba(255,255,255,.1)} }
 :root[data-theme="dark"] .rs-li + .rs-li{border-top-color:rgba(255,255,255,.1)}
@@ -10494,11 +10494,13 @@ body.k2e #tripMenu:has(.tm-top + .tm-body > .tm-acts) .tm-grip{margin-bottom:12p
 :root{--oe-grund:#F2F2F7;--oe-block:#FFFFFF}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--oe-grund:#1C1C1E;--oe-block:#2C2C2E} }
 :root[data-theme="dark"]{--oe-grund:#1C1C1E;--oe-block:#2C2C2E}
-:is(.pop > .pop-card:has(> .pop-head, > .sh-head), .sh-on > .ag-card.sh-card, .bupop > .ag-card, #cfPop .cfc, #srchPop .ag-card, #jPop .ag-card, #jPop .jp-wrap, #card, #tripMenu, #layers, #laySub, #jpMenu.lm-sheet, #cpPanel, .cp-panel, #sheet){
+:is(.pop > .pop-card:has(> .pop-head, > .sh-head), .sh-on > .ag-card.sh-card, .bupop > .ag-card, #cfPop .cfc, #srchPop .ag-card, #jPop .ag-card, #jPop .jp-wrap, #card, #tripMenu, #layers, #laySub, #jpMenu.lm-sheet, #cpPanel, .cp-panel, #sheet, #aiPop > .pop-card){
   --sheet:var(--oe-grund);--pg-sheet:var(--oe-grund);--pg-sheet-top:var(--oe-grund);--pg-top:var(--oe-grund);
   --chip:var(--oe-block);--pg-isl:var(--oe-block);--pg-isl-solid:var(--oe-block);--sr-isl:var(--oe-block);--pg-btn:var(--oe-block);--sr-btn:var(--oe-block);--a1:var(--oe-block);--kn-bg:var(--oe-block);
   --glass-hi:var(--oe-grund);
   background:var(--oe-grund) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+/* Tavi: ältere Regel „#aiPop > .pop-card.ai-chat“ ist spezifischer als die Liste oben – hier eigens ohne Glas (Rundgang 21.12.2026) */
+#aiPop > .pop-card.ai-chat{background:var(--oe-grund) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
 /* Köpfe in den Bereichen: Grund statt eigener Glasstreifen */
 :is(.sh-on > .ag-card.sh-card, .pop > .pop-card, .bupop > .ag-card) :is(.sh-head, .pop-head, .fr-head){-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
 .sh-on > .ag-card.sh-card.hd-scr .sh-head,.pop > .pop-card.hd-scr > .pop-head,.bupop > .ag-card.hd-scr .fr-head{background:var(--oe-grund) !important}

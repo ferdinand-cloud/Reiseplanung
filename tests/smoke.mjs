@@ -18636,6 +18636,11 @@ await test("ÖPNV-Stil (Ferdinand 20.12.2026): Bereiche von unten mit festem hel
   await shot("oepnv-stil-suche");
   ok(s.bg==="rgb(242, 242, 247)" && !/blur/.test(s.bf), "Kartensuche nicht im ÖPNV-Stil: "+JSON.stringify(s));
   ok(!!s.fbg && /rgba\(118, 118, 128, 0\.12\)/.test(s.fbg) && !/blur/.test(s.fbf), "Suchfeld nicht als graue Kapsel: "+JSON.stringify(s));
+  // Tavi (Bereich von unten ohne .pop-head, Rundgang 21.12.2026: war noch Glas, Reisetitelbild schien durch)
+  await rp(`closeSearch(); openAiChat(); true`); await page.waitForTimeout(700);
+  await page.evaluate(() => document.getAnimations().forEach(a => { try{ a.finish(); }catch(e){} }));
+  const tv = await page.evaluate(() => { const c = document.querySelector("#aiPop > .pop-card"), cs = getComputedStyle(c); return {bg:cs.backgroundColor, bf:cs.backdropFilter || "none"}; });
+  ok(tv.bg==="rgb(242, 242, 247)" && !/blur/.test(tv.bf), "Tavi nicht im ÖPNV-Stil: "+JSON.stringify(tv));
 });
 
 await test("Altlasten: Prototyp zurücksetzen gibt es nicht mehr (Reise-Details, auch Beobachter)", async () => {
