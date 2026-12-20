@@ -547,7 +547,9 @@ document.addEventListener("click", function(e){
   else if(a==="kvlegm"){ var lgi = parseInt(t.getAttribute("data-leg"), 10); kvPlanClose(); setTimeout(function(){ openLegModes(lgi, $("kvLine") || $("kvBar")); }, 0); } // als Bereich von unten (Anker nur fürs Pop-up)
   else if(a==="kvnav"){ var gid = t.getAttribute("data-id"); kvPlanClose(); if(P(gid)) openGo(gid); }
   else if(a==="kvleg"){ var li = parseInt(t.getAttribute("data-leg"), 10); kvLegOpen = kvLegOpen===li ? -1 : li; kvPlanRender(); }
-  else if(a==="kvgo"){ var id = t.getAttribute("data-id"), p = P(id); kvPlanClose(); if(!p) return; select(id); if(map && hasLoc(p)) map.easeTo({center:[+p.lo, +p.la], duration:500}); }
+  // Ferdinand 20.12.2026: Ort aus der Tagesleiste öffnete die Ortskarte, die Karte zoomte aber nicht hin (nur Mitte, verdeckt von der Ortskarte)
+  // → hineinzoomen (mind. 16) und Punkt über der Ortskarte frei halten, wie jeder andere Einstieg (revealPoint, FALLEN)
+  else if(a==="kvgo"){ var id = t.getAttribute("data-id"), p = P(id); kvPlanClose(); if(!p) return; select(id); if(map && hasLoc(p)) revealPoint(p, 16, true); }
   else if(a==="kvsrch") kvOpen("s");
   else if(a==="kvwish") kvOpen("w");
   else if(a==="kvsel"){ var k = t.getAttribute("data-k"); if(kvWhich()!==k) kvOpen(k); }

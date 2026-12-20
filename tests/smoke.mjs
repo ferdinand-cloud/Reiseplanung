@@ -11336,6 +11336,25 @@ await test("Kompakter Plan aufgeklappt › „Ort hinzufügen“ öffnet die Suc
   ok(b.f==="srchIn" && a.f==="srchIn", "Suchfeld nicht fokussiert: "+JSON.stringify([a.f, b.f]));
   ok(Math.abs(a.end - b.end) <= 2 && Math.min(...b.L) >= b.end - 2, "Suche landet anders oder schießt über die Endlage: "+JSON.stringify({a:a.end, b:b.end, min:Math.min(...b.L)}));
 });
+await test("Tagesleiste › Ort antippen: Ortskarte öffnet, Karte zoomt hinein (mind. 16) und der Punkt liegt frei über der Ortskarte (Ferdinand 20.12.2026)", async () => {
+  await seed(); await rp(`closeMenus(); kvPlanClose(); select(null); setSheet("min"); true`); await page.waitForTimeout(500);
+  const id = await rp(`ord(cur).filter(function(x){ return !isSlot(x) && !isHStop(x) && hasLoc(P(x)); })[0]`);
+  await rp(`map.jumpTo({center:[-73.95, 40.75], zoom:11.5}); true`); await page.waitForTimeout(300);
+  await click("#kvLine .kv-st"); await page.waitForTimeout(500); ok(await visible("#kvPlan"), "Plan nicht aufgeklappt");
+  await rp(`document.querySelector('#kvPlan .kvp-r[data-id="${id}"] .kvp-st').click(); true`);
+  await page.waitForFunction(() => window.__rp(`!map.isMoving() && map.getZoom() >= 15.9`), null, {timeout:4000}).catch(()=>{});
+  await page.waitForTimeout(1300);
+  const r = await rp(`(function(){ var p = P("${id}"), q = map.project([p.lo, p.la]), mr = mapEl.getBoundingClientRect(), c = $("card"), top = c && !c.hidden ? cardTopPx() : innerHeight;
+    return {sel:sel, z:+map.getZoom().toFixed(2), y:Math.round(q.y + mr.top), x:Math.round(q.x + mr.left), top:Math.round(top), card:!!c && !c.hidden}; })()`);
+  ok(r.sel===id && r.card, "Ortskarte nicht offen: "+JSON.stringify(r));
+  ok(r.z >= 15.9, "Karte zoomt nicht zum Ort: "+JSON.stringify(r));
+  ok(r.y > 60 && r.y < r.top - 16 && r.x > 16 && r.x < 380, "Punkt von der Ortskarte verdeckt oder außerhalb: "+JSON.stringify(r));
+  // näher bleibt näher (nicht wieder herauszoomen)
+  await rp(`select(null); map.jumpTo({center:[-73.95, 40.75], zoom:17.5}); kvPlanOpen(true); true`); await page.waitForTimeout(400);
+  await rp(`document.querySelector('#kvPlan .kvp-r[data-id="${id}"] .kvp-st').click(); true`); await page.waitForTimeout(1800);
+  ok(await rp(`map.getZoom() >= 17.4`), "Bei nahem Ausschnitt herausgezoomt: "+await rp(`map.getZoom()`));
+  await rp(`select(null); true`);
+});
 await test("Standort setzen im Design Entwurf A „Kartenausschnitt“ (Punkt 3): kleine Karte mit Punkt, Schildchen, Kapsel-Felder, Tageskreis im Knopf; mit Tastatur Kartenstreifen und Feld + Knopf frei", async () => {
   await seed(); await rp(`setSheet("min"); camWhere = function(){ return Promise.resolve({la:40.7306, lo:-73.9973, acc:20}); }; true`); await page.waitForTimeout(500);
   await click("#k2add"); await page.waitForTimeout(400); await click("#addMenu.kvfan [data-act=locset]"); await page.waitForTimeout(900);
