@@ -11614,7 +11614,7 @@ await test("Suche als Bereich von unten (Design Ruhig · Glas): kein Titel, Feld
   ok(b0.y >= 140 && b0.y <= (await rp(`document.body.classList.contains("kvcap")`) ? H*0.52 : H*0.35), "Oben keine Karte sichtbar oder Fläche zu klein "+JSON.stringify(b0)); // Kartenansicht V1: ohne Tippen halbhoch wie Plan/Wunschliste
   ok(x.x > f.x + f.width && Math.abs((x.y + x.height/2) - (f.y + f.height/2)) <= 2, "× steht nicht rechts neben dem Feld");
   const st = await page.evaluate((K) => { const o = getComputedStyle(document.getElementById("srchPop")), c = getComputedStyle(K ? document.getElementById("sheet") : document.querySelector("#srchPop .ag-card")); return {o:o.backdropFilter || o.webkitBackdropFilter || "none", c:c.backdropFilter || c.webkitBackdropFilter || "none", bg:c.backgroundColor}; }, K);
-  ok(/none/.test(st.o) && /blur/.test(st.c) && /(rgba|color\(srgb).*0\.[5-9]/.test(st.bg), "Kein mattes Glas / Karte oben unscharf "+JSON.stringify(st));
+  ok(/none/.test(st.o) && !/blur/.test(st.c) && st.bg==="rgb(242, 242, 247)", "Nicht im ÖPNV-Stil (fester grauer Grund, kein Glas, 20.12.2026) / Karte oben unscharf "+JSON.stringify(st));
   for(const s of ["#srSrc", "[data-act=srlocpick]", "[data-act=srradpick]", "#srCats [data-act=srcat][data-v='']"]) ok(await visible("#srchPop "+s), "Bedienelement fehlt: "+s);
   ok((await page.locator("#srSrc").innerText()).includes("Überall"), "Filterzeile zeigt nicht „Überall“");
   const c0 = await page.locator("#srCats [data-act=srcat][data-v=essen] i").boundingBox();
@@ -17403,7 +17403,7 @@ await test("Ort-Detail als Bereich von unten (Entwurf A · Alles untereinander):
         rv:el.querySelectorAll(".rvisl .rvc").length, old:el.querySelectorAll(".vis-seg, .cmshrow, .rvseg").length}; });
     const m = vp.width+": "+JSON.stringify(r);
     const jL = await LIFT(); ok(r.jpsh && r.l <= (jL ? 8.5 : 0.5) && r.r >= r.W - (jL ? 8.5 : 0.5) && r.b >= r.H - jL - 0.5 && r.top > 40, "nicht als Bereich von unten angedockt (oben Karte frei) "+m);
-    ok(r.glas && r.bg==="none", "Fläche nicht aus Glas oder Hintergrund unscharf "+m);
+    ok(!r.glas && r.bg==="none", "Fläche nicht im ÖPNV-Stil (fester Grund ohne Glas, 20.12.2026) oder Hintergrund unscharf "+m);
     ok(r.ord.every((y, i) => y!==null && (!i || y > r.ord[i-1])), "Reihenfolge Kopf → Zeile → Knöpfe → Fotos → Notiz → Bewertungen → Infos → Kommentare stimmt nicht "+m);
     ok(r.nk===5 && Math.max(...r.kw) - Math.min(...r.kw) <= 1 && new Set(r.kTop).size===1 && r.kv==="Freunde" && r.rund, "Knöpfe nicht 5 runde 52-px-Knöpfe gleich verteilt mit „Freunde“ "+m);
     ok(r.scroll && ["Notiz", "Bewertungen", "Infos", "Kommentare"].every(t => r.hs.includes(t)), "nicht ausführlich mit Abschnitten oder nicht scrollbar "+m);
@@ -17556,7 +17556,7 @@ await test("Ortskarte als Bereich von unten: Titel über Knopfleiste und Fotos, 
       ok(r.isl >= r.imR, "Info-Insel nicht rechts neben dem Foto (Entwurf B) "+m);
       ok(r.imTop >= r.hBot && r.tlTop >= r.hBot && r.imTop >= r.tlBot, "Reihenfolge Titel → Knöpfe → Fotos stimmt nicht "+m);
       ok(r.ad && r.adR > r.lastR - 40 && r.adR <= r.lastR + 8 && r.adTop > r.lastTop, "„Foto hinzufügen“ nicht unten rechts am Foto-Rahmen "+m);
-      ok(r.glas, "Ortskarte nicht aus Glas wie die Suche "+m);
+      ok(!r.glas, "Ortskarte nicht im ÖPNV-Stil wie die Suche (ohne Glas, 20.12.2026) "+m);
       ok(r.hW > r.W*0.5 && r.hR <= r.xl + 1, "Titel zu schmal oder unter dem × "+m);
       ok(r.xFree && r.xTop < r.imTop, "× verdeckt "+m);
       ok(r.imL >= 8 && r.imR <= r.W - 8 && r.sw <= r.cw + 1, "Fotos zu breit "+m);
@@ -18605,8 +18605,25 @@ await test("Kopf der Bereiche von unten nahtlos (Entwurf A): kein eigenes Band, 
   ok(h0.xr < 30 && h0.mid < 6, "× nicht rechts oder Titel nicht mittig: "+JSON.stringify(h0));
   const h1 = await page.evaluate(async () => { const c = document.querySelector(".pop > .pop-card:has(> .pop-head)"); const sp = document.createElement("div"); sp.style.height = "900px"; c.appendChild(sp); c.scrollTop = 60; c.dispatchEvent(new Event("scroll"));
     const h = c.querySelector(".pop-head"); for(let i = 0; i < 40 && getComputedStyle(h, "::after").opacity!=="1"; i++) await new Promise(r => setTimeout(r, 50)); /* Übergang .2 s abwarten (Volllauf unter Last: feste 300 ms reichten nicht) */ return {scr:c.classList.contains("hd-scr"), bf:getComputedStyle(h).backdropFilter, fade:getComputedStyle(h, "::after").opacity}; });
-  ok(h1.scr && /blur/.test(h1.bf) && h1.fade==="1", "Beim Scrollen kein weiches Glas mit Übergang: "+JSON.stringify(h1));
+  ok(h1.scr && !/blur/.test(h1.bf) && h1.fade==="1", "Beim Scrollen kein weicher Übergang (ÖPNV-Stil: Kopf deckend ohne Glas, 20.12.2026): "+JSON.stringify(h1));
   await rp(`closeCatPop(); true`);
+});
+
+await test("ÖPNV-Stil (Ferdinand 20.12.2026): Bereiche von unten mit festem hellgrauem Grund, weißen Blöcken, ohne Glas; Suchfelder graue Kapsel", async () => {
+  await seed();
+  await rp(`openWFilt("cat"); true`); await page.waitForTimeout(700);
+  await page.evaluate(() => document.getAnimations().forEach(a => { try{ a.finish(); }catch(e){} }));
+  const p = await page.evaluate(() => { const c = document.querySelector(".pop > .pop-card:has(> .pop-head)"), cs = getComputedStyle(c);
+    return {bg:cs.backgroundColor, bf:cs.backdropFilter || cs.webkitBackdropFilter || "none", isl:cs.getPropertyValue("--pg-isl").trim()}; });
+  ok(p.bg==="rgb(242, 242, 247)" && !/blur/.test(p.bf) && /#fff/i.test(p.isl), "Pop-up von unten nicht im ÖPNV-Stil: "+JSON.stringify(p));
+  await rp(`closeCatPop(); true`); await page.waitForTimeout(400);
+  await rp(`openSearch(); true`); await page.waitForTimeout(900);
+  await page.evaluate(() => document.getAnimations().forEach(a => { try{ a.finish(); }catch(e){} }));
+  const s = await page.evaluate(() => { const c = document.querySelector("body.k2e #sheet") || document.querySelector("#srchPop .ag-card"), f = document.querySelector("#srchPop .sr-fld, #sheet .sr-fld"), cs = getComputedStyle(c), fs = f && getComputedStyle(f);
+    return {bg:cs.backgroundColor, bf:cs.backdropFilter || "none", fbg:fs && fs.backgroundColor, fbf:fs && (fs.backdropFilter || "none")}; });
+  await shot("oepnv-stil-suche");
+  ok(s.bg==="rgb(242, 242, 247)" && !/blur/.test(s.bf), "Kartensuche nicht im ÖPNV-Stil: "+JSON.stringify(s));
+  ok(!!s.fbg && /rgba\(118, 118, 128, 0\.12\)/.test(s.fbg) && !/blur/.test(s.fbf), "Suchfeld nicht als graue Kapsel: "+JSON.stringify(s));
 });
 
 await test("Altlasten: Prototyp zurücksetzen gibt es nicht mehr (Reise-Details, auch Beobachter)", async () => {
