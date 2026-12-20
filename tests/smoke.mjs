@@ -11589,7 +11589,12 @@ await test("Suche als Bereich von unten (Design Ruhig · Glas): kein Titel, Feld
   // Lupe auf der Karte: Suche geht OHNE Tastatur auf (erst beim Antippen des Felds); obere Leiste bleibt sichtbar und bedienbar
   // Öffnen: fährt von unten hoch, ohne Ein-/Ausblenden über opacity (sonst setzt das Glas erst am Ende ein); kurz nach dem Antippen gemessen
   // Neubau 09.12. (K): in der Kartenansicht ist die Suche Inhalt des Bereichs #sheet (wie Gemerkt) – Griff, ×, Glas und Fahrt kommen vom Bereich
-  const K = await rp(`kvCapOn()`); if (K) { await rp(`setSheet("min"); true`); await page.waitForTimeout(900); }
+  // Ausgangslage gezielt abwarten statt 900 ms fest (Volllauf 20.12.2026 zweimal rot: Bereich stand unter Last noch halbhoch, s0 = 422):
+  // klein stellen, bis die Oberkante zweimal hintereinander still unter der halben Höhe steht
+  const K = await rp(`kvCapOn()`); if (K) { await rp(`setSheet("min"); true`);
+    await page.waitForFunction(() => { const t = document.getElementById("sheet").getBoundingClientRect().top, still = Math.abs(t - (window.__s0t == null ? -1 : window.__s0t)) < 1; window.__s0t = t;
+      if(still && t <= innerHeight * .5 + 40) window.__rp('setSheet("min"); true');
+      return still && t > innerHeight * .5 + 40; }, null, {polling:300, timeout:8000}); }
   const an = await page.evaluate(async (K) => { const s0 = document.getElementById("sheet").getBoundingClientRect().top; document.getElementById("k2srch").click(); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
     const o = document.getElementById("srchPop"), c = K ? document.getElementById("sheet") : o.querySelector(".ag-card"), m = new DOMMatrix(getComputedStyle(c).transform);
     return K ? {oo:getComputedStyle(o).opacity, co:getComputedStyle(c).opacity, name:"srup", ty:Math.round(c.getBoundingClientRect().top - (innerHeight*.5)), s0:Math.round(s0)} : {oo:getComputedStyle(o).opacity, co:getComputedStyle(c).opacity, name:getComputedStyle(c).animationName, ty:m.m42}; }, K);
