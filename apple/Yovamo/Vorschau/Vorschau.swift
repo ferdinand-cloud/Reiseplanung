@@ -43,12 +43,23 @@ struct VorschauWurzel: View {
     let name: String
     var body: some View {
         Group {
-            if let v = Vorschau.ansicht(name) { v } else {
+            if let v = Self.einmal(name) { v } else {
                 ContentUnavailableView("Vorschau unbekannt", systemImage: "questionmark.square.dashed",
                                        description: Text("„\(name)“ ist in Vorschau.quellen nicht eingetragen."))
             }
         }
         .tint(Farbe.akzent)
+    }
+
+    /// Vorschau nur EINMAL aufbauen: Vorschauen füllen Beispieldaten in beobachtete Modelle (z. B. ChatModell.geladen). Liefe
+    /// das bei jedem body, hinge dieser body an genau diesen Werten – ändert die Seite sie später (Chat öffnet → geladen),
+    /// baut sich alles ohne Ende neu auf (20.12.2026: Oberflächentest „Langer Verlauf“ hing nur deshalb, nicht wegen der Länge)
+    nonisolated(unsafe) private static var gebaut: [String: AnyView?] = [:]
+    private static func einmal(_ name: String) -> AnyView? {
+        if let v = gebaut[name] { return v }
+        let v = Vorschau.ansicht(name)
+        gebaut[name] = .some(v)
+        return v
     }
 }
 
