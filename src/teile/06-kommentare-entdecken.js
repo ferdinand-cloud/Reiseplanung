@@ -631,7 +631,8 @@ function dcCatMenu(){
 function dcList(allCats){
   var tg = dcTgt(), hid = pubHidden(), list = dcSrc==="abos" ? ABP.items.filter(function(r){ return !hid[r.pid] && !isFriendU(r.by) && !isBlocked(r.by); }) : DC.items.filter(dcShowFriend);
   if(dcSrc==="all") PUB.items.forEach(function(r){ if(!hid[r.pid] && dcShowFriend(r) && !list.some(function(x){ return x.key===r.key; })) list.push(r); });
-  if(dcDemoOn()) dcDemo().forEach(function(r){ DC.byKey[r.key] = r; if(dcSrc==="all" || (dcSrc==="friends" && !r.pub)) list.push(r); });
+  // lokale Beispiele nur, solange keine Demo-Konten (pub.demo) geladen sind – sonst stünde dasselbe doppelt da
+  if(dcDemoOn() && !PUB.items.concat(ABP.items).some(function(r){ return r.demo; })) dcDemo().forEach(function(r){ DC.byKey[r.key] = r; if(dcSrc==="all" || (dcSrc==="friends" && !r.pub)) list.push(r); });
   if(tg && tg.z) list = list.filter(function(r){ return r.la && zielHas(tg.t, {la:+r.la, lo:+r.lo}); });
   else if(tg && tg.C) list = list.filter(function(r){ return r.la && dist(tg.C, r) < 40000; });
   if(!allCats) list = list.filter(function(r){ return dcCatOk(r.c); });
@@ -670,11 +671,13 @@ function dcSideHTML(r){
 function dcInfoHTML(r){
   var tg = dcTgt(), A = dcAvg(r), RR = RATES.filter(function(x){ return x[0]===r.rating; })[0], dd = tg && tg.C && r.la ? dist(tg.C, r) : null;
   return "<div class=\"dc-who\""+pfoA(r.by)+"><span class=\"dc-av\">"+esc(((r.fname||"?")[0]||"?").toUpperCase())+"</span><b>"+esc(atn(r.fname||"Freund"))+"</b><small>"+esc([r.pub ? "öffentlich" : "Freund", r.demo ? "" : r.trip, r.at ? new Date(r.at).toLocaleDateString("de-DE", {month:"short", year:"numeric"}) : ""].filter(Boolean).join(" · "))+"</small>"+(r.hl ? "<span class=\"dc-hl\">★</span>" : "")+"</div>"+
-    (r.demo ? "<span class=\"dc-demo\">Beispiel – nur zum Ausprobieren</span>" : "")+"<div class=\"dc-name\"><span class=\"cic\" style=\"--cc:"+catCol(r.c)+"\">"+icon(r.c)+"</span><b>"+esc(r.n)+"</b></div>"+
+    (r.demo ? "<span class=\"dc-demo\">"+(r.pid ? "Beispielkonto" : "Beispiel – nur zum Ausprobieren")+"</span>" : "")+"<div class=\"dc-name\"><span class=\"cic\" style=\"--cc:"+catCol(r.c)+"\">"+icon(r.c)+"</span><b>"+esc(r.n)+"</b></div>"+
     "<small class=\"dc-sub\">"+esc([CATNAME[r.c], r.addr, dd!=null && dd > 2000 && !tg.z ? fmtDist(dd)+" vom Reiseziel" : ""].filter(Boolean).join(" · "))+"</small>"+
     (A ? "<button type=\"button\" class=\"dc-avg\" data-act=\"dcrate\" data-k=\""+esc(r.key)+"\"><span>Ø</span><i style=\"--rc:"+A.R[2]+"\">"+A.R[1]+"</i>"+(A.n > 1 ? "<small>"+A.n+" Bewertungen</small>" : "")+"</button>" : RR ? "<i class=\"dc-rt\" style=\"--rc:"+RR[2]+"\">"+RR[1]+"</i>" : "")+
-    dcTxtHTML(r);
+    dcTxtHTML(r)+dcCrHTML(r);
 }
+// Urheber und Lizenz der Fotos (Demo-Konten mit Wikimedia-Fotos, Feld cr je Foto; CC BY/BY-SA verlangen die Nennung)
+function dcCrHTML(r){ var c = (Array.isArray(r.cr) ? r.cr : []).filter(function(x, i, a){ return x && a.indexOf(x)===i; }); return c.length ? "<small class=\"dc-cr\">"+esc(c.join(" / "))+"</small>" : ""; }
 // Text am Vorschlag: eingeklappt bleiben die ersten 2 Zeilen sichtbar, „mehr anzeigen“ klappt auf
 var DCX = {};
 function dcLong(r){ return !!((r.cm||[]).length || r.also.some(function(a){ return a.note || (a.cm||[]).length; })); }

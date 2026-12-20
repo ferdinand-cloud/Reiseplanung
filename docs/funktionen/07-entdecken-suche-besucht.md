@@ -25,6 +25,7 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 | Freunde nach Tipps fragen | Bereich „Tipps holen“ (05 › 5.6) | `08` · askopen · C | ✅ im leeren Entdecken einer Reise (`Entdecken/EntdeckenSeite.swift` → `TippsHolenBlatt`), dazu „Inspiration“ |
 | Stories | 06 › 6.7 | `09d` · C | ✅ |
 | Live | Neues ohne Neuladen | `06` · onSnapshot · C | ✅ prüfen |
+| Demo-Konten (seit 20.12.2026) | Vier Beispielkonten (hannah/jonas/mira/tom.beispiel, `profiles.demo`) mit öffentlichen Orten in New York, Lissabon, Kyoto, Rom/Wien; am Beitrag gelbes Schild **„Beispielkonto“** und klein **Urheber · Lizenz** der Fotos (`cr`); im fremden Profil „Beispielkonto“ statt „Creator“ + Hinweistext. Lokale Web-Beispiele (dcDemo) nur noch, solange keine Demo-Konten geladen sind. Anlegen/Entfernen: Action „Firebase Functions“ › demo-anlegen/demo-entfernen (`tools/demo-konten`) | `06` · dcInfoHTML/dcCrHTML, `09b` · C | ⏳ |
 
 ## 7.2 Suche (Leiste › Suche)
 

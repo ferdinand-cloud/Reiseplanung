@@ -2479,6 +2479,7 @@ body.chkb .top{transform:translateY(var(--chtop,0px))}
 .dc-tz{color:var(--cc);display:grid;place-items:center}
 #dcView{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 #dcView .dc-page{width:100%;max-width:560px;margin:0 auto}
+.dc-cr{display:block;margin-top:4px;font:400 10.5px/1.3 var(--f-body);opacity:.72}
 .dc-demo{align-self:flex-start;padding:2px 8px;border-radius:6px;background:rgba(255,204,0,.9);color:#1c1c1e;font:600 11px/1.3 var(--f-body);text-shadow:none;letter-spacing:.02em}
 .dc-feed{flex:1;min-height:0;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch;border-radius:22px}
 .dc-feed::-webkit-scrollbar{display:none}
@@ -8463,7 +8464,15 @@ body.chfdrag,body.chfdrag *{-webkit-user-select:none !important;user-select:none
 .ch-pdfb{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;margin:0 -16px;padding:8px 12px calc(16px + var(--sab));background:var(--fill2,#eee);display:grid;gap:10px;align-content:start}
 .ch-pdfp{width:100%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.12)}
 .ch-pdfp canvas{display:block;width:100%;height:100%}
-.ch-ct .ch-pln .ch-av{flex:0 0 32px}
+/* Kontakt-Karte: ganze Karte antippbar wie die PDF-Karte (20.12.2026) */
+.ch-ct{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:0;text-align:left;color:var(--ink);background:var(--pg-isl,#fff);font:inherit;cursor:pointer}
+.ch-ct .ch-av{flex:0 0 36px;width:36px;height:36px}
+.ch-ct .ch-plb{flex:1;padding:0;display:grid;gap:2px;min-width:0}
+.ch-ct .ch-plb b{font:500 15px/1.25 var(--f-ui,inherit);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch-ct .ch-plb small{color:var(--muted)}
+.ch-ctgo{flex:0 0 auto;display:grid;place-items:center;color:var(--muted)}
+.ch-ctgo svg{width:16px;height:16px;stroke-width:1.1}
+.ch-ct:active{opacity:.7}
 .ch-tr .ch-plimg{aspect-ratio:16/9;object-fit:cover}
 .ch-trr{display:block;margin-top:2px;color:var(--accent)!important;font-weight:500}
 .ch-trv .ch-trvimg{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:14px;margin:4px 0 10px}
@@ -13533,7 +13542,8 @@ function dcCatMenu(){
 function dcList(allCats){
   var tg = dcTgt(), hid = pubHidden(), list = dcSrc==="abos" ? ABP.items.filter(function(r){ return !hid[r.pid] && !isFriendU(r.by) && !isBlocked(r.by); }) : DC.items.filter(dcShowFriend);
   if(dcSrc==="all") PUB.items.forEach(function(r){ if(!hid[r.pid] && dcShowFriend(r) && !list.some(function(x){ return x.key===r.key; })) list.push(r); });
-  if(dcDemoOn()) dcDemo().forEach(function(r){ DC.byKey[r.key] = r; if(dcSrc==="all" || (dcSrc==="friends" && !r.pub)) list.push(r); });
+  // lokale Beispiele nur, solange keine Demo-Konten (pub.demo) geladen sind – sonst stünde dasselbe doppelt da
+  if(dcDemoOn() && !PUB.items.concat(ABP.items).some(function(r){ return r.demo; })) dcDemo().forEach(function(r){ DC.byKey[r.key] = r; if(dcSrc==="all" || (dcSrc==="friends" && !r.pub)) list.push(r); });
   if(tg && tg.z) list = list.filter(function(r){ return r.la && zielHas(tg.t, {la:+r.la, lo:+r.lo}); });
   else if(tg && tg.C) list = list.filter(function(r){ return r.la && dist(tg.C, r) < 40000; });
   if(!allCats) list = list.filter(function(r){ return dcCatOk(r.c); });
@@ -13572,11 +13582,13 @@ function dcSideHTML(r){
 function dcInfoHTML(r){
   var tg = dcTgt(), A = dcAvg(r), RR = RATES.filter(function(x){ return x[0]===r.rating; })[0], dd = tg && tg.C && r.la ? dist(tg.C, r) : null;
   return "<div class=\"dc-who\""+pfoA(r.by)+"><span class=\"dc-av\">"+esc(((r.fname||"?")[0]||"?").toUpperCase())+"</span><b>"+esc(atn(r.fname||"Freund"))+"</b><small>"+esc([r.pub ? "öffentlich" : "Freund", r.demo ? "" : r.trip, r.at ? new Date(r.at).toLocaleDateString("de-DE", {month:"short", year:"numeric"}) : ""].filter(Boolean).join(" · "))+"</small>"+(r.hl ? "<span class=\"dc-hl\">★</span>" : "")+"</div>"+
-    (r.demo ? "<span class=\"dc-demo\">Beispiel – nur zum Ausprobieren</span>" : "")+"<div class=\"dc-name\"><span class=\"cic\" style=\"--cc:"+catCol(r.c)+"\">"+icon(r.c)+"</span><b>"+esc(r.n)+"</b></div>"+
+    (r.demo ? "<span class=\"dc-demo\">"+(r.pid ? "Beispielkonto" : "Beispiel – nur zum Ausprobieren")+"</span>" : "")+"<div class=\"dc-name\"><span class=\"cic\" style=\"--cc:"+catCol(r.c)+"\">"+icon(r.c)+"</span><b>"+esc(r.n)+"</b></div>"+
     "<small class=\"dc-sub\">"+esc([CATNAME[r.c], r.addr, dd!=null && dd > 2000 && !tg.z ? fmtDist(dd)+" vom Reiseziel" : ""].filter(Boolean).join(" · "))+"</small>"+
     (A ? "<button type=\"button\" class=\"dc-avg\" data-act=\"dcrate\" data-k=\""+esc(r.key)+"\"><span>Ø</span><i style=\"--rc:"+A.R[2]+"\">"+A.R[1]+"</i>"+(A.n > 1 ? "<small>"+A.n+" Bewertungen</small>" : "")+"</button>" : RR ? "<i class=\"dc-rt\" style=\"--rc:"+RR[2]+"\">"+RR[1]+"</i>" : "")+
-    dcTxtHTML(r);
+    dcTxtHTML(r)+dcCrHTML(r);
 }
+// Urheber und Lizenz der Fotos (Demo-Konten mit Wikimedia-Fotos, Feld cr je Foto; CC BY/BY-SA verlangen die Nennung)
+function dcCrHTML(r){ var c = (Array.isArray(r.cr) ? r.cr : []).filter(function(x, i, a){ return x && a.indexOf(x)===i; }); return c.length ? "<small class=\"dc-cr\">"+esc(c.join(" / "))+"</small>" : ""; }
 // Text am Vorschlag: eingeklappt bleiben die ersten 2 Zeilen sichtbar, „mehr anzeigen“ klappt auf
 var DCX = {};
 function dcLong(r){ return !!((r.cm||[]).length || r.also.some(function(a){ return a.note || (a.cm||[]).length; })); }
@@ -18435,8 +18447,9 @@ function cxCtList(){ var box = $("cpCl"); if(!box) return; var q = norm((CX.cq |
 function cxCtSend(u, n){ var me = acct.user && acct.user.uid, cid = chOpen; if(!me || !cid || !u) return; cxClose();
   var msg = {from:me, t:"", at:Date.now(), ct:{u:u, n:String(n || "").slice(0, 80)}}; chCommit(cid, msg).catch(function(e){ chFailAdd(cid, msg, e); }); }
 var CHCT = {};
-function chCtCard(ct, key){ return "<div class=\"ch-pl ch-ct\"><div class=\"ch-plb\"><div class=\"ch-pln\">"+chAv(ct.u, "ch-av sm")+"<b>"+esc(ct.n || chName(ct.u))+"</b></div><small>Yovamo-Profil</small>"+
-  "<div class=\"ch-pla\"><button type=\"button\" class=\"btn s\" data-act=\"chct\" data-k=\""+key+"\">Profil ansehen</button></div></div></div>"; }
+// Ganze Karte antippbar (Ferdinand 20.12.2026: Tipp auf die Nachricht öffnet das Profil, wie die PDF-Karte; kein eigener Knopf mehr)
+function chCtCard(ct, key){ return "<button type=\"button\" class=\"ch-pl ch-ct\" data-act=\"chct\" data-k=\""+key+"\" aria-label=\"Profil von "+esc(ct.n || chName(ct.u))+" öffnen\">"+chAv(ct.u, "ch-av sm")+
+  "<span class=\"ch-plb\"><b>"+esc(ct.n || chName(ct.u))+"</b><small>Yovamo-Profil</small></span><span class=\"ch-ctgo\" aria-hidden=\"true\">"+ic("chev")+"</span></button>"; }
 /* ---------- Dokument (Ferdinand 10.12.2026: nur PDF bis 10 MB). Datei liegt in Storage chats/{chatId}/docs/{id} (Regeln Stand 2: nur Mitglieder,
    nur PDF, metadata.by = eigene uid), die Nachricht trägt msg.doc {id, n, sz}. Anzeige in der App mit PDF.js (pdfjs/, erst beim Öffnen geladen),
    weil iOS in der Home-Bildschirm-App ein geöffnetes PDF ohne Zurück zeigt (WebKit-Fehler 290847). ---------- */
@@ -21240,7 +21253,7 @@ function pfoHead(){ var u = PFO.uid, st = frState(u), p = PFO.prof || {}, nm = c
   return "<div class=\"chi-top\"><button type=\"button\" class=\"chi-x\" data-act=\"pfoback\" aria-label=\"Zurück\">"+ic("back")+"</button><span class=\"chi-tt\"></span>"+
       (chGone(u) ? "<span class=\"chi-sp\"></span>" : tvKn("pfo", u)+"<button type=\"button\" class=\"chi-x\" data-act=\"pfomore\" aria-label=\"Mehr\">"+ic("more")+"</button>")+"</div>"+
     "<div class=\"pfo-hd\">"+chAv(u, "chi-av pfo-av")+"<div class=\"pfo-id\"><b class=\"pfo-nm\">"+esc(nm || "…")+"</b>"+
-      "<small>"+esc([p.nameLower ? "@"+p.nameLower : "", cr ? "Creator" : "", stl].filter(Boolean).join(" · "))+"</small>"+
+      "<small>"+esc([p.nameLower ? "@"+p.nameLower : "", p.demo===true ? "Beispielkonto" : cr ? "Creator" : "", stl].filter(Boolean).join(" · "))+"</small>"+
       (chGone(u) ? "" : "<div class=\"pfo-cnt\">"+first+cnt(PFO.busy ? null : G.length, "Reisen")+cnt(PFO.busy ? null : nc, "Länder")+cnt(PFO.busy ? null : PFO.items.length, "Tipps")+"</div>")+"</div></div>"+
     (p.bio ? "<p class=\"pfo-bio\">"+esc(p.bio)+"</p>" : "")+
     "<div class=\"pfo-pls\">"+pfoBtns(u, st)+"</div>"+
@@ -40115,7 +40128,9 @@ document.addEventListener("click", function(e){
   else if(a==="kvlegm"){ var lgi = parseInt(t.getAttribute("data-leg"), 10); kvPlanClose(); setTimeout(function(){ openLegModes(lgi, $("kvLine") || $("kvBar")); }, 0); } // als Bereich von unten (Anker nur fürs Pop-up)
   else if(a==="kvnav"){ var gid = t.getAttribute("data-id"); kvPlanClose(); if(P(gid)) openGo(gid); }
   else if(a==="kvleg"){ var li = parseInt(t.getAttribute("data-leg"), 10); kvLegOpen = kvLegOpen===li ? -1 : li; kvPlanRender(); }
-  else if(a==="kvgo"){ var id = t.getAttribute("data-id"), p = P(id); kvPlanClose(); if(!p) return; select(id); if(map && hasLoc(p)) map.easeTo({center:[+p.lo, +p.la], duration:500}); }
+  // Ferdinand 20.12.2026: Ort aus der Tagesleiste öffnete die Ortskarte, die Karte zoomte aber nicht hin (nur Mitte, verdeckt von der Ortskarte)
+  // → hineinzoomen (mind. 16) und Punkt über der Ortskarte frei halten, wie jeder andere Einstieg (revealPoint, FALLEN)
+  else if(a==="kvgo"){ var id = t.getAttribute("data-id"), p = P(id); kvPlanClose(); if(!p) return; select(id); if(map && hasLoc(p)) revealPoint(p, 16, true); }
   else if(a==="kvsrch") kvOpen("s");
   else if(a==="kvwish") kvOpen("w");
   else if(a==="kvsel"){ var k = t.getAttribute("data-k"); if(kvWhich()!==k) kvOpen(k); }
