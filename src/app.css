@@ -10302,8 +10302,23 @@ body.k2e .lyk-b[aria-pressed="true"] .lyk-c,#body .dkb.on .dkc,body.k2e #body .k
 #plView.plb .pl-rf:not(.pl-rf0) .pl-leg .pl-mi,#plView.plb .pl-rf:not(.pl-rf0) .pl-legw .pl-fl .pl-mi{position:absolute;left:-29px;top:50%;display:grid;place-items:center;flex:none;width:24px;height:24px;margin:-12px 0 0;border-radius:50%;background:var(--plis);box-shadow:inset 0 0 0 1.25px var(--plrf),0 0 0 3px var(--plbg);color:color-mix(in srgb,var(--ink) 78%,var(--muted))}
 #plView.plb .pl-rf:not(.pl-rf0) .pl-leg .pl-mi svg,#plView.plb .pl-rf:not(.pl-rf0) .pl-legw .pl-fl .pl-mi svg{width:15px;height:15px;stroke-width:1.5}
 #plView.plb .pl-rf:not(.pl-rf0) .pl-legw .pl-fl{position:static;flex:1 1 60%;min-width:0;padding:6px 0}
-#plView.plb .pl-rf:not(.pl-rf0) .pl-end{flex-wrap:wrap}
-#plView.plb .pl-rf:not(.pl-rf0) .pl-endl{flex:0 0 100%;padding:8px 0 0;font:600 12.5px/1 var(--f-body);color:var(--muted)}
+/* Hinreise/Abreise: eigene Karte am Faden, zarter Akzentton statt Weiß (Ferdinand 20.12.2026, Vorschlag 1 · Hintergrund C) */
+#plView.plb .pl-rf:not(.pl-rf0) > .pl-end{min-height:0;padding:0;gap:0}
+#plView.plb .pl-rf:not(.pl-rf0) > .pl-end[data-end=hin]{margin-bottom:12px}
+#plView.plb .pl-rf:not(.pl-rf0) > .pl-end[data-end=ab]{margin-top:12px}
+#plView.plb .pl-rf:not(.pl-rf0) .pl-end .pl-ecard{display:flex;align-items:center;gap:8px;flex:1;min-width:0;min-height:52px;padding:0 12px 0 14px;border:0;border-radius:16px;background:color-mix(in srgb,var(--accent) 11%,transparent);font:400 15.5px/1.25 var(--f-body);color:var(--ink);text-align:left}
+#plView.plb .pl-rf:not(.pl-rf0) .pl-end .pl-el{flex:none;width:62px;font:600 12.5px/1 var(--f-body);color:var(--accent)}
+#plView.plb .pl-rf:not(.pl-rf0) .pl-end .pl-leg > span:last-child{display:flex;align-items:center;gap:4px;flex:1;min-width:0;white-space:nowrap}
+#plView.plb .pl-rf:not(.pl-rf0) .pl-end .pl-leg b{font-weight:500;font-size:15.5px;color:var(--ink)}
+#plView.plb .pl-rf:not(.pl-rf0) .pl-end .pl-leg u{font-size:15.5px}
+#plView.plb .pl-rf:not(.pl-rf0) .pl-end .pl-leg em{font-style:normal;font-size:13.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+#plView.plb .pl-rf:not(.pl-rf0) .pl-end .pl-lch{margin-left:auto;color:var(--muted)}
+#plView.plb .pl-rf:not(.pl-rf0) .pl-end .pl-ecard > .pl-mi{position:absolute;left:-30px;top:50%;display:grid;place-items:center;width:26px;height:26px;margin:-13px 0 0;border-radius:50%;background:var(--plbg);box-shadow:inset 0 0 0 1.5px var(--accent);color:var(--accent)}
+#plView.plb .pl-rf:not(.pl-rf0) .pl-end .pl-ecard > .pl-mi svg{width:15px;height:15px;stroke-width:1.5}
+#plView.plb .pl-rf:not(.pl-rf0) .pl-end .pl-efl{flex:1;min-width:0;display:flex;flex-direction:column}
+#plView.plb .pl-rf:not(.pl-rf0) .pl-end .pl-efl .pl-fl{padding:8px 0}
+#plView.plb .pl-rf:not(.pl-rf0) .pl-end .pl-efl .pl-fl .pl-mi{display:none}
+#plView.plb .pl-rf:not(.pl-rf0) .pl-end0 .pl-ecard{background:none;box-shadow:inset 0 0 0 0 transparent;outline:1.25px dashed color-mix(in srgb,var(--accent) 60%,transparent);outline-offset:-1.25px}
 #plView.plb .pl-rf:not(.pl-rf0) .pl-plus{flex:0 0 40px;width:40px;height:42px}
 #plView.plb .pl-rf:not(.pl-rf0) .pl-plus svg{width:18px;height:18px}
 #plView.plb .pl-rf:not(.pl-rf0) .pl-addin{margin:6px 0 8px}
@@ -10312,7 +10327,6 @@ body.k2e .lyk-b[aria-pressed="true"] .lyk-c,#body .dkb.on .dkc,body.k2e #body .k
 #plView .pl-flin svg{width:18px;height:18px}
 #plView .pl-flin .chev{color:color-mix(in srgb,var(--muted) 60%,transparent)}
 #plView .pl-zb.plh-drag .pl-zi,#plView .pl-zb.plh-drag .pl-kno{display:none}
-#plView.plb .pl-rf:not(.pl-rf0) .pl-leg .pl-mi0{box-shadow:inset 0 0 0 1.25px var(--accent),0 0 0 3px var(--plbg)}
 #plView.plb .pl-rf:not(.pl-rf0) .pl-legw .pl-fl b{font-size:14.5px;font-weight:500}
 #plView.plb .pl-rf:not(.pl-rf0) .pl-legw .pl-fl small{font-size:13px}
 
