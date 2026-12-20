@@ -336,25 +336,7 @@ struct OfflineKarteAbschnitt: View {
         } footer: {
             Text("Plan, Orte und Fotos funktionieren immer ohne Netz. Mit dem Schalter kommen Karte und ÖPNV dazu (Linien, Haltestellen, Bezirke; Verbindungen und Wege brauchen Internet). Die Karte lädt weiter, solange die App offen ist.")
         }
-        .confirmationDialog("Offline verfügbar machen?", isPresented: $einFrage, titleVisibility: .visible) {
-            Button("Jetzt laden") { karten.starten(reise) }
-            Button("Abbrechen", role: .cancel) {}
-        } message: {
-            Text("Karte und ÖPNV\(fuer) werden auf diesem Gerät gespeichert" + (g.map { ": ca. \($0.kacheln) Kacheln, etwa \($0.megabyte) MB" } ?? "") + ". WLAN empfohlen.")
-        }
-        .confirmationDialog("Offline-Daten entfernen?", isPresented: $ausFrage, titleVisibility: .visible) {
-            Button("Entfernen", role: .destructive) { karten.loeschen(reise.id) }
-            Button("Abbrechen", role: .cancel) {}
-        } message: {
-            Text("Karte und ÖPNV\(fuer) werden von diesem Gerät gelöscht" + frei(s) + ". Plan, Orte und Fotos bleiben.")
-        }
-    }
-
-    private var fuer: String { reise.name.isEmpty ? "" : " für \(reise.name)" }
-
-    private func frei(_ s: OfflineKarten.Stand?) -> String {
-        guard let s, s.bytes > 0 else { return "" }
-        return ", " + String(format: "%.1f", Double(s.bytes) / 1e6).replacingOccurrences(of: ".", with: ",") + " MB werden frei"
+        .offlineRueckfragen(reise: reise, ein: $einFrage, aus: $ausFrage)
     }
 
     private func unterzeile(_ s: OfflineKarten.Stand?, _ g: OfflineGebiet?, laeuft: Bool) -> String {
@@ -372,36 +354,68 @@ struct OfflineKarteAbschnitt: View {
     }
 }
 
-/// Reiseseite › Reise › „Offline-Karte“ (Web rspoff: Tipp startet das Laden); nativ zeigt die Zeile den Stand
-/// und bietet bei laufendem oder gespeichertem Paket ein Menü
+/// Reiseseite › Reise › „Offline-Karte“ (Web `rspOffRow`/`offToggle`): Zeile mit Schalter wie in den Reise-Einstellungen
+/// (Ferdinand 20.12.2026). Tipp auf Zeile oder Schalter fragt erst nach; der Schalter springt erst danach um.
 struct OfflineKarteZeile<Symbol: View>: View {
     let reise: Reise
     @ViewBuilder let symbol: () -> Symbol
+    @State private var einFrage = false
+    @State private var ausFrage = false
     private var karten: OfflineKarten { .shared }
 
     var body: some View {
         let s = karten.stand(reise.id), g = reise.offlineGebiet
-        let unter = (s.map { $0.text(gebiet: g) } ?? "Karte, Orte und ÖPNV ohne Netz")
-            + (karten.oepnvText(reise.id).map { "\n" + $0 } ?? "")
-        if let s, s.laeuft || s.am != nil {
-            Menu {
-                if s.laeuft {
-                    Button("Abbrechen", systemImage: "xmark") { karten.abbrechen(reise.id) }
-                } else {
-                    Button("Aktualisieren", systemImage: "arrow.clockwise") { karten.starten(reise) }
-                    Button("Löschen", systemImage: "trash", role: .destructive) { karten.loeschen(reise.id) }
-                }
-            } label: {
-                InselZeile(titel: "Offline-Karte", unter: unter) { symbol() }
+        let an = s?.laeuft == true || s?.am != nil
+        let unter: String = {
+            if let s, s.laeuft {
+                return "Lädt Karte … \(Int((Double(s.fertig) * 100 / Double(max(s.gesamt, 1))).rounded())) %"
             }
-            .buttonStyle(.plain)
-        } else {
-            Button { karten.starten(reise) } label: {
-                InselZeile(titel: "Offline-Karte", unter: g == nil ? "Erst Orte mit Adresse anlegen" : unter) { symbol() }
+            if let s, let am = s.am {
+                let mb = Double(s.bytes) / 1e6
+                return "Gespeichert am \(am.formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "de_DE"))))"
+                    + (mb >= 0.1 ? " · " + String(format: "%.1f MB", mb).replacingOccurrences(of: ".", with: ",") : "")
             }
-            .buttonStyle(.plain)
-            .disabled(g == nil)
-        }
+            return g == nil ? "Erst Orte mit Adresse anlegen" : "Karte und ÖPNV ohne Netz"
+        }()
+        InselZeile(titel: "Offline-Karte", unter: unter, pfeil: false) { symbol() }
+            .padding(.trailing, 64)
+            .overlay(alignment: .trailing) {
+                Toggle("Offline-Karte", isOn: Binding(get: { an }, set: { _ in fragen(an) }))
+                    .labelsHidden()
+                    .tint(Farbe.akzent)
+                    .padding(.trailing, 16)
+                    .accessibilityIdentifier("offlineZeileSchalter")
+            }
+            .onTapGesture { fragen(an) }
+            .disabled(!an && g == nil)
+            .offlineRueckfragen(reise: reise, ein: $einFrage, aus: $ausFrage)
+    }
+
+    private func fragen(_ an: Bool) {
+        if an { ausFrage = true } else { einFrage = true }
+    }
+}
+
+extension View {
+    /// Rückfragen beim Ein- und Ausschalten der Offline-Karte (Web `offToggle`, askConfirm)
+    func offlineRueckfragen(reise: Reise, ein: Binding<Bool>, aus: Binding<Bool>) -> some View {
+        let karten = OfflineKarten.shared, s = karten.stand(reise.id), g = reise.offlineGebiet
+        let fuer = reise.name.isEmpty ? "" : " für \(reise.name)"
+        let frei = (s?.bytes ?? 0) > 0
+            ? ", " + String(format: "%.1f", Double(s?.bytes ?? 0) / 1e6).replacingOccurrences(of: ".", with: ",") + " MB werden frei" : ""
+        return self
+            .confirmationDialog("Offline verfügbar machen?", isPresented: ein, titleVisibility: .visible) {
+                Button("Jetzt laden") { karten.starten(reise) }
+                Button("Abbrechen", role: .cancel) {}
+            } message: {
+                Text("Karte und ÖPNV\(fuer) werden auf diesem Gerät gespeichert" + (g.map { ": ca. \($0.kacheln) Kacheln, etwa \($0.megabyte) MB" } ?? "") + ". WLAN empfohlen.")
+            }
+            .confirmationDialog("Offline-Daten entfernen?", isPresented: aus, titleVisibility: .visible) {
+                Button("Entfernen", role: .destructive) { karten.loeschen(reise.id) }
+                Button("Abbrechen", role: .cancel) {}
+            } message: {
+                Text("Karte und ÖPNV\(fuer) werden von diesem Gerät gelöscht" + frei + ". Plan, Orte und Fotos bleiben.")
+            }
     }
 }
 
