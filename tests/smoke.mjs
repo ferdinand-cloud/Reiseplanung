@@ -7071,7 +7071,7 @@ await test("Wegpunkte lenken auch U-Bahn & Bus: Route führt durch den Wegpunkt"
   await shot("oepnv-wegpunkt");
 });
 
-await test("Weg lenken: erneuter Tipp auf einen Wegpunkt zeigt daneben Mülleimer (rot, links) und × (rechts) (20.12.)", async () => {
+await test("Weg lenken: erneuter Tipp auf einen Wegpunkt rahmt ihn ein: Mülleimer (rot) links, × rechts (20.12.)", async () => {
   await seed();
   const li = await rp(`(function(){ var L = dayLegs(cur); for(var i = 0; i < L.length; i++){ if(L[i][0] && L[i][0].id && L[i][1] && L[i][1].id && hasLoc(L[i][0]) && hasLoc(L[i][1])) return i; } return -1; })()`);
   ok(li > -1, "keine Etappe gefunden");
@@ -7088,11 +7088,16 @@ await test("Weg lenken: erneuter Tipp auf einen Wegpunkt zeigt daneben Mülleime
   ok(g.d[0] < g.x[0] && Math.abs(g.d[1] - g.x[1]) < 2, "Mülleimer nicht links neben ×: "+JSON.stringify(g));
   ok(Math.abs(g.d[2] - 44) < 1 && Math.abs(g.x[2] - 44) < 1, "Kreise nicht 44 px: "+JSON.stringify(g));
   ok(/rgb\((19[0-9]|2\d\d), (7|8|9)\d, /.test(g.col), "Mülleimer nicht rot: "+g.col);
-  ok(Math.hypot(g.d[0] - xy[0], g.d[1] + 22 - xy[1]) < 80, "Kreise nicht neben dem Wegpunkt: "+JSON.stringify([g, xy]));
+  ok(g.d[0] + g.d[2] < xy[0] - 6 && g.x[0] > xy[0] + 6 && Math.abs(g.d[1] + 22 - xy[1]) < 3, "Kreise rahmen den Wegpunkt nicht ein (Mülleimer links, × rechts): "+JSON.stringify([g, xy]));
+  ok(Math.abs((g.d[0] + g.d[2] + g.x[0])/2 - xy[0]) < 3, "Wegpunkt liegt nicht mittig zwischen den Kreisen: "+JSON.stringify([g, xy]));
   ok(await n()===1, "Wegpunkt wurde sofort gelöscht");
   // × schließt nur die Kreise
   await page.locator("#viaAsk .va-x").click();
   ok(!(await page.locator("#viaAsk").count()) && await n()===1 && await rp(`!!viaPick`), "× schließt nicht oder löscht/beendet");
+  // erneuter Tipp auf den Punkt (Lücke zwischen den Kreisen) schließt sie
+  xy = await mk(); await page.mouse.click(xy[0], xy[1]); await page.locator("#viaAsk").waitFor({state:"visible", timeout:3000});
+  await page.mouse.click(xy[0], xy[1]); await page.waitForTimeout(200);
+  ok(!(await page.locator("#viaAsk").count()) && await n()===1, "Tipp auf den Punkt schließt die Kreise nicht");
   // Tipp daneben schließt nur die Kreise, setzt keinen neuen Punkt
   xy = await mk(); await page.mouse.click(xy[0], xy[1]); await page.locator("#viaAsk").waitFor({state:"visible", timeout:3000});
   await page.mouse.click(xy[0] - 120, xy[1] + 160);
@@ -15173,6 +15178,21 @@ await test("Entdecken Übergang oben (Entwurf B, 20.12.): Foto als Karte mit run
   const V = await mess();
   ok(V.l===0 && V.rr===0 && V.rad==="0px" && V.sh==="none" && V.top===0, "Vollbild nicht randlos: "+JSON.stringify(V));
   await page.tap("#dcView .dc-reel .dc-fs"); await page.waitForTimeout(300);
+});
+await test("Entdecken Text „Nur Schrift“ (Entwurf 1, 20.12.): keine Kapseln/Schilder/Kästchen hinter Text, großer Ortsname, eine Zeile Bewertung · Art · Adresse, Person klein darunter, Bewertung antippbar", async () => {
+  await seed(); await rp(`lsSet("rp-dcdemo","1"); DCSIG=""; true`);
+  await click("#tbDisc"); await page.waitForTimeout(900);
+  const T = await page.evaluate(() => { const inf = document.querySelector("#dcView .dc-reel .dc-info"), q = s => inf.querySelector(s), klar = e => { const c = getComputedStyle(e); return /rgba\(0, 0, 0, 0\)|transparent/.test(c.backgroundColor) && c.backgroundImage==="none" && (c.backdropFilter||"none")==="none"; };
+    const nm = q(".dc-name b"), l2 = q(".dc-l2"), who = q(".dc-who"), flaechen = [...inf.querySelectorAll("*")].filter(e => !e.matches(".dc-av, .dc-more, .dc-more *") && !klar(e)).map(e => e.className);
+    return {flaechen, cic:!!q(".cic"), fs:parseFloat(getComputedStyle(nm).fontSize), l2:l2.textContent, zeile:Math.round(l2.getBoundingClientRect().height), breit:l2.scrollWidth <= inf.clientWidth + 1,
+      folge:nm.getBoundingClientRect().bottom <= l2.getBoundingClientRect().top + 1 && l2.getBoundingClientRect().bottom <= who.getBoundingClientRect().top + 1, demo:(q(".dc-demo")||{}).textContent || "", av:Math.round(q(".dc-av").getBoundingClientRect().width)}; });
+  ok(!T.flaechen.length && !T.cic, "Auf dem Foto liegen noch Flächen hinter Text: "+JSON.stringify(T));
+  ok(T.fs >= 24 && T.zeile <= 22 && T.breit && / · /.test(T.l2), "Ortsname nicht groß oder zweite Zeile nicht einzeilig (Bewertung · Art · Adresse): "+JSON.stringify(T));
+  ok(T.folge && /Beispiel/.test(T.demo) && T.av <= 24, "Reihenfolge Name › Zeile › Person falsch oder Beispiel-Hinweis fehlt: "+JSON.stringify(T));
+  await shot("entdecken-text-nur-schrift");
+  // Bewertung bleibt antippbar (öffnet die Bewertungen), auch ohne Kapsel
+  const hat = await page.locator("#dcView .dc-reel .dc-avg").count();
+  if(hat){ const g = await page.locator("#dcView .dc-reel .dc-avg").first().evaluate(e => Math.round(e.getBoundingClientRect().height)); ok(g >= 28, "Tippfläche der Bewertung zu klein: "+g); }
 });
 await test("Entdecken Vollbild (Punkt 7): dezenter Knopf oben rechts, Griff/Stories/Leiste weg, Foto und Aktionen bleiben, weiter scrollen, raus nur per Knopf an denselben Beitrag", async () => {
   await seed(); await rp(`lsSet("rp-dcdemo","1"); DCSIG=""; true`);

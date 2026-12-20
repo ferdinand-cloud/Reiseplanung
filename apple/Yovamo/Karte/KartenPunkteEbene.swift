@@ -385,13 +385,19 @@ final class KartenPunkteEbene {
         }
     }
 
-    /// ID eines Orts unter dem Finger (Halten, Verschieben)
+    /// IDs der Orte unter dem Finger (Halten, Verschieben), der nächstgelegene zuerst: `visibleFeatures` trifft die ganze
+    /// Symbolfläche und liefert in Zeichenreihenfolge – so wurde beim Ziehen an einem Punkt ein 38 pt entfernter Nachbar
+    /// verschoben (Mac-Prüfung 20.12.2026)
     func ortId(_ m: MLNMapView, bei p: CGPoint, rand: CGFloat) -> [String] {
         let r = CGRect(x: p.x - rand, y: p.y - rand, width: 2 * rand, height: 2 * rand)
-        return m.visibleFeatures(in: r, styleLayerIdentifiers: [Id.punkte]).compactMap { f in
-            guard let a = f.attribute(forKey: "art") as? String, a == "s" || a == "p" || a == "h" else { return nil }
-            return f.attribute(forKey: "id") as? String
+        let treffer: [(id: String, d: CGFloat)] = m.visibleFeatures(in: r, styleLayerIdentifiers: [Id.punkte]).compactMap { f in
+            guard let a = f.attribute(forKey: "art") as? String, a == "s" || a == "p" || a == "h",
+                  let id = f.attribute(forKey: "id") as? String else { return nil }
+            let q = m.convert(f.coordinate, toPointTo: m)
+            return (id, hypot(q.x - p.x, q.y - p.y))
         }
+        var gesehen = Set<String>()
+        return treffer.sorted { $0.d < $1.d }.map(\.id).filter { gesehen.insert($0).inserted }
     }
 }
 

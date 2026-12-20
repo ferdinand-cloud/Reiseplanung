@@ -76,6 +76,9 @@ struct KarteSeite: View {
     @State private var weltModell = WeltModell.geteilt
     /// Tag, der nach dem Laden einer anderen Reise gelten soll (.some(nil) = alle Tage)
     @State private var wartenderTag: String??
+    /// Reise, für die `reiseStarten` schon lief: `.task` startet bei jedem Erscheinen neu (Reiterwechsel in der Leiste,
+    /// Rückkehr von Profil/Chats …) und setzte dabei den Tag auf den Starttag zurück (Ferdinand 20.12.2026)
+    @State private var gestartetFuer: String?
     /// Plus-Fächer offen (Web: #addMenu.kvfan); Karte dahinter unscharf, Tipp daneben schließt
     /// Sichtbare Breite der Karte in Metern (für Sammelkreise in der Welt), gesetzt nach jeder Kamerabewegung
     @State private var kartenBreiteM: Double = 20_000_000
@@ -93,6 +96,8 @@ struct KarteSeite: View {
     @State private var navAmWeg: String?
     /// Tageslinie im Fenster (Kartenpunkt hineinziehen) und Einfügestelle während des Ziehens
     @State private var linienRahmen: CGRect = .zero
+    /// nur Vorschau (Oberflächentest): „y Punkt;Oberkante Ortskarte;Zoom“ nach Ort aus der Tagesleiste
+    @State private var ortLageTest = ""
     @State private var einfuegeStelle: Int?
     /// Gemerkte Lage beim Start (rp-last): Ausschnitt gilt statt „alles zeigen“, bis die Reise geladen ist
     @State private var lageKamera: LetzteLage.Kamera?
@@ -107,7 +112,7 @@ struct KarteSeite: View {
     @State private var sammelListe: SammelListe?
     @AppStorage("karte.leihrad") private var leihradAn = false
     /// Tageslinie geblättert (Web kvOff)
-    @State private var linienVersatz = 0
+    @State private var linienVersatz: CGFloat = 0
     /// Kartenmenü „Cafés, Lokale & Sehenswertes“ (Web: poiOn)
     @AppStorage("karte.orte") private var orteZeigen = false
     @AppStorage("karte.oepnv") private var oepnvZeigen = true
@@ -175,6 +180,14 @@ struct KarteSeite: View {
                 .animation(Bewegung.ruhig, value: Netz.shared.online)
                 .overlay(alignment: .top) { kopfleiste }
                 .overlay(alignment: .leading) { tageslinie }
+                .overlay(alignment: .topLeading) {
+                    if vorschau != nil {
+                        Color.clear.frame(width: 1, height: 1)
+                            .accessibilityElement()
+                            .accessibilityIdentifier("karte-ort-lage")
+                            .accessibilityValue(ortLageTest)
+                    }
+                }
                 .overlay(alignment: .bottomTrailing) { kartenKnoepfe }
                 .safeAreaInset(edge: .bottom) { untenLeiste }
                 .toolbarVisibility(.hidden, for: .navigationBar)
@@ -269,6 +282,15 @@ struct KarteSeite: View {
         o["order"] = .objekt(ord)
         return Reise(id: r.id, roh: .objekt(o))
     }
+
+    /// Test „Erledigte gestapelt“ (Ferdinand 20.12.2026): die ersten beiden Stopps des gezeigten Tages sind erledigt
+    static func ersteErledigt(_ r: Reise, tag: String?) -> Reise {
+        guard let t = tag, case .objekt(var o) = r.roh else { return r }
+        var dn = o["done"]?.objekt ?? [:]
+        for s in r.stopps(t).filter({ !$0.istPlatzhalter }).prefix(2) { dn[s.id] = .wahr(true) }
+        o["done"] = .objekt(dn)
+        return Reise(id: r.id, roh: .objekt(o))
+    }
     #endif
 
     static func startTag(_ k: ReiseKopf) -> String? {
@@ -330,9 +352,9 @@ struct KarteSeite: View {
                       kartenTipp: wegpunkte.etappe == nil ? nil : { la, lo in wegpunktSetzen(la, lo) },
                       kannVerschieben: { id in kannZiehen(id) },
                       verschoben: { id, la, lo, p in
-                          if id.hasPrefix("poi|") { if let i = stelleInLinie(p) { poiInLinie(id, an: linienErster + i) } }
+                          if id.hasPrefix("poi|") { if let i = stelleInLinie(p) { poiInLinie(id, an: i) } }
                           else if let sid = platzhalterUnter(p, fuer: id) { alsAlternative(id, fuer: sid) }
-                          else if let i = stelleInLinie(p) { inLinie(id, an: linienErster + i) }
+                          else if let i = stelleInLinie(p) { inLinie(id, an: i) }
                           else if modell.reise?.kannVerschieben(id) == true { ortVerschieben(id, la, lo) }
                       },
                       ziehtBei: { p in
@@ -880,20 +902,21 @@ struct KarteSeite: View {
     }
 
     /// Fingerstelle über der Tageslinie → Einfügestelle (0 … Anzahl sichtbarer Stopps), sonst nil
-    /// erster gezeigter Stopp der Tageslinie
-    private var linienErster: Int {
-        guard let r = modell.reise, let t = tag else { return 0 }
-        return TagesLinie.erster(linienVersatz, anzahl: r.stopps(t).count)
+    /// Fingerstelle → Zeile der Tageslinie (Rollstand eingerechnet; seit 20.12.2026 rollt die Linie statt zu blättern)
+    /// Erledigte stehen oben als Stapel (eine Zeile, Ferdinand 20.12.2026): Zeile 0 = erster Kreis darunter
+    private func zeileInLinie(_ p: CGPoint) -> Double {
+        let stapel: CGFloat = {
+            guard let r = modell.reise, let t = tag, !TagesLinie.teile(r, t).erledigt.isEmpty else { return 0 }
+            return TagesLinie.raster
+        }()
+        return Double((p.y - linienRahmen.minY - TagesLinie.randOben - stapel + linienVersatz) / TagesLinie.raster)
     }
 
     private func stelleInLinie(_ p: CGPoint) -> Int? {
         guard tag != nil, !unterwegs, !beobachter, linienRahmen.width > 0,
               linienRahmen.insetBy(dx: -24, dy: -20).contains(p), let r = modell.reise, let t = tag else { return nil }
-        let ab = linienErster
-        let n = min(r.stopps(t).count - ab, TagesLinie.sichtbar)
-        let oben = TagesLinie.randOben + (ab > 0 ? TagesLinie.raster : 0)
-        let i = Int(((p.y - linienRahmen.minY - oben) / TagesLinie.raster).rounded())
-        return max(0, min(n, i))
+        let i = Int(zeileInLinie(p).rounded())
+        return TagesLinie.stelle(zeile: max(0, i), r, t)
     }
 
     /// Platzhalter der Tageslinie unter dem Finger (Web kvSlotHit: mittlere Hälfte des Eintrags), nur für gemerkte Orte (kvSlotCan)
@@ -901,10 +924,8 @@ struct KarteSeite: View {
         guard tag != nil, !unterwegs, !beobachter, linienRahmen.width > 0,
               linienRahmen.insetBy(dx: -24, dy: 0).contains(p), let r = modell.reise, let t = tag,
               let o = r.orte[id], !o.istPlatzhalter, o.art != "hotel", o.unterortVon == nil, r.tag(von: id) == nil else { return nil }
-        let ab = linienErster
-        let stopps = Array(r.stopps(t).dropFirst(ab).prefix(TagesLinie.sichtbar))
-        let oben = TagesLinie.randOben + (ab > 0 ? TagesLinie.raster : 0)
-        let y = (p.y - linienRahmen.minY - oben) / TagesLinie.raster
+        let stopps = TagesLinie.teile(r, t).linie
+        let y = zeileInLinie(p)
         let k = Int(y.rounded(.down)), rest = y - Double(k)
         guard k >= 0, k < stopps.count, rest >= 0.25, rest <= 0.75, stopps[k].istPlatzhalter else { return nil }
         return stopps[k].id
@@ -956,18 +977,25 @@ struct KarteSeite: View {
 
     /// Kartenpunkt auf die Tageslinie gezogen (Web kvDropAt): einplanen bzw. vom anderen Tag holen bzw. umsortieren,
     /// an der Stelle `i`; Meldung mit Rückgängig
+    /// Neue Reihenfolge nach dem Ablegen an Stelle `i` der Linie (Stelle in allen Stopps, der gezogene Ort zählt dort noch mit):
+    /// ohne den Ort, vor dem Stopp an Stelle i einfügen (sonst ans Ende der sichtbaren). Liegt der Ort schon vor der Stelle,
+    /// rückt sie um eins nach vorn (Mac-Prüfung 20.12.2026: „Pastelaria“ zwischen Igreja und Mercado landete hinter Mercado).
+    static func neueFolge(alt: [String], stopps: [String], id: String, an i: Int) -> [String] {
+        var ohne = alt.filter { $0 != id }
+        let vor = stopps.filter { $0 != id }
+        let k = i - (stopps.prefix(i).contains(id) ? 1 : 0)
+        let ziel = k < vor.count ? ohne.firstIndex(of: vor[k]) ?? ohne.count : (vor.last.flatMap { ohne.firstIndex(of: $0) }.map { $0 + 1 } ?? ohne.count)
+        ohne.insert(id, at: min(max(0, ziel), ohne.count))
+        return ohne
+    }
+
     private func inLinie(_ id: String, an i: Int) {
         guard let r = modell.reise, let t = tag, let o = r.orte[id] else { return }
         let stopps = r.stopps(t).map(\.id)
         let altFolge = r.roh["order"]?[t]?.textListe ?? []
         let vonTag = r.tag(von: id)
         let altVonFolge = vonTag.map { r.roh["order"]?[$0]?.textListe ?? [] }
-        // neue Folge: ohne den Ort, vor dem Stopp an Stelle i einfügen (sonst ans Ende der sichtbaren)
-        var ohne = altFolge.filter { $0 != id }
-        let vor = stopps.filter { $0 != id }
-        let ziel = i < vor.count ? ohne.firstIndex(of: vor[i]) ?? ohne.count : (vor.last.flatMap { ohne.firstIndex(of: $0) }.map { $0 + 1 } ?? ohne.count)
-        ohne.insert(id, at: min(ziel, ohne.count))
-        let neu = ohne
+        let neu = Self.neueFolge(alt: altFolge, stopps: stopps, id: id, an: i)
         let name = o.name
         let tagNr = r.tage.first { $0.schluessel == t }?.nummer ?? 0
         Task {
@@ -1120,6 +1148,13 @@ struct KarteSeite: View {
             }
             guard auswahl == o.id, let y = BlattOben.shared.y else { return }
             steuerung.ortZeigen(k, zoom: 16, blattY: y)
+            // Vorschau/Oberflächentest: Lage des Punkts nach dem Flug ablesbar machen (y Punkt · Oberkante Ortskarte · Zoom)
+            if vorschau != nil {
+                try? await Task.sleep(for: .seconds(1.8))
+                if let l = steuerung.lageAufBild(k) {
+                    ortLageTest = String(format: "%.0f;%.0f;%.2f", l.punkt.y, BlattOben.shared.y ?? -1, l.zoom)
+                }
+            }
         }
     }
 
@@ -1174,7 +1209,7 @@ struct KarteSeite: View {
                 }
                 TagesLinie(reise: r, tag: tg, unterwegs: unterwegs || beobachter, planOffen: $planOffen,
                            hinzufuegen: { bereich = .suche }, ortTippen: { o in ortAusLeiste(o) }, einfuegeStelle: einfuegeStelle,
-                           versatz: $linienVersatz, dauer: wegeModell.sekunden)
+                           rollen: $linienVersatz, dauer: wegeModell.sekunden)
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { linienRahmen = $0 }
                     .padding(.leading, 12)
                     .opacity(planOffen ? 0 : 1)
@@ -1713,6 +1748,9 @@ extension KarteSeite {
     /// Reise gewählt: Modell starten, Tag setzen (Vorschau: Beispielreise und Startbereich)
     fileprivate func reiseStarten() async {
             guard let k = kopf else { return }
+            // Kartenseite erscheint nur wieder (gleiche Reise): Tag, Auswahl und Modell bleiben, wie sie waren
+            guard gestartetFuer != k.id else { return }
+            gestartetFuer = k.id
             tag = nil
             auswahl = nil
             // Web tripMode: abgeschlossene Reisen starten in der Ansicht (Unterwegs), alle anderen im Planen;
@@ -1725,7 +1763,8 @@ extension KarteSeite {
             if let vorschau {
                 tag = Self.startTag(k) ?? vorschau.tage.first?.schluessel
                 // Bildvergleich „Kompakter Plan bei vielen Stopps“ (LUECKEN): zehn Stopps am gezeigten Tag
-                modell.vorschauStarten(vorschauStart == "kompakt-viele" ? Self.vieleStopps(vorschau, tag: tag) : vorschau, ich: uid)
+                modell.vorschauStarten(vorschauStart == "kompakt-viele" ? Self.vieleStopps(vorschau, tag: tag)
+                                       : vorschauStart == "erledigt" ? Self.ersteErledigt(vorschau, tag: tag) : vorschau, ich: uid)
                 orteZeigen = vorschauStart == "orte"
                 try? await Task.sleep(for: .milliseconds(600))
                 switch vorschauStart {
@@ -1897,6 +1936,8 @@ extension KarteSeite {
 
     /// Tipp auf die Karte im Wählmodus: Punkt an der günstigsten Stelle einfügen (Web addVia)
     fileprivate func wegpunktSetzen(_ la: Double, _ lo: Double) {
+        // offene Kreise neben einem Wegpunkt: Tipp daneben schließt nur sie (Web viaAskClose)
+        if wegpunkte.loeschFrage != nil { withAnimation(Bewegung.ruhig) { wegpunkte.loeschFrage = nil }; return }
         guard let e = wegpunkte.etappe, let r = modell.reise,
               let a = WegpunkteWahl.lagen(e, []).first, let b = WegpunkteWahl.lagen(e, []).last else { return }
         let v = r.wegpunkte(tag: e.tag, nach: e.nach.id)
@@ -1915,16 +1956,16 @@ extension KarteSeite {
         Task { _ = await modell.aendern(.wegpunkte(tag: k.tag, nach: k.nach, punkte: v)) }
     }
 
-    /// Tipp auf einen Wegpunkt: im Wählmodus entfernen, sonst Menü „Wegpunkt“
+    /// Tipp auf einen Wegpunkt: im Wählmodus daneben Mülleimer/× (Ferdinand 20.12.2026), sonst Menü „Wegpunkt“
     fileprivate func wegpunktGetippt(_ id: String) {
         guard let k = WegpunkteWahl.lesen(id), let r = modell.reise, let e = wpEtappe(zu: k.nach, tag: k.tag) else { return }
         if let laufend = wegpunkte.etappe {
             guard laufend.nach.id == k.nach else { return }
-            var v = r.wegpunkte(tag: k.tag, nach: k.nach)
+            let v = r.wegpunkte(tag: k.tag, nach: k.nach)
             guard v.indices.contains(k.stelle) else { return }
-            v.remove(at: k.stelle)
-            withAnimation(Bewegung.bereich) { wegpunkte.hinweis = "Wegpunkt entfernt" }
-            Task { _ = await modell.aendern(.wegpunkte(tag: k.tag, nach: k.nach, punkte: v)) }
+            if let f = wegpunkte.loeschFrage, f.1 == v[k.stelle] { withAnimation(Bewegung.ruhig) { wegpunkte.loeschFrage = nil }; return }
+            UISelectionFeedbackGenerator().selectionChanged()
+            withAnimation(Bewegung.ploppen) { wegpunkte.loeschFrage = (laufend, v[k.stelle]) }
         } else {
             wegpunkte.menue = (e, k.stelle)
         }
@@ -1975,6 +2016,21 @@ private struct KartenWegpunkte: ViewModifier {
             }
             .animation(Bewegung.bereich, value: wahl.etappe)
             .onChange(of: wahl.etappe) { _, e in if let e { seite.wegpunkteStarten(e) } }
+            .overlay {
+                // Mülleimer/× rechts neben dem angetippten Wegpunkt, am rechten Rand links davon (Web viaAskOpen)
+                if let f = wahl.loeschFrage, let p = seite.steuerung.fensterPunkt(f.1) {
+                    GeometryReader { g in
+                        let o = g.frame(in: .global).origin
+                        let x = p.x - o.x, y = p.y - o.y, breite: CGFloat = 96, abstand: CGFloat = 14
+                        let rechts = x + abstand + breite <= g.size.width - 10
+                        WegpunktKnoepfe(loeschen: { wegpunktLoeschen() },
+                                        schliessen: { withAnimation(Bewegung.ruhig) { wahl.loeschFrage = nil } })
+                            .transition(.scale(scale: 0.4, anchor: rechts ? .leading : .trailing).combined(with: .opacity))
+                            .position(x: rechts ? x + abstand + breite / 2 : x - abstand - breite / 2,
+                                      y: min(max(y, 32), g.size.height - 32))
+                    }
+                }
+            }
             .confirmationDialog("Wegpunkt", isPresented: Binding(get: { wahl.menue != nil }, set: { if !$0 { wahl.menue = nil } }),
                                 titleVisibility: .visible, presenting: wahl.menue) { m in
                 let e = m.0, i = m.1
@@ -1992,6 +2048,21 @@ private struct KartenWegpunkte: ViewModifier {
             } message: { m in
                 Text("Lenkt die Route (\(m.0.art.name)) von „\(m.0.von.name)“ nach „\(m.0.nach.name)“.")
             }
+    }
+}
+
+extension KartenWegpunkte {
+    /// Mülleimer neben dem Wegpunkt: Punkt an seiner Lage suchen (Stelle kann sich durch Abgleich verschoben haben) und entfernen
+    @MainActor fileprivate func wegpunktLoeschen() {
+        guard let f = wahl.loeschFrage else { return }
+        let e = f.0, lage = f.1
+        withAnimation(Bewegung.ruhig) { wahl.loeschFrage = nil }
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        var v = seite.wpModell.reise?.wegpunkte(tag: e.tag, nach: e.nach.id) ?? []
+        guard let i = v.firstIndex(where: { abs($0.breite - lage.breite) < 1e-7 && abs($0.laenge - lage.laenge) < 1e-7 }) else { return }
+        v.remove(at: i)
+        withAnimation(Bewegung.bereich) { wahl.hinweis = "Wegpunkt gelöscht" }
+        Task { _ = await seite.wpModell.aendern(.wegpunkte(tag: e.tag, nach: e.nach.id, punkte: v)) }
     }
 }
 

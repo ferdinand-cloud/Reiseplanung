@@ -16,7 +16,7 @@ Begriffe: **Planen** = Bearbeiten (`tripmode edit`, `!isRO()`), **Unterwegs/Ansi
 | Element / Geste | Ort · Symbol | Wirkung | Web | iPhone |
 | --- | --- | --- | --- | --- |
 | Stopp antippen | Kreis in der Linie | Öffnet/schließt den **kompakten Plan** (3.2) | `24-karte-v1.js` · kvplan · G·T | ✅ `Karte/KartenTeile.swift` (Tipp öffnet Plan); heute nächster offener Stopp mit Ring in Tagesfarbe, Unterwegs daneben Name · Symbol · „12 min“ (16.12., wie Web kv-nxl) |
-| „+n“ oben/unten | kleine Kapsel über/unter der Kette | Blättert den sichtbaren Ausschnitt (`kvOff`) | `24` · kvshift · C | ✅ „+n“ oben/unten blättert je 8, zusätzlich Wischen hoch/runter auf der Linie (`Karte/KartenTeile` TagesLinie) |
+| „+n“ oben/unten | kleine Kapsel über/unter der Kette | Blättert den sichtbaren Ausschnitt (`kvOff`) | `24` · kvshift · C | ⚠️ iPhone anders (Ferdinand 20.12.2026: „Scrollen in der kleinen Tagesleiste soll flüssig sein“): kein „+n“, die Linie **rollt flüssig** mit dem Finger (höchstens 8 Kreise sichtbar, weiche Kanten oben/unten, wo noch etwas kommt; öffnet um den nächsten Stopp). Vorher Blättern in Achterschritten erst nach dem Loslassen (sprang). Web blättert weiter mit „+n“ (`Karte/KartenTeile` TagesLinie, `KarteSeite.zeileInLinie`) |
 | + | unter der Kette (nur Planen) | „Ort hinzufügen“: öffnet die Suche mit Quelle „neu“, Treffer landen im gewählten Tag | `18-aktionen.js` · dayadd · C | ✅ (über Plan „Ort hinzufügen“) |
 | Leer und Planen | nur das + | Tag ohne Stopps zeigt nur + | `24` · kvLineRender · C | ✅ nur „+“; in der Ansicht (Unterwegs/Beobachter) keine Linie (16.12.) |
 | Leer und Ansicht | – | Linie und kompakter Plan verschwinden | `24` · C | ✅ |
@@ -157,6 +157,7 @@ Gleicher Aufbau mit anderem Titel beim **Verschieben** („Auf welchen Tag versc
 | Element / Geste | Wirkung | Web | iPhone |
 | --- | --- | --- | --- |
 | Tag antippen | Tag wird gewählt, Karte passt sich an (`fitDay`) | `18` · gotoday/day · T | ✅ |
+| Gewählter Tag bleibt | Wechsel über die Leiste (Profil, Chats, Entdecken …) oder Zurück aus einer Seite lässt den gewählten Tag stehen (Ferdinand 20.12.2026) | `cur` bleibt · Test „gewählter Tag bleibt nach Wechsel über die Leiste“ | ✅ 20.12. `KarteSeite.reiseStarten` läuft je Reise nur einmal (`gestartetFuer`), Test `testGewaehlterTagBleibtNachReiterwechsel` |
 | Alle Tage | ganze Reise auf der Karte, Plan zeigt alle Tage mit Erledigtem (`renderAllDays`) | `18` · dayall · T („Alle Tage anzeigen“) | ✅ |
 | Rückblick | Rückblick des Tages (Vollbild, seitlich wischen = Tag wechseln) | `18` · recap · T | ✅ `TagesRueckblickSeite` |
 | Teilen | Freundeliste mit Suche → Tag als Karte in den Chat | `08-chat.js` · chDayMenu/chdayto · C | ✅ prüfen |

@@ -6,4 +6,4 @@ Beim „Weg lenken“ (Wegpunkte setzen) öffnet ein erneuter Tipp auf einen ges
 
 Nicht ok: 2026-12-20 08:55 – kein Menü von unten, sondern daneben 2 Kreise mit Icon: Mülleimer rot links, × rechts.
 
-Prüfen: Beim „Weg lenken“ einen gesetzten Wegpunkt erneut antippen → daneben Mülleimer (rot, links) und × (rechts); × oder Tipp daneben behält ihn, Mülleimer löscht ihn · Web v1184 · iPhone nach dem Sammellauf (Zweig iphone/wegpunkt-loeschen)
+Prüfen: Beim „Weg lenken“ einen gesetzten Wegpunkt erneut antippen → daneben Mülleimer (rot) links vom Punkt, × rechts vom Punkt; × oder Tipp daneben behält ihn, Mülleimer löscht ihn · Web v1188 · iPhone nach dem Sammellauf (Zweig iphone/wegpunkt-loeschen)
