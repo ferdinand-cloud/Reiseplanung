@@ -1722,3 +1722,9 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Ursache: Die Kartenseite startet die Reise in `.task(id: kopf?.id) { reiseStarten() }`. SwiftUI bricht `.task` beim Verschwinden ab und startet sie bei jedem Erscheinen neu – auch im `TabView`, wenn man nur den Reiter wechselt, und beim Zurückkehren aus einer Seite im eigenen Stapel. `reiseStarten` setzte dabei `tag = nil` und danach `tag = startTag(k)`, also den heutigen Tag. Die Web-App war nicht betroffen (Tag `cur` bleibt beim Seitenwechsel stehen, jetzt per Test belegt).
 - Lösung (iphone/karte-tag-behalten): `reiseStarten` merkt sich die Reise (`gestartetFuer`) und läuft bei erneutem Erscheinen derselben Reise nicht noch einmal; Tag, Auswahl und Modell bleiben. Eine andere Reise startet wie bisher.
 - Test: Oberflächentest `KarteAblaufTests.testGewaehlterTagBleibtNachReiterwechsel` (Alle Tage wählen, Profil/Chats/Entdecken und zurück), Web „Kartenansicht: gewählter Tag bleibt nach Wechsel über die Leiste“.
+
+## 20.12.2026 – iPhone-App: Tagesleiste nach links wischen öffnet den kompakten Plan statt einzuklappen
+- Symptom (Mac-Prüflauf, `KarteAblaufTests.testTagesleisteEinklappenUndAusklappen`, Bild tagesleiste-eingeklappt): Nach dem Wischen nach links ist der kompakte Plan offen und keine Punktlinie zu sehen.
+- Ursache: Die Linie folgt beim Wischen dem Finger (`offset`). Der Kreis-Knopf bleibt dadurch unter dem Finger, SwiftUI zählt das Loslassen als Tipp und öffnet den Plan; die eingeklappte Punktlinie liegt dann unsichtbar unter dem offenen Plan. Die Web-App ist nicht betroffen (kein `click` nach einem Zug, zusätzlich Sperre `kvSwT`, Test prüft „Plan bleibt zu“).
+- Lösung (iphone/tagesleiste-einklappen): `WischSperre` – während eines seitlichen Zugs und 0,45 s danach zählen Tipps auf Kreise, Stapel und „+“ nicht (Plan öffnen, Ort zeigen, Hinzufügen).
+- Test: Oberflächentest prüft nach dem Wischen, dass „kplan-name“ fehlt und die Punktlinie da ist.

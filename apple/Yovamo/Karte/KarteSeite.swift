@@ -96,6 +96,8 @@ struct KarteSeite: View {
     @State private var navAmWeg: String?
     /// Tageslinie im Fenster (Kartenpunkt hineinziehen) und Einfügestelle während des Ziehens
     @State private var linienRahmen: CGRect = .zero
+    /// Tipps der Tageslinie während des Einklappens sperren (TagesLinieEinklappen.swift)
+    @State private var linienSperre = WischSperre()
     /// nur Vorschau (Oberflächentest): „y Punkt;Oberkante Ortskarte;Zoom“ nach Ort aus der Tagesleiste
     @State private var ortLageTest = ""
     @State private var einfuegeStelle: Int?
@@ -1210,9 +1212,12 @@ struct KarteSeite: View {
                     Color.clear.contentShape(Rectangle()).onTapGesture { planOffen = false }
                 }
                 // nach links wischen klappt die Linie zur Punktlinie ein (Ferdinand 20.12.2026, Entwurf C)
-                TagesLinieEinklappbar(reise: r, tag: tg, offenHalten: einfuegeStelle != nil) {
-                    TagesLinie(reise: r, tag: tg, unterwegs: unterwegs || beobachter, planOffen: $planOffen,
-                               hinzufuegen: { bereich = .suche }, ortTippen: { o in ortAusLeiste(o) }, einfuegeStelle: einfuegeStelle,
+                // Tipps während/kurz nach dem seitlichen Zug zählen nicht (linienSperre), sonst öffnete das Wischen den kompakten Plan
+                TagesLinieEinklappbar(reise: r, tag: tg, offenHalten: einfuegeStelle != nil, sperre: linienSperre) {
+                    TagesLinie(reise: r, tag: tg, unterwegs: unterwegs || beobachter,
+                               planOffen: Binding(get: { planOffen }, set: { neu in if !(neu && linienSperre.aktiv) { planOffen = neu } }),
+                               hinzufuegen: { if !linienSperre.aktiv { bereich = .suche } },
+                               ortTippen: { o in if !linienSperre.aktiv { ortAusLeiste(o) } }, einfuegeStelle: einfuegeStelle,
                                rollen: $linienVersatz, dauer: wegeModell.sekunden)
                         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { linienRahmen = $0 }
                 }

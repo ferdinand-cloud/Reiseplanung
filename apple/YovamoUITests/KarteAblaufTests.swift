@@ -318,6 +318,7 @@ final class KarteAblaufTests: XCTestCase {
         let mitte = stopp.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         mitte.press(forDuration: 0.05, thenDragTo: mitte.withOffset(CGVector(dx: -70, dy: 0)))
         let punkte = app.buttons["tagesleiste-punktlinie"]
+        XCTAssertFalse(app.descendants(matching: .any)["kplan-name"].waitForExistence(timeout: 1), "Wischen nach links öffnet den kompakten Plan")
         XCTAssertTrue(punkte.waitForExistence(timeout: 3), "Wischen nach links klappt die Tagesleiste nicht ein")
         XCTAssertTrue(stopp.waitForNonExistence(timeout: 3), "Kreise stehen noch neben der Punktlinie")
         XCTAssertLessThan(punkte.frame.minX, 12, "Punktlinie sitzt nicht am linken Rand")

@@ -59,6 +59,14 @@ struct TagesPunktlinie: View {
     }
 }
 
+/// Sperrt Tipps auf Kreise, Stapel und „+“ während eines seitlichen Zugs und kurz danach: die Linie folgt dem Finger,
+/// der Knopf darunter bleibt also unter dem Finger und zählte das Loslassen als Tipp (Wischen öffnete den kompakten Plan, 20.12.2026).
+@MainActor final class WischSperre {
+    var bis = Date.distantPast
+    var aktiv: Bool { Date() < bis }
+    func setzen() { bis = Date().addingTimeInterval(0.45) }
+}
+
 /// Hüllt die Tageslinie ein: nach links wischen klappt sie zur Punktlinie ein, Antippen oder Ziehen nach rechts klappt aus.
 /// Der Zustand bleibt je Gerät gemerkt (nicht in der Vorschau der Oberflächentests, damit Tests einander nicht stören).
 struct TagesLinieEinklappbar<Linie: View>: View {
@@ -66,6 +74,8 @@ struct TagesLinieEinklappbar<Linie: View>: View {
     let tag: Tag
     /// Beim Hineinziehen eines Kartenpunkts zeigt sich die ganze Linie
     var offenHalten = false
+    /// Tipps der Linie fragen diese Sperre (siehe `WischSperre`)
+    let sperre: WischSperre
     @ViewBuilder let linie: () -> Linie
 
     private static var schluessel: String { "tagesleiste-eingeklappt" }
@@ -99,12 +109,14 @@ struct TagesLinieEinklappbar<Linie: View>: View {
             DragGesture(minimumDistance: 10)
                 .updating($zug) { g, z, _ in
                     guard TagesleisteEinklappen.quer(dx: g.translation.width, dy: g.translation.height) else { z = 0; return }
+                    sperre.setzen()
                     z = TagesleisteEinklappen.versatz(dx: g.translation.width, eingeklappt: mini)
                 }
                 .onEnded { g in
                     guard TagesleisteEinklappen.quer(dx: g.translation.width, dy: g.translation.height),
                           TagesleisteEinklappen.wechselt(dx: g.translation.width, schwung: g.predictedEndTranslation.width, eingeklappt: mini)
                     else { return }
+                    sperre.setzen()
                     setzen(!mini)
                 }
         )
