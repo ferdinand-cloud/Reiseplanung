@@ -422,7 +422,7 @@ extension ChatModell {
     }
 
     /// JPEG eines Album-Bilds: Storage `chats/{cid}/img/{id}` oder alt `msgs/{id}.img` (data-URL)
-    nonisolated private static func fotoDaten(chat: String, bild: AlbumBild) async throws -> Data? {
+    nonisolated static func fotoDaten(chat: String, bild: AlbumBild) async throws -> Data? {
         if bild.imSpeicher {
             return try await Storage.storage().reference(withPath: "chats/\(chat)/img/\(bild.id)").data(maxSize: 4 * 1024 * 1024)
         }

@@ -89,7 +89,10 @@ struct GespraechAnsicht: View {
     @State private var loeschAuswahl: Set<String>?
     /// Rückfrage „Nachricht löschen?“ als Bereich von unten
     @State private var loeschWahl: LoeschWahl?
-    @State private var weiterleiten: ChatNachricht?
+    /// Wofür die Auswahl läuft: Löschen (IMG_3580), Weiterleiten (IMG_3579), ⋯ › Auswählen (beides), 20.12.2026
+    @State private var auswahlArt: ChatLoeschen.Art = .loeschen
+    @State private var weiterleitAuswahl: WeiterleitAuswahl?
+    @State private var teilenInhalt: TeilenInhalt?
     @State private var kameraOffen = false
     @State private var dokumentWahl = false
     /// Nach-unten-Knopf (chDnUpd): sichtbar mit Abstand vom Ende, Zähler ab der zuletzt gesehenen Nachricht
@@ -276,7 +279,20 @@ struct GespraechAnsicht: View {
             }
         }
         .background {
-            if let a = e.aussehen, !a.istStandard { ChatHintergrund(aussehen: a, foto: e.hintergrundFoto).ignoresSafeArea() }
+            if let a = e.aussehen, !a.istStandard {
+                ZStack {
+                    ChatHintergrund(aussehen: a, foto: e.hintergrundFoto)
+                    // In der Auswahl unscharf wie WhatsApp (IMG_3579/3580): ruhende, unscharfe Kopie blendet nur ein/aus (0,25 s),
+                    // die Blasen bleiben scharf; kein Material über dem scrollenden Verlauf (FALLEN: Glas auf bewegter Fläche)
+                    if loeschAuswahl != nil {
+                        ChatHintergrund(aussehen: a, foto: e.hintergrundFoto)
+                            .blur(radius: 14, opaque: true)
+                            .transition(.opacity)
+                            .accessibilityIdentifier("chat-hintergrund-unscharf")
+                    }
+                }
+                .ignoresSafeArea()
+            }
         }
         .environment(\.chatAussehen, e.aussehen ?? ChatAussehen())
         // immer dieselbe Schließung weitergeben (neue Schließung je Neuzeichnen = jede Blase gilt als geändert)
@@ -362,7 +378,7 @@ struct GespraechAnsicht: View {
                           zuReise: { reiseEinladen = true; reiseTeilen = true },
                           tavi: { taviOffen = true },
                           favorisieren: { modell.favorisieren(c, !modell.favorit(c), hinweisen: false) },
-                          auswaehlen: { withAnimation(.smooth(duration: 0.25)) { loeschAuswahl = [] } })
+                          auswaehlen: { auswahlArt = .alle; withAnimation(.smooth(duration: 0.25)) { loeschAuswahl = [] } })
         }
     }
 
@@ -385,18 +401,20 @@ struct GespraechAnsicht: View {
                 loeschenAusfuehren(w.ids, fuerAlle: alle, chat: c)
             }
         }
-        .sheet(item: $weiterleiten) { m in
-            WeiterleitenWahl(modell: modell) { u in
+        // Weiterleiten mit Auswahl (IMG_3579, 20.12.2026): alle gewählten in Chat-Reihenfolge, Fotos werden kopiert
+        .sheet(item: $weiterleitAuswahl) { w in
+            WeiterleitenWahl(modell: modell, titel: w.nachrichten.count == 1 ? "Weiterleiten an" : "\(w.nachrichten.count) Nachrichten weiterleiten an") { u in
+                auswahlEnde()
                 Task {
                     do {
-                        if m.album.isEmpty { try await modell.weiterleiten(m, an: u) }
-                        else { try await modell.fotosWeiterleiten(m, aus: cid, an: u) }
-                        modell.hinweis = "An \(modell.name(u)) weitergeleitet"
+                        try await modell.nachrichtenWeiterleiten(w.nachrichten, aus: cid, an: u)
+                        modell.hinweis = (w.nachrichten.count == 1 ? "An " : "\(w.nachrichten.count) Nachrichten an ") + "\(modell.name(u)) weitergeleitet"
                     }
                     catch { modell.hinweis = "Weiterleiten fehlgeschlagen" }
                 }
             }
         }
+        .sheet(item: $teilenInhalt) { t in TeilenBlatt(dinge: t.dinge).presentationDetents([.medium, .large]) }
         .sheet(isPresented: $plusOffen) {
             ChatPlusBereich(modell: modell, reisen: reisen, chatMitglieder: c?.mitglieder ?? cid.split(separator: "_").map(String.init),
                             hd: hd, hdUmschalten: { hdUmschalten() }) { w in
@@ -614,13 +632,36 @@ struct GespraechAnsicht: View {
             .accessibilityHidden(aus != nil)
             .overlay {
                 if let aus {
-                    AuswahlLeiste(anzahl: aus.count) { loeschenFragen(aus) }
+                    AuswahlLeiste(art: auswahlArt, anzahl: gewaehlt(aus).count,
+                                  loeschen: { loeschenFragen(aus) },
+                                  weiterleiten: { weiterleitenAuswahl(aus) },
+                                  teilen: { teilenAuswahl(aus) })
                         .transition(.opacity)
                 }
             }
     }
 
     // MARK: Löschen mit Auswahl (ChatAuswahl.swift)
+
+    /// Gewählte in Chat-Reihenfolge, nur was in dieser Art wählbar ist
+    private func gewaehlt(_ ids: Set<String>) -> [ChatNachricht] {
+        ChatLoeschen.inReihenfolge(g.nachrichten, ids, art: auswahlArt)
+    }
+
+    private func weiterleitenAuswahl(_ ids: Set<String>) {
+        let ms = ChatLoeschen.inReihenfolge(g.nachrichten, ids, art: .weiterleiten)
+        guard !ms.isEmpty else { return }
+        weiterleitAuswahl = WeiterleitAuswahl(nachrichten: ms)
+    }
+
+    private func teilenAuswahl(_ ids: Set<String>) {
+        let ms = ChatLoeschen.inReihenfolge(g.nachrichten, ids, art: .weiterleiten)
+        guard !ms.isEmpty else { return }
+        Task {
+            let dinge = await modell.teilenInhalt(ms, aus: cid)
+            if !dinge.isEmpty { teilenInhalt = TeilenInhalt(dinge: dinge) }
+        }
+    }
 
     private func loeschenFragen(_ ids: Set<String>) {
         let ms = g.nachrichten.filter { ids.contains($0.id) }
@@ -1272,7 +1313,7 @@ struct GespraechAnsicht: View {
     /// Nachricht, in der Auswahl mit Kreis links; Antippen wählt nur aus (Fotos, Karten, Halten und Wischen ruhen).
     /// Immer derselbe Aufbau (HStack), damit die Zeile beim Wechsel nicht neu entsteht – nur der Kreis kommt hinzu
     private func nachrichtZeile(_ m: ChatNachricht, eigen: Bool, ende: Bool, absender: Bool, chat c: Chat?, letzteEigene: String?) -> some View {
-        let waehlen = loeschAuswahl != nil && ChatLoeschen.waehlbar(m)
+        let waehlen = loeschAuswahl != nil && ChatLoeschen.waehlbar(m, art: auswahlArt)
         let an = loeschAuswahl?.contains(m.id) ?? false
         return HStack(spacing: 10) {
             if waehlen {
@@ -1285,7 +1326,7 @@ struct GespraechAnsicht: View {
         .contentShape(.rect)
         .gesture(TapGesture().onEnded { auswahlUmschalten(m.id) }, including: waehlen ? .all : .subviews)
         .accessibilityAddTraits(waehlen ? (an ? [.isButton, .isSelected] : .isButton) : [])
-        .accessibilityHint(waehlen ? "Zum Löschen auswählen" : "")
+        .accessibilityHint(waehlen ? (auswahlArt == .weiterleiten ? "Zum Weiterleiten auswählen" : "Auswählen") : "")
     }
 
     @ViewBuilder
@@ -1387,15 +1428,21 @@ struct GespraechAnsicht: View {
             // Löschen (19.12.2026): Auswahl mit dieser Nachricht, Kreise gleiten herein (0,25 s, BEWEGUNG 9.19)
             fokus = false
             antwort = nil
+            auswahlArt = .loeschen
             withAnimation(.smooth(duration: 0.25)) { loeschAuswahl = [m.id] }
+        case .fotoWeiterleiten:
+            weiterleitAuswahl = WeiterleitAuswahl(nachrichten: [m])
         case .weiterleiten:
-            if !m.album.isEmpty {
-                weiterleiten = m   // Fotos: Dateien werden in den Ziel-Chat kopiert (fotosWeiterleiten)
-            } else if ChatTeilen.weiterleitung(m) == nil {
-                g.setzeText((!m.album.isEmpty ? "Alben" : m.umfrage != nil ? "Abstimmungen" : m.sprache != nil ? "Sprachnachrichten" : "Diese Nachricht")
-                            + " weiterleiten ist noch nicht verfügbar")
+            // Weiterleiten wie WhatsApp (Ferdinand 20.12.2026, IMG_3579): dieselbe Auswahl, die gehaltene Nachricht ist gewählt;
+            // Fotos werden beim Weiterleiten in den Ziel-Chat kopiert (fotosWeiterleiten)
+            if ChatLoeschen.weiterleitbar(m) {
+                fokus = false
+                antwort = nil
+                auswahlArt = .weiterleiten
+                withAnimation(.smooth(duration: 0.25)) { loeschAuswahl = [m.id] }
             } else {
-                weiterleiten = m
+                g.setzeText((m.umfrage != nil ? "Abstimmungen" : m.sprache != nil ? "Sprachnachrichten" : "Diese Nachricht")
+                            + " weiterleiten ist noch nicht verfügbar")
             }
         case .fixieren:
             modell.fixieren(m, in: cid)
@@ -1472,6 +1519,8 @@ nonisolated enum NachrichtAktion {
     case abstimmen(String)
     case umfrageBeenden
     case weiterleiten
+    /// Kreis neben dem Foto: direkt „Weiterleiten an“ (WhatsApp), ohne Auswahl
+    case fotoWeiterleiten
     case fixieren
     /// Platzhalter-Abstimmung: Alternative (Ort-ID, Name) in den Tagesplan übernehmen
     case platzhalterUebernehmen(String, String)
