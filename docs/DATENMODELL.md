@@ -44,7 +44,8 @@ Rechte: lesen Mitglieder und Eingeladene. Mitreisende ändern alles außer den P
 | Schlüssel | Inhalt |
 |---|---|
 | `id`, `name`, `start`, `end` | Kennung, Name, Zeitraum (`JJJJ-MM-TT`) |
-| `arr`, `dep`, `flights` | Anreise, Abreise, Flüge |
+| `arr`, `dep`, `flights` | Anreise, Abreise (Uhrzeiten), Flüge |
+| `hinv`, `abv` | Verkehrsmittel der Hinreise (vor dem ersten Ziel) und der Abreise (nach dem letzten Ziel): `car`/`train`/`bus`/`plane`/`ferry` wie `orte[i].v`; fehlt = noch nicht gewählt (Planer „Reisefaden“, 20.12.2026). Ein eingetragener Flug am ersten/letzten Tag wird statt dessen gezeigt |
 | `hotels`, `stayB` | Unterkünfte; `stayB` = Buchungsdaten (**privat**) |
 | `orte`, `ziel` | Ziele der Reise; `ziel` = Eintrag ist ein Ziel statt einer Reise |
 | `places` | Map Ort-ID → Ort `{n, la, lo, c, addr, …, of}` (`of` = Unterort von; `zo` = bei Unterkünften `c:'hotel'` das Ziel aus `orte` (ID), zu dem der Kandidat gehört, Roadtrip 11.12.2026); `k:'photo'` = Fotospot, dazu `rnc` = Ziel-ID aus `orte` bzw. `'*'` (Sammel-Fotospot „Fotos aus …“ beim Fotos zuordnen einer nachgetragenen Reise, ohne Aufnahmeort, Lage = Stadtmitte oder keine, 11.12.2026); `k:'slot'` = Platzhalter im Tagesplan `{n, st, c, alt:[Ort-IDs], pick, vote}` ohne Lage, `vote {m, c, at, end?}` = seine Abstimmung (Nachricht `m` im Reisechat `c`, 11.12.2026; `end` = ohne Übernahme beendet), gewählter Stopp trägt `phx`; Beobachter bekommen Platzhalter nie (`obsHid`) |
