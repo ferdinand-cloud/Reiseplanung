@@ -4,9 +4,10 @@ import YovamoKern
 
 /// „Gemerkt“ einer Reise als Bereich von unten (Vorbild: Reiter Gemerkt der Web-App, Entwurf C2 vom 08.12.2026,
 /// 17-wunschliste-reise.js `renderWish`/`gmHead`/`gmStMenu`/`gmSortMenu`). Nie „Wunschliste“ anzeigen (Regel 08.12.).
-/// Oben Kategorien als runde Knöpfe (Mehrfachauswahl), darunter Stand (Offen/Schon eingeplant/Zurückgestellt) und Ordnen.
-/// Tipp auf einen Ort = auf der Karte zeigen (`gewaehlt`). Mitreisende: Einplanen, Zurückstellen, Löschen,
-/// Ort suchen und merken, Auf Tage verteilen, aus gemerkten Zielen übernehmen. Beobachter sehen Gemerkt nicht (Regel).
+/// Oben Kategorien als runde Knöpfe (Mehrfachauswahl), darunter Umschalter Offen/Eingeplant/Zurückgestellt (Ferdinand 20.12.2026:
+/// statt des unscheinbaren Menüs) und Ordnen (auch nach Tag). Tipp auf einen Ort = auf der Karte zeigen (`gewaehlt`).
+/// Mitreisende: Einplanen, Zurückstellen, Löschen, Ort suchen und merken, aus gemerkten Zielen übernehmen
+/// („Auf Tage verteilen“ entfernt, Ferdinand 20.12.2026). Beobachter sehen Gemerkt nicht (Regel).
 /// Schreiben nur über `ReiseModell.aendern` (ReiseSpeicher des Planer-Threads).
 struct GemerktListe: View {
     let reise: Reise
@@ -56,7 +57,6 @@ struct GemerktListe: View {
     @State private var formularOffen = false
     /// Erfolgsmeldung (Web `toast`)
     @State private var hinweis: String?
-    @State private var verteilenOffen = false
     @State private var zieleOffen = false
     @State private var zieleSeite = false
     @State private var meldung: String?
@@ -75,6 +75,7 @@ struct GemerktListe: View {
         let o = GemerktOrdnung(rawValue: ordnungRoh) ?? .bezirk
         if o == .bezirk && !bezirkMoeglich { return .kategorie }
         if o == .gruppe && aktuell.gruppen.isEmpty { return .kategorie }
+        if o == .tag && aktuell.tage.isEmpty { return .kategorie }
         return o == .ziel && aktuell.planZiele.count < 2 ? .kategorie : o
     }
     private var bezugTag: String? {
@@ -170,11 +171,6 @@ struct GemerktListe: View {
             }
             .sheet(isPresented: $sucheOffen) {
                 OrtSucheAnsicht(titel: "Ort merken", umgebung: umgebung) { t in merken(t) }
-            }
-            .sheet(isPresented: $verteilenOffen) {
-                VerteilenBlatt(reise: aktuell, pool: gefiltert(.offen)) { v in
-                    reiseAendern(.gemerkt(v.alsAenderung), modell, frage: $frage, meldung: $meldung)
-                }
             }
             .sheet(isPresented: $zieleOffen) {
                 ZieleUebernehmenBlatt(reise: aktuell).environment(modell)
@@ -313,7 +309,11 @@ struct GemerktListe: View {
             }
             Text("\(titel) · \(a.orte.count)").font(.system(size: 17, weight: .semibold)).foregroundStyle(Farbe.text)
             Spacer()
-            if let d, ordnung != .entfernung { Text(Geo.text(d)).font(.footnote).foregroundStyle(Farbe.leise) }
+            // Ordnen nach Tag (20.12.2026): rechts das Datum des Tages statt der Entfernung
+            if ordnung == .tag {
+                let k = String(a.id.dropFirst(2))
+                if !k.isEmpty { Text(Self.passtDatum(k)).font(.footnote).foregroundStyle(Farbe.leise) }
+            } else if let d, ordnung != .entfernung { Text(Geo.text(d)).font(.footnote).foregroundStyle(Farbe.leise) }
         }
         .textCase(nil)
     }
@@ -346,29 +346,29 @@ struct GemerktListe: View {
         String(Kategorie.name(k).components(separatedBy: " & ").first ?? Kategorie.name(k))
     }
 
-    /// Leise Zeile: Stand-Menü links, Ordnen rechts (`gm-line`)
+    /// Umschalter Offen · Eingeplant · Zurückgestellt (Ferdinand 20.12.2026: das Menü „Offen · n ⌄“ war zu unscheinbar),
+    /// darunter rechts Ordnen (`gm-line`)
     private var standZeile: some View {
+        VStack(alignment: .trailing, spacing: 8) {
+            Picker("Anzeigen", selection: $stand) {
+                ForEach(GemerktStand.allCases) { s in
+                    Text("\(s.kurz) \(gefiltert(s).count)").tag(s)
+                }
+            }
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier("gemerktStand")
+            .sensoryFeedback(.selection, trigger: stand)
+            ordnenMenue
+        }
+        .padding(.vertical, 4)
+    }
+
+    /// „Nach Kategorie ⌄“: Ordnen, Filter, Aktionen (`gmSortMenu`)
+    private var ordnenMenue: some View {
         HStack {
             Menu {
-                Picker("Anzeigen", selection: $stand) {
-                    ForEach(GemerktStand.allCases) { s in
-                        Text("\(s.titel) · \(gefiltert(s).count)").tag(s)
-                    }
-                }
-                if kannAendern {
-                    Button { zieleOffen = true } label: { Label("Aus deinen Zielen übernehmen", systemImage: "square.and.arrow.down") }
-                }
-            } label: {
-                HStack(spacing: 4) {
-                    Text("\(stand.titel) · \(gefiltert(stand).count)").font(.system(size: 15, weight: .semibold))
-                    Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold))
-                }
-                .foregroundStyle(Farbe.text)
-            }
-            Spacer()
-            Menu {
                 Picker("Ordnen nach", selection: $ordnungRoh) {
-                    ForEach(GemerktOrdnung.allCases.filter { ($0 != .ziel || aktuell.planZiele.count > 1) && ($0 != .gruppe || !aktuell.gruppen.isEmpty) && ($0 != .bezirk || bezirkMoeglich) }) { o in
+                    ForEach(GemerktOrdnung.allCases.filter { ($0 != .ziel || aktuell.planZiele.count > 1) && ($0 != .gruppe || !aktuell.gruppen.isEmpty) && ($0 != .bezirk || bezirkMoeglich) && ($0 != .tag || !aktuell.tage.isEmpty) }) { o in
                         Text(o.titel).tag(o.rawValue)
                     }
                 }
@@ -427,8 +427,7 @@ struct GemerktListe: View {
     /// Aktionen (`gmSortMenu` › Aktionen)
     @ViewBuilder private var aktionen: some View {
         if kannAendern {
-            Button { verteilenOffen = true } label: { Label("Auf Tage verteilen", systemImage: "calendar") }
-                .disabled(aktuell.tage.count < 2 || gefiltert(.offen).isEmpty)
+            Button { zieleOffen = true } label: { Label("Aus deinen Zielen übernehmen", systemImage: "square.and.arrow.down") }
         }
         let zeigt = gefiltert(stand)
         if let url = GemerktTeilen.link(name: aktuell.name, von: ProfilLader.shared.profil(modell?.ich ?? "")?.name ?? "", orte: zeigt) {

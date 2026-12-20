@@ -138,6 +138,19 @@ struct GemerktTests {
         #expect(e.first?.orte.map(\.id) == ["w1", "w2"])
     }
 
+    /// Ordnen nach Tag (Ferdinand 20.12.2026): eingeplant unter „Tag n“, offen unter „Nah an Tag n“
+    @Test func abschnitteNachTag() throws {
+        let r = Reise(id: "t", roh: try Self.reise())
+        let e = r.gemerktAbschnitte(r.gemerkt(.eingeplant), ordnung: .tag, tag: nil)
+        #expect(e.map(\.titel) == ["Tag 1"])
+        #expect(e.first?.id == "t:2026-05-01")
+        #expect(e.first?.orte.map(\.id) == ["p1"])
+        let o = r.gemerktAbschnitte(r.gemerkt(.offen), ordnung: .tag, tag: nil)
+        #expect(o.allSatisfy { $0.titel.hasPrefix("Nah an Tag ") && $0.id.hasPrefix("n:") })
+        #expect(o.flatMap { $0.orte.map(\.id) }.sorted() == ["w1", "w2"])
+        #expect(GemerktOrdnung.tag.titel == "Tag")
+    }
+
     @Test func abschnitteNachBezirk() throws {
         let r = Reise(id: "t", roh: try Self.reise())
         let offen = r.gemerkt(.offen)
