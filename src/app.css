@@ -10322,7 +10322,7 @@ body.k2e .lyk-b[aria-pressed="true"] .lyk-c,#body .dkb.on .dkc,body.k2e #body .k
 .offm .off-sw .sw-mini{margin-left:8px}
 .offm .off-run{display:flex;align-items:center;gap:12px;padding:0 14px 10px 62px;margin-top:-4px}
 .offm .off-bar{flex:1 1 auto;height:3px;border-radius:2px;background:color-mix(in srgb,var(--ink) 10%,transparent);overflow:hidden}
-.offm .off-bar i{display:block;height:100%;border-radius:2px;background:var(--accent);transition:width .3s ease}
+.offm .off-bar i{display:block;height:100%;border-radius:2px;background:var(--acglas),var(--accent);transition:width .3s ease}
 .offm .off-stop{border:0;background:none;padding:4px 0;font:500 13.5px/1.2 var(--f-body,inherit);color:var(--accent);cursor:pointer}
 .offm .rs-li[data-act="offload"]{border-top:.5px solid rgba(60,60,67,.14)}
 .offm .rs-li[data-act="offload"] small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
