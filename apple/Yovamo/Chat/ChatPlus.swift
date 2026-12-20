@@ -159,17 +159,23 @@ struct ChatPlusBereich: View {
         .padding(.bottom, 14)
     }
 
-    /// Kopf der hohen Stufe wie WhatsApp: × links · Fotos | Alben · HD rechts
+    /// × des Plus-Bereichs
+    private var schliessenKnopf: some View {
+        Button(role: .close) { schliessen() } label: {
+            Image(systemName: "xmark").fein(17).foregroundStyle(Farbe.text)
+                .frame(width: 44, height: 44)
+                .glassEffect(.regular.interactive(), in: Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Schließen")
+        .accessibilityIdentifier("chat-plus-schliessen")
+    }
+
+    /// Kopf der hohen Stufe wie WhatsApp: × links · Fotos | Alben · HD rechts (Ausnahme nur für die Fotos, Ferdinand 19.12.2026).
+    /// Teilen-Stufen (Ort, Reise, Kontakt): Titel mittig, × rechts wie überall (Regel 08.12., Mac-Prüfung 20.12.2026)
     private var kopf: some View {
         HStack(spacing: 0) {
-            Button(role: .close) { schliessen() } label: {
-                Image(systemName: "xmark").fein(17).foregroundStyle(Farbe.text)
-                    .frame(width: 44, height: 44)
-                    .glassEffect(.regular.interactive(), in: Circle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Schließen")
-            .accessibilityIdentifier("chat-plus-schliessen")
+            if seite == nil { schliessenKnopf } else { Color.clear.frame(width: 44, height: 44) }
             Spacer(minLength: 12)
             if let seite {
                 // Stufe 2 mit Titel statt Umschalter (Web: „Reise teilen“/„Kontakt teilen“ als Titel)
@@ -187,7 +193,7 @@ struct ChatPlusBereich: View {
             Spacer(minLength: 12)
             // HD wie beim Entwurf über dem Feld (2048 statt 1600 px), gilt bis zum Senden; auf den Teilen-Stufen ohne
             if seite != nil {
-                Color.clear.frame(width: 44, height: 44)
+                schliessenKnopf
             } else {
             Button { hdUmschalten() } label: {
                 Text("HD").font(.system(size: 13, weight: .bold))

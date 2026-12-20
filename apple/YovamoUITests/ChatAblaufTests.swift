@@ -1034,6 +1034,7 @@ final class ChatAblaufTests: XCTestCase {
             XCTAssertLessThan(t.frame.minY, titelOben0 - 100, "\(titel): Tipp ins Suchfeld zieht den Bereich nicht hoch")
             XCTAssertTrue(t.frame.minY >= 0 && t.frame.maxY < suche.frame.minY, "\(titel): Titel nicht über dem Suchfeld")
             XCTAssertFalse(kachelKnopf.exists && kachelKnopf.isHittable, "\(titel): Kacheln kommen mit der Tastatur zurück")
+            XCTAssertGreaterThan(app.buttons["chat-plus-schliessen"].frame.minX, t.frame.maxX, "\(titel): × steht nicht rechts (Regel × immer rechts)")
             app.buttons["chat-plus-schliessen"].tap()
             expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: aufzug)
             waitForExpectations(timeout: 5)
