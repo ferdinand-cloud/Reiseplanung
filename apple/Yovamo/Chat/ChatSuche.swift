@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import YovamoKern
 
 /// Suche im Chat wie WhatsApp (Ferdinand 20.12.2026, IMG_3564; Web `chsStart`/`chsBar` in `08b-chat-info.js`):
@@ -20,9 +21,22 @@ import YovamoKern
         withAnimation(.smooth(duration: 0.25)) { an = true }
     }
 
+    /// Suchfeld hat die Tastatur (gesetzt von ChatSucheFeld)
+    var feldAktiv = false
+
+    /// Beenden (×, Tipp in den Chat): erst die Tastatur wie beim Schreiben wegnehmen – der Chat gleitet mit ihr nach unten –,
+    /// danach Kopf und Nachrichtenfeld zurück. Vorher verschwand das Feld samt Tastatur auf einmal und der Chat fiel
+    /// verspätet und ruckartig nach unten (Ferdinand 20.12.2026).
     func beenden() {
-        aktuell = nil; treffer = []; index = -1; text = ""
-        withAnimation(.smooth(duration: 0.25)) { an = false }
+        let tastatur = feldAktiv
+        if tastatur { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
+        aktuell = nil; treffer = []; index = -1
+        Task { @MainActor in
+            if tastatur { try? await Task.sleep(for: .milliseconds(340)) }
+            guard an else { return }
+            text = ""
+            withAnimation(.smooth(duration: 0.3)) { an = false }
+        }
     }
 
     func setzen(_ t: [String]) {
@@ -96,6 +110,7 @@ struct ChatSucheFeld: View {
         }
         .padding(.horizontal, 12)
         .onChange(of: suche.text) { _, t in suche.setzen(finden(t)) }
+        .onChange(of: fokus) { _, f in suche.feldAktiv = f }
         .onAppear { fokus = true }
     }
 }
