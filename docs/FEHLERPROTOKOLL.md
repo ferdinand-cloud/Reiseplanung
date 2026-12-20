@@ -1771,3 +1771,8 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Ursache: `plstay` rief `stayOpen({f, t})` ohne Ort auf; `stayOpen` kennt nur `hid`/`pid`/`poi`/`pt` und kehrte still zurück.
 - Lösung (v1204): Die Zeilen öffnen den Bereich „Unterkunft in <Ziel>“ (`stayZOpen`), offene Nächte sind vorgewählt.
 - Test: „Unterkunft je Ziel „Nacht für Nacht“ …“.
+
+## 20.12.2026 – Klicktest „Effekte … Wisch-Fläche färbt sich gedämpft“ lokal rot (rgba(194,89,80,.906))
+- Symptom: Der Test meldet für die Wisch-Fläche die Farbe rgba(194, 89, 80, 0.906) statt rgb(196, 88, 79). Vermutet wurde das neue Einklappen der Tagesleiste.
+- Ursache: Kein App-Fehler und nicht die Tagesleiste (deren Änderung betrifft nur `.kvline`/`.kv-mini`). Der Test las die Farbe nach festen 350 ms; der Farbübergang der Fläche dauert 0,22 s und war auf einem ausgelasteten Rechner noch nicht fertig – der Wert liegt genau zwischen Grau und dem gedämpften Rot. Auf aktuellem main dreimal nacheinander grün.
+- Lösung: Der Test wartet gezielt, bis der Übergang fertig ist und die Zielfarbe steht (statt fester Wartezeit).
