@@ -509,18 +509,17 @@ await test("Tagesleiste (Punkte 4+5, 09.12.): schwebende Karte folgt dem Finger 
   await page.waitForTimeout(150);
   ok(await rp(`!!$("kvLift") && $("kvLift").classList.contains("kvl-out")`), "Herausgezogen: Karte zeigt nicht „Entfernen“");
   await T("touchEnd"); await page.waitForTimeout(300);
-  ok(await visible("#kvRm .kvrm-m"), "Keine Rückfrage nach dem Herausziehen");
+  ok(await visible("#cfPop .cfc"), "Keine Rückfrage von unten nach dem Herausziehen");
   await page.waitForTimeout(350); await shot("tagesleiste-entfernen");
-  ok(await rp(`/Nach Gemerkt/.test($("kvRm").textContent) && /Löschen/.test($("kvRm").textContent) && /Abbrechen/.test($("kvRm").textContent)`), "Rückfrage ohne Gemerkt/Löschen/Abbrechen: "+await rp(`$("kvRm").textContent`));
-  // Entwurf C (09.12.): Zeile hebt sich an ihrer Stelle an, Menü direkt an der Zeile
-  const geo = await rp(`(function(){ var l = $("kvRm").querySelector(".kvrm-lift").getBoundingClientRect(), m = $("kvRm").querySelector(".kvrm-m").getBoundingClientRect(), r = document.querySelector("#kvPlan .kvp-r[data-id=\\"${id2}\\"]").getBoundingClientRect();
-    return {dy:Math.abs((l.top + l.height/2) - (r.top + r.height/2)), gap:Math.min(Math.abs(m.top - l.bottom), Math.abs(l.top - m.bottom)), lw:l.width/r.width, mr:m.right <= innerWidth, src:getComputedStyle(document.querySelector("#kvPlan .kvp-r[data-id=\\"${id2}\\"]")).visibility, nm:$("kvRm").querySelector(".kvrm-lift").textContent}; })()`);
-  ok(geo.dy < 3 && geo.gap < 20 && geo.lw > 1.02 && geo.mr && geo.src==="hidden", "Menü nicht an der angehobenen Zeile: "+JSON.stringify(geo));
-  ok(geo.nm.includes(await rp(`P("${id2}").n`)), "Angehobene Zeile zeigt den Ort nicht: "+geo.nm);
-  ok(!(await visible("#cfPop .cf-card")), "Alte Rückfrage in der Mitte erscheint noch");
+  // Ferdinand 20.12.2026 (IMG_3557): Menü von unten, genau „Zurück in Gemerkt“ und „Löschen“ (kein Nach oben/unten), dazu Abbrechen
+  const opts = await rp(`[].map.call(document.querySelectorAll("#cfPop .cf-row [data-ci]"), function(b){ return b.firstChild.textContent; }).join("|")`);
+  ok(opts==="Zurück in Gemerkt|Löschen" && await rp(`/Abbrechen/.test(document.querySelector("#cfPop .cf-no").textContent) && document.querySelector("#cfPop [data-ci='1']").classList.contains("del")`), "Rückfrage hat nicht genau Zurück in Gemerkt/Löschen (rot)/Abbrechen: "+opts);
+  const geo = await rp(`(function(){ var c = document.querySelector("#cfPop .cfc").getBoundingClientRect(); return {b:Math.round(innerHeight - c.bottom), t:document.querySelector("#cfPop #cfT").textContent}; })()`);
+  ok(geo.b < 100 && geo.t.includes(await rp(`P("${id2}").n`)), "Rückfrage nicht unten oder ohne Ortsnamen: "+JSON.stringify(geo));
+  ok(!(await rp(`!!$("kvRm")`)), "Altes Menü an der Zeile erscheint noch");
   ok(await rp(`ord(cur).indexOf("${id2}") > -1`), "Ort schon vor der Bestätigung entfernt");
-  await click("#kvRm [data-k=gm]"); await page.waitForTimeout(300);
-  ok(!(await rp(`!!$("kvRm")`)), "Menü bleibt nach der Wahl offen");
+  await click("#cfPop [data-ci='0']"); await page.waitForTimeout(300);
+  ok(await rp(`$("cfPop").hidden`), "Menü bleibt nach der Wahl offen");
   ok(await rp(`ord(cur).indexOf("${id2}")===-1 && !!P("${id2}") && !dayOf("${id2}")`), "Nach Gemerkt: Ort nicht aus dem Tag oder ganz weg");
   await cdp.detach();
 });
@@ -541,24 +540,24 @@ await test("Wischrichtung einheitlich (09.12.): Tagesleiste rechts→links fragt
   const r = await rp(`(function(){ var b = document.querySelector("#kvPlan .kvp-r[data-id=\\"${id1}\\"]").getBoundingClientRect(); return [b.right - 20, b.top + b.height/2, b.width]; })()`);
   // nach rechts: nichts
   await swipe(r[0] - 140, r[1], [12, 40, 80, 120]); await T("touchEnd"); await page.waitForTimeout(400);
-  ok(!(await rp(`!!$("kvRm")`)) && (await ids())===o0.join(), "Tagesleiste: Wischen nach rechts löst etwas aus");
+  ok(!(await visible("#cfPop .cfc")) && (await ids())===o0.join(), "Tagesleiste: Wischen nach rechts löst etwas aus");
   // nach links über die Hälfte: Rückfrage, erst nach Bestätigung entfernt
   await swipe(r[0], r[1], [-12, -40, -80, -120, -160, -200]);
   ok(await rp(`document.querySelector("#kvPlan .kvp-r[data-id=\\"${id1}\\"]").classList.contains("kvsw")`), "Tagesleiste: Zeile folgt dem Wischen nicht");
   await T("touchEnd"); await page.waitForTimeout(400);
-  ok(await visible("#kvRm .kvrm-m") && await rp(`/Nach Gemerkt/.test($("kvRm").textContent) && /Löschen/.test($("kvRm").textContent)`), "Tagesleiste: keine Rückfrage nach dem Wischen");
+  ok(await visible("#cfPop .cfc") && await rp(`/Zurück in Gemerkt/.test($("cfPop").textContent) && /Löschen/.test($("cfPop").textContent) && !/Nach oben/.test($("cfPop").textContent)`), "Tagesleiste: keine Rückfrage von unten nach dem Wischen");
   ok(await rp(`(function(){ var st = document.querySelector("#kvPlan .kvp-r[data-id=\\"${id1}\\"] .kvp-st"); return !st.style.transform && !st.closest(".kvp-r").classList.contains("kvsw"); })()`), "Tagesleiste: gewischte Zeile bleibt unter dem Menü verschoben");
   ok((await ids()).split(",").indexOf(id1) > -1, "Tagesleiste: schon vor der Bestätigung entfernt");
   await shot("tagesleiste-wischen-rueckfrage");
-  await page.waitForTimeout(350); await click("#kvRm [data-k=no]"); await page.waitForTimeout(300);
-  ok(!(await rp(`!!$("kvRm")`)) && await rp(`getComputedStyle(document.querySelector("#kvPlan .kvp-r[data-id=\\"${id1}\\"]")).visibility==="visible"`), "Tagesleiste: Abbrechen schließt das Menü nicht / Zeile bleibt unsichtbar");
+  await page.waitForTimeout(350); await click("#cfPop .cf-no"); await page.waitForTimeout(300);
+  ok(await rp(`$("cfPop").hidden`) && await rp(`getComputedStyle(document.querySelector("#kvPlan .kvp-r[data-id=\\"${id1}\\"]")).visibility==="visible"`), "Tagesleiste: Abbrechen schließt das Menü nicht / Zeile bleibt unsichtbar");
   // Tipp daneben = Abbrechen, Tagesleiste bleibt offen
   await swipe(r[0], r[1], [-12, -40, -80, -120, -160, -200]); await T("touchEnd"); await page.waitForTimeout(400);
   await page.mouse.click(200, 30); await page.waitForTimeout(300);
-  ok(!(await rp(`!!$("kvRm")`)) && (await ids())===o0.join() && !(await rp(`$("kvPlan").hidden`)), "Tagesleiste: Tipp daneben schließt nicht nur das Menü");
+  ok(await rp(`$("cfPop").hidden`) && (await ids())===o0.join() && !(await rp(`$("kvPlan").hidden`)), "Tagesleiste: Tipp daneben schließt nicht nur das Menü");
   ok((await ids())===o0.join() && await rp(`(function(){ var r = document.querySelector("#kvPlan .kvp-r[data-id=\\"${id1}\\"]"); return !r || !r.classList.contains("kvsw"); })()`), "Tagesleiste: Abbrechen lässt den Ort nicht stehen/Zeile nicht zurück");
   await swipe(r[0], r[1], [-12, -40, -80, -120, -160, -200]); await T("touchEnd"); await page.waitForTimeout(400);
-  await click("#kvRm [data-k=del]"); await page.waitForTimeout(400);
+  await click("#cfPop [data-ci='1']"); await page.waitForTimeout(400);
   ok(!(await rp(`!!P("${id1}")`)), "Tagesleiste: „Löschen“ löscht den Ort nicht");
   // „Rückgängig“ im Hinweis wirkt beim ersten Tipp; die Tagesleiste bleibt dabei offen (Ferdinand 10.12.2026)
   ok(await visible("#toast [data-act=undo]") && !(await rp(`$("kvPlan").hidden`)), "Tagesleiste: kein Rückgängig nach Löschen oder Leiste zu");
@@ -7055,6 +7054,32 @@ await test("Wegpunkte lenken auch U-Bahn & Bus: Route führt durch den Wegpunkt"
   await shot("oepnv-wegpunkt");
 });
 
+await test("Weg lenken: erneuter Tipp auf einen Wegpunkt fragt von unten „Löschen“/„Abbrechen“ (20.12.)", async () => {
+  await seed();
+  const li = await rp(`(function(){ var L = dayLegs(cur); for(var i = 0; i < L.length; i++){ if(L[i][0] && L[i][0].id && L[i][1] && L[i][1].id && hasLoc(L[i][0]) && hasLoc(L[i][1])) return i; } return -1; })()`);
+  ok(li > -1, "keine Etappe gefunden");
+  const mk = async () => rp(`(function(){ var L = dayLegs(cur)[${li}]; drawOverlay(); var m = VIAMK.filter(function(q){ return q.li===${li}; })[0]; return m ? [m.x, m.y] : null; })()`);
+  await rp(`(function(){ var L = dayLegs(cur)[${li}]; setLegVia(L[0], L[1], [[(+L[0].la + +L[1].la)/2, (+L[0].lo + +L[1].lo)/2]]); startViaPick(${li}); })()`);
+  await page.waitForTimeout(400);
+  ok((await page.locator("#pick").innerText()).includes("um ihn zu löschen"), "Hinweis im Banner nennt nicht „löschen“");
+  let xy = await mk(); ok(xy, "Wegpunkt-Marke fehlt");
+  await rp(`tap(${xy[0]}, ${xy[1]})`);
+  await page.locator("#cfPop .cfc").waitFor({state:"visible", timeout:3000});
+  await page.waitForTimeout(500); await shot("wegpunkt-rueckfrage");
+  ok((await page.locator("#cfT").innerText()).includes("Wegpunkt löschen"), "Rückfrage-Titel falsch");
+  ok(await page.locator("#cfPop .cf-ok.del").innerText()==="Löschen", "roter Knopf „Löschen“ fehlt");
+  ok(await rp(`legVia(dayLegs(cur)[${li}][0], dayLegs(cur)[${li}][1]).length`)===1, "Wegpunkt wurde ohne Rückfrage gelöscht");
+  await page.locator("#cfPop .cf-no").click();
+  await page.waitForTimeout(200);
+  ok(await rp(`legVia(dayLegs(cur)[${li}][0], dayLegs(cur)[${li}][1]).length`)===1, "Abbrechen hat den Wegpunkt gelöscht");
+  ok(await rp(`!!viaPick`), "Abbrechen beendet den Wählmodus");
+  xy = await mk(); await rp(`tap(${xy[0]}, ${xy[1]})`);
+  await page.locator("#cfPop .cf-ok.del").click();
+  await page.waitForTimeout(200);
+  ok(await rp(`legVia(dayLegs(cur)[${li}][0], dayLegs(cur)[${li}][1]).length`)===0, "Löschen entfernt den Wegpunkt nicht");
+  ok(await rp(`!!viaPick && !$("pick").hidden`), "nach dem Löschen ist der Wählmodus zu");
+  await rp(`endViaPick()`);
+});
 await test("ÖPNV-Navigation führt durch die Wegpunkte der Etappe (Vorschau und Führung)", async () => {
   await seed();
   await page.waitForFunction(() => window.__rp("busReady"), null, {timeout:15000}).catch(() => {});

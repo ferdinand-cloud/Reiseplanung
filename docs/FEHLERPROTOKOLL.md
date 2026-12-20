@@ -6,6 +6,14 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 20.12.2026 · Tagesleiste: Wischen nach links öffnet Menü an der Zeile statt Rückfrage von unten
+
+**Meldung:** Ferdinand 20.12. 08:43 (iPhone-App, IMG_3557): „Beim Ziehen in der Tagesleiste nach links kann man einen Ort löschen. Das Menü soll von unten kommen und es soll stehen: löschen oder zurück in Gemerkt.“
+**Ursache:** Gestaltungswunsch, kein Fehler im Ablauf: iPhone zeigte nach dem Wischen einen `confirmationDialog` an der Zeile (iOS 26 als Pop-over mit Pfeil) mit Nach oben/Nach unten/Nach Gemerkt/Löschen, Löschen danach mit zweiter Rückfrage; Web das Menü an der Zeile (Entwurf C vom 09.12.).
+**Lösung:** Web `kvRowAsk` → `askChoice` (Rückfrage von unten wie alle anderen) mit genau „Zurück in Gemerkt“ und „Löschen“, Abbrechen; altes `#kvRm` entfernt. iPhone `EntfernenBlatt` (Bereich von unten, × rechts, zwei Knöpfe volle Breite). BEWEGUNG.md Block 9 Nr. 1 angepasst.
+**Commit/Version:** v1182 (Web), Zweig `iphone/karte-tagesleiste-zoom` (fc1c906).
+**Test:** „Tagesleiste (Punkte 4+5 …)“, „Wischrichtung einheitlich (09.12.) …“.
+
 ## 20.12.2026 · Karte: Ort aus der Tagesleiste öffnet die Ortskarte, Karte zoomt nicht zum Ort
 
 **Meldung:** Ferdinand 20.12. 08:30 (iPhone-App, main 7b5211f): „Wenn ich in der Karte auf der Tagesleiste links mit den Orten auf einen Ort klicke, geht die Karte des Orts auf, aber die Weltkarte zoomt nicht zu dem Ort hin.“
