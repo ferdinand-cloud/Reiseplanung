@@ -133,3 +133,15 @@ struct ReiseKopfFotosTests {
         #expect(ReiseKopf(id: "u", felder: ["json": #"{"name":"B"}"#]).fotos.isEmpty)
     }
 }
+
+@Suite("Demo-Konten in Entdecken (pub.demo, pub.cr, 20.12.2026)")
+struct DemoBeitragTests {
+    @Test func demoUndFotoNachweis() {
+        let d = Beitrag(id: "joes", von: "demo_hannah", roh: JSONWert(beliebig: [
+            "demo": NSNumber(value: 1), "cr": ["Foto: A · CC BY 2.0", "Foto: A · CC BY 2.0", "", "Foto: B · CC0"]]))
+        #expect(d.demo)
+        #expect(d.fotoNachweis == ["Foto: A · CC BY 2.0", "Foto: B · CC0"])
+        let e = Beitrag(id: "x", von: "u", roh: JSONWert(beliebig: ["n": "Ort"]))
+        #expect(!e.demo && e.fotoNachweis.isEmpty)
+    }
+}

@@ -30,6 +30,10 @@ public struct Beitrag: Sendable, Equatable, Identifiable, Hashable {
     /// Zeitpunkt in ms
     public var um: Double { roh["at"]?.zahl ?? 0 }
     public var hatLage: Bool { breite != nil && laenge != nil }
+    /// Beitrag eines Beispielkontos (`pub.demo`, tools/demo-konten)
+    public var demo: Bool { (roh["demo"]?.zahl ?? 0) > 0 || (roh["demo"]?.istWahr ?? false) }
+    /// Urheber · Lizenz je Foto (`pub.cr`, nur Demo-Konten mit Wikimedia-Fotos), ohne Doppelte
+    public var fotoNachweis: [String] { var g = Set<String>(); return (roh["cr"]?.textListe ?? []).filter { !$0.isEmpty && g.insert($0).inserted } }
 }
 
 /// Reise der Person = ihre veröffentlichten Orte mit demselben Reisenamen (`pfoTrips`)
