@@ -8,13 +8,14 @@ Rollen: **Besitzer/Admin** (`canManage`), **Mitreisende** (bearbeiten), **Beobac
 ## 4.1 Reiseseite (Vollbild von rechts)
 
 **Herkunft:** Tipp auf eine Reise-Kachel im Profil (und Reisen-Liste). **Zurück:** ‹ oder Wischen von links → Profil (bzw. dorthin, wo man herkam). Seiten, die von hier aufgehen (Planer, Einstellungen, Chat), führen beim Zurück wieder hierher (`pgFrom().rs`).
-**Aufbau (G, Bild geprüft):** Titelbild randlos bis unter die Statusleiste mit ‹ links, rechts Tavi-Knopf (mit Hinweis „Tag 4 ist noch leer – Plan vorschlagen?“) und Zahnrad (Reise-Einstellungen); Name + „11.–16. Dez. · 6 Tage“ · Status-Kapsel mit Fortschrittsring („Läuft · Tag 3 von 6“, „Geplant · in n Tagen“, „Abgeschlossen“, „Option“) und Personen („Nur du“ / „Du, Anna +2“) · runde Knöpfe (**laufend:** Karte blau · Planer · Reisechat · Einladen; **geplant:** Planer blau …; **abgeschlossen:** Rückblick blau · Karte · Reisechat; **Beobachter:** Karte · Rückblick) · Insel **Reise ankündigen** („Freunde schicken dir Tipps“ bzw. „Tipps zu deiner Ankündigung“) · **Tage** als Pastellkreise mit „Fr 11.“ (heute umrandet) · **Heute · Ziel** mit den nächsten Stopps und „Tagesplan ›“ (nur laufend) · Insel **Reise:** Orte & Gemerkt (n Orte) · Unterkünfte (n) · Offline-Karte · Insel **Erinnerungen:** Fotos (n) · Rückblick („Bisher: Tag 1–3“) · **Aktivitäten** (Neues von Mitreisenden: Fotos, Kommentare; „Alle“).
+**Aufbau (G, Bild geprüft):** Titelbild randlos bis unter die Statusleiste mit ‹ links, rechts Tavi-Knopf (mit Hinweis „Tag 4 ist noch leer – Plan vorschlagen?“) und Zahnrad (Reise-Einstellungen); Name + „11.–16. Dez. · 6 Tage“ · Status-Kapsel mit Fortschrittsring („Läuft · Tag 3 von 6“, „Geplant · in n Tagen“, „Abgeschlossen“, „Option“) und Reisende rechts daneben als **Gesichter-Stapel** (seit 20.12.2026, Entwurf A: eigenes Profilbild, dann Mitreisende, höchstens vier Gesichter überlappend, weitere als „+n“, kleiner Pfeil; allein unterwegs weiter Text „Nur du“) · runde Knöpfe (**laufend:** Karte blau · Planer · Reisechat · Einladen; **geplant:** Planer blau …; **abgeschlossen:** Rückblick blau · Karte · Reisechat; **Beobachter:** Karte · Rückblick) · Insel **Reise ankündigen** („Freunde schicken dir Tipps“ bzw. „Tipps zu deiner Ankündigung“) · **Tage** als Pastellkreise mit „Fr 11.“ (heute umrandet) · **Heute · Ziel** mit den nächsten Stopps und „Tagesplan ›“ (nur laufend) · Insel **Reise:** Orte & Gemerkt (n Orte) · Unterkünfte (n) · Offline-Karte · Insel **Erinnerungen:** Fotos (n) · Rückblick („Bisher: Tag 1–3“) · **Aktivitäten** (Neues von Mitreisenden: Fotos, Kommentare; „Alle“).
 Nachgetragene Reise (eigene): Checkliste statt Status (Ort nachtragen, Fotos zuordnen, Bewerten, Wer sieht die Reise, Lücken mit Tavi „Kommt bald“).
 
 | Element / Geste | Wirkung | Web | iPhone |
 | --- | --- | --- | --- |
 | ‹ / Wischen von links | zurück | `09g` · rspclose · swbAdd · C | ✅ NavigationStack |
 | Zahnrad | Reise-Einstellungen (4.4) | `09g` · rspgo set · G | ✅ |
+| Gesichter-Stapel / „Nur du“ | „Mitreisende & Beobachter“ (4.4) | `09g` · rspFaces · rspgo setm · T („Reiseseite: Reisende als Gesichter-Stapel“) | ⚠️ offen: iPhone zeigt noch Text |
 | Karte | Karte an der Reise (heute bzw. erster Tag) | `09g` · rspmap · G | ✅ |
 | Planer | Planer (4.2) | `09g` · rspgo plan · G | ✅ |
 | Reisechat | Reisechat (05) – nur bei mehr als einer Person | `09g` · rspchat · C | ✅ |
@@ -30,7 +31,7 @@ Nachgetragene Reise (eigene): Checkliste statt Status (Ort nachtragen, Fotos zuo
 | Rückblick | Reise-Rückblick (4.8) | `19` · openTripRecap · C | ✅ `Rueckblick/ReiseRueckblickSeite` |
 | Aktivitäten-Zeile | öffnet Foto/Ort | `09h` · aktgo/aktall · C | ✅ `AktivitaetenInsel` |
 | Tavi-Hinweis „Plan vorschlagen?“ | Tavi mit Vorschlag für leeren Tag | `28` · tvKn · C | ✅ `TaviKnopf(kontext: .reise)` in `Reisen/ReiseAnsicht.swift` (Sprechblase, Vorschlagsblatt) 14.12. |
-| Pull/Scroll | Titelbild mit Parallaxe, Scrollkopf mit Glas | `26` · T („Reise-Kachel wächst zur Reiseseite …“) | ⚠️ Apple-Optik: Titelbild dehnt sich beim Herunterziehen (`TitelBild` visualEffect, 16.12.), Kopf mit Systemleiste |
+| Pull/Scroll | Titelbild mit Parallaxe, Scrollkopf mit Glas | `26` · T („Reise-Kachel wächst zur Reiseseite …“) | ⚠️ Apple-Optik: Titelbild dehnt sich beim Herunterziehen (`TitelBild` visualEffect, 16.12.), Kopf mit Systemleiste; über dem Titelbild keine Scroll-Kante (erst wenn das Bild unter dem Kopf durch ist, 20.12.2026) |
 | Kachel wächst zur Seite (Übergang) | Reise-Kachel wächst, schrumpft zurück | `26` · T | ⚠️ Apple-Zoom-Übergang erlaubt |
 
 ## 4.2 Planer (Vollbild, „Testreise · Planer“)
