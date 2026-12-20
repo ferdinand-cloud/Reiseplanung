@@ -1,16 +1,15 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1208** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1209** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
-## Wartet auf deine Entscheidung (5)
+## Wartet auf deine Entscheidung (4)
 
 - [App Check für Web- und iPhone-App vorbereiten](wartet-auf-dich/2026-12-13-app-check.md) – Debug-Token eintragen und App-Check-Metriken (Firestore/Storage) als Screenshot schicken, danach Freigabe zum Erzwingen · Anleitung in docs/APP-CHECK.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2jZfa23fvbFrVSDS5vC6m3)
 - [Repo privat stellen und Mac als Prüfrechner](wartet-auf-dich/2026-12-17-repo-privat-mac-runner.md) – Gesamtplan (Strato entschieden 17.12.) – offen: ÖPNV/Transitous, Freigabe-Weg, Madrid/Chicago · Vorschläge in Projektdatei repo-privat/gesamtplan-2026-12-17.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2UcBiCM9xSu2YEUBwPb6Bi))
 - [Codequalität und Leistung analysieren](wartet-auf-dich/2026-12-19-code-analyse.md) – welche Funde zuerst angegangen werden (Vorschlag Paket 1 „Schnell und billig“) · Vorschläge in docs/analyse-2026-12-19/0-gesamtbericht.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFT6ZuJYVTKvYfo753C5qVV8))
 - [iPhone-App in TestFlight bringen](wartet-auf-dich/2026-12-19-testflight.md) – erst Apple-Mitgliedschaft abschließen (Stand 19.12. 02:21: „Kauf abschließen … bis 48 h“), dann Schritte 2–7 · Anleitung in docs/TESTFLIGHT.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF4sK4LsW6a4MGZ9uouXbrac))
-- [Reisende auf der Übersicht neu zeigen](wartet-auf-dich/2026-12-20-reisende-auf-der-uebersicht.md) – Entwurf A Gesichter-Stapel, B Reihe mit Namen oder C Im Titelbild für die Reisenden auf der Reiseseite (neben „Läuft · Tag x von n“) · Vorschläge in Projektdateien `reisende-uebersicht/` (uebersicht.png) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFFnjxv7sK46SNg9pyKd6KN3))
 
-## Zu testen am iPhone (133)
+## Zu testen am iPhone (134)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
@@ -134,6 +133,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Ausgabe hinzufügen im Plus-Menü der Karte](zu-testen/2026-12-20-plus-ausgabe-hinzufuegen.md) – Karte › Plus › „Ausgabe hinzufügen“ öffnet die Abrechnung mit neuer Ausgabe darüber (Web v1206; iPhone nach Sammellauf, Zweig iphone/plus-ausgabe)
 - [Reise-Menü in klare Bereiche teilen](zu-testen/2026-12-20-reise-menue-bereiche.md) – Reise-Menü als Karten mit Kopfzeile (Reise + Knöpfe eine Karte, Freunde/Ziele wischbare Kapseln, „Alle · n“ rechts bei Wechseln) · Web v1201; iPhone nach dem Sammellauf (Zweig iphone/reise-menue-karten, 8ee1d06) mit „beides neu holen“
 - [Reise-Menü: nur noch Planer, Übersicht, Reisechat](zu-testen/2026-12-20-reise-menue-drei-kreise.md) – Reise-Menü zeigt drei Kreise; „Übersicht“ öffnet die Reiseseite, Schließen führt zurück ins Menü · v1207 (iPhone: Zweig iphone/reise-menue-uebersicht)
+- [Reisende auf der Übersicht neu zeigen](zu-testen/2026-12-20-reisende-auf-der-uebersicht.md) – Profil › Reise mit Mitreisenden antippen: rechts neben „Läuft · Tag x von n“ stehen die Profilbilder überlappend (du zuerst, höchstens vier, weitere als „+n“); Antippen öffnet „Mitreisende & Beobachter“; allein unterwegs steht weiter „Nur du“ · v1209
 - [Reisestatus oben mit Bestätigung](zu-testen/2026-12-20-reisestatus-oben-bestaetigung.md) – Reise-Einstellungen › Status unter dem Namen, „Abschließen“/„Wieder öffnen“ fragt nach · v1197
 - [Schieberegler richtig einfärben](zu-testen/2026-12-20-schieberegler-einfaerben.md) – iPhone-App › Reise-Menü › Reise ankündigen: Schalter an = Akzentblau (wie Web), auch in anderen Bereichen von unten · iPhone-App nach Sammellauf
 - [Startpunkt der Route im Unterwegs-Menü klarmachen](zu-testen/2026-12-20-startpunkt-route-klar.md) – Tagesplan › Etappe antippen › „Unterwegs“ zeigt Von/Nach, „Ändern“ wechselt zwischen vorherigem Stopp und Mein Standort · Web v1194 · iPhone abdca2c7 (Zweig iphone/startpunkt-route, über den Sammellauf)
