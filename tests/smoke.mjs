@@ -10221,8 +10221,9 @@ await test("Offline-Paket: ÖPNV und Bezirke aller Ziele der Reise mitladen (Lis
     S.trips.t_pt = t; S.cur = "t_pt"; DL = {}; OFFTPL = "https://tiles.test/{z}/{x}/{y}.pbf"; OFFMAX = 60; renderAll(); plOpen("set"); })()`);   // Offline-Paket steht seit 08.12.2026 in den Reise-Einstellungen
   await page.waitForTimeout(200);
   ok((await page.locator("#offBox").innerText()).includes("ÖPNV"), "Knopf erklärt ÖPNV nicht");
-  ok((await page.locator("#offBox").innerText()).includes("noch nicht verfügbar"), "Hinweis auf die iPhone-App fehlt");
-  await click("#offBox [data-act=offload]");
+  ok((await page.locator("#plView .off-fn").innerText()).includes("noch nicht verfügbar"), "Hinweis auf die iPhone-App fehlt");
+  await click("#offBox [data-act=offtgl]"); ok(await visible("#cfPop"), "Einschalten ohne Rückfrage");
+  await click("#cfPop .cf-ok");
   await page.waitForFunction(() => window.__rp("!!offMeta(S.cur)"), null, {timeout:20000});
   const ks = await rp(`destAll().map(function(d){ return d.k; })`);
   ok(ks.length===2, "nicht beide Ziele erkannt: "+ks);
@@ -10265,13 +10266,21 @@ await test("Offline-Modus: Fotospot ohne Netz setzen, Fotos warten, Adresse komm
   ok(!(await visible("#offline")), "Offline-Hinweis bleibt online stehen");
 });
 
-await test("Offline-Karte: Kacheln des Reisegebiets laden, anzeigen und löschen", async () => {
+await test("Offline-Karte: Schalter mit Rückfrage – Kacheln des Reisegebiets laden, anzeigen und entfernen", async () => {
   await seed();
   let tiles = 0;
   await page.route(/tiles\.test/, rt => { tiles++; return rt.fulfill({ contentType: "application/x-protobuf", headers: {"access-control-allow-origin":"*"}, body: "x".repeat(500) }); });
   await rp(`OFFTPL = "https://tiles.test/{z}/{x}/{y}.pbf"; OFFMAX = 120; renderSheet(); plOpen("set"); true`); await page.waitForTimeout(200);
-  ok((await page.locator("#offBox").innerText()).includes("Kacheln"), "Offline-Bereich fehlt in den Reise-Einstellungen");
-  await click("#offBox [data-act=offload]");
+  ok((await page.locator("#offBox").innerText()).includes("MB"), "Offline-Bereich fehlt in den Reise-Einstellungen");
+  // Schalter (Entwurf A, 20.12.2026): springt erst nach der Bestätigung um, Abbrechen lädt nichts
+  ok(await page.locator("#offBox [data-act=offtgl][role=switch][aria-checked=false]").count()===1, "Schalter fehlt oder steht an");
+  if(SHOTS){ await page.evaluate(() => document.getElementById("offBox").scrollIntoView({block:"center"})); await shot("offline-1-aus"); }
+  await click("#offBox [data-act=offtgl]"); ok(await visible("#cfPop"), "Einschalten ohne Rückfrage");
+  await page.waitForTimeout(SHOTS ? 600 : 0); await shot("offline-2-einschalten");
+  ok((await page.locator("#cfPop").innerText()).includes("WLAN"), "Rückfrage nennt Größe/WLAN nicht");
+  await click("#cfPop .cf-no"); await page.waitForTimeout(150);
+  ok(tiles===0 && await rp(`!OFF.run`) && await page.locator("#offBox [aria-checked=false]").count()===1, "Abbrechen hat trotzdem geladen");
+  await click("#offBox [data-act=offtgl]"); await click("#cfPop .cf-ok");
   await page.waitForFunction(() => window.__rp("!!offMeta(S.cur)"), null, {timeout:15000});
   ok(tiles > 20, "Kacheln nicht geladen");
   ok(await page.evaluate(async () => (await (await caches.open(window.__rp("offCacheName(S.cur)"))).keys()).length) === tiles, "Kacheln nicht im Offline-Speicher");
@@ -10279,10 +10288,16 @@ await test("Offline-Karte: Kacheln des Reisegebiets laden, anzeigen und löschen
   // New York: ÖPNV ist eingebaut, Citi-Bike-Stationen kommen mit
   ok(await rp(`offMeta(S.cur).nyc && JSON.parse(lsGet("rp-cb-info")).s.length===3`), "ÖPNV/Citi Bike nicht im Offline-Paket");
   ok((await page.locator("#offBox").innerText()).includes("ÖPNV: New York"), "ÖPNV-Stand nicht angezeigt");
-  await shot("offline-karte");
-  await click("#offBox [data-act=offdel]"); ok(await visible("#cfPop"), "Löschen ohne Rückfrage");
+  ok(await page.locator("#offBox [data-act=offtgl][aria-checked=true]").count()===1 && await page.locator("#offBox [data-act=offload]").count()===1, "Schalter nicht an oder Aktualisieren fehlt");
+  ok(await page.locator("#plView .off-fn").count()===1, "Fußnote doppelt oder fehlt");
+  if(SHOTS){ await page.evaluate(() => document.getElementById("offBox").scrollIntoView({block:"center"})); await shot("offline-4-an");
+    await rp(`OFF.run = {tid:S.cur, stop:false}; OFF.done = 126; OFF.all = 300; OFF.ph = "Karte"; offShow(); true`); await shot("offline-3-laedt"); await rp(`OFF.run = null; offShow(); true`); }
+  await click("#offBox [data-act=offtgl]"); ok(await visible("#cfPop"), "Ausschalten ohne Rückfrage");
+  ok((await page.locator("#cfPop .cf-ok.del").innerText()).includes("Entfernen"), "Ausschalten nicht rot „Entfernen“");
+  await page.waitForTimeout(SHOTS ? 600 : 0); await shot("offline-5-ausschalten");
   await click("#cfPop .cf-ok"); await page.waitForTimeout(300);
   ok(await rp(`!offMeta(S.cur)`) && !(await page.evaluate(() => caches.has(window.__rp("offCacheName(S.cur)")))), "Offline-Karte nicht gelöscht");
+  ok(await page.locator("#offBox [data-act=offtgl][aria-checked=false]").count()===1, "Schalter nach dem Entfernen nicht aus");
 });
 
 await test("Social: „3 Freunde empfehlen das“ an Ort, in Entdecken und Wunschliste", async () => {

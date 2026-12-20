@@ -923,7 +923,7 @@ var CONFIRM = {
    oben Symbol, Titel, Text und die Aktion(en) über die volle Breite, darunter eigene Insel „Abbrechen“. Fährt mit der Feder von unten ein
    (shIn wie jeder Bereich von unten), Wegwischen nach unten oder Tipp daneben = Abbrechen. Gilt für askConfirm und askChoice. */
 function cfIc(s){ s = String(s || "");
-  return /lösch|entfern/i.test(s) ? "del" : /verlass|beend|zurückzieh|ablehn|auflös/i.test(s) ? "ban" : /privat/i.test(s) ? "lock" : /standort/i.test(s) ? "pin" : /öffentlich|sichtbar|alle|link/i.test(s) ? "globe" : "info"; }
+  return /lösch|entfern/i.test(s) ? "del" : /verlass|beend|zurückzieh|ablehn|auflös/i.test(s) ? "ban" : /offline/i.test(s) ? "download" : /privat/i.test(s) ? "lock" : /standort/i.test(s) ? "pin" : /öffentlich|sichtbar|alle|link/i.test(s) ? "globe" : "info"; }
 function cfShow(title, text, acts, no, noHint, icKey){
   var el = $("cfPop"); if(!el){ el = document.createElement("div"); el.id = "cfPop"; el.className = "cfpop"; document.body.appendChild(el); }
   var red = /del|ban/.test(icKey);

@@ -10265,6 +10265,17 @@ body.k2e .lyk-b[aria-pressed="true"] .lyk-c,#body .dkb.on .dkc,body.k2e #body .k
 /* Trefferzahl in eigener Glaskapsel, über Fotos lesbar (20.12.2026) */
 .chs-bar>.chs-n{flex:0 1 auto;margin:0 auto;padding:0 12px;height:30px;line-height:30px;border-radius:15px;color:var(--ink);font-weight:500;background:var(--pg-btn,var(--fill));-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:0 0 0 .5px rgba(0,0,0,.06)}
 .chs-bar>.chs-n:empty{visibility:hidden}
+/* Reise-Einstellungen › Offline als Schalter mit Rückfrage (Entwurf A, Ferdinand 20.12.2026): Zeile mit Schalter, Fortschritt als dünner Balken, Aktualisieren als zweite Zeile */
+.offm .off-sw .rs-tx{flex:1 1 auto;min-width:0}
+.offm .off-sw:disabled{opacity:.55;cursor:default}
+.offm .off-sw .sw-mini{margin-left:8px}
+.offm .off-run{display:flex;align-items:center;gap:12px;padding:0 14px 10px 62px;margin-top:-4px}
+.offm .off-bar{flex:1 1 auto;height:3px;border-radius:2px;background:color-mix(in srgb,var(--ink) 10%,transparent);overflow:hidden}
+.offm .off-bar i{display:block;height:100%;border-radius:2px;background:var(--accent);transition:width .3s ease}
+.offm .off-stop{border:0;background:none;padding:4px 0;font:500 13.5px/1.2 var(--f-body,inherit);color:var(--accent);cursor:pointer}
+.offm .rs-li[data-act="offload"]{border-top:.5px solid rgba(60,60,67,.14)}
+.offm .rs-li[data-act="offload"] small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl .note.off-fn{margin:8px 6px 0}
 /*@@ ende @@*/
 </style>
 </head>
@@ -12747,22 +12758,37 @@ function offStart(){
 function offStop(){ if(OFF.run) OFF.run.stop = true; }
 function offDel(){
   var tid = S.cur; if(!window.caches) return;
-  caches.delete(offCacheName(tid)).then(function(){ try { localStorage.removeItem(offKey(tid)); } catch(e){} offShow(); toast("Offline-Karte gelöscht", false); });
+  caches.delete(offCacheName(tid)).then(function(){ try { localStorage.removeItem(offKey(tid)); } catch(e){} offShow(); toast("Offline-Daten entfernt", false); });
 }
+/* Reise-Einstellungen › Offline: Schalter mit Rückfrage (Entwurf A, Ferdinand 20.12.2026). Der Schalter steht an, solange ein Paket gespeichert ist
+   oder gerade lädt, und springt erst nach der Bestätigung um (Einschalten „Jetzt laden“, Ausschalten „Entfernen“). Fortschritt als Balken in der Zeile. */
 function offHTML(){
   if(!window.caches) return "";
-  var m = offMeta(S.cur), b = offBox(), P0 = b ? offPlan(b) : null, run = OFF.run && OFF.run.tid===S.cur;
+  var m = offMeta(S.cur), b = offBox(), P0 = b ? offPlan(b) : null, run = OFF.run && OFF.run.tid===S.cur, on = !!(m || run);
   var tl = m ? [m.nyc ? "New York (eingebaut)" : ""].concat(m.dst || []).filter(Boolean) : [];
-  var sub = run ? (OFF.ph==="ÖPNV" ? "Lädt ÖPNV … " : "Lädt Karte … ")+Math.round(OFF.done*100/Math.max(1, OFF.all))+" % ("+OFF.done+" von "+OFF.all+")"
-    : m ? "Gespeichert am "+new Date(m.at).toLocaleDateString("de-DE", {day:"numeric", month:"short"})+" · "+m.n+" Kacheln"+(m.mb ? " · "+String(m.mb).replace(".", ",")+" MB" : "")+" · bis Zoom "+m.z+
-      (tl.length ? " · ÖPNV: "+tl.join(", ") : m.dst ? "" : " · ÖPNV noch nicht geladen")+(m.terr ? " · ÖPNV unvollständig" : "")
-    : P0 ? "Karte und ÖPNV des Reisegebiets ohne Netz nutzen · ca. "+P0.n+" Kacheln (~"+Math.max(1, Math.round(P0.n*0.05))+" MB)" : "Erst Orte mit Adresse anlegen";
-  var btn = run ? "<button type=\"button\" class=\"btn g s\" data-act=\"offstop\">Abbrechen</button>"
-    : (P0 ? "<button type=\"button\" class=\"btn s"+(m ? " g" : "")+"\" data-act=\"offload\">"+(m ? "Aktualisieren" : "Laden")+"</button>" : "")+(m ? "<button type=\"button\" class=\"btn g s\" data-act=\"offdel\">Löschen</button>" : "");
-  return "<div class=\"sec offm\" id=\"offBox\"><h4>Offline verfügbar</h4><div class=\"offrow\"><p class=\"note\">"+esc(sub)+"</p><div class=\"offacts\">"+btn+"</div></div>"+
-    "<p class=\"note offna\">Ohne Netz gehen Plan, GPS-Standort, Fotospots und Fotos weiter; Fotos werden hochgeladen, sobald wieder Internet da ist. Laden im Hintergrund bei geschlossener App ist noch nicht verfügbar (erst in der iPhone-App).</p></div>";
+  var pc = run ? Math.round(OFF.done*100/Math.max(1, OFF.all)) : 0;
+  var sub = run ? (OFF.ph==="ÖPNV" ? "Lädt ÖPNV … " : "Lädt Karte … ")+pc+" % · "+OFF.done+" von "+OFF.all
+    : m ? "Gespeichert am "+new Date(m.at).toLocaleDateString("de-DE", {day:"numeric", month:"short"})+(m.mb ? " · "+String(m.mb).replace(".", ",")+"\u00a0MB" : " · "+m.n+" Kacheln")+(m.terr ? " · ÖPNV unvollständig" : "")
+    : P0 ? "Karte und ÖPNV · ca. "+Math.max(1, Math.round(P0.n*0.05))+"\u00a0MB" : "Erst Orte mit Adresse anlegen";
+  var dis = !on && !P0;
+  var h = "<div class=\"rs-isl offm"+(run ? " run" : "")+"\" id=\"offBox\">"+
+    "<button type=\"button\" class=\"rs-li off-sw\" data-act=\"offtgl\" role=\"switch\" aria-checked=\""+on+"\""+(dis ? " disabled" : "")+">"+rsIc("download")+
+      "<span class=\"rs-tx\"><b>Offline verfügbar</b><small>"+esc(sub)+"</small></span><em class=\"sw-mini"+(on ? " on" : "")+"\" aria-hidden=\"true\"></em></button>";
+  if(run) h += "<div class=\"off-run\"><span class=\"off-bar\"><i style=\"width:"+pc+"%\"></i></span><button type=\"button\" class=\"off-stop\" data-act=\"offstop\">Abbrechen</button></div>";
+  else if(m && P0) h += rsLi("offload", "", rsIc("sync"), "Aktualisieren", esc(m.n+" Kacheln · bis Zoom "+m.z+(tl.length ? " · ÖPNV: "+tl.join(", ") : m.dst ? "" : " · ÖPNV noch nicht geladen")), "");
+  return h+"</div><p class=\"note off-fn\">Plan, Orte und Fotos funktionieren immer ohne Netz. Mit dem Schalter kommen Karte und ÖPNV dazu. Laden im Hintergrund bei geschlossener App ist noch nicht verfügbar (erst in der iPhone-App).</p>";
 }
-function offShow(){ var el = $("offBox"); if(el) el.outerHTML = offHTML(); }
+/* Schalter: Ein- und Ausschalten nur nach Rückfrage (schwebende Glasinseln) */
+function offToggle(){
+  var tid = S.cur, m = offMeta(tid), run = OFF.run && OFF.run.tid===tid, t = S.trips[tid] || {}, nm = t.name ? " für "+t.name : "";
+  if(m || run){
+    askConfirm("Offline-Daten entfernen?", "Karte und ÖPNV"+nm+" werden von diesem Gerät gelöscht"+(m && m.mb ? ", "+String(m.mb).replace(".", ",")+"\u00a0MB werden frei" : "")+". Plan, Orte und Fotos bleiben.", "Entfernen", function(){ offStop(); offDel(); });
+    return;
+  }
+  var b = offBox(), P0 = b ? offPlan(b) : null; if(!P0){ offStart(); return; }
+  askConfirm("Offline verfügbar machen?", "Karte und ÖPNV"+nm+" werden auf diesem Gerät gespeichert: ca. "+P0.n+" Kacheln, etwa "+Math.max(1, Math.round(P0.n*0.05))+"\u00a0MB. WLAN empfohlen.", "Jetzt laden", offStart);
+}
+function offShow(){ var el = $("offBox"); if(!el) return; var d = document.createElement("div"); d.innerHTML = offHTML(); var n = d.querySelector("#offBox"); if(n) el.replaceWith(n); }   // nur die Insel ersetzen, die Fußnote bleibt
 function shareBlock(){
   var id = S.cur, m = META[id];
   var h = "<div class=\"sec share\">";
@@ -30566,7 +30592,7 @@ var CONFIRM = {
    oben Symbol, Titel, Text und die Aktion(en) über die volle Breite, darunter eigene Insel „Abbrechen“. Fährt mit der Feder von unten ein
    (shIn wie jeder Bereich von unten), Wegwischen nach unten oder Tipp daneben = Abbrechen. Gilt für askConfirm und askChoice. */
 function cfIc(s){ s = String(s || "");
-  return /lösch|entfern/i.test(s) ? "del" : /verlass|beend|zurückzieh|ablehn|auflös/i.test(s) ? "ban" : /privat/i.test(s) ? "lock" : /standort/i.test(s) ? "pin" : /öffentlich|sichtbar|alle|link/i.test(s) ? "globe" : "info"; }
+  return /lösch|entfern/i.test(s) ? "del" : /verlass|beend|zurückzieh|ablehn|auflös/i.test(s) ? "ban" : /offline/i.test(s) ? "download" : /privat/i.test(s) ? "lock" : /standort/i.test(s) ? "pin" : /öffentlich|sichtbar|alle|link/i.test(s) ? "globe" : "info"; }
 function cfShow(title, text, acts, no, noHint, icKey){
   var el = $("cfPop"); if(!el){ el = document.createElement("div"); el.id = "cfPop"; el.className = "cfpop"; document.body.appendChild(el); }
   var red = /del|ban/.test(icKey);
@@ -37292,7 +37318,7 @@ document.addEventListener("click", function(e){
     case "dsapply": dsApply(); break;
     case "offload": offStart(); break;
     case "offstop": offStop(); break;
-    case "offdel": askConfirm("Offline-Karte löschen?", "Die gespeicherten Kacheln dieser Reise werden vom Gerät entfernt. Die Reise selbst bleibt.", "Löschen", offDel); break;
+    case "offtgl": offToggle(); break;
     case "wlist": activeList = t.getAttribute("data-l"); closeCatPop(); renderSheet(); scheduleOverlay(); break;
     case "wsort": var sv = t.getAttribute("data-v").split(":"); wView = sv[0]; if(sv[1]){ wDistDir = sv[1]; lsSet("rp-wdir", wDistDir); } lsSet("rp-wview", wView); closeCatPop(); renderSheet(); break;
     case "wreset": catFilter = {}; grpSel = ""; wZiel = ""; activeList = "open"; wishQuery = ""; nbSel = {}; applyNb(); renderSheet(); scheduleOverlay(); break;
