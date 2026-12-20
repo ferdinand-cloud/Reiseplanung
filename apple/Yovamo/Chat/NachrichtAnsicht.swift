@@ -841,20 +841,30 @@ struct ReiseKarte: View {
     }
 }
 
+/// Geteilter Kontakt: Tipp auf die ganze Karte öffnet das Profil (Ferdinand 20.12.2026, Web `chCtCard`/chct).
+/// Ziel `ProfilZiel` hängt an der Wurzel des Chat-Stapels (`.profilZiele` in ChatSeite/ChatEinstiege): fremd → FremdesProfil,
+/// eigenes → eigene Profilansicht; Zurück führt in den Chat.
 struct KontaktKarte: View {
     let kontakt: GeteilterKontakt
     let modell: ChatModell
     var body: some View {
         let n = kontakt.name.isEmpty ? modell.name(kontakt.uid) : kontakt.name
-        Karte {
-            HStack(spacing: 10) {
-                PersonBild(uid: kontakt.uid, personen: modell.personen, name: n, groesse: 36)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(n).font(.subheadline.weight(.semibold)).foregroundStyle(Farbe.text)
-                    Text("Yovamo-Profil").font(.caption).foregroundStyle(Farbe.leise)
+        NavigationLink(value: ProfilZiel(uid: kontakt.uid)) {
+            Karte {
+                HStack(spacing: 10) {
+                    PersonBild(uid: kontakt.uid, personen: modell.personen, name: n, groesse: 36)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(n).font(.subheadline.weight(.semibold)).foregroundStyle(Farbe.text)
+                        Text("Yovamo-Profil").font(.caption).foregroundStyle(Farbe.leise)
+                    }
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Farbe.leise)
                 }
             }
         }
+        .buttonStyle(.plain)
+        .disabled(kontakt.uid.isEmpty)
+        .accessibilityLabel("Profil von \(n) öffnen")
         .onAppear { modell.personen.beobachten([kontakt.uid]) }
     }
 }
