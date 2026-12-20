@@ -12648,8 +12648,13 @@ await test("Chat-Info: Name antippen öffnet Seite von rechts – Kreise, Geteil
   ok(await rp(`$("chsBar").querySelector(".chs-n").textContent==="2 von 3" && document.querySelector('#chMsgs .ch-msg[data-mid="m4"]').classList.contains("chs-cur") && !document.querySelector('#chMsgs .ch-msg[data-mid="m1"]').classList.contains("chs-cur")`), "↓ springt nicht zum neueren Treffer");
   // Kalender: Tag wählen springt zur ersten Nachricht ab dem Tag
   ok(await rp(`var L = chiMsgs(), d = new Date(L[1].at), v = d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"), x = $("chsDate"); x.value = v; x.dispatchEvent(new Event("change")); !document.querySelector('#chMsgs .ch-msg.chs-cur')`), "Kalender springt nicht");
+  // Tipp in den Chat beendet die Suche (20.12.2026)
+  await page.tap("#chsIn"); await page.waitForTimeout(100);
+  await page.tap("#chMsgs .ch-msg[data-mid=\"m1\"] .ch-bub"); await page.waitForTimeout(250);
+  ok(await rp(`!CHS && !$("chsBar") && !document.querySelector("#chView .ch-head.srch")`), "Tipp in den Chat beendet die Suche nicht");
+  await rp(`chsStart(); true`); await page.waitForTimeout(250);
   await page.tap("#chView .ch-head [data-act=chsx]"); await page.waitForTimeout(150);
-  ok(await rp(`!CHS && !$("chsBar") && !!document.querySelector("#chView .ch-head [data-act=chinfo]") && getComputedStyle(document.querySelector("#chView .ch-comp")).visibility==="visible"`), "Suche endet nicht sauber");
+  ok(await rp(`!CHS && !$("chsBar") && !!document.querySelector("#chView .ch-head [data-act=chinfo]") && getComputedStyle(document.querySelector("#chView .ch-comp")).visibility==="visible"`), "Suche endet nicht sauber: "+await rp(`JSON.stringify([!!CHS, !!$("chsBar"), !!document.querySelector("#chView .ch-head [data-act=chinfo]"), getComputedStyle(document.querySelector("#chView .ch-comp")).visibility])`));
   // Leeren
   await page.tap("#chView .ch-head [data-act=chinfo]"); await page.waitForTimeout(400);
   await page.tap("#chInfo [data-act=chiclear]"); await page.waitForTimeout(150); await page.tap("#cfPop .cf-ok"); await page.waitForTimeout(250);
