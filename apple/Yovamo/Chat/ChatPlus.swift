@@ -134,7 +134,7 @@ struct ChatPlusBereich: View {
             }
             .animation(.snappy(duration: 0.25), value: anzahl > 0)
         }
-        .bereich(hoehe: $hoehe)
+        .bereich(hoehe: $hoehe, glas: true)
         .alert(fotoFehler ?? "", isPresented: Binding(get: { fotoFehler != nil }, set: { if !$0 { fotoFehler = nil } })) {
             Button("OK", role: .cancel) {}
         }

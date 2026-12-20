@@ -48,3 +48,4 @@ Regeln:
 - Swift-6-Absturzfalle: siehe README (alles, was SwiftUI/UIKit im Hintergrund aufruft, `nonisolated`).
 - Swift 6, Standard-Isolation MainActor. Swift lässt sich im Cloud-Container nicht übersetzen: Änderungen unter `apple/` nur auf den eigenen Zweig pushen (Spalte „Zweig“); die Action führt bei grün selbst in main zusammen (Ablauf: README „Zweig je Thread“). Nach jedem Push das Ergebnis für den eigenen Zweig prüfen und Fehler sofort beheben. Vor dem Push `git pull origin main` (mergen, kein Force-Push).
 - Gestaltung: `Yovamo/Gestaltung/Farbe.swift` (Designsprache „Helles Glas, Pastell-Tage“), Datenmodell `docs/DATENMODELL.md`.
+| Bereiche von unten im ÖPNV-Stil (20.12.) | kleine Eingriffe in `Gestaltung/Bausteine.swift` (`BlattGrund` in `.bereich()`, `glas:`, `.blattGrund()`, `.blattBlock()`), `Chat/ChatPlus.swift` und `Planer/OrtBlatt.swift` (`glas: true`) | Fenster von unten im ÖPNV-Stil vereinheitlichen | `iphone/blatt-stil` |

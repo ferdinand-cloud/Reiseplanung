@@ -130,7 +130,8 @@ extension View {
     /// `klein`: zusätzliche kleine Raststufe (Web Ortskarte `cardMini`: nur Kopf und Knopfleiste, weiter ziehen schließt)
     /// `stufe`: wie `hoehe`, aber als feste Klasse (Stufenwechsel rechnet nur den Bereich, nicht den Besitzer neu)
     /// `stufeMelden`: gewählte Stufe an den Inhalt geben (nur Ortskarte, für `.scrolltErstHoch()`)
-    func bereich(karteFrei: Bool = false, nurHoch: Bool = false, klein: CGFloat? = nil, hoehe: Binding<PresentationDetent>? = nil, stufeMelden: Bool = false, stufe: BereichStufe? = nil) -> some View {
+    /// `glas`: Ausnahme vom ÖPNV-Stil (`BlattGrund`), Apples Glas bleibt (Ortskarte, Chat-Plus; Klärung mit Ferdinand 20.12.2026)
+    func bereich(karteFrei: Bool = false, nurHoch: Bool = false, klein: CGFloat? = nil, hoehe: Binding<PresentationDetent>? = nil, stufeMelden: Bool = false, stufe: BereichStufe? = nil, glas: Bool = false) -> some View {
         self
             .environment(\.imBlatt, true)
             .modifier(BereichHoehen(nurHoch: nurHoch, klein: klein, hoehe: hoehe, stufeMelden: stufeMelden, stufe: stufe))
@@ -140,7 +141,11 @@ extension View {
             // Ferdinand 18.12.2026 – vorher `.scrolls`: halbhoch scrollte der Inhalt, die hohe Stufe ging kaum auf)
             .presentationContentInteraction(.resizes)
             .modifier(BlattObenMelden(aktiv: karteFrei))
+            .modifier(BlattGrund(aktiv: !karteFrei && !glas))
     }
+
+    /// Grund eines Bereichs von unten im ÖPNV-Stil (für Blätter mit eigenen Höhen statt `.bereich()`), siehe `BlattGrund`
+    func blattGrund() -> some View { modifier(BlattGrund(aktiv: true)) }
 
     /// Scrollfläche in einem Bereich von unten: scrollt erst in der hohen Stufe (siehe `ErstHochScrollen`; der Bereich braucht `stufeMelden`)
     func scrolltErstHoch() -> some View { modifier(ErstHochScrollen()) }
@@ -154,6 +159,34 @@ extension View {
             .padding(.horizontal, 14)
             .frame(height: hoehe)
             .glassEffect(.regular.interactive(), in: Capsule())
+    }
+}
+
+/// Einheitlicher Grund der Bereiche von unten im ÖPNV-Stil (Ferdinand 20.12.2026 „auf den ÖPNV-Stil vereinheitlichen“):
+/// fester hellgrauer Apple-Grund (`systemGroupedBackground`) mit weißen Blöcken (`secondarySystemGroupedBackground`),
+/// Trennlinien und grauen Abschnittsüberschriften – nicht Apples Glas, das iOS 26 halbhohen Blättern sonst gibt
+/// (vorher sah „Freunde auf der Karte“ als `List` gläsern aus, „ÖPNV“ mit eigenem Grund fest grau).
+/// `.scrollContentBackground(.visible)` gilt über die Umgebung für jede `List`/`Form` darin: sie zeichnet ihren
+/// grauen Grund und weiße Zeilen wieder selbst. Ausnahme: Bereiche über der Karte (`karteFrei`) bleiben Glas.
+private struct BlattGrund: ViewModifier {
+    let aktiv: Bool
+    func body(content: Content) -> some View {
+        if aktiv {
+            content
+                .scrollContentBackground(.visible)
+                .presentationBackground(Farbe.grund)
+        } else {
+            content
+        }
+    }
+}
+
+/// Weißer Block (Insel) im ÖPNV-Stil für eigene Inhalte ohne `List`: wie eine Apple-Listen-Sektion
+extension View {
+    func blattBlock(innen: CGFloat = 14) -> some View {
+        padding(innen)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18))
     }
 }
 
