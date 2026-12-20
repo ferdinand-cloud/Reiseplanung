@@ -59,7 +59,7 @@ final class LeisteGroesse: NSObject, UIGestureRecognizerDelegate {
         case .began:
             liste = nil
             bezugY = 0
-            guard let w = fenster, w.rootViewController?.presentedViewController == nil,
+            guard let w = fenster, w.rootViewController?.presentedViewController == nil, !Self.versteckt(in: w),
                   let v = w.hitTest(g.location(in: w), with: nil) else { return }
             var s: UIView? = v
             while let x = s {
@@ -67,7 +67,9 @@ final class LeisteGroesse: NSObject, UIGestureRecognizerDelegate {
                 s = x.superview
             }
         case .changed:
-            guard let sv = liste else { return }
+            // Leiste ausgeblendet (Chat-Gespräch, Planer …): Scrollen dort darf sie nicht verkleinern – sonst kam sie nach dem
+            // Zurück klein wieder (Ferdinand 20.12.2026, FALLEN 3)
+            guard let sv = liste, let w = fenster, !Self.versteckt(in: w) else { return }
             let y = g.translation(in: fenster).y
             let d = y - bezugY
             // Finger nach oben = Inhalt nach unten → klein; Finger nach unten → groß (je 12 pt, Richtungswechsel setzt neu an)
@@ -82,6 +84,7 @@ final class LeisteGroesse: NSObject, UIGestureRecognizerDelegate {
     private func setzen(_ k: Bool) {
         klein = k
         guard let bar = Self.leiste(in: fenster?.rootViewController) else { return }
+        bar.accessibilityValue = k ? "klein" : "gross"   // für Oberflächentests (ChatAblaufTests.testChatScrollenLaesstLeisteGross)
         // NIE `bar.transform`: UIKit setzt den Rahmen der Leiste selbst (Drehen, Abzeichen, Reiterwechsel); mit
         // Transform ist `frame` undefiniert → Leiste blieb schmaler und nach links verschoben (Ferdinand 16.12.2026,
         // docs/FALLEN.md). Darum nur die Darstellung der Inhalte skalieren (`sublayerTransform`), Rahmen bleibt unberührt.
@@ -104,6 +107,19 @@ final class LeisteGroesse: NSObject, UIGestureRecognizerDelegate {
         UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
             .flatMap(\.windows).first { $0.isKeyWindow } ??
         UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows).first
+    }
+
+    /// Leiste gerade ausgeblendet (`ohneLeiste()`/`setTabBarHidden`)
+    private static func versteckt(in w: UIWindow) -> Bool {
+        guard let t = tabController(in: w.rootViewController) else { return true }
+        return t.isTabBarHidden || t.tabBar.isHidden || t.tabBar.alpha < 0.01
+    }
+
+    private static func tabController(in vc: UIViewController?) -> UITabBarController? {
+        guard let vc else { return nil }
+        if let t = vc as? UITabBarController { return t }
+        for c in vc.children { if let t = tabController(in: c) { return t } }
+        return nil
     }
 
     private static func leiste(in vc: UIViewController?) -> UITabBar? {

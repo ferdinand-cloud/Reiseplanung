@@ -14139,6 +14139,34 @@ await test("Chat: Knopf „Nach unten“ erscheint nach dem Hochscrollen, zählt
   await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; CHOLD = {}; true`);
 });
 
+await test("Chat: „Nach unten“ gleitet in EINER weichen Kurve ans Ende, ohne Sprung vorab (Ferdinand 20.12.2026, wie Claude-App)", async () => {
+  await seed();
+  await rp(`var t0 = Date.now()-400000; window.__M = []; for(var i = 0; i < 100; i++) __M.push({id:"k"+i, from:i%2 ? "u1" : "u_me", t:"Nachricht "+i, at:t0+i*1000}); window.__gets = []; ${CHMOCK} CHOLD = {}; openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && document.querySelectorAll("#chMsgs .ch-msg").length===100`), null, {timeout:4000});
+  await page.waitForTimeout(250);
+  // Kurve: 0→1, steigend; lange Strecke springt genau einmal, früh (schnellste Phase); kurze nie
+  const K = JSON.parse(await rp(`(function(){ var h = 700, r = {mono:true, sp:0, spT:0, kurz:0, ende:0, erste:0};
+    var v = 0; for(var i = 1; i <= 120; i++){ var t = i/120, y = chDnStelle(0, 60*h, h, t); if(y < v) r.mono = false; if(y - v > h){ r.sp++; r.spT = t; } v = y; } r.ende = v;
+    r.erste = chDnStelle(0, 60*h, h, 1/60);
+    v = 1000; for(var j = 1; j <= 120; j++){ var z = chDnStelle(1000, 2500, h, j/120); r.kurz = Math.max(r.kurz, z - v); v = z; }
+    r.d1 = chDnDauer(400, h); r.d2 = chDnDauer(80*h, h); return JSON.stringify(r); })()`));
+  ok(K.mono && K.sp===1 && K.spT < .4 && K.ende===42000 && K.erste < 350 && K.kurz < 350 && K.d1 >= .26 && K.d2 <= .5 && K.d1 < K.d2, "Kurve stimmt nicht: "+JSON.stringify(K));
+  // echter Tipp von ganz oben: Lage je Bild mitschreiben
+  await rp(`var x = $("chMsgs"); x.scrollTop = 0; true`); await page.waitForTimeout(400);
+  await rp(`window.__dnL = []; (function f(){ var x = $("chMsgs"); __dnL.push(x.scrollTop); if(__dnL.length < 90) requestAnimationFrame(f); })(); true`);
+  await page.tap("#chView .ch-dn");
+  await page.waitForFunction(() => window.__rp(`__dnL.length >= 90`), null, {timeout:4000});
+  const L = JSON.parse(await rp(`JSON.stringify({l:__dnL, h:$("chMsgs").clientHeight, end:$("chMsgs").scrollHeight - $("chMsgs").clientHeight, top:$("chMsgs").scrollTop})`));
+  const d = L.l.slice(1).map((y, i) => y - L.l[i]);
+  const gross = d.filter(x => x > L.h).length, rueck = d.filter(x => x < -1).length;
+  const ersteBewegung = d.find(x => x > 0.5) || 0;
+  ok(L.end - L.top < 2, "nicht ganz unten: "+JSON.stringify({end:L.end, top:L.top}));
+  ok(rueck===0, "Verlauf springt zurück: "+JSON.stringify(d.map(Math.round)));
+  ok(L.end > 3 * L.h ? gross===1 : gross===0, "mehr als ein Sprung: "+JSON.stringify(d.map(Math.round)));
+  ok(ersteBewegung < L.h / 2, "erste Bewegung ist ein Sprung: "+Math.round(ersteBewegung));
+  await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; CHOLD = {}; true`);
+});
+
 await test("Chat-Analyse 08.12.: stumm/geleert/gelöscht/ausgeblendet/Design privat (chcfg), alte Einträge im Chat-Dokument werden übernommen und gelöscht", async () => {
   await seed();
   await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-60000}]; ${CHMOCK} window.__cfg = [];
@@ -19008,6 +19036,11 @@ await test("Chat-Filter (19.12.): Kapseln + Filterknopf rechts, Favoriten nur am
   ok(await rp(`chPvOpen("u2_u_me"); var r = $("chPv").querySelector(".chpv-menu .chm-row"); r && r.getAttribute("data-act")==="chpvfav" && /Zu Favoriten/.test(r.textContent) && !/Enger Freund/.test($("chPv").textContent)`), "Halten-Menü ohne „Zu Favoriten“ an erster Stelle");
   await rp(`chPvClose(true); cfgSet = function(cid, o){ CFG[cid] = Object.assign({}, CFG[cid]||{}, o); return Promise.resolve(); }; chFavSet("u2_u_me", true); renderCh(); true`);
   ok(await rp(`!!document.querySelector('#chView [data-v="u2_u_me"] .chf-star') && !document.querySelector('#chView [data-v="u1_u_me"] .chf-star')`), "Stern für Favorit fehlt in der Zeile");
+  // Fixiert + Favorit (Ferdinand 20.12.2026): Stern vor dem Namen unter dem Kreis, nicht am Kreis (Zahl oben links, Online unten rechts)
+  ok(await rp(`chFavSet("u1_u_me", true); CFG["u1_u_me"].pin = 1000; renderCh(); var it = document.querySelector('#chView .chf-it[data-v="u1_u_me"]'), s = it && it.querySelector("small .chf-star"), n = it && it.querySelector("small");
+    !!s && !it.querySelector(".chf-av .chf-star") && s.getBoundingClientRect().right <= n.getBoundingClientRect().right + 1 && s.getBoundingClientRect().width > 6`), "Stern am fixierten Favoriten fehlt oder sitzt am Kreis");
+  await shot("chat-filter-fixiert-favorit");
+  await rp(`delete CFG["u1_u_me"].fav; delete CFG["u1_u_me"].pin; renderCh(); true`);
   ok(await rp(`chFiltSet("alle", "fav"); [...document.querySelectorAll("#chView .chf-list .ls-row")].map(r => r.getAttribute("data-v")).join(",")==="u2_u_me"`), "Filter Favoriten falsch");
   // Chat-Info: Zeile „Zu Favoriten“ / „Aus Favoriten entfernen“
   ok(await rp(`CHI = {cid:"u2_u_me", v:"info"}; /Aus Favoriten entfernen/.test(chiInfoHTML()) && (CHI.cid = "u1_u_me", /Zu Favoriten/.test(chiInfoHTML()))`), "Chat-Info ohne Favoriten-Zeile");
@@ -19078,6 +19111,8 @@ await test("Fixierte Chats umsortieren wie Apple Nachrichten (Entwurf A, 10.12.)
   // Halten auf dem ersten Kreis → Vorschau
   await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:a.x, y:a.y}]}); await page.waitForTimeout(650);
   ok(await rp(`!!CHPV && !$("chPv").hidden`), "Halten zeigt keine Vorschau");
+  // Ferdinand 20.12.2026: Menü am fixierten Kreis = Menü der Chat-Zeilen (mit „Zu Favoriten“ zuerst)
+  ok(await rp(`var b = $("chPv").querySelector("[data-act]:not([data-act=chpvgo])"); !!b && b.getAttribute("data-act")==="chpvfav" && /Zu Favoriten/.test(b.textContent)`), "Menü am fixierten Kreis ohne „Zu Favoriten“: "+await rp(`[].map.call($("chPv").querySelectorAll("[data-act]"), function(b){ return b.getAttribute("data-act"); }).join()`));
   // kleine Bewegung (< 10 px) ändert nichts
   await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:a.x + 4, y:a.y + 3}]}); await page.waitForTimeout(60);
   ok(await rp(`!!CHPV && !CHFD`), "Kleine Bewegung beendet die Vorschau");

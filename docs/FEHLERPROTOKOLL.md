@@ -6,6 +6,14 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 20.12.2026 · iPhone-App: Scrollen im Chat verkleinert die (ausgeblendete) Leiste unten
+
+**Meldung:** Ferdinand 20.12. 01:24: „Wenn man in einem Chat nach unten scrollt, wird im Hintergrund die Navigationsleiste kleiner … wenn man aus dem Chat herausgeht, ist sie in der reduzierten Größe. Das Scrollen im Chat darf die Navigationsleiste, die dort gar nicht angezeigt wird, nicht beeinflussen.“
+**Ursache:** Nicht Apples `tabBarMinimizeBehavior` (steht auf `.never`), sondern die eigene `LeisteGroesse` (Haupt/Leiste.swift): Ihre Wisch-Erkennung am ganzen Fenster prüfte nur, ob ein Blatt offen ist – nicht, ob die Leiste ausgeblendet ist. Scrollen im Chat-Verlauf setzte darum `sublayerTransform` der versteckten Leiste auf 0,8; beim Zurück kam sie so klein wieder.
+**Lösung:** Bei ausgeblendeter Leiste (`isTabBarHidden`) zählt kein Wischen; beim Zurück zur Übersicht setzt `leisteBeimZurueck()` die Leiste auf volle Größe (`LeisteGroesse.shared.gross()`).
+**Commit/Version:** Zweig `iphone/chat-oeffnen`, siehe Git.
+**Test:** `testChatScrollenLaesstLeisteGross` (Zustand über `accessibilityValue` der Leiste).
+
 ## 20.12.2026 · iPhone-App: Chat lässt sich nicht mehr zurückwischen (Rückschritt aus „Leiste beim Öffnen“)
 
 **Meldung:** Mac-Prüfer 20.12. ~00:40 nach Zusammenführen von ff03ffe (main 0657a43): Zurückwischen aus dem Chat geht nicht mehr; `testChatMitteWischenZurUebersicht` und `testArchivierterChatRandWischen` wurden übersprungen statt rot.
