@@ -299,8 +299,9 @@ function cxCtList(){ var box = $("cpCl"); if(!box) return; var q = norm((CX.cq |
 function cxCtSend(u, n){ var me = acct.user && acct.user.uid, cid = chOpen; if(!me || !cid || !u) return; cxClose();
   var msg = {from:me, t:"", at:Date.now(), ct:{u:u, n:String(n || "").slice(0, 80)}}; chCommit(cid, msg).catch(function(e){ chFailAdd(cid, msg, e); }); }
 var CHCT = {};
-function chCtCard(ct, key){ return "<div class=\"ch-pl ch-ct\"><div class=\"ch-plb\"><div class=\"ch-pln\">"+chAv(ct.u, "ch-av sm")+"<b>"+esc(ct.n || chName(ct.u))+"</b></div><small>Yovamo-Profil</small>"+
-  "<div class=\"ch-pla\"><button type=\"button\" class=\"btn s\" data-act=\"chct\" data-k=\""+key+"\">Profil ansehen</button></div></div></div>"; }
+// Ganze Karte antippbar (Ferdinand 20.12.2026: Tipp auf die Nachricht öffnet das Profil, wie die PDF-Karte; kein eigener Knopf mehr)
+function chCtCard(ct, key){ return "<button type=\"button\" class=\"ch-pl ch-ct\" data-act=\"chct\" data-k=\""+key+"\" aria-label=\"Profil von "+esc(ct.n || chName(ct.u))+" öffnen\">"+chAv(ct.u, "ch-av sm")+
+  "<span class=\"ch-plb\"><b>"+esc(ct.n || chName(ct.u))+"</b><small>Yovamo-Profil</small></span><span class=\"ch-ctgo\" aria-hidden=\"true\">"+ic("chev")+"</span></button>"; }
 /* ---------- Dokument (Ferdinand 10.12.2026: nur PDF bis 10 MB). Datei liegt in Storage chats/{chatId}/docs/{id} (Regeln Stand 2: nur Mitglieder,
    nur PDF, metadata.by = eigene uid), die Nachricht trägt msg.doc {id, n, sz}. Anzeige in der App mit PDF.js (pdfjs/, erst beim Öffnen geladen),
    weil iOS in der Home-Bildschirm-App ein geöffnetes PDF ohne Zurück zeigt (WebKit-Fehler 290847). ---------- */

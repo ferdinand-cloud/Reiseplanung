@@ -13392,9 +13392,19 @@ await test("Kontakt teilen im Chat (Ferdinand 09.12.2026): Freunde + Suche nach 
   await rp(`document.activeElement.blur(); true`);
   await page.locator("#cpCl [data-u=u_zoe]").click(); await page.waitForTimeout(700);
   ok(await rp(`var m = window.__sent[0]; !!m && m.ct && m.ct.u==="u_zoe" && m.ct.n==="zoe_reist" && !CX.on && chLastPl(m.ct)==="Kontakt · zoe_reist"`), "Kontakt nicht geschickt: "+await rp(`JSON.stringify(window.__sent)`));
-  await rp(`CHCT.mc1 = window.__sent[0].ct; $("chMsgs").insertAdjacentHTML("beforeend", "<div class=\\"ch-msg\\" data-mid=\\"mc1\\">"+chCtCard(CHCT.mc1, "mc1")+"</div>"); window.__pfo = ""; pfoOpen = function(u){ window.__pfo = u; }; true`);
-  await page.locator("[data-mid=mc1] [data-act=chct]").click(); await page.waitForTimeout(200);
-  ok(await rp(`window.__pfo==="u_zoe"`), "Karte öffnet das Profil nicht");
+  await rp(`CHCT.mc1 = window.__sent[0].ct; $("chMsgs").insertAdjacentHTML("beforeend", "<div class=\\"ch-msg\\" data-mid=\\"mc1\\">"+chCtCard(CHCT.mc1, "mc1")+"</div>"); window.__pfo0 = pfoOpen; window.__pfo = ""; pfoOpen = function(u){ window.__pfo = u; }; true`);
+  // Ferdinand 20.12.2026: Tipp auf die Nachricht selbst (ganze Karte) öffnet das Profil, kein eigener Knopf mehr
+  ok(await rp(`var c = document.querySelector("[data-mid=mc1] .ch-ct"); !!c && c.tagName==="BUTTON" && c.getAttribute("data-act")==="chct" && !c.querySelector(".btn")`), "Kontakt-Karte ist nicht als Ganzes antippbar");
+  await shot("kontakt-karte");
+  await page.locator("[data-mid=mc1] .ch-ct .ch-plb small").click(); await page.waitForTimeout(200);
+  ok(await rp(`window.__pfo==="u_zoe"`), "Tipp auf die Kontakt-Nachricht öffnet das Profil nicht");
+  // echter Ablauf: Profil fährt über dem Chat herein, Zurück führt in den Chat
+  await rp(`pfoOpen = window.__pfo0; true`);
+  await page.locator("[data-mid=mc1] .ch-ct").click(); await page.waitForTimeout(700);
+  ok(await rp(`var e = $("pfoView"); !!e && !e.hidden && e.classList.contains("on") && PFO && PFO.uid==="u_zoe"`), "Profilseite geht nicht auf");
+  await shot("kontakt-profil-offen");
+  await rp(`pfoClose(true); true`); await page.waitForTimeout(300);
+  ok(await rp(`chOpen==="c1" && !$("chView").hidden`), "Nach dem Profil ist der Chat nicht mehr da");
   await rp(`cxClose(true); chCommit = window.__cc0; closeChPage(); FR.friends = []; true`);
 });
 await test("Dokument im Chat (Ferdinand 10.12.2026: nur PDF bis 10 MB): Auswahl, Upload nach chats/{chat}/docs mit by, Karte im Chat, Anzeige in der App mit PDF.js, Teilen", async () => {
