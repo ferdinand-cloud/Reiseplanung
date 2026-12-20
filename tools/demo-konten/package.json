@@ -1,0 +1,11 @@
+{
+  "name": "reiseplan-demo-konten",
+  "private": true,
+  "description": "Demo-Konten für Entdecken anlegen oder entfernen (Ferdinand 20.12.2026). Läuft nur als GitHub Action mit Freigabe, Test gegen den Emulator.",
+  "type": "module",
+  "engines": { "node": "22" },
+  "dependencies": {
+    "firebase-admin": "^14.5.1",
+    "sharp": "^0.34.4"
+  }
+}

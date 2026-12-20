@@ -11,6 +11,7 @@
 #   bilder-* = dasselbe für Chat-Fotos, Sprachnachrichten, Stories, Profilbilder, Empfehlungen (tools/fotos-umzug/bilder.mjs, 13.12.2026);
 #   bilder-aufraeumen nur nach Extra-Freigabe von Ferdinand.
 #   altlasten-pruefen = nur lesen: Sammlungen, Altlasten, Reisegrößen, Base64-Reste zählen (tools/altlasten, Schritt 2, 10.12.2026).
+#   demo-* = Demo-Konten für Entdecken (tools/demo-konten, Ferdinand 20.12.2026): pruefen nur lesen, anlegen/entfernen schreiben nur unter demo_*.
 #   Läuft hier, weil die schlüssellose Anmeldung nur für diese Datei gilt; auch das wartet auf Ferdinands Freigabe.
 name: Firebase Functions
 on:
@@ -23,7 +24,7 @@ on:
         description: "Was soll passieren?"
         type: choice
         default: functions-hochladen
-        options: [functions-hochladen, regeln-veroeffentlichen, fotos-zaehlen, fotos-kopieren, fotos-aufraeumen, fotos-zurueckholen, bilder-zaehlen, bilder-kopieren, bilder-aufraeumen, bilder-zurueckholen, altlasten-pruefen]
+        options: [functions-hochladen, regeln-veroeffentlichen, fotos-zaehlen, fotos-kopieren, fotos-aufraeumen, fotos-zurueckholen, bilder-zaehlen, bilder-kopieren, bilder-aufraeumen, bilder-zurueckholen, altlasten-pruefen, demo-pruefen, demo-anlegen, demo-entfernen]
 concurrency:
   group: firebase-functions
   cancel-in-progress: false
@@ -128,6 +129,32 @@ jobs:
         env:
           MODUS: ${{ inputs.aufgabe }}
         run: if [ "${MODUS#bilder-}" != "$MODUS" ]; then node bilder.mjs "${MODUS#bilder-}"; else node umzug.mjs "${MODUS#fotos-}"; fi
+  demo:
+    if: github.event_name == 'workflow_dispatch' && startsWith(inputs.aufgabe, 'demo-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: produktion          # Pflicht-Freigabe durch Ferdinand
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: Anmeldung bei Google (ohne Schlüssel)
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.WIF_SA }}
+      - name: Abhängigkeiten
+        working-directory: tools/demo-konten
+        run: npm ci
+      - name: Demo-Konten ${{ inputs.aufgabe }}
+        working-directory: tools/demo-konten
+        env:
+          MODUS: ${{ inputs.aufgabe }}
+        run: node demo.mjs "${MODUS#demo-}"
   altlasten:
     if: github.event_name == 'workflow_dispatch' && inputs.aufgabe == 'altlasten-pruefen'
     runs-on: ubuntu-latest
