@@ -126,6 +126,7 @@ struct PlatzhalterBlatt: View {
                 .padding(.top, 4)
                 .padding(.bottom, 20)
             }
+            .scrollGrundAus()
             .toolbar(.hidden, for: .navigationBar)
             .safeAreaInset(edge: .top, spacing: 8) {
                 BereichKopf(titel: platzhalter.name, untertitel: untertitel) {

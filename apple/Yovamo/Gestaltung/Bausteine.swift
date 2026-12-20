@@ -172,6 +172,7 @@ extension View {
 /// Setzt außerdem die Akzentfarbe neu (Ferdinand 20.12.2026, Schalter in „Reise ankündigen“ schwarz statt blau):
 /// ein Blatt erbt `.tint` vom Knopf, der es öffnet – Knöpfe im Reise-Menü und die Leiste tragen `.tint(Farbe.text)`,
 /// dann wurden Schalter, Auswahl und Links im Blatt schwarz. Im Blatt gilt deshalb immer wieder `Farbe.akzent`.
+/// Achtung: `.visible` trifft auch einfache `ScrollView`s – die brauchen `.scrollGrundAus()`/`.weicheKante()` (siehe dort).
 struct BlattGrund: ViewModifier {
     /// Grundfarbe aller Bedienelemente in einem Bereich von unten (Schalter an = Akzent wie Web `.an-tgl.on`)
     static let tint = Farbe.akzent
@@ -185,6 +186,56 @@ struct BlattGrund: ViewModifier {
         } else {
             content
         }
+    }
+}
+
+/// Scrollfläche ohne eigenen Grund (Ferdinand 20.12.2026, IMG_3581–3583: Kopf grau, Inhalt weiß, harte Kante):
+/// `BlattGrund` schaltet für `List`/`Form` den Listen-Grund ein (`.scrollContentBackground(.visible)`). Das gilt über die
+/// Umgebung auch für jede einfache `ScrollView` – sie malt dann einen eigenen weißen Grund über den grauen Blatt-Grund,
+/// Kopf und Fußknopf außerhalb bleiben grau, die weißen Blöcke gehen auf Weiß unter (FALLEN 11).
+/// Darum bekommt JEDE `ScrollView` der App `.scrollGrundAus()` (außerhalb von Blättern ohne Wirkung) oder `.weicheKante()`;
+/// Test `BlattGrundTests` prüft das in den Quellen.
+extension View {
+    func scrollGrundAus() -> some View { scrollContentBackground(.hidden) }
+
+    /// Scrollfläche unter dem Kopf eines Bereichs von unten (Ferdinand 20.12.2026, Wahl A „Ein Grund, weiche Kante“):
+    /// Kopf und Inhalt liegen auf demselben grauen Grund, in Ruhe gibt es keine Kante. Sobald gescrollt ist, läuft der
+    /// Inhalt unter dem Kopf über 22 pt weich in den Grund aus statt hart abgeschnitten zu werden (BEWEGUNG 6 Nr. 14).
+    /// `unten`: dasselbe an der Unterkante, wenn darunter ein fester Knopf steht (Reise-Menü „Neue Reise“).
+    func weicheKante(unten: Bool = false) -> some View { modifier(WeicheKante(unten: unten)) }
+}
+
+private struct WeicheKante: ViewModifier {
+    let unten: Bool
+    @State private var obenWeg = false
+    @State private var untenMehr = false
+    private static let hoehe: CGFloat = 22
+
+    func body(content: Content) -> some View {
+        content
+            .scrollContentBackground(.hidden)
+            .onScrollGeometryChange(for: Bool.self, of: { $0.contentOffset.y + $0.contentInsets.top > 2 }) { _, weg in
+                obenWeg = weg
+            }
+            .onScrollGeometryChange(for: Bool.self, of: {
+                $0.contentSize.height - $0.contentOffset.y - $0.containerSize.height + $0.contentInsets.bottom > 2
+            }) { _, mehr in
+                untenMehr = mehr
+            }
+            .overlay(alignment: .top) { auslauf(von: .top, nach: .bottom).opacity(obenWeg ? 1 : 0) }
+            .overlay(alignment: .bottom) { if unten { auslauf(von: .bottom, nach: .top).opacity(untenMehr ? 1 : 0) } }
+            .animation(.easeOut(duration: 0.18), value: obenWeg)
+            .animation(.easeOut(duration: 0.18), value: untenMehr)
+    }
+
+    private func auslauf(von: UnitPoint, nach: UnitPoint) -> some View {
+        LinearGradient(stops: [.init(color: Farbe.grund, location: 0),
+                               .init(color: Farbe.grund.opacity(0.7), location: 0.4),
+                               .init(color: Farbe.grund.opacity(0), location: 1)],
+                       startPoint: von, endPoint: nach)
+            .frame(height: Self.hoehe)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 

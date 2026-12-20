@@ -132,6 +132,7 @@ struct AnmeldenAnsicht: View {
             .padding(.horizontal, 20)
             .animation(.smooth(duration: 0.35), value: feld == nil)
         }
+        .scrollGrundAus()
         .scrollDismissesKeyboard(.interactively)
         .background(alignment: .top) {
             // Farbe der Bildoberkante unter der Statusleiste (Bild beginnt wie in der Web-App erst unter ihr)

@@ -85,6 +85,7 @@ struct FremdesProfil: View {
             .padding(.horizontal, 16)
             .padding(.bottom, 24)
         }
+        .scrollGrundAus()
         .background(Farbe.grund)
         // Tavi-Hinweis unter dem Kopf statt Popover am Toolbar-Knopf (iOS 26: Popover sitzt falsch und sperrt Zurück, FALLEN 4)
         .overlay(alignment: .topTrailing) {
@@ -199,6 +200,7 @@ private struct EigenesProfilKurz: View {
             }
             .padding(16)
         }
+        .scrollGrundAus()
         .background(Farbe.grund)
     }
 }
@@ -223,6 +225,7 @@ struct BeitragsReiseSeite: View {
             }
             .padding(16)
         }
+        .scrollGrundAus()
         .background(Farbe.grund)
         .navigationTitle(ziel.name.isEmpty ? "Weitere Orte" : ziel.name)
         .navigationBarTitleDisplayMode(.inline)
@@ -305,6 +308,7 @@ struct BeitragAnsicht: View {
             }
             .padding(16)
         }
+        .scrollGrundAus()
         .background(Farbe.grund)
         .navigationBarTitleDisplayMode(.inline)
         .fullScreenCover(item: $galerie) { start in

@@ -33,6 +33,7 @@ struct AbrechnungBlatt: View {
                 .padding(.bottom, 16)
             }
             .scrolltErstHoch()
+            .weicheKante()
         }
         .hauptAktionUnten {
             if modell.geladen && modell.fehler == nil && !modell.konfig.zu {

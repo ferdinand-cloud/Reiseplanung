@@ -177,6 +177,7 @@ struct TagebuchBlatt: View {
                     .padding(.horizontal, 16)
                     .padding(.top, 8)
             }
+            .scrollGrundAus()
             .scrollDismissesKeyboard(.interactively)
             .background(Farbe.grund)
             .navigationTitle(titel)

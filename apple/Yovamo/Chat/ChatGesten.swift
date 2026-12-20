@@ -276,6 +276,7 @@ struct ChatHaltenVorschau: View {
                 }
                 .padding(12)
             }
+            .scrollGrundAus()
             .defaultScrollAnchor(.bottom)
         }
         .frame(width: 330, height: 420)

@@ -146,6 +146,7 @@ struct OrtInhalt: View {
             .padding(.horizontal, 16)
             .padding(.bottom, 20)
         }
+        .scrollGrundAus()
         // Ferdinand 18.12.2026: klein/halbhoch scrollt nichts, Wischen nach oben öffnet die große Ansicht (wie Apple Karten)
         .scrolltErstHoch()
         .navigationTitle(ort.name)

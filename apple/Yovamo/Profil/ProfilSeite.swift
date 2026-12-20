@@ -87,6 +87,7 @@ struct ProfilSeite: View {
                 .padding(.horizontal, 16)
                 .padding(.bottom, 24)
             }
+            .scrollGrundAus()
             .scrollPosition($lage)
             .leisteScrollen()
             .background(Farbe.grund)
@@ -257,6 +258,7 @@ private struct EigeneReisen: View {
                         .buttonStyle(.plain)
                 }
                 }
+                .scrollGrundAus()
                 .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
                 AnsichtUmschalter(ansicht: $ansicht)
             }

@@ -46,6 +46,7 @@ struct GruppeEinplanenBlatt: View {
                 .padding(.horizontal, 16)
                 .padding(.bottom, 20)
             }
+            .scrollGrundAus()
             .background(Farbe.grund)
             .toolbar(.hidden, for: .navigationBar)
             .safeAreaInset(edge: .top, spacing: 8) {
@@ -91,6 +92,7 @@ struct GruppeEinplanenBlatt: View {
             }
             .padding(.horizontal, 4)
         }
+        .scrollGrundAus()
         .scrollIndicators(.hidden)
     }
 

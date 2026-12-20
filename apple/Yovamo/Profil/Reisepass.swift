@@ -237,6 +237,7 @@ struct ReisepassLeiste: View {
                     }
                     .padding(.vertical, 6)
                 }
+                .scrollGrundAus()
                 .scrollIndicators(.hidden)
             }
         }

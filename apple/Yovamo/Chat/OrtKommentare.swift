@@ -317,6 +317,7 @@ struct OrtKommentare: View {
                         }
                     }
                 }
+                .scrollGrundAus()
             }
             if teilbar {
                 // Sichtbarkeit des neuen Kommentars (cmshLbl): Menü am Knopf

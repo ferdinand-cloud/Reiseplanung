@@ -79,6 +79,7 @@ struct KartenSuche: View {
                     .padding(.top, 14)
                     .padding(.bottom, 30)
             }
+            .scrollGrundAus()
             .scrollDismissesKeyboard(.immediately)
         }
         .onChange(of: modell.text) { suchen() }

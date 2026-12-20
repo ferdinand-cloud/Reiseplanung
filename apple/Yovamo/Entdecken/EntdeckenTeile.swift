@@ -65,6 +65,7 @@ struct BewertungenBlatt: View {
                 }
                 .padding(.horizontal, 20).padding(.bottom, 24)
             }
+            .weicheKante()
         }
     }
 

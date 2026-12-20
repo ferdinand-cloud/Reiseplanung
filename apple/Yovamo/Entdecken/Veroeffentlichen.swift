@@ -174,6 +174,7 @@ struct VeroeffentlichenBereich: View {
                 }
                 .padding(16)
             }
+            .scrollGrundAus()
             .background(Farbe.grund)
             .navigationTitle(alle ? "Öffentlich teilen" : "Für Freunde veröffentlichen")
             .navigationBarTitleDisplayMode(.inline)

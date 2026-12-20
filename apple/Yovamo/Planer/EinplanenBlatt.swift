@@ -126,6 +126,7 @@ struct EinplanenBlatt: View {
                 .padding(.bottom, 20)
                 .animation(.smooth(duration: 0.25), value: tag)
             }
+            .weicheKante()
         }
         .bereich()
         .onAppear { if tag.isEmpty { tag = vorwahl() } }
@@ -166,6 +167,7 @@ struct EinplanenBlatt: View {
                 }
                 .padding(.horizontal, 2).padding(.vertical, 2)
             }
+            .scrollGrundAus()
             .scrollIndicators(.hidden)
             .onAppear { leser.scrollTo(tag, anchor: .center) }
             .onChange(of: tag) { withAnimation(.smooth) { leser.scrollTo(tag, anchor: .center) } }

@@ -68,6 +68,7 @@ struct SammelListeBlatt: View {
                     }
                 }
             }
+            .weicheKante()
         }
         .padding(.top, 16)
         .bereich()
