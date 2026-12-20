@@ -277,7 +277,7 @@ function kvOpen(k){
 }
 
 /* ---- Plus: Fächer mit Foto, Mediathek, Standort; Hintergrund tritt zurück ---- */
-var KVFAN = [["camshot", "Foto"], ["libpick", "Mediathek"], ["locset", "Standort"]]; // „Ort“ entfällt (Ferdinand 08.12. 23:11: öffnet nur die Suche, die unten schon da ist)
+var KVFAN = [["camshot", "Foto"], ["libpick", "Mediathek"], ["locset", "Standort"], ["kstquick", "Ausgabe"]]; // „Ort“ entfällt (Ferdinand 08.12. 23:11: öffnet nur die Suche, die unten schon da ist)
 function kvFan(){
   var m = $("addMenu"), b = $("k2add"); if(!m || !b || !b.offsetHeight) return;
   var r = b.getBoundingClientRect(), cx = r.left + r.width/2, cy = r.top + r.height/2;

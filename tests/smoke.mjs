@@ -1194,7 +1194,7 @@ await test("Kartenansicht V1: unten Suche · Gemerkt · Tagebuch in einem Elemen
   // Plus: Fächer mit Foto, Mediathek, Standort und zurücktretendem Hintergrund
   await click("#k2add"); await page.waitForTimeout(400);
   const acts = await page.locator("#addMenu.kvfan > button[data-act]").evaluateAll(b => b.map(x => x.getAttribute("data-act")));
-  ok(JSON.stringify(acts)===JSON.stringify(["camshot","libpick","locset","addclose"]), "Fächer: "+JSON.stringify(acts));
+  ok(JSON.stringify(acts.filter(a => a!=="kstquick"))===JSON.stringify(["camshot","libpick","locset","addclose"]), "Fächer: "+JSON.stringify(acts));
   ok(await page.evaluate(() => { const s = document.getElementById("kvScrim"); return !!s && /blur/.test(getComputedStyle(s).backdropFilter || getComputedStyle(s).webkitBackdropFilter || ""); }), "Hintergrund tritt nicht zurück");
   await click("#addMenu .kvf-x"); await page.waitForTimeout(250);
   ok(await rp(`$("addMenu").hidden && !$("kvScrim")`), "× schließt den Fächer nicht");
@@ -19992,6 +19992,23 @@ await test("Abrechnung (Entwurf A, 19.12.2026): Ausgabe in USD mit festem Betrag
   ok(await rp(`document.documentElement.scrollWidth <= innerWidth`), "Seite lässt sich seitlich verschieben");
   // Beobachter: kein Zugang
   ok(await rp(`(function(){ META.t_test.viewers = ["u_me"]; var r = kstOkTrip("t_test"); META.t_test.viewers = ["u_clara"]; return r; })()`) === false, "Beobachter kommt in die Abrechnung");
+});
+await test("Abrechnung: Plus auf der Karte › „Ausgabe hinzufügen“ öffnet die neue Ausgabe über der Abrechnung; Beobachter ohne Eintrag (20.12.2026)", async () => {
+  await seed(); await rp(`(function(){ KSTMEM = {}; META.t_test = {owner:"u_me", members:["u_me","u_anna"], viewers:[], admins:[]}; setSheet("min"); return true; })()`);
+  await page.waitForTimeout(400);
+  await click("#k2add"); await page.waitForTimeout(500);
+  ok(await page.locator("#addMenu [data-act=kstquick]").count() === 1, "„Ausgabe“ fehlt im Plus-Fächer");
+  ok(/Ausgabe/.test(await page.locator("#addMenu [data-act=kstquick]").innerText()), "Beschriftung „Ausgabe“ fehlt");
+  await page.waitForTimeout(400); await shot("plus-ausgabe-faecher");
+  await click("#addMenu [data-act=kstquick]"); await page.waitForTimeout(900);
+  ok(await rp(`$("addMenu").hidden && !$("kvScrim")`), "Fächer bleibt offen");
+  ok(await visible("#kstEd .kst-card"), "Ausgabe hinzufügen öffnet nicht");
+  ok(/Ausgabe hinzufügen/.test(await page.locator("#kstEd").innerText()), "Titel „Ausgabe hinzufügen“ fehlt");
+  await shot("plus-ausgabe-blatt");
+  ok(!(await rp(`$("kstPop").hidden`)), "Abrechnung liegt nicht darunter");
+  await rp(`kstClose(); META.t_test = {owner:"u_x", members:["u_x"], viewers:["u_me"], admins:[]}; true`);
+  ok(!(await rp(`kstOkTrip(S.cur)`)), "Beobachter dürfte keine Abrechnung haben");
+  await rp(`META.t_test = undefined; delete META.t_test; true`);
 });
 srv.close();
 if(SHARD){ console.log("@@"+JSON.stringify(results)); process.exit(0); }
