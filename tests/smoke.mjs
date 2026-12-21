@@ -1079,7 +1079,8 @@ await test("Effekte: kleine Effekte – „Alle anzeigen“ klappt weich auf, le
   // nur transform + opacity (läuft auf der Grafikkarte), kein clip-path (WebKit rechnet das auf dem Hauptfaden → Rand und Inhalt liefen auseinander)
   const g = await rp(`({log:FXLOG.join(), tf:$("rspView").getAnimations().map(function(a){ return a.effect.getKeyframes()[0].transform || ""; }).join("|"), clip:$("rspView").getAnimations({subtree:true}).some(function(a){ return a.effect.getKeyframes().some(function(f){ return f.clipPath; }); })})`);
   ok(/tile-grow/.test(g.log) && /scale\(0\./.test(g.tf) && !g.clip, "Kachel wächst nicht zur Reiseseite: "+JSON.stringify(g));
-  await page.waitForTimeout(700); ok(await rp(`!$("rspView").hidden && $("rspView").getBoundingClientRect().left < 2`), "Reiseseite nach dem Wachsen nicht voll da");
+  await page.waitForFunction(() => { const v = document.getElementById("rspView"); return v && !v.hidden && v.getBoundingClientRect().left < 2 && !v.getAnimations().some(a => a.playState==="running"); }, null, {timeout:4000, polling:50}).catch(() => {});   // unter Last länger als 700 ms (CI)
+  ok(await rp(`!$("rspView").hidden && $("rspView").getBoundingClientRect().left < 2`), "Reiseseite nach dem Wachsen nicht voll da");
   // Scrollkopf (R1-12): Parallaxe, Titel tritt zurück, Glas-Kopf mit kleinem Titel
   await rp(`var el = $("rspView"); el.querySelector(".chi-in").style.minHeight = "2400px"; el.scrollTop = 120; true`); await page.waitForTimeout(150);
   ok(await rp(`var el = $("rspView"), im = el.querySelector(".rsp-hero > img, .rsp-hero > i"); el.classList.contains("sc") && /translate3d\\(0(px)?, ?54/.test(im.style.transform) && +el.querySelector(".rsp-tt").style.opacity < 1`), "Parallaxe/Titel beim Scrollen fehlt: "+await rp(`$("rspView").className+" "+($("rspView").querySelector(".rsp-hero > img, .rsp-hero > i")||{style:{}}).style.transform`));
@@ -1968,7 +1969,7 @@ await test("Chat nach App-Wechsel: verliert iOS beim Fortsetzen die Sicherheitsr
   const vp0 = await page.evaluate(() => document.querySelector('meta[name="viewport"]').getAttribute("content"));
   await rp(`SAF.kicks = 0; SAF.probe = function(){ return {t:0, b:0}; }; SAF.heal = 0; saCheck("test"); true`);
   await page.waitForFunction(() => window.__rp("SAF.kicks") >= 1, null, {timeout:2000});
-  await page.waitForTimeout(100);
+  await page.waitForFunction(v => document.querySelector('meta[name="viewport"]').getAttribute("content")===v, vp0, {timeout:3000, polling:50}).catch(() => {});   // unter Last später als 100 ms (CI)
   ok(await page.evaluate(() => document.querySelector('meta[name="viewport"]').getAttribute("content"))===vp0, "Viewport-Angabe nicht wiederhergestellt");
   // bleibt der Zustand falsch: unterer Rand aus dem gemerkten Wert → Eingabe liegt nicht auf dem Home-Balken
   await page.waitForFunction(() => document.documentElement.classList.contains("sa-lost"), null, {timeout:3000});
