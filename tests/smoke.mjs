@@ -2823,9 +2823,10 @@ await test("Regel BEWEGUNG.md Block 6 (Nachbesserung 09.12.): Chats-Übersicht z
   ok(pm.every(f => f.n===2), "Liste verschwindet beim Ziehen kurz: "+pm.map(f => f.n).join(","));
   // nach dem Loslassen streng nach Tempo; beim Ziehen folgt die Liste dem Finger – unter Last kommen mehrere Fingerschritte in einem Bild (CI: 1,4 px/ms) → dort je Bild höchstens 4 × 12 px
   let jump = 0, drag = 0; for(let i = 1; i < pm.length; i++) if(pm[i].r!=null && pm[i-1].r!=null){ const d = pm[i].r - pm[i-1].r;
+    // Tempo je Bild mit mindestens 16 ms: zwei Messungen kamen unter Last 1 ms auseinander (43 → 27 px)
     // Bild ohne lange Pause davor (Seite unter Last > 120 ms blockiert: dann endet die 420-ms-Fahrt per Zeitgeber, bevor sie gezeichnet wurde – CI 21.12.2026, auf dem iPhone nicht)
     const calm = pm.slice(0, i + 1).every((f, j) => j===0 || f.t < pm[i].t - 480 || f.t - pm[j-1].t < 120);
-    if(pm[i-1].t >= tEnd){ if(calm) jump = Math.max(jump, Math.abs(d) / Math.max(16, pm[i].t - pm[i-1].t)); // 16: zwei Messungen im selben Bild kamen unter Last 1 ms auseinander (43 → 27 px) } else drag = Math.max(drag, Math.abs(d)); }
+    if(pm[i-1].t >= tEnd){ if(calm) jump = Math.max(jump, Math.abs(d) / Math.max(16, pm[i].t - pm[i-1].t)); } else drag = Math.max(drag, Math.abs(d)); }
   ok(jump < 1.2, "Chats: Zeilen springen beim Zurückgleiten: "+jump.toFixed(2)+" px/ms "+JSON.stringify(pm.filter(f => f.t >= tEnd - 50 && f.r!=null).map(f => [Math.round(f.t - tEnd), Math.round(f.r - base)])));
   ok(drag <= 48, "Chats: Zeilen springen beim Ziehen: "+drag.toFixed(1)+" px je Bild");
   ok(Math.max.apply(null, pm.map(f => f.r - base)) > 40, "Chats: Inhalt folgt dem Finger nicht");
