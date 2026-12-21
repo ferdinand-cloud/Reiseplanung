@@ -499,6 +499,7 @@ struct VorschlagKarte: View {
                     Image(systemName: vollbild ? "xmark" : "arrow.up.left.and.arrow.down.right")
                         .font(.system(size: vollbild ? 17 : 13, weight: vollbild ? .semibold : .medium))
                         .frame(width: vollbild ? 44 : 34, height: vollbild ? 44 : 34)
+                        .contentShape(Circle())   // ganzer Kreis antippbar (im GitHub-Simulator war der Knopf sonst nur so groß wie das ×, 20.12.2026)
                         .glassEffect(.regular.tint(.black.opacity(0.15)).interactive(), in: .circle)
                 }
                 .buttonStyle(.plain)
