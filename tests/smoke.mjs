@@ -2807,16 +2807,24 @@ await test("Regel BEWEGUNG.md Block 6 (Nachbesserung 09.12.): Chats-Übersicht z
     fbDb = Object.assign(mk(), {runTransaction:function(){ return Promise.resolve(); }, batch:function(){ return {set:function(){}, delete:function(){}, commit:function(){ return Promise.resolve(); }}; }}); window.__chUn0 = chUn; chUn = function(){};
     window.__cw = 0; window.__cw0 = chWatch; chWatch = function(){ __cw++; }; openChPage(); true`);
   await page.waitForFunction(() => window.__rp(`document.querySelectorAll("#chView .ch-res [data-flip]").length===2`), null, {timeout:3000});
-  const cdp = await page.context().newCDPSession(page);
-  const pull = async (x, y0) => { await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x, y:y0}]});
-    for(let i = 1; i <= 12; i++){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x, y:y0 + i * 12}]}); await page.waitForTimeout(16); } };
+  // Ziehen in der Seite, ein Schritt je Bild: über CDP kam der erste Zug unter Last erst nach dem Halten (450 ms) an – die Zeile öffnete ihre Vorschau, kein Kreisel (CI)
+  const pull = (x, y0) => page.evaluate(async ([x, y0]) => { const tg = document.elementFromPoint(x, y0); let y = y0;
+    const ev = (type, on) => { const t = new Touch({identifier:9, target:tg, clientX:x, clientY:y, pageX:x, pageY:y}); tg.dispatchEvent(new TouchEvent(type, {bubbles:true, cancelable:true, composed:true, touches:on ? [t] : [], targetTouches:on ? [t] : [], changedTouches:[t]})); };
+    window.__pe = () => ev("touchend", false); ev("touchstart", true);
+    for(let i = 1; i <= 12; i++){ await new Promise(r => requestAnimationFrame(r)); y = y0 + i * 12; ev("touchmove", true); } }, [x, y0]);
+  const pullEnd = () => page.evaluate(() => window.__pe());
+  // erst ziehen, wenn die Seite steht und der Finger auf der Liste landet (unter Last fuhr die Seite noch herein: kein PTR.g, CI)
+  await page.waitForFunction(() => { const v = document.getElementById("chView"), e = document.elementFromPoint(200, 260); return !!v && v.contains(e) && !v.getAnimations({subtree:true}).some(a => a.playState==="running") && !document.documentElement.getAnimations({subtree:true}).some(a => a.playState==="running" && /ch|pg|sl/.test(String(a.animationName || ""))); }, null, {timeout:5000, polling:100}).catch(() => {});
+  await page.waitForTimeout(150);
+  // Messung erst ab hier: pm[0] = stehende Lage vor dem Ziehen
   await rp(`window.__pm = []; (function m(){ var t = $("chView").querySelector(".pf"), r = $("chView").querySelector(".ch-res [data-flip]");
     __pm.push({t:performance.now(), c:t ? t.getBoundingClientRect().top : null, r:r ? r.getBoundingClientRect().top : null, n:$("chView").querySelectorAll(".ch-res [data-flip]").length});
-    if(__pm.length < 400) requestAnimationFrame(m); })(); true`);
+    if(__pm.length < 3000) requestAnimationFrame(m); })(); true`);
+  await rp(`window.__tsd = null; window.addEventListener("touchstart", function(e){ var t = e.target, v = $("chView"); __tsd = {inV:v.contains(t), tg:t.tagName+"."+String(t.className).slice(0,30), chPage:chPage, sw:!!chSwOn, pv:!!CHPV, fd:!!CHFD, pick:!!($("chPick") && !$("chPick").hidden), st:(chOpen ? $("chMsgs") : v).scrollTop, open:!!chOpen, g:!!PTR.g, pf:!!v.querySelector(".pf")}; __tsd.mv = []; }, {capture:true, once:true}); window.addEventListener("touchmove", function(e){ if(__tsd && __tsd.mv.length < 14) __tsd.mv.push((PTR.g ? "g" : "-")+(chPage && !chSwOn && !CHPV && !CHFD ? "" : "!on")+Math.round(e.touches[0].clientY)); }, {capture:true}); window.addEventListener("touchcancel", function(){ if(__tsd) __tsd.cancel = 1; }, {capture:true}); true`);
   await page.evaluate(() => { window.__te = 0; document.addEventListener("touchend", () => { window.__te = performance.now(); }, {capture:true, once:true}); });
   const x = 200, y0 = 260; await pull(x, y0);
-  ok(await rp(`!!PTR.g && PTR.g.spin`), "Chats: Kreisel dreht nach der Schwelle nicht: "+await rp(`JSON.stringify(PTR.g ? {off:PTR.g.off, prog:PTR.g.prog, busy:PTR.g.busy} : "kein PTR.g")`));
-  await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]});
+  ok(await rp(`!!PTR.g && PTR.g.spin`), "Chats: Kreisel dreht nach der Schwelle nicht: "+await rp(`JSON.stringify(PTR.g ? {off:PTR.g.off, prog:PTR.g.prog, busy:PTR.g.busy} : "kein PTR.g")`)+" "+await rp(`JSON.stringify(__tsd)`));
+  await pullEnd();
   await page.waitForFunction(() => window.__rp(`!PTR.g`), null, {timeout:4000}); await page.waitForTimeout(150);
   const pm = JSON.parse(await rp(`JSON.stringify(__pm)`)), base = pm[0].r, tEnd = await rp(`__te`);
   ok(await rp(`__cw`)===0, "Ziehen verbindet die Übersicht neu (Liste wird geleert und kommt wieder)");
@@ -2843,7 +2851,7 @@ await test("Regel BEWEGUNG.md Block 6 (Nachbesserung 09.12.): Chats-Übersicht z
   ok(ph && ph.height > 200, "Entdecken: Foto fehlt");
   await pull(ph.x + ph.width / 2, ph.y + 30);
   ok(await rp(`!!PTR.g && PTR.g.spin && $("chPtr").classList.contains("spin") && +getComputedStyle($("chPtr")).opacity > .5`), "Entdecken: Kreisel erscheint beim Ziehen auf dem Foto nicht");
-  await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]});
+  await pullEnd();
   await page.waitForFunction(() => window.__rp(`!PTR.g`), null, {timeout:4000});
   await rp(`dcLoad = __dl0[0]; pubLoad = __dl0[1]; true`);
 });
