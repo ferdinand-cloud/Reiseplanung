@@ -790,9 +790,9 @@ await test("Effekte: Abhaken – Haken zeichnet sich, Zeile gleitet an ihre Stel
   await page.waitForTimeout(700);
   ok(await rp(`document.querySelectorAll("#sheet .flip-gone").length`)===0, "Gefaltete Zeile bleibt stehen");
   // Konfetti
-  await rp(`confetti(); true`); await page.waitForTimeout(100);
-  ok(await rp(`!!document.querySelector(".fx-conf")`), "Kein Konfetti");
-  await page.waitForTimeout(1700);
+  // im selben Aufruf prüfen: unter Last kam die nächste Abfrage erst nach den 1,5 s Konfetti (CI „Kein Konfetti“)
+  ok(await rp(`(function(){ confetti(); return !!document.querySelector(".fx-conf"); })()`), "Kein Konfetti");
+  await page.waitForFunction(() => !document.querySelector(".fx-conf"), null, {timeout:6000}).catch(() => {});
   ok(await rp(`!document.querySelector(".fx-conf")`), "Konfetti bleibt stehen");
   await rp(`sparks(document.querySelector("#sheet li.st")); true`); await page.waitForTimeout(50);
   ok(await rp(`document.querySelectorAll(".fx-spark").length`) > 3, "Keine Funken");
@@ -2045,8 +2045,11 @@ await test("Chat: nach rechts wischen führt zurück zur Übersicht, Position un
   ok(await rp(`chPage && !chOpen && !!document.querySelector("#chView .ch-list")`), "Safari-Zurück führt nicht zur Übersicht");
   // Zurück-Knopf: gleiche Wiederherstellung
   // Öffnen: Chat schiebt sich von rechts herein, Übersicht bleibt darunter; Zurück-Knopf: Chat geht nach rechts weg, keine Markierung
-  await page.tap(row); await page.waitForTimeout(60);
-  const sl = await page.evaluate(() => { const c = document.querySelector("#chView .ch-conv"); return {cls:c.classList.contains("ch-slin"), under:!!document.querySelector("#chView .ch-under .ch-list"), x:c.getBoundingClientRect().left}; });
+  // Hereinschieben beobachten, statt 60 ms nach dem Tipp einmal zu messen (unter Last war es da schon vorbei, CI x:0)
+  await page.evaluate(() => { const v = document.querySelector("#chView"), o = window.__sl = {cls:false, under:false, x:0}; const look = () => { const c = v.querySelector(".ch-conv"); if(!c || !c.classList.contains("ch-slin")) return false; o.cls = true; o.under = o.under || !!v.querySelector(".ch-under .ch-list"); o.x = Math.max(o.x, c.getBoundingClientRect().left); return true; };
+    const mo = new MutationObserver(() => { if(look()){ mo.disconnect(); (function f(){ if(look()) requestAnimationFrame(f); })(); } }); mo.observe(v, {subtree:true, childList:true, attributes:true, attributeFilter:["class"]}); setTimeout(() => mo.disconnect(), 8000); });
+  await page.tap(row); await page.waitForFunction(() => window.__sl.cls, null, {timeout:5000}).catch(() => {}); await page.waitForTimeout(60);
+  const sl = await page.evaluate(() => window.__sl);
   ok(sl.cls && sl.under && sl.x > 20, "Chat kommt nicht von rechts: "+JSON.stringify(sl));
   await page.waitForTimeout(650);
   ok(await rp(`!document.querySelector("#chView .ch-under") && document.querySelector("#chView .ch-conv").getBoundingClientRect().left===0`), "Übersicht darunter bleibt nach dem Hereinschieben stehen");
@@ -2799,7 +2802,7 @@ await test("Regel BEWEGUNG.md Block 6 (Nachbesserung 09.12.): Chats-Übersicht z
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; FR.friends = [{uid:"u1", name:"anna"}, {uid:"u2", name:"bert"}];
     CH.byId = {u1_u_me:{id:"u1_u_me", members:["u1","u_me"], at:3000, last:{t:"Bis morgen", from:"u1", at:3000}}, u2_u_me:{id:"u2_u_me", members:["u2","u_me"], at:2000, last:{t:"Ok", from:"u_me", at:2000}}};
-    CH.list = [CH.byId.u1_u_me, CH.byId.u2_u_me]; CH.got = true; window.__fb0 = fbDb; var mk = function(){ var o = {collection:mk, doc:mk, where:function(){ return o; }, orderBy:function(){ return o; }, limit:function(){ return o; }, onSnapshot:function(){ return function(){}; },
+    CH.list = [CH.byId.u1_u_me, CH.byId.u2_u_me]; CH.got = true; window.__fb0 = fbDb; var mk = function(){ var o = {collection:mk, doc:mk, where:function(){ return o; }, orderBy:function(){ return o; }, limit:function(){ return o; }, limitToLast:function(){ return o; }, onSnapshot:function(){ return function(){}; },
       set:function(){ return Promise.resolve(); }, get:function(){ return Promise.resolve({docs:[], exists:false, data:function(){ return {}; }}); }}; return o; };
     fbDb = Object.assign(mk(), {runTransaction:function(){ return Promise.resolve(); }, batch:function(){ return {set:function(){}, delete:function(){}, commit:function(){ return Promise.resolve(); }}; }}); window.__chUn0 = chUn; chUn = function(){};
     window.__cw = 0; window.__cw0 = chWatch; chWatch = function(){ __cw++; }; openChPage(); true`);
@@ -2810,15 +2813,21 @@ await test("Regel BEWEGUNG.md Block 6 (Nachbesserung 09.12.): Chats-Übersicht z
   await rp(`window.__pm = []; (function m(){ var t = $("chView").querySelector(".pf"), r = $("chView").querySelector(".ch-res [data-flip]");
     __pm.push({t:performance.now(), c:t ? t.getBoundingClientRect().top : null, r:r ? r.getBoundingClientRect().top : null, n:$("chView").querySelectorAll(".ch-res [data-flip]").length});
     if(__pm.length < 400) requestAnimationFrame(m); })(); true`);
+  await page.evaluate(() => { window.__te = 0; document.addEventListener("touchend", () => { window.__te = performance.now(); }, {capture:true, once:true}); });
   const x = 200, y0 = 260; await pull(x, y0);
-  ok(await rp(`!!PTR.g && PTR.g.spin`), "Chats: Kreisel dreht nach der Schwelle nicht");
+  ok(await rp(`!!PTR.g && PTR.g.spin`), "Chats: Kreisel dreht nach der Schwelle nicht: "+await rp(`JSON.stringify(PTR.g ? {off:PTR.g.off, prog:PTR.g.prog, busy:PTR.g.busy} : "kein PTR.g")`));
   await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]});
   await page.waitForFunction(() => window.__rp(`!PTR.g`), null, {timeout:4000}); await page.waitForTimeout(150);
-  const pm = JSON.parse(await rp(`JSON.stringify(__pm)`)), base = pm[0].r;
+  const pm = JSON.parse(await rp(`JSON.stringify(__pm)`)), base = pm[0].r, tEnd = await rp(`__te`);
   ok(await rp(`__cw`)===0, "Ziehen verbindet die Übersicht neu (Liste wird geleert und kommt wieder)");
   ok(pm.every(f => f.n===2), "Liste verschwindet beim Ziehen kurz: "+pm.map(f => f.n).join(","));
-  let jump = 0; for(let i = 1; i < pm.length; i++) if(pm[i].r!=null && pm[i-1].r!=null) jump = Math.max(jump, Math.abs(pm[i].r - pm[i-1].r) / Math.max(8, pm[i].t - pm[i-1].t));
-  ok(jump < 1.2, "Chats: Zeilen springen: "+jump.toFixed(2)+" px/ms");
+  // nach dem Loslassen streng nach Tempo; beim Ziehen folgt die Liste dem Finger – unter Last kommen mehrere Fingerschritte in einem Bild (CI: 1,4 px/ms) → dort je Bild höchstens 4 × 12 px
+  let jump = 0, drag = 0; for(let i = 1; i < pm.length; i++) if(pm[i].r!=null && pm[i-1].r!=null){ const d = pm[i].r - pm[i-1].r;
+    // Bild ohne lange Pause davor (Seite unter Last > 120 ms blockiert: dann endet die 420-ms-Fahrt per Zeitgeber, bevor sie gezeichnet wurde – CI 21.12.2026, auf dem iPhone nicht)
+    const calm = pm.slice(0, i + 1).every((f, j) => j===0 || f.t < pm[i].t - 480 || f.t - pm[j-1].t < 120);
+    if(pm[i-1].t >= tEnd){ if(calm) jump = Math.max(jump, Math.abs(d) / Math.max(16, pm[i].t - pm[i-1].t)); // 16: zwei Messungen im selben Bild kamen unter Last 1 ms auseinander (43 → 27 px) } else drag = Math.max(drag, Math.abs(d)); }
+  ok(jump < 1.2, "Chats: Zeilen springen beim Zurückgleiten: "+jump.toFixed(2)+" px/ms "+JSON.stringify(pm.filter(f => f.t >= tEnd - 50 && f.r!=null).map(f => [Math.round(f.t - tEnd), Math.round(f.r - base)])));
+  ok(drag <= 48, "Chats: Zeilen springen beim Ziehen: "+drag.toFixed(1)+" px je Bild");
   ok(Math.max.apply(null, pm.map(f => f.r - base)) > 40, "Chats: Inhalt folgt dem Finger nicht");
   ok(Math.abs(pm[pm.length - 1].r - base) < 1, "Chats: Inhalt nicht zurück");
   await rp(`chWatch = __cw0; chUn = __chUn0; fbDb = __fb0; true`);
