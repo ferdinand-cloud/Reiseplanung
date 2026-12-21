@@ -17,7 +17,7 @@ Pflege: Wer etwas an Melden/Blockieren/Konto löschen/Datenerhebung ändert, pas
 | Datenschutzerklärung in der App + in App Store Connect (5.1.1 i) | Einstellungen › Hilfe und Info › Datenschutz › Rechtliches | Profil › Zahnrad › Rechtliches (2d94ec8) | Platzhalter füllen, prüfen lassen |
 | Konto löschen in der App (5.1.1 v) | seit v397 (im Browser) | über Server-Function `kontoLoeschen` (13.12.2026, Hochladen mit Freigabe) | Web-App später auch auf die Function umstellen |
 | Anmeldung mit Apple (4.8) | nicht nötig: nur eigene E-Mail-Anmeldung | dto. | Pflicht, sobald Google-/Facebook-Login dazukommt |
-| Demo-Zugang für die Prüfung (2.1) | — | — | eigenes Prüf-Konto mit Beispielreise anlegen (Ferdinand entscheidet) |
+| Demo-Zugang für die Prüfung (2.1) | — | Prüf-Konto `yovamo.review` (Ferdinand 21.12.: eigenes Konto mit Beispielreise) | Action „Firebase Functions“ › `pruefkonto-anlegen` (nach `demo-anlegen`), Freigabe nötig; Zugang aus Firestore `srv/pruefkonto` in App Store Connect eintragen. Nach jedem Löschtest der Prüfer erneut anlegen |
 | Privacy Manifest | — | `apple/Yovamo/App/PrivacyInfo.xcprivacy` (21.12.: + ungefährer Standort, Produktinteraktion; Zweig `iphone/store-angaben`) | + Andere Finanzinfos (Abrechnung, Ferdinand 21.12.) |
 | Exportkontrolle | — | `ITSAppUsesNonExemptEncryption = NO` steht in project.yml | — |
 | DSA-Händlerstatus (EU) | — | — | „kein Händler“, solange kostenlos und ohne Einnahmen |

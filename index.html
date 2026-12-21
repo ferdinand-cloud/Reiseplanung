@@ -10529,6 +10529,19 @@ body.k2e #tripMenu:has(.tm-top + .tm-body > .tm-acts) .tm-grip{margin-bottom:12p
 .ch-head.srch .chs-f{background:var(--fill) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;box-shadow:none !important}
 :is(.frs-q,.ak-q,.nc-sf,.hl-fld.an-q,.rn-f,.sr-fld,.tm-fld,.frl-q,.fb-q,.cp-q .gs-box,.wtop .search,.st-plbox):has(input[type="search"]){background:var(--fill) !important;border:0 !important;box-shadow:none !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;border-radius:999px !important}
 :is(.frs-q,.ak-q,.nc-sf,.hl-fld.an-q,.rn-f,.sr-fld,.tm-fld,.frl-q,.fb-q,.cp-q .gs-box,.wtop .search,.st-plbox) input[type="search"]{background:transparent !important;border:0 !important;box-shadow:none !important}
+/* Kommentare am Foto (.pv-panel) im ÖPNV-Stil (Ferdinand 21.12.2026, IMG_3604: rutschte als einziger Bereich durch): grauer Grund,
+   Gefällt-Zeile und Kommentare als weiße Blöcke, Eingabefeld weiß ohne Rand; Emojis + Eingabe bleiben unten */
+#pvLayer .pv-panel{--sheet:var(--oe-grund);--chip:var(--oe-block);background:var(--oe-grund) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+#pvLayer .pv-panel .pv-who{background:var(--oe-block);border:0;border-radius:14px;margin:2px 12px 8px;padding:10px 12px;color:var(--ink)}
+#pvLayer .pv-panel .pv-stk .cmav{box-shadow:0 0 0 2px var(--oe-block)}
+#pvLayer .pv-panel .cmlist.ig{flex:0 1 auto;background:var(--oe-block);border-radius:18px;margin:0 12px 8px;padding:14px}
+#pvLayer .pv-panel .cmlist.ig:has(> .pv-none){background:none;flex:1}
+#pvLayer .pv-panel .pv-quick{margin-top:auto}
+#pvLayer .pv-panel .pv-inr input{background:var(--oe-block);border:0}
+/* Kommentare offen: das Foto verkleinert sich flüssig in den Platz über dem Bereich (wie Instagram, Ferdinand 21.12.2026, BEWEGUNG 7 Nr. 16).
+   Höhe der Folie statt transform – das Foto-Zoomen setzt transform am Bild, das Herunterziehen am Track */
+#pvLayer .pv-wrap.full .pv-slide{transition:height var(--up-t) var(--up-e),margin-top var(--up-t) var(--up-e)}
+#pvLayer:has(.pv-panel) .pv-wrap.full .pv-slide{height:calc(38dvh - env(safe-area-inset-top,0px) - 16px);margin-top:calc(env(safe-area-inset-top,0px) + 8px)}
 /*@@ ende @@*/
 </style>
 </head>
@@ -33006,6 +33019,8 @@ function ogDone(to){ var o = OG; if(!o) return; ogClean();
 // Groß zu (×, Wischen, anderer Ort): Ortskarte wieder zeigen
 function ogUnhide(){ var c = $("card"); if(c) c.classList.remove("og-hid"); }
 /*@@ src/teile/16-tagesplan-planer-fotos.js @@*/
+// Etappen-Dauer: „12 Min.“, ab einer Stunde „5 Std. 43 Min.“ statt „343 Min.“ (Rundgang 21.12.2026, iPhone Navigation.dauer)
+function legMin(m){ m = Math.max(1, Math.round(m)); return m < 60 ? m+" Min." : Math.floor(m/60)+" Std."+(m % 60 ? " "+(m % 60)+" Min." : ""); }
 /* ---------- Inhalt: Tagesplan ---------- */
 var legsList = lsGet("rp-legs")!=="0";
 var VIAICO = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"4.5\" cy=\"15.5\" r=\"2\"/><circle cx=\"15.5\" cy=\"4.5\" r=\"2\"/><circle cx=\"11\" cy=\"12\" r=\"1.6\" fill=\"currentColor\"/><path d=\"M6 14c2-1 3.5-1.3 5-2M12.3 10.8c1-1.7 1.8-3.5 2.2-4.6\"/></svg>";
@@ -33503,13 +33518,13 @@ function renderDay(){
       if(br.wait) bsum = "<b>"+esc(cbName())+"</b> · "+(CB.err ? esc(CB.err) : "Stationen werden geladen …");
       else if(br.nosys) bsum = "<b>Kein Leihrad</b> · hier ist kein System mit Live-Daten bekannt – besser zu Fuß";
       else if(br.none) bsum = "<b>Kein "+esc(cbName())+"</b> · "+(!br.s1 ? "keine Station mit freien Rädern in der Nähe" : !br.s2 ? "keine Station mit freien Plätzen am Ziel" : "Start und Ziel an derselben Station")+" – besser zu Fuß";
-      else bsum = "<b>"+Math.max(1, Math.round(br.secs/60))+" Min.</b> · "+fmtDist(br.rideD)+(br.exact ? " mit dem Rad" : " (ca.) · Radweg wird berechnet …")+(br.via ? " · über "+br.via+(br.via===1 ? " Wegpunkt" : " Wegpunkte") : "");
+      else bsum = "<b>"+legMin(br.secs/60)+"</b> · "+fmtDist(br.rideD)+(br.exact ? " mit dem Rad" : " (ca.) · Radweg wird berechnet …")+(br.via ? " · über "+br.via+(br.via===1 ? " Wegpunkt" : " Wegpunkte") : "");
       return pre+"<li class=\"leg tleg lbk"+(legSel===i?" sel":"")+"\"><div class=\"tl\">"+sw+"<button type=\"button\" class=\"tsum\" data-act=\"legsel\" data-leg=\""+i+"\" aria-label=\"Etappe auf der Karte zeigen\">"+bsum+"</button>"+viaBtn(i, legVia(a, b))+ev+"</div>"+
         (br.s1 && br.s2 && !br.none ? "<div class=\"cb-leg\"><p><i class=\"cb-dot\"></i><span>Rad holen: <b>"+esc(br.s1.s.n)+"</b> · "+fmtDist(br.s1.d)+" zu Fuß<small>"+cbAvail(br.s1.s)+"</small></span></p><p><i class=\"cb-dot\"></i><span>Rad abgeben: <b>"+esc(br.s2.s.n)+"</b> · dann "+fmtDist(br.s2.d)+" zu Fuß<small>"+cbAvail(br.s2.s)+"</small></span></p></div>" : "")+"</li>"; }
     if(m==="car"){ var lvc = legVia(a, b), cp = carPath(a, b, lvc), ce = cp || carEst(a, b, lvc);
       return pre+"<li class=\"leg tleg lw lcar"+(legSel===i?" sel":"")+"\"><div class=\"tl\">"+sw+"<button type=\"button\" class=\"tsum\" data-act=\"legsel\" data-leg=\""+i+"\" aria-label=\"Etappe auf der Karte zeigen\"><b>"+(cp ? "" : "ca. ")+mins(ce.secs)+" Min.</b> · "+fmtDist(ce.d)+(cp ? " mit dem Auto" : " · Weg wird berechnet …")+"</button>"+viaBtn(i, lvc)+ev+"</div></li>"; }
     if(m==="walk"){ var lv = legVia(a, b); walkPath(a, b, lv); var wd = walkDist(a, b, lv) || dist(a, b)*1.25;
-      return pre+"<li class=\"leg tleg lw"+(legSel===i?" sel":"")+"\"><div class=\"tl\">"+sw+"<button type=\"button\" class=\"tsum\" data-act=\"legsel\" data-leg=\""+i+"\" aria-label=\"Etappe auf der Karte zeigen\"><b>"+Math.max(1,Math.round(wd/1.33/60))+" Min.</b> · "+fmtDist(wd)+(walkDist(a, b)?"":" (ca.)")+"</button>"+sugBtn(i)+viaBtn(i, lv)+ev+"</div></li>"; }
+      return pre+"<li class=\"leg tleg lw"+(legSel===i?" sel":"")+"\"><div class=\"tl\">"+sw+"<button type=\"button\" class=\"tsum\" data-act=\"legsel\" data-leg=\""+i+"\" aria-label=\"Etappe auf der Karte zeigen\"><b>"+legMin(wd/1.33/60)+"</b> · "+fmtDist(wd)+(walkDist(a, b)?"":" (ca.)")+"</button>"+sugBtn(i)+viaBtn(i, lv)+ev+"</div></li>"; }
     var alts = legAlts(a, b, cur), r = legRoute(a, b, cur), open = !!legOpen[cur+"|"+i], ai = Math.min(legGet("legAlt", b) || 0, alts.length-1);
     var fr = !r.walk && r.legs.filter(function(l){ return l.t==="ride"; })[0], lc = fr ? NET.r[fr.r][1] : "";
     return pre+"<li class=\"leg tleg "+(r.walk ? "lw" : "lt")+(legSel===i?" sel":"")+"\""+(lc ? " style=\"--lc:"+lc+"\"" : "")+"><div class=\"tl\">"+sw+"<button type=\"button\" class=\"tsum\" data-act=\"legsel\" data-leg=\""+i+"\" aria-label=\"Etappe auf der Karte zeigen\">"+(m==="ferry" && !hasFerry(r) ? "<span class=\"tw\">"+(busReady ? "Keine Fähre" : "Fähre lädt …")+"</span> · " : "")+transitSummary(r, true)+"</button>"+
@@ -33984,18 +33999,17 @@ function cmLike(cid){
   phMetaRefresh(); cmListRefresh(); if(!mine && !FX.off()){ var hb = document.querySelector("#pvCm .cm[data-cid=\""+cid+"\"] .cm-hrt svg, #cmList .cm[data-cid=\""+cid+"\"] .cm-hrt svg"); if(hb && hb.animate) hb.animate([{transform:"scale(1)"}, {transform:"scale(1.35)"}, {transform:"scale(1)"}], {duration:320, easing:"cubic-bezier(.2,.9,.3,1.3)"}); }
   (mine ? ref.delete() : ref.set({pid:key, text:"❤", by:me, email:myMail(), at:Date.now(), cby:c.by||"", on:c.pid||""})).catch(function(e){ toast("Gefällt mir nicht gespeichert: "+(e && e.message), false); });
 }
-// Griff/Kopf des Kommentarbereichs ziehen: hoch = ganze Höhe, runter = kleiner bzw. schließen; Antippen des Griffs schaltet um
+// Griff/Kopf des Kommentarbereichs ziehen: runter = schließen. Nur EINE Höhe, darin scrollen (Ferdinand 21.12.2026: „keine zwei Größen“)
 (function(){ var y0 = null, pnl = null, dy = 0;
   function start(e){ var t = e.target.closest && e.target.closest(".pv-panel .pv-grip, .pv-panel .pv-ph"); if(!t || e.target.closest(".x")) return;
     pnl = t.closest(".pv-panel"); y0 = (e.touches ? e.touches[0] : e).clientY; dy = 0; pnl.style.transition = "none"; }
   function move(e){ if(y0===null || !pnl) return; dy = (e.touches ? e.touches[0] : e).clientY - y0; pnl.style.transform = dy > 0 ? "translateY("+dy+"px)" : ""; if(e.cancelable) e.preventDefault(); }
   function end(){ if(y0===null || !pnl) return; var d = dy, p0 = pnl; y0 = null; pnl = null; p0.style.transition = ""; p0.style.transform = "";
     if(Math.abs(d) < 6){ return; }
-    if(d < -40){ PVFULL = true; } else if(d > 60){ if(PVFULL) PVFULL = false; else { pvCm = false; REPLY = null; var ae = document.activeElement; if(ae && ae.id==="phcIn") ae.blur(); } }
+    if(d > 60){ pvCm = false; REPLY = null; var ae = document.activeElement; if(ae && ae.id==="phcIn") ae.blur(); }
     phMetaRefresh(); }
   document.addEventListener("touchstart", start, {passive:true}); document.addEventListener("touchmove", move, {passive:false}); document.addEventListener("touchend", end, {passive:true});
   document.addEventListener("mousedown", start); document.addEventListener("mousemove", function(e){ if(y0!==null) move(e); }); document.addEventListener("mouseup", end);
-  document.addEventListener("click", function(e){ var g = e.target.closest && e.target.closest(".pv-panel .pv-grip"); if(!g) return; PVFULL = !PVFULL; phMetaRefresh(); });
 })();
 /* „Mehr“ in der Foto-Ansicht: Zuordnen, Sichern, Löschen */
 function openPhMore(ph, btn){
@@ -38612,10 +38626,11 @@ function trsHTML(S0){
   var du = " style=\"--du:"+Math.round((S0.du||5000)*TRS.f)+"ms"+(S0.D ? ";--dc:"+rcColor(S0.D) : "")+"\"";
   if(S0.k==="title"){ var m = trcMates(S.cur);
     return "<div class=\"trs-s"+(S0.ph ? " ph" : " gl")+"\""+du+">"+I(S0.ph)+"<div class=\"trs-k\"><i></i>"+trsWhose()+" Reise</div><div class=\"trs-big\">"+esc(t.name||"Reise")+"</div><div class=\"trs-t\">"+esc(trcRange(t))+"</div>"+(m.length ? "<div class=\"trs-sub\">mit "+esc(m.join(", "))+"</div>" : "")+"</div>"; }
-  if(S0.k==="nums"){ var g = function(b, l){ return "<div class=\"rc-glass\"><b>"+b+"</b><span>"+l+"</span></div>"; };
+  if(S0.k==="nums"){ var g = function(b, l, w){ return "<div class=\"rc-glass\""+(w ? " style=\"grid-column:1/-1\"" : "")+"><b>"+b+"</b><span>"+l+"</span></div>"; };
     return "<div class=\"trs-s gl trs-mid\" style=\"justify-content:flex-start;padding-top:calc(env(safe-area-inset-top,0px) + 110px)\">"+I("")+"<div class=\"trs-k\"><i></i>In Zahlen</div><div class=\"trs-num\">"+x.days+"</div><div class=\"trs-t\" style=\"opacity:.8\">"+(x.days===1 ? "Tag" : "Tage")+" unterwegs</div><div class=\"trs-g\">"+
       g(x.places, x.places===1 ? "besuchter Ort" : "besuchte Orte")+g(x.km ? "≈ "+kmN(x.km)+" "+uLbl() : "–", "unterwegs")+g(x.photos, x.photos===1 ? "Foto" : "Fotos")+
-      (x.flights ? g(x.flights, (x.flights===1 ? "Flug · " : "Flüge · ")+kmN(x.flKm)+" "+uLbl()) : g(x.cities, x.cities===1 ? "Ziel" : "Ziele"))+g(x.favs, x.favs===1 ? "Lieblingsort" : "Lieblingsorte")+g((t.orte||[]).length || 1, (t.orte||[]).length > 1 ? "Ziele" : "Ziel")+
+      (x.flights ? g(x.flights, (x.flights===1 ? "Flug · " : "Flüge · ")+kmN(x.flKm)+" "+uLbl()) : g(x.cities, x.cities===1 ? "Ziel" : "Ziele"))+g(x.favs, x.favs===1 ? "Lieblingsort" : "Lieblingsorte", !x.flights)+(x.flights ? g((t.orte||[]).length || 1, (t.orte||[]).length > 1 ? "Ziele" : "Ziel") : "")+   // ohne Flug stand „Ziel“ doppelt (Rundgang 21.12.2026)
+      
       "</div>"+(x.km ? "<div class=\"trs-note\" style=\"margin-top:16px\">km geschätzt aus den besuchten Orten</div>" : "")+"</div>"; }
   if(S0.k==="route"){
     var P0 = S0.pts, la0 = Math.min.apply(null, P0.map(function(p){ return p.la; })), la1 = Math.max.apply(null, P0.map(function(p){ return p.la; })), lo0 = Math.min.apply(null, P0.map(function(p){ return p.lo; })), lo1 = Math.max.apply(null, P0.map(function(p){ return p.lo; }));
