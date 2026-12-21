@@ -131,7 +131,7 @@ function gmHead(){
   var fc = function(p){ return gmFc(p) && catOk(p.c); };
   h += "</div><div class=\"gm-seg\" role=\"radiogroup\" aria-label=\"Anzeigen\">"+[["open", "Offen"], ["planned", "Eingeplant"], ["parked", "Zurückgestellt"]].map(function(x){
     return "<button type=\"button\" role=\"radio\" data-act=\"gmst\" data-v=\""+x[0]+"\" aria-checked=\""+(gmStat===x[0])+"\">"+x[1]+" <small>"+gmAll(x[0]).filter(fc).length+"</small></button>"; }).join("")+"</div>";
-  return h+"<div class=\"gm-line\"><button type=\"button\" class=\"gm-so\" data-act=\"gmsortpick\" aria-haspopup=\"menu\">Nach <b>"+GMV[gmView0()]+"</b>"+CHEV+"</button></div>";
+  return h+"<div class=\"gm-line\"><span>Sortiert</span><button type=\"button\" class=\"gm-so\" data-act=\"gmsortpick\" aria-haspopup=\"menu\" aria-label=\"Sortiert nach "+GMV[gmView0()]+"\">nach <b>"+GMV[gmView0()]+"</b>"+CHEV+"</button></div>";
 }
 function gmSortMenu(){
   var v0 = gmView0(), r = function(v){ var on = v0===v; return "<button type=\"button\" role=\"menuitemradio\" data-act=\"gmsort\" data-v=\""+v+"\" aria-checked=\""+on+"\"><span class=\"cm-t\"><b>"+GMV[v]+"</b></span>"+(on ? "<b class=\"ck\">✓</b>" : "")+"</button>"; };

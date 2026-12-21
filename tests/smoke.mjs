@@ -3907,7 +3907,7 @@ await test("Gemerkt (Entwurf C2): Kategorie-Kreise mit Mehrfachauswahl, Umschalt
   if(!(await rp(`k2()`))) return;
   const h = await rp(`(function(){ var b = $("body"); return {cats: b.querySelectorAll(".gm-cats .gmc").length, all: b.querySelector(".gm-cats .gmc[data-cat='']").getAttribute("aria-pressed"), chips: b.querySelectorAll(".fchips").length, tiles: b.querySelectorAll(".wtiles").length, st: [].map.call(b.querySelectorAll(".gm-seg [data-act=gmst]"), function(x){ return x.textContent; }).join("|"), son: (b.querySelector(".gm-seg [aria-checked=true]")||{}).textContent, so: b.querySelector(".gm-so").textContent, cards: b.querySelectorAll(".gm-cards .gm-cd").length, secs: b.querySelectorAll("#wishRes .gm-sec").length }; })()`);
   ok(h.cats >= 3 && h.all==="true" && !h.chips && !h.tiles, "Kopf nicht als Kategorie-Kreise oder alte Chips/Kacheln noch da "+JSON.stringify(h));
-  ok(/^Offen \d+\|Eingeplant \d+\|Zurückgestellt \d+$/.test(h.st) && /^Offen/.test(h.son||"") && /Nach Bezirk/.test(h.so) && h.cards >= 1 && h.secs >= 1, "Leise Zeile, Kärtchen oder Abschnitte fehlen "+JSON.stringify(h));
+  ok(/^Offen \d+\|Eingeplant \d+\|Zurückgestellt \d+$/.test(h.st) && /^Offen/.test(h.son||"") && /nach Bezirk/.test(h.so) && h.cards >= 1 && h.secs >= 1, "Leise Zeile, Kärtchen oder Abschnitte fehlen "+JSON.stringify(h));
   await shot("gemerkt-c2");
   // Mehrfachauswahl
   await click("#body .gmc[data-cat=essen]"); await page.waitForTimeout(150);
@@ -3919,6 +3919,10 @@ await test("Gemerkt (Entwurf C2): Kategorie-Kreise mit Mehrfachauswahl, Umschalt
   // Umschalter (Ferdinand 20.12.2026): Zurückgestellt
   const sg = await rp(`(function(){ var g = document.querySelector("#body .gm-seg"), r = g.getBoundingClientRect(), w = document.querySelector("#body .gm-cats").getBoundingClientRect(); return {w: r.width, cw: w.width}; })()`);
   ok(sg.w > sg.cw * 0.8, "Umschalter nicht über die volle Breite "+JSON.stringify(sg));
+  // Entwurf C „Weißer Umschalter“ (Ferdinand 21.12.2026): weiße Kapsel, gewähltes Feld Akzent-Glas, nichts abgeschnitten, Sortieren als Zeile über die volle Breite direkt darunter
+  const wu = await rp(`(function(){ var g = document.querySelector("#body .gm-seg"), on = g.querySelector("[aria-checked=true]"), cs = getComputedStyle(on), l = document.querySelector("#body .gm-line"), lr = l.getBoundingClientRect(), gr = g.getBoundingClientRect(), so = l.querySelector(".gm-so").getBoundingClientRect(); return {bg: getComputedStyle(g).backgroundColor, on: cs.backgroundImage!=="none" && cs.backgroundColor===getComputedStyle(document.querySelector("#body .gmc[aria-pressed=true] i")).backgroundColor, cut: [].some.call(g.querySelectorAll("button"), function(b){ return b.scrollWidth > b.clientWidth + 1; }), h: gr.height, gap: lr.top - gr.bottom, txt: l.textContent, re: lr.right - so.right, lw: lr.width / gr.width}; })()`);
+  ok(/255, 255, 255/.test(wu.bg) && wu.on && !wu.cut && wu.h >= 44, "Umschalter nicht als weiße Kapsel mit Akzent-Feld oder Text abgeschnitten "+JSON.stringify(wu));
+  ok(/^Sortiertnach Bezirk/.test(wu.txt) && wu.gap >= 4 && wu.gap <= 12 && wu.re <= 2 && wu.lw > 0.9, "Sortier-Zeile nicht direkt unter dem Umschalter über die volle Breite "+JSON.stringify(wu));
   await click("#body .gm-seg [data-v=parked]"); await page.waitForTimeout(200);
   ok(await rp(`gmStat==="parked" && !!document.querySelector("#wishRes li.wi[data-id=p7]") && !document.querySelector("#body .gm-cards") && document.querySelector("#body .gm-seg [data-v=parked]").getAttribute("aria-checked")==="true"`), "Zurückgestellt zeigt den zurückgestellten Ort nicht");
   // Eingeplant nach Tag: Abschnitt „Tag n“ mit p4
@@ -3927,7 +3931,7 @@ await test("Gemerkt (Entwurf C2): Kategorie-Kreise mit Mehrfachauswahl, Umschalt
   ok(await page.locator("#jpMenu [data-act=dsopen]").count()===0, "„Auf Tage verteilen“ noch im Ordnen-Menü");
   await click("#jpMenu [data-act=gmsort][data-v=tag]"); await page.waitForTimeout(200);
   const tg = await rp(`(function(){ var n = days().filter(function(d){ return d.key===dayOf("p4"); })[0].n, h = [].map.call(document.querySelectorAll("#wishRes .gm-sec h4 span"), function(x){ return x.textContent; }); var s = [].filter.call(document.querySelectorAll("#wishRes .gm-sec"), function(x){ return x.querySelector("h4 span").textContent.indexOf("Tag "+n+" ·")===0; })[0]; return {h: h.join("|"), p4: !!(s && s.querySelector("li.wi[data-id=p4]")), so: document.querySelector("#body .gm-so").textContent}; })()`);
-  ok(tg.p4 && /Nach Tag/.test(tg.so), "Ordnen nach Tag: eingeplanter Ort nicht unter seinem Tag "+JSON.stringify(tg));
+  ok(tg.p4 && /nach Tag/.test(tg.so), "Ordnen nach Tag: eingeplanter Ort nicht unter seinem Tag "+JSON.stringify(tg));
   await click("#body .gm-seg [data-v=open]"); await page.waitForTimeout(200);
   const tn = await rp(`[].map.call(document.querySelectorAll("#wishRes .gm-sec h4 span"), function(x){ return x.textContent; }).join("|")`);
   ok(/^Nah an Tag \d+ · \d/.test(tn), "Offene Orte nicht unter „Nah an Tag n“: "+tn);
@@ -6865,7 +6869,7 @@ await test("Leerer Tag: „Ort hinzufügen“ öffnet die Suche in „Neu entdec
   await rp(`closeSearch(); srch.src = ""; lsSet("rp-sr-src", ""); true`);
   // Wunschliste: Sortier-Knopf klar benannt
   await rp(`tab = "wish"; if(kvCapOn()) setSheet("mid"); renderSheet(); true`); await page.waitForTimeout(150);
-  if(await rp(`k2()`)) ok((await page.locator("#body .gm-so").innerText()).includes("Nach"), "Ordnen-Knopf heißt nicht „Nach …“");
+  if(await rp(`k2()`)) ok((await page.locator("#body .gm-so").innerText()).includes("nach"), "Ordnen-Knopf heißt nicht „Nach …“");
   else ok((await page.locator("#body .fchip.sort").innerText()).includes("Sortiert:"), "Sortier-Knopf heißt nicht „Sortiert: …“");
 });
 
