@@ -2775,17 +2775,23 @@ await test("Regel BEWEGUNG.md Block 6: Herunterziehen zum Aktualisieren – geme
   const x = 200, y0 = 200; await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x, y:y0}]});
   for(let i = 1; i <= 12; i++){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x, y:y0 + i * 12}]}); await page.waitForTimeout(16); }
   ok(await rp(`!!PTR.g && PTR.g.spin && $("chPtr").classList.contains("spin")`), "Kreisel dreht nach der Schwelle nicht");
+  await page.evaluate(() => { window.__te = 0; document.addEventListener("touchend", () => { window.__te = performance.now(); }, {capture:true, once:true}); });
   await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]});
   await page.waitForFunction(() => window.__rp(`!PTR.g`), null, {timeout:4000});
   await page.waitForTimeout(150);
-  const r = JSON.parse(await rp(`JSON.stringify({pm:__pm, ntr:__ntr})`)), pm = r.pm, base = pm[0].c;
+  const r = JSON.parse(await rp(`JSON.stringify({pm:__pm, ntr:__ntr, te:__te})`)), pm = r.pm, base = pm[0].c, tEnd = r.te;
   ok(pm.every(f => !f.top), "Kreisel wird per style.top bewegt (Layout je Bild)");
   ok(Math.max.apply(null, pm.map(f => f.c - base)) > 40, "Inhalt folgt dem Finger nicht");
   ok(r.ntr >= 1, "Mitteilungen nicht neu gezeichnet");
   // nach dem Ende: Inhalt wieder oben, Kreisel unsichtbar; beim Zurückgleiten kein Sprung > 24 px je Bild
   const last = pm[pm.length - 1]; ok(Math.abs(last.c - base) < 1 && last.o < .05, "Ende: Inhalt/Kreisel nicht zurück: "+JSON.stringify(last));
   // Sprung = Tempo je Bild (px/ms), damit langsame Bilder unter Last nicht als Sprung zählen; Finger 12 px je 16 ms → ~0,5 px/ms
-  let jump = 0; for(let i = 1; i < pm.length; i++) jump = Math.max(jump, Math.abs(pm[i].c - pm[i-1].c) / Math.max(8, pm[i].t - pm[i-1].t)); ok(jump < 1.2, "Inhalt springt: "+jump.toFixed(2)+" px/ms");
+  // Zurückgleiten (nach dem Loslassen) streng nach Tempo; beim Ziehen folgt der Inhalt dem Finger – dort kommen unter Last mehrere Fingerschritte
+  // in einem Bild an (CI 20.12.2026: 1,2–2,3 px/ms), daher nur: je Bild nicht mehr als vier Fingerschritte (4 × 12 px) und nie rückwärts
+  let jump = 0, drag = 0; for(let i = 1; i < pm.length; i++){ const d = pm[i].c - pm[i-1].c;
+    if(pm[i-1].t >= tEnd) jump = Math.max(jump, Math.abs(d) / Math.max(8, pm[i].t - pm[i-1].t)); else drag = Math.max(drag, Math.abs(d)); }
+  ok(jump < 1.2, "Inhalt springt beim Zurückgleiten: "+jump.toFixed(2)+" px/ms "+JSON.stringify(pm.filter(f => f.t >= tEnd - 50).slice(0, 40).map(f => [Math.round(f.t - tEnd), Math.round(f.c - base)])));
+  ok(drag <= 48, "Inhalt springt beim Ziehen: "+drag.toFixed(1)+" px je Bild");
   ok(await rp(`$("ntView").querySelector(".nt-page").style.transform===""`), "Verschiebung bleibt am Inhalt hängen");
 });
 
@@ -4362,8 +4368,10 @@ await test("ÖPNV nach Kartenausschnitt: überall, wohin die Karte zeigt, Linien
   ok(!OVQ.some(q => q.includes("subway|light_rail")), "Weit herausgezoomt wird schon geladen");
   await jump(13.5, 52.875, 11.5);
   await page.waitForFunction(() => window.__rp("!!VV.tr && vtStat().load===0"), null, {timeout:5000});
+  // beide Kacheln abwarten: unter Last war die erste schon fertig (load 0), bevor die zweite angefragt wurde (CI 20.12.2026)
+  const s3 = await page.waitForFunction(() => { try { return window.__rp(`!!VV.tr && VV.tr.lines.length===1 && map.getSource("dtr")._data.features[0].geometry.coordinates.length===2 && map.getLayoutProperty("dtr","visibility")==="visible"`); } catch(e){ return false; } }, null, {timeout:8000}).then(() => true, () => false);
   ok(OVQ.filter(q => q.includes("subway|light_rail")).length===2, "Nicht genau die zwei sichtbaren Bahn-Kacheln geladen ("+OVQ.filter(q => q.includes("subway|light_rail")).length+")");
-  ok(await rp(`VV.tr.lines.length===1 && map.getSource("dtr")._data.features[0].geometry.coordinates.length===2 && map.getLayoutProperty("dtr","visibility")==="visible"`), "S3 nicht über die Kachelgrenze zusammengesetzt");
+  ok(s3, "S3 nicht über die Kachelgrenze zusammengesetzt");
   ok(await rp(`vtGet("a:53_211").then(function(v){ return !!v && !!v.ln["light:S3"]; })`), "Kachel nicht im Gerätespeicher");
   // Karte weiterschieben: nur neue Kacheln, bekannte aus dem Speicher
   const RQ = () => OVQ.filter(q => q.includes("subway|light_rail")).length; // nur Bahn-Kacheln zählen (Öffnungszeiten fragen Overpass auch)
@@ -4373,6 +4381,7 @@ await test("ÖPNV nach Kartenausschnitt: überall, wohin die Karte zeigt, Linien
   // zu viele Daten in einer großen Kachel → in vier Teile zerlegt
   big = "fail"; const n1 = RQ(); await jump(12.2, 52.875, 11.5);
   await page.waitForFunction(() => window.__rp("vtStat().load===0"), null, {timeout:8000});
+  await page.waitForFunction(() => window.__rp(`vtStat().load===0 && !!VT.mem["a:48_211"]`), null, {timeout:8000}).catch(() => {}); // Teil-Kacheln kommen nacheinander (unter Last kurz load 0 dazwischen)
   ok(RQ() - n1 >= 6 && await rp(`vtStat().err===0 && !!VT.mem["a:48_211"]`), "Große Kachel nicht in Teilen geladen ("+(RQ()-n1)+")");
   // zurück nach New York: eingebaute Daten, keine Kacheln
   await jump(-73.99, 40.73, 13);
@@ -8629,7 +8638,8 @@ await test("Navigation Schritte und Ankunft teilen: Liste der Schritte von unten
   ok(await page.evaluate(() => { const b = document.querySelector("#navUi .nv-side .nav-b").getBoundingClientRect(), f = document.querySelector("#navUi .nav-foot").getBoundingClientRect(); return b.right > innerWidth - 30 && b.bottom < f.top && b.width >= 44; }), "Kartenknöpfe rechts liegen nicht frei über dem Bereich unten");
   ok(await page.evaluate(() => [...document.querySelectorAll("#ctrl > .cg")].every(g => { const r = g.getBoundingClientRect(), n = [...g.children].filter(c => c.getBoundingClientRect().height > 0).length; return r.height <= n*52 + 6; })), "Kartenknöpfe rechts sind beim Navigieren gestreckt (leere Kapseln)");
   // Meldung erst messen, wenn sie steht: sie fährt von unten ein (tIn, 140 px) bzw. gleitet in die neue Lage – mittendrin liegt sie absichtlich tiefer
-  await page.waitForFunction(() => { const t = document.getElementById("toast"); return !t || t.hidden || !t.getAnimations().some(a => a.playState==="running"); }, null, {timeout:4000}).catch(() => {});
+  // auf die stehende Lage warten: unter Last kam die Kompass-Meldung (nach 4 s) genau zwischen Warten und Messen und fuhr gerade ein (CI 20.12.2026: tb 806 = Ziel 666 + 140)
+  await page.waitForFunction(() => { const t = document.getElementById("toast"), f = document.querySelector("#navUi .nav-foot"); return !t || t.hidden || (!t.getAnimations().some(a => a.playState==="running") && t.getBoundingClientRect().bottom <= f.getBoundingClientRect().top + 2); }, null, {timeout:4000}).catch(() => {});
   const tl = await page.evaluate(() => { const t = document.getElementById("toast"), f = document.querySelector("#navUi .nav-foot"); return {ok:!t || t.hidden || t.getBoundingClientRect().bottom <= f.getBoundingClientRect().top + 2, t:t && t.textContent, tb:t && Math.round(t.getBoundingClientRect().bottom), ft:Math.round(f.getBoundingClientRect().top), sb:t && t.style.bottom}; });
   ok(tl.ok, "Meldung liegt auf dem Bereich unten: "+JSON.stringify(tl));
   // Bereich unten wird höher ohne DOM-Änderung (z. B. Schrift nachgeladen): Meldung rückt mit
@@ -10686,6 +10696,13 @@ await test("Reise-Rückblick: Profil › Reiseseite → Rückblick zeigt Titel, 
   ok(!(await visible("#trc")) && await rp(`!document.body.classList.contains("rc-on")`), "Reise-Rückblick schließt nicht sauber");
 });
 
+await test("Rundgang 21.12.: Reise-Story „In Zahlen“ ohne doppeltes „Ziel“, lange Etappen als Std. und Min.", async () => {
+  await seed();
+  const h = await rp(`(function(){ var t = T(); t.flights = []; var d = document.createElement("div"); d.innerHTML = trsHTML({k:"nums", du:6000}); return [].map.call(d.querySelectorAll(".rc-glass span"), function(s){ return s.textContent; }); })()`);
+  ok(h.length === 5 && h.filter(x => /^Ziele?$/.test(x)).length === 1, "Kacheln ohne Flug falsch: "+JSON.stringify(h));
+  ok(await rp(`legMin(12)`) === "12 Min." && await rp(`legMin(343)`) === "5 Std. 43 Min." && await rp(`legMin(120)`) === "2 Std.", "legMin falsch");
+});
+
 await test("Reise-Story: läuft von selbst weiter, Foto-Folien je Tag, tippen links/rechts, halten pausiert; Schluss veröffentlicht Lieblingsorte nur nach Auswahl", async () => {
   await seed();
   await rp(`var t = T(); t.rating = {p4:1, p5:2}; t.journal = t.journal || {}; t.journal[dayOf("p4")] = {text:"Brücke", hl:"Brooklyn Bridge"}; renderAll(); openTripRecap(); true`);
@@ -11413,10 +11430,10 @@ await test("Foto-Kommentare wie Instagram: Bereich von unten, Herz je Kommentar,
   ok((await page.inputValue("#phcIn")).startsWith("@Ludwig"), "@Name fehlt beim Antworten: "+await page.inputValue("#phcIn"));
   await click("#pvRe [data-act=cmrecancel]"); ok(await page.inputValue("#phcIn")==="" && !(await visible("#pvRe")), "Abbrechen räumt nicht auf");
   await shot("foto-kommentare-instagram");
-  // Griff antippen: ganze Höhe, nochmal: zurück
+  // Nur EINE Höhe (Ferdinand 21.12.2026): Griff antippen ändert nichts, die Liste scrollt darin
   await click("#pvLayer .pv-grip"); await page.waitForTimeout(400);
-  const hf = (await page.locator("#pvLayer .pv-panel").boundingBox()).height; ok(hf > hd.h + 100, "Griff vergrößert nicht: "+hd.h+" → "+hf);
-  await click("#pvLayer .pv-grip"); await page.waitForTimeout(400);
+  const hf = (await page.locator("#pvLayer .pv-panel").boundingBox()).height; ok(Math.abs(hf - hd.h) < 2, "Griff ändert die Höhe (soll nur eine Höhe haben): "+hd.h+" → "+hf);
+  ok(await page.evaluate(() => getComputedStyle(document.getElementById("pvCm")).overflowY)==="auto", "Kommentarliste scrollt nicht");
   await click("#pvLayer .pv-ph .x"); ok(!(await page.locator("#pvLayer .pv-panel").count()), "× schließt nicht");
   // Tipp aufs Foto oberhalb des Bereichs schließt die Kommentare, Foto-Ansicht bleibt offen
   await click("#pvLayer .pv-side [data-act=pvcm]"); await page.waitForSelector("#pvLayer .pv-panel");
@@ -11424,6 +11441,24 @@ await test("Foto-Kommentare wie Instagram: Bereich von unten, Herz je Kommentar,
   ok(!(await page.locator("#pvLayer .pv-panel").count()) && await page.evaluate(() => !document.getElementById("pvLayer").hidden), "Tipp aufs Foto schließt die Kommentare nicht (oder schließt das Foto)");
   await page.mouse.click(120, 140); await page.waitForTimeout(300);
   ok(await page.evaluate(() => !document.getElementById("pvLayer").hidden), "Tipp aufs Foto ohne Kommentare schließt das Foto");
+});
+await test("Kommentare am Foto im ÖPNV-Stil, Foto verkleinert sich darüber wie Instagram (Ferdinand 21.12.2026)", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; phSocial = function(){ return true; }; CMTS = {}; CMTS["ph:ph_a"] = [{id:"c1", pid:"ph:ph_a", text:"Schön", by:"u_anna", at:Date.now() - 60000, col:"comments"}]; CMTS["lk:ph_a"] = [{id:"lk1", by:"u_anna", at:Date.now()}]; openJPop("p4", dayOf("p4"), "ph_a"); true`);
+  await page.waitForSelector("#pvLayer .pv-slide img");
+  const h0 = await page.evaluate(() => document.querySelector("#pvLayer .pv-slide").getBoundingClientRect().height);
+  await rp(`pvCm = true; phMetaRefresh(); true`);
+  await page.waitForSelector("#pvLayer .pv-panel #pvCm"); await page.waitForTimeout(900);
+  await page.evaluate(() => document.getAnimations().forEach(a => { try{ a.finish(); }catch(e){} }));
+  const r = await page.evaluate(() => { const P = document.querySelector("#pvLayer .pv-panel"), cs = getComputedStyle(P), sl = [...document.querySelectorAll("#pvLayer .pv-slide")].find(s => s.querySelector("img[src]")) || document.querySelector("#pvLayer .pv-slide"),
+      b = e => getComputedStyle(document.querySelector(e)).backgroundColor;
+    return {bg:cs.backgroundColor, bf:cs.backdropFilter || "none", liste:b("#pvLayer #pvCm"), wer:b("#pvLayer .pv-who"), feld:b("#phcIn"), slH:sl.getBoundingClientRect().height, slB:sl.getBoundingClientRect().bottom, pTop:P.getBoundingClientRect().top}; });
+  await shot("foto-kommentare-oepnv");
+  ok(r.bg==="rgb(242, 242, 247)" && !/blur/.test(r.bf), "Kommentar-Bereich nicht im ÖPNV-Stil (grauer Grund, kein Glas): "+JSON.stringify(r));
+  ok(r.liste==="rgb(255, 255, 255)" && r.wer==="rgb(255, 255, 255)" && r.feld==="rgb(255, 255, 255)", "Kommentare/Gefällt/Feld nicht als weiße Blöcke: "+JSON.stringify(r));
+  ok(r.slH < h0 * 0.5 && r.slB <= r.pTop + 1, "Foto verkleinert sich nicht über den Bereich: "+JSON.stringify(r)+" vorher "+h0);
+  await click("#pvLayer .pv-ph .x"); await page.waitForTimeout(900);
+  ok(await page.evaluate(h => Math.abs(document.querySelector("#pvLayer .pv-slide").getBoundingClientRect().height - h) < 2, h0), "Foto nach dem Schließen der Kommentare nicht wieder groß");
 });
 await test("Tastatur in der Foto-Ansicht: Kommentarfeld sitzt über der Tastatur (auch beim Antippen), kein Foto darunter, danach wieder unten", async () => {
   await seed();
@@ -15867,7 +15902,11 @@ await test("Profil: Weltkarte Vollbild im Querformat", async () => { await wmFul
 await test("Lösch-X sitzt im Suchfeld, auch nach Scrollen (Profil → Ziele, Suche)", async () => {
   await seed();
   const xIn = async (fld, what) => {
-    const f = await page.locator(fld).first().boundingBox(), x = await page.locator("#clrX").boundingBox();
+    // erst messen, wenn das X am Feld sitzt (CI 20.12.2026: 5–20 px daneben, während der Bereich noch fuhr)
+    await page.waitForFunction(fld => { const e = document.querySelector(fld), x = document.getElementById("clrX"); if(!e || !x) return false; const f = e.getBoundingClientRect(), r = x.getBoundingClientRect(), cx = r.left + r.width/2, cy = r.top + r.height/2;
+      return cx > f.left + f.width - 40 && cx < f.right && Math.abs(cy - (f.top + f.height/2)) <= 3; }, fld, {timeout:6000}).catch(() => {});
+    // Feld und X im selben Bild messen (zwei getrennte boundingBox-Abfragen lagen bei fahrendem Bereich ein paar px auseinander)
+    const [f, x] = await page.evaluate(fld => [document.querySelector(fld), document.getElementById("clrX")].map(e => { if(!e) return null; const r = e.getBoundingClientRect(); return {x:r.left, y:r.top, width:r.width, height:r.height}; }), fld);
     ok(x && await visible("#clrX"), what+": X fehlt");
     const cx = x.x + x.width/2, cy = x.y + x.height/2;
     ok(cx > f.x + f.width - 40 && cx < f.x + f.width && Math.abs(cy - (f.y + f.height/2)) <= 3, what+": X verschoben "+JSON.stringify([f, x]));
@@ -15985,9 +16024,11 @@ await test("Ziele: in Karte, Liste und Entdecken auswählbar (Knopf mit Such-Pop
 
 await test("Bewegung: Pop-up geht am Knopf auf, schließt sofort ohne Zucken, Seiten mit Richtung", async () => {
   await seed(); await rp(`select("p6")`); await page.waitForTimeout(200);
-  await click("#card [data-act=planpick]");
   // „Einplanen“ ist seit 08.12.2026 ein Bereich von unten: fährt einmal von unten ein (srup), kein Aufzoomen am Knopf
-  const o = await page.evaluate(() => { const e = document.getElementById("planPop"), c = e.firstElementChild; return {an:getComputedStyle(c).animationName, cls:c.className}; });
+  // Antippen und Messen im Browser in einem Schritt, sobald der Bereich da ist (nach click() + 250 ms war die Fahrt unter Last schon vorbei, CI 20.12.2026: „none“)
+  await page.waitForSelector("#card [data-act=planpick]");
+  const o = await page.evaluate(() => new Promise(res => { document.querySelector("#card [data-act=planpick]").click(); const t0 = performance.now();
+    const f = () => { const e = document.getElementById("planPop"), c = e && e.firstElementChild; if(e && !e.hidden && c) res({an:getComputedStyle(c).animationName, cls:c.className}); else if(performance.now() - t0 > 3000) res({an:"(nicht offen)"}); else requestAnimationFrame(f); }; f(); }));
   ok(o.an==="srup", "Einplanen fährt nicht von unten ein: "+JSON.stringify(o));
   await page.waitForTimeout(1800);
   ok(await rp(`!$("planPop").classList.contains("fx-in")`), "Einblend-Klasse bleibt hängen (Neuzeichnen würde wieder animieren)");
@@ -16066,10 +16107,15 @@ await test("Foto-Ansicht: Runterziehen wie in Apple Fotos – Foto folgt dem Fin
     "Zurückfedern lässt Reste oder schließt: "+JSON.stringify(await rp(`[$("pvLayer").hidden, $("pvTrack").style.transform, $("pvLayer").style.background]`)));
   // schneller kurzer Wisch nach unten: Schwung schließt
   // (im Seitenkontext mit echtem Zeitabstand, CDP-Ereignisse kommen im Testbrowser zu langsam für einen echten Schwung)
-  await page.evaluate(async () => { const el = document.querySelector("#pvTrack img") || document.getElementById("pvTrack"), w = (ms) => new Promise(r => setTimeout(r, ms));
-    const ev = (type, y) => { const t = new Touch({identifier:7, target:el, clientX:200, clientY:y}); el.dispatchEvent(new TouchEvent(type, {touches:type==="touchend" ? [] : [t], changedTouches:[t], bubbles:true, cancelable:true})); };
-    ev("touchstart", 400); for(const y of [412, 430, 455, 480]){ await w(14); ev("touchmove", y); } await w(10); ev("touchend", 480); });
-  await page.waitForFunction(() => window.__rp(`$("pvLayer").hidden`), null, {timeout:3000}).catch(() => {});
+  // unter Last kommen die 14-ms-Zeitgeber verspätet, der Schwung wird dann zu langsam gemessen und federt zurück (CI 20.12.2026) –
+  // dann bis zu zweimal neu wischen (zurückgefedert = offen und ohne Verschiebung); geschlossen werden muss es mit einem schnellen Wisch
+  for(let k = 0; k < 3 && !(await rp(`$("pvLayer").hidden`)); k++){
+    if(k) await page.waitForFunction(() => window.__rp(`!$("pvTrack").style.transform`), null, {timeout:3000}).catch(() => {});
+    await page.evaluate(async () => { const el = document.querySelector("#pvTrack img") || document.getElementById("pvTrack"), w = (ms) => new Promise(r => setTimeout(r, ms));
+      const ev = (type, y) => { const t = new Touch({identifier:7, target:el, clientX:200, clientY:y}); el.dispatchEvent(new TouchEvent(type, {touches:type==="touchend" ? [] : [t], changedTouches:[t], bubbles:true, cancelable:true})); };
+      ev("touchstart", 400); for(const y of [412, 430, 455, 480]){ await w(14); ev("touchmove", y); } await w(10); ev("touchend", 480); });
+    await page.waitForFunction(() => window.__rp(`$("pvLayer").hidden`), null, {timeout:1500}).catch(() => {});
+  }
   ok(await rp(`$("pvLayer").hidden`), "Schneller Wisch schließt nicht: "+JSON.stringify(await rp(`FX.last`)));
   // Chat-Foto: Runterziehen schließt ebenso
   await rp(`chGal(["ph_a"], 0, {n:"Brooklyn Bridge", trip:"Testreise"})`); await page.waitForTimeout(200);
@@ -18636,6 +18682,11 @@ await test("ÖPNV-Stil (Ferdinand 20.12.2026): Bereiche von unten mit festem hel
   await shot("oepnv-stil-suche");
   ok(s.bg==="rgb(242, 242, 247)" && !/blur/.test(s.bf), "Kartensuche nicht im ÖPNV-Stil: "+JSON.stringify(s));
   ok(!!s.fbg && /rgba\(118, 118, 128, 0\.12\)/.test(s.fbg) && !/blur/.test(s.fbf), "Suchfeld nicht als graue Kapsel: "+JSON.stringify(s));
+  // Tavi (Bereich von unten ohne .pop-head, Rundgang 21.12.2026: war noch Glas, Reisetitelbild schien durch)
+  await rp(`closeSearch(); openAiChat(); true`); await page.waitForTimeout(700);
+  await page.evaluate(() => document.getAnimations().forEach(a => { try{ a.finish(); }catch(e){} }));
+  const tv = await page.evaluate(() => { const c = document.querySelector("#aiPop > .pop-card"), cs = getComputedStyle(c); return {bg:cs.backgroundColor, bf:cs.backdropFilter || "none"}; });
+  ok(tv.bg==="rgb(242, 242, 247)" && !/blur/.test(tv.bf), "Tavi nicht im ÖPNV-Stil: "+JSON.stringify(tv));
 });
 
 await test("Altlasten: Prototyp zurücksetzen gibt es nicht mehr (Reise-Details, auch Beobachter)", async () => {
@@ -19866,15 +19917,19 @@ await test("Archiv-Seite im Chat (10.12., IMG_3419): Titel steht oben wie „Cha
   const r = (sel) => page.evaluate((sel) => { const e = document.querySelector(sel); if(!e) return null; const b = e.getBoundingClientRect(); return {x:b.left, y:b.top, w:b.width, h:b.height, b:b.bottom}; }, sel);
   const t0 = await r("#chView .ch-page .ch-title b");
   ok(!!t0, "Titel „Chats“ fehlt");
-  await page.locator("#chView .ch-arcrow").click(); await page.waitForTimeout(120);
   // Geist = altes Bild an derselben Stelle (kein Sprung), bildschirmhoch; hinter der neuen Seite eine deckende Fläche bis zum rechten Rand
-  const g = await r("#chView .ch-arcgh"), gt = await r("#chView .ch-arcgh .ch-title b"), bg = await r("#chView .ch-arcbg"), vh = await rp(`innerHeight`);
+  // Antippen und Messen im Browser in einem Schritt, sobald die Ebenen da sind (nach Klick + 120 ms war der Übergang unter Last halb abgebaut, CI 20.12.2026)
+  const mU = (open) => page.evaluate(async (open) => { const R = (sel) => { const e = document.querySelector(sel); if(!e) return null; const b = e.getBoundingClientRect(); return {x:b.left, y:b.top, w:b.width, h:b.height, b:b.bottom}; };
+    document.querySelector(open).click(); const t0 = performance.now();
+    while(!document.querySelector("#chView .ch-arcgh") && performance.now() - t0 < 2000) await new Promise(r => requestAnimationFrame(r));
+    return {g:R("#chView .ch-arcgh"), gt:R("#chView .ch-arcgh .ch-title b"), gb:R("#chView .ch-arcgh .chi-tt"), bg:R("#chView .ch-arcbg"), bgc:document.querySelector("#chView .ch-arcbg") ? getComputedStyle(document.querySelector("#chView .ch-arcbg")).backgroundColor : ""}; }, open);
+  const U1 = await mU("#chView .ch-arcrow"), g = U1.g, gt = U1.gt, bg = U1.bg, vh = await rp(`innerHeight`);
   ok(g && bg && gt, "Übergang fehlt: "+JSON.stringify([g, bg, gt]));
   ok(Math.abs(gt.y - t0.y) < 1.5 && Math.abs(gt.w - t0.w) < 1.5, "Alte Liste springt beim Übergang: "+JSON.stringify([t0, gt]));
   ok(g.y <= 1 && g.h >= vh - 1 && bg.y <= 1 && bg.h >= vh - 1 && bg.x + bg.w >= 389, "Ebenen decken nicht den ganzen Bildschirm: "+JSON.stringify([g, bg, vh]));
-  ok(await rp(`getComputedStyle(document.querySelector("#chView .ch-arcbg")).backgroundColor!=="rgba(0, 0, 0, 0)"`), "Fläche hinter der neuen Seite ist durchsichtig");
+  ok(U1.bgc!=="rgba(0, 0, 0, 0)", "Fläche hinter der neuen Seite ist durchsichtig");
   await shot("chat-archiv-mitte");
-  await page.waitForTimeout(550);
+  await page.waitForFunction(() => !document.querySelector("#chView .ch-arcgh,#chView .ch-arcbg,#chView .ch-arcdim"), null, {timeout:3000}).catch(() => {});
   ok(await rp(`!document.querySelector("#chView .ch-arcgh,#chView .ch-arcbg,#chView .ch-arcdim")`), "Übergangsebenen bleiben liegen");
   // Kopf: kein zweiter Statusleisten-Abstand, Titel auf Höhe von „Chats“, Liste direkt darunter
   ok(await rp(`getComputedStyle(document.querySelector("#chView .ch-arctop")).paddingTop==="0px"`), "Archiv-Kopf hat oben noch Abstand (Statusleiste doppelt)");
@@ -19883,10 +19938,9 @@ await test("Archiv-Seite im Chat (10.12., IMG_3419): Titel steht oben wie „Cha
   ok(row.y - x.b < 90, "Großer Leerbereich zwischen Kopf und Liste: "+JSON.stringify([x, row]));
   ok(await rp(`!document.querySelector("#chView .chf-bar")`), "Chat-Filter (Kapseln/Filterknopf) erscheint auch auf der Archiv-Seite");
   await shot("chat-archiv-oben");
-  await page.locator("#chView [data-act=charcx]").click(); await page.waitForTimeout(120);
-  const gb = await r("#chView .ch-arcgh .chi-tt");
+  const gb = (await mU("#chView [data-act=charcx]")).gb;
   ok(gb && Math.abs(gb.y - a.y) < 1.5, "Archiv springt beim Zurück: "+JSON.stringify([a, gb]));
-  await page.waitForTimeout(550);
+  await page.waitForFunction(() => !document.querySelector("#chView .ch-arcgh,#chView .ch-arcbg,#chView .ch-arcdim"), null, {timeout:3000}).catch(() => {});
   ok(await rp(`!CHARC && !document.querySelector("#chView .ch-arcgh,#chView .ch-arcbg,#chView .ch-arcdim") && !!document.querySelector("#chView .ch-arcrow")`), "Zurück aus dem Archiv geht nicht sauber");
   await rp(`cfgSet = window.__cs1; CFG = {}; closeChPage(); CH.list = []; CH.byId = {}; CH.got = false; chBadge(); true`);
 });
@@ -20121,6 +20175,14 @@ await test("Rundgang 21.12.: lange Reisenamen enden mit … (Reise-Menü, Reises
   // Reiseseite: Titel im eingeklappten Kopf ist kein Flex-Behälter (sonst kein …)
   await rp(`PROF = {name:"tester"}; openProfile(); rspOpen("t_test"); true`); await page.waitForTimeout(600);
   ok(await page.evaluate(() => { const e = document.querySelector("#rspView .rsp-top"); return !!e && getComputedStyle(e, "::before").display==="block" && getComputedStyle(e, "::before").textOverflow==="ellipsis"; }), "Reiseseite: Kopf-Titel kann nicht mit … enden");
+});
+await test("Rundgang 21.12.: Liste am Rechner zweispaltig – bei ungerader Zahl keine graue leere Zelle", async () => {
+  await page.setViewportSize({width:1280, height:800}); await page.waitForTimeout(300);
+  await seed(); await rp(`var k = Object.keys(T().order).filter(function(d){ return T().order[d].indexOf("p4") > -1; })[0]; T().order[k].push("p6"); T().done.p6 = 1; renderAll(); document.body.classList.add("mouse"); openLsPage(); true`); await page.waitForTimeout(800);
+  const r = await page.evaluate(() => { const l = [...document.querySelectorAll(".ls-page .ag-grp.ls-list")].find(x => x.children.length % 2===1 && getComputedStyle(x).display==="grid");
+    if(!l) return null; const a = getComputedStyle(l, "::after"), c = getComputedStyle(l.children[0]); return {n:l.children.length, ab:a.backgroundColor, cb:c.backgroundColor, ah:a.height, ch:c.height}; });
+  ok(r, "Keine zweispaltige Liste mit ungerader Zahl gefunden: "+await page.evaluate(() => [...document.querySelectorAll(".ls-list")].map(x => x.className+"/"+x.children.length+"/"+getComputedStyle(x).display+"/"+!!x.closest(".ls-page")).join(" ")+" lsPage="+window.__rp("lsPage")+" W="+innerWidth+" mouse="+document.body.classList.contains("mouse")));
+  ok(r.ab===r.cb && r.ah===r.ch, "Leere letzte Zelle hebt sich grau ab: "+JSON.stringify(r));
 });
 srv.close();
 if(SHARD){ console.log("@@"+JSON.stringify(results)); process.exit(0); }

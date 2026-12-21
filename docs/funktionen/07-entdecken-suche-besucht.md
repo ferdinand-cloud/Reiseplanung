@@ -101,7 +101,7 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 
 ## 7.7 Kommentare (Orte und Fotos, wie Instagram)
 
-Liste mit Profilbild, Name, Text, Zeit, **Herz** je Kommentar, **Antworten** (Faden, „weitere Antworten ansehen“), **Melden** (fremde) / **Löschen** (eigene), Emoji-Leiste, @Erwähnungen von Mitreisenden, Schalter **„Auch für Freunde“** (eigener Kommentar bei veröffentlichtem Ort), Antwort abbrechen.
+Liste mit Profilbild, Name, Text, Zeit, **Herz** je Kommentar, **Antworten** (Faden, „weitere Antworten ansehen“), **Melden** (fremde) / **Löschen** (eigene), Emoji-Leiste, @Erwähnungen von Mitreisenden, Schalter **„Auch für Freunde“** (eigener Kommentar bei veröffentlichtem Ort), Antwort abbrechen. **Am Foto (seit 21.12.2026):** Bereich von unten im ÖPNV-Stil (grauer Grund, Gefällt-Zeile und Kommentare als weiße Blöcke, weißes Feld, × rechts), **nur eine Höhe** (halbhoch, Kommentare scrollen darin, Griff/Kopf nach unten ziehen schließt), das Foto verkleinert sich darüber flüssig wie bei Instagram.
 | Funktion | Web | iPhone |
 | --- | --- | --- |
 | Kommentare mit Herz, Antworten, Melden/Löschen, Emoji, @ | `16`/`06` · cm* · T | ✅ `FotoKommentare` (mit Emoji-Leiste) / `Chat/OrtKommentare` (Herz je Kommentar `lc:`, Antworten zugeklappt „N Antworten ansehen“, Melden/Löschen im Halten-Menü, @); **„Auch für Freunde“** ✅ in `OrtKommentare`: Menü über dem Feld beim veröffentlichten Ort, Umschalter an eigenen Kommentaren, Kopien `pubCm` per Reise-Schreibweg (braucht `reiseModell:` vom Aufrufer) |

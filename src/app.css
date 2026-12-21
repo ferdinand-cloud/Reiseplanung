@@ -4280,7 +4280,7 @@ body.ro .navtools [data-act="addpop"]{display:none}
 /* Rechner mit Maus: Tag wird im Kopf der Planung gewählt – Tagesleiste auf der Karte nicht doppelt; Profil nutzt die Breite */
 @media (min-width:900px) and (min-height:501px){ body.mouse.tabday:not(.side-off):not(.zsel) #rail{display:none} }
 @media (min-width:1100px) and (min-height:501px){ body.mouse .pf{max-width:1080px} body.mouse .pf-grid{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))} }
-@media (min-width:1100px) and (min-height:501px){ body.mouse .ls-page .ag-grp.ls-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:1px;background:var(--hair)} body.mouse .ls-page .ag-grp.ls-list > *{background:var(--sheet)} }
+@media (min-width:1100px) and (min-height:501px){ body.mouse .ls-page .ag-grp.ls-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:1px;background:var(--hair)} body.mouse .ls-page .ag-grp.ls-list > *{background:var(--sheet)} body.mouse .ls-page .ag-grp.ls-list::after{content:"";background:var(--sheet)} } /* ungerade Zahl: leere letzte Zelle wie die Zeilen statt grauer Fläche (Rundgang 21.12.2026); gerade Zahl: eigene Zeile mit Höhe 0 */
 @media (min-width:900px) and (max-width:1199px) and (min-height:501px){ body:not(.side-off) .top .trip span{display:none} body:not(.side-off) .tabbar .tb{flex-basis:40px;width:40px} } /* neben der Planung ist es eng: nur der Reisename */
 /* Löschen/Entfernen überall gedämpft rot markiert, damit es sich von anderen Funktionen abhebt */
 :root{--del:#C4462F}
@@ -5165,7 +5165,7 @@ button.rs-li{cursor:pointer}
 .rs-add svg,.rs-ok svg{width:15px;height:15px}
 [data-act=rsmail]:not(.rs-on) b{color:var(--muted)}
 [data-act=rsmail].rs-on .rs-ic{background:var(--acglas),var(--accent,#467B95);color:var(--onac,#fff)}
-.rs-none{margin:6px 6px 0}
+.rs-none{margin:6px 0 0}
 #jpMenu[data-kind="rsrole"] [data-act="mremove"] b,#jpMenu[data-kind="rsinv"] [data-act="minvdel"] b{color:var(--del)}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .rs-li + .rs-li{border-top-color:rgba(255,255,255,.1)} }
 :root[data-theme="dark"] .rs-li + .rs-li{border-top-color:rgba(255,255,255,.1)}
@@ -10494,11 +10494,13 @@ body.k2e #tripMenu:has(.tm-top + .tm-body > .tm-acts) .tm-grip{margin-bottom:12p
 :root{--oe-grund:#F2F2F7;--oe-block:#FFFFFF}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--oe-grund:#1C1C1E;--oe-block:#2C2C2E} }
 :root[data-theme="dark"]{--oe-grund:#1C1C1E;--oe-block:#2C2C2E}
-:is(.pop > .pop-card:has(> .pop-head, > .sh-head), .sh-on > .ag-card.sh-card, .bupop > .ag-card, #cfPop .cfc, #srchPop .ag-card, #jPop .ag-card, #jPop .jp-wrap, #card, #tripMenu, #layers, #laySub, #jpMenu.lm-sheet, #cpPanel, .cp-panel, #sheet){
+:is(.pop > .pop-card:has(> .pop-head, > .sh-head), .sh-on > .ag-card.sh-card, .bupop > .ag-card, #cfPop .cfc, #srchPop .ag-card, #jPop .ag-card, #jPop .jp-wrap, #card, #tripMenu, #layers, #laySub, #jpMenu.lm-sheet, #cpPanel, .cp-panel, #sheet, #aiPop > .pop-card){
   --sheet:var(--oe-grund);--pg-sheet:var(--oe-grund);--pg-sheet-top:var(--oe-grund);--pg-top:var(--oe-grund);
   --chip:var(--oe-block);--pg-isl:var(--oe-block);--pg-isl-solid:var(--oe-block);--sr-isl:var(--oe-block);--pg-btn:var(--oe-block);--sr-btn:var(--oe-block);--a1:var(--oe-block);--kn-bg:var(--oe-block);
   --glass-hi:var(--oe-grund);
   background:var(--oe-grund) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+/* Tavi: ältere Regel „#aiPop > .pop-card.ai-chat“ ist spezifischer als die Liste oben – hier eigens ohne Glas (Rundgang 21.12.2026) */
+#aiPop > .pop-card.ai-chat{background:var(--oe-grund) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
 /* Köpfe in den Bereichen: Grund statt eigener Glasstreifen */
 :is(.sh-on > .ag-card.sh-card, .pop > .pop-card, .bupop > .ag-card) :is(.sh-head, .pop-head, .fr-head){-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
 .sh-on > .ag-card.sh-card.hd-scr .sh-head,.pop > .pop-card.hd-scr > .pop-head,.bupop > .ag-card.hd-scr .fr-head{background:var(--oe-grund) !important}
@@ -10506,3 +10508,16 @@ body.k2e #tripMenu:has(.tm-top + .tm-body > .tm-acts) .tm-grip{margin-bottom:12p
 .ch-head.srch .chs-f{background:var(--fill) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;box-shadow:none !important}
 :is(.frs-q,.ak-q,.nc-sf,.hl-fld.an-q,.rn-f,.sr-fld,.tm-fld,.frl-q,.fb-q,.cp-q .gs-box,.wtop .search,.st-plbox):has(input[type="search"]){background:var(--fill) !important;border:0 !important;box-shadow:none !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;border-radius:999px !important}
 :is(.frs-q,.ak-q,.nc-sf,.hl-fld.an-q,.rn-f,.sr-fld,.tm-fld,.frl-q,.fb-q,.cp-q .gs-box,.wtop .search,.st-plbox) input[type="search"]{background:transparent !important;border:0 !important;box-shadow:none !important}
+/* Kommentare am Foto (.pv-panel) im ÖPNV-Stil (Ferdinand 21.12.2026, IMG_3604: rutschte als einziger Bereich durch): grauer Grund,
+   Gefällt-Zeile und Kommentare als weiße Blöcke, Eingabefeld weiß ohne Rand; Emojis + Eingabe bleiben unten */
+#pvLayer .pv-panel{--sheet:var(--oe-grund);--chip:var(--oe-block);background:var(--oe-grund) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+#pvLayer .pv-panel .pv-who{background:var(--oe-block);border:0;border-radius:14px;margin:2px 12px 8px;padding:10px 12px;color:var(--ink)}
+#pvLayer .pv-panel .pv-stk .cmav{box-shadow:0 0 0 2px var(--oe-block)}
+#pvLayer .pv-panel .cmlist.ig{flex:0 1 auto;background:var(--oe-block);border-radius:18px;margin:0 12px 8px;padding:14px}
+#pvLayer .pv-panel .cmlist.ig:has(> .pv-none){background:none;flex:1}
+#pvLayer .pv-panel .pv-quick{margin-top:auto}
+#pvLayer .pv-panel .pv-inr input{background:var(--oe-block);border:0}
+/* Kommentare offen: das Foto verkleinert sich flüssig in den Platz über dem Bereich (wie Instagram, Ferdinand 21.12.2026, BEWEGUNG 7 Nr. 16).
+   Höhe der Folie statt transform – das Foto-Zoomen setzt transform am Bild, das Herunterziehen am Track */
+#pvLayer .pv-wrap.full .pv-slide{transition:height var(--up-t) var(--up-e),margin-top var(--up-t) var(--up-e)}
+#pvLayer:has(.pv-panel) .pv-wrap.full .pv-slide{height:calc(38dvh - env(safe-area-inset-top,0px) - 16px);margin-top:calc(env(safe-area-inset-top,0px) + 8px)}

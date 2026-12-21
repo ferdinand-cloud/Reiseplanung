@@ -6,6 +6,22 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 21.12.2026 · Web-Rundgang (Breitbild): graue leere Zelle in der zweispaltigen Liste
+
+**Meldung:** Nächtlicher Rundgang am Rechner (1280 × 800): Liste „Besucht“, Tag mit 5 Orten – unten rechts steht ein grauer Kasten.
+**Ursache:** Ab 1100 px Breite ist die Liste ein Raster aus zwei Spalten; die Trennlinie entsteht, weil das Raster selbst `background:var(--hair)` hat und jede Zeile weiß gefüllt ist. Bei ungerader Zahl bleibt die letzte Zelle leer und zeigt die Linienfarbe als Fläche.
+**Lösung:** `::after` des Rasters als Füllzelle mit der Zeilenfarbe; bei gerader Zahl landet sie in einer eigenen Zeile mit Höhe 0.
+**Commit/Version:** v1214.
+**Test:** „Rundgang 21.12.: Liste am Rechner zweispaltig – bei ungerader Zahl keine graue leere Zelle“.
+
+## 21.12.2026 · Web-Rundgang: Tavi-Bereich noch aus Glas
+
+**Meldung:** Nächtlicher Rundgang v1212: Tavi aus der Reiseseite geöffnet – das braune Titelbild scheint durch den Bereich, obwohl seit 20.12. alle Bereiche von unten im ÖPNV-Stil (fest grau, ohne Glas) sein sollen (iPhone hat Tavi schon so).
+**Ursache:** Tavi (`#aiPop > .pop-card`) hat keinen `.pop-head` und fehlte deshalb in der Flächenliste der Schicht „ÖPNV-STIL“. Nach dem Eintragen blieb die Unschärfe: die ältere Regel `#aiPop > .pop-card.ai-chat` (Id + 2 Klassen) ist spezifischer als die `:is()`-Liste.
+**Lösung:** In der ÖPNV-Schicht eigene Regel `#aiPop > .pop-card.ai-chat{background:var(--oe-grund) !important;backdrop-filter:none !important}`.
+**Commit/Version:** v1213.
+**Test:** „ÖPNV-Stil (Ferdinand 20.12.2026) …“ prüft jetzt auch Tavi.
+
 ## 21.12.2026 · Web-Rundgang: langer Reisename hart abgeschnitten, kompakter Plan unter der schwebenden Auswahl
 
 **Meldung:** Nächtlicher Rundgang (Auftrag Ferdinand) auf der Live-Seite v1211 im iPhone-Format mit langen Namen und 70 Orten.
