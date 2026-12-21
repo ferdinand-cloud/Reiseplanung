@@ -2,7 +2,7 @@ import Foundation
 
 /// Titelbild-Quellen wie die Web-App (Ferdinand 20.12.2026, Entwurf A „Eine Seite“, `coverSrc`/`TMO`/`tmoFor` in 09-profil.js):
 /// `cover` = `{ph}` Foto der Reise · `{mo}` gezeichnetes Motiv (Postkarte, Pastellflächen) · `{st}` Foto aus der Mediathek
-/// (nur Titelbild, Storage `trips/<id>/titel/<hash>`) · `{txt,col}` Buchstaben · fehlt = automatisch (neuestes Foto).
+/// (nur Titelbild, Storage `trips/<id>/titel/<hash>`) · `{txt,col}` Buchstaben · fehlt = automatisch (neuestes Foto, ohne Foto passendes Motiv).
 /// Die Anzeige-Kennung (`ReiseKopf.titelbild`, `Reise.titelbildAnzeige`) ist eine Foto-ID, „mo:<motiv>“ oder „st:trips/…“.
 public enum Titelmotive {
     public struct Motiv: Sendable, Equatable, Identifiable {
@@ -34,6 +34,27 @@ public enum Titelmotive {
 
     /// Passendes Stadt-Motiv (`tmoFor`): Reisename und Ziele kleingeschrieben, alles außer a–z, 0–9, äöüß wird Leerzeichen
     public static func passend(name: String, ziele: [String]) -> String? {
+        let text = suchtext(name: name, ziele: ziele)
+        return staedte.first { m in m.woerter.contains { text.contains(" " + $0 + " ") } }?.id
+    }
+
+    /// Landschafts-Motive nach Suchwörtern (`TMO_LAND` der Web-App), Reihenfolge = Vorrang
+    static let landschaft: [(motiv: String, woerter: [String])] = [
+        ("winter", ["ski", "skiurlaub", "skifahren", "skireise", "snowboard", "winterurlaub", "winterreise", "lappland"]),
+        ("roadtrip", ["roadtrip", "road trip", "rundreise", "camper", "wohnmobil", "campervan", "vanlife", "route 66"]),
+        ("insel", ["insel", "inseln", "mallorca", "menorca", "ibiza", "formentera", "kreta", "korfu", "rhodos", "kos", "santorini", "mykonos", "naxos", "sardinien", "sizilien", "korsika", "zypern", "malta", "madeira", "azoren", "kanaren", "teneriffa", "gran canaria", "lanzarote", "fuerteventura", "la palma", "bali", "lombok", "malediven", "mauritius", "seychellen", "hawaii", "maui", "karibik", "kuba", "jamaika", "sansibar", "sylt", "rügen", "usedom"]),
+        ("strand", ["strand", "strandurlaub", "badeurlaub", "beach", "meer", "küste", "ostsee", "nordsee", "algarve", "riviera", "costa brava", "costa del sol", "adria", "amalfiküste", "rimini", "phuket"]),
+        ("berge", ["berge", "gebirge", "alpen", "wandern", "wanderurlaub", "hüttentour", "dolomiten", "tirol", "südtirol", "allgäu", "zermatt", "garmisch", "zugspitze", "berchtesgaden", "schwarzwald", "harz", "pyrenäen", "himalaya", "patagonien"]),
+    ]
+
+    /// Motiv für Reisen ohne Foto und ohne eigene Wahl (`tmoAuto`, Ferdinand 21.12.2026): Stadt, sonst Landschaft, sonst „Stadt“
+    public static func automatisch(name: String, ziele: [String]) -> String {
+        if let m = passend(name: name, ziele: ziele) { return m }
+        let text = suchtext(name: name, ziele: ziele)
+        return landschaft.first { l in l.woerter.contains { text.contains(" " + $0 + " ") } }?.motiv ?? "stadt"
+    }
+
+    private static func suchtext(name: String, ziele: [String]) -> String {
         let roh = ([name] + ziele).filter { !$0.isEmpty }.joined(separator: " ").lowercased()
         var t = ""
         var leer = false
@@ -41,8 +62,7 @@ public enum Titelmotive {
             let ok = ("a"..."z").contains(z) || ("0"..."9").contains(z) || "äöüß".contains(z)
             if ok { t.append(z); leer = false } else if !leer { t.append(" "); leer = true }
         }
-        let text = " " + t + " "
-        return staedte.first { m in m.woerter.contains { text.contains(" " + $0 + " ") } }?.id
+        return " " + t + " "
     }
 
     /// Erlaubter Speicherpfad eines Mediathek-Titelbilds dieser Reise („st:trips/<id>/titel/<datei>“)
@@ -53,13 +73,14 @@ public enum Titelmotive {
         return !datei.isEmpty && datei.count <= 80 && datei.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "_" || $0 == "-") }
     }
 
-    /// Anzeige-Kennung wie `coverSrc`: Buchstaben → nil, Motiv → „mo:<id>“, Mediathek → „st:…“, gewähltes Foto (wenn noch da), sonst neuestes
-    public static func anzeige(cover: JSONWert?, fotos: [String], reise: String) -> String? {
+    /// Anzeige-Kennung wie `coverSrc`: Buchstaben → nil, Motiv → „mo:<id>“, Mediathek → „st:…“, gewähltes Foto (wenn noch da), sonst neuestes,
+    /// ohne Foto das Motiv `auto` (nur Reisen, nicht Ziele der Wunschliste)
+    public static func anzeige(cover: JSONWert?, fotos: [String], reise: String, motiv auto: String? = nil) -> String? {
         if cover?["txt"]?.istWahr ?? false { return nil }
         if let mo = cover?["mo"]?.text, motiv(mo) != nil { return "mo:" + mo }
         if let st = cover?["st"]?.text, speicherOk(st, reise: reise) { return st }
         if let ph = cover?["ph"]?.text, !ph.isEmpty, fotos.contains(ph) { return ph }
-        return fotos.last
+        return fotos.last ?? auto.map { "mo:" + $0 }
     }
 
     /// Art der Wahl für die Auswahl: "letters", "motif", "library", "photo" oder "auto"

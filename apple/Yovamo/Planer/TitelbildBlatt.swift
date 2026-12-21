@@ -89,7 +89,7 @@ struct TitelbildBlatt: View {
         case .motiv(let m): return "mo:" + m
         case .speicher(let s): return s
         case .foto(let f) where reise.alleFotoIds.contains(f): return f
-        default: return reise.alleFotoIds.last
+        default: return reise.alleFotoIds.last ?? reise.titelMotivAuto.map { "mo:" + $0 }
         }
     }
 
@@ -205,7 +205,7 @@ struct TitelbildBlatt: View {
             ueberschrift("Ohne Bild")
             VStack(spacing: 0) {
                 Button { mediathekWeg(); wahl = .automatisch } label: {
-                    zeile(symbol: "arrow.triangle.2.circlepath", titel: "Automatisch", unter: "Immer das neueste Foto der Reise") {
+                    zeile(symbol: "arrow.triangle.2.circlepath", titel: "Automatisch", unter: reise.titelMotivAuto == nil ? "Immer das neueste Foto" : "Neuestes Foto, sonst passendes Motiv") {
                         if mediathek == nil && wahl == .automatisch { haken } else { kreis }
                     }
                 }

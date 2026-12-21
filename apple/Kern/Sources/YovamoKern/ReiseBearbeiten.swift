@@ -862,9 +862,13 @@ public extension Reise {
 public extension Reise {
     /// Alle Fotos der Reise in Tagesreihenfolge (`tripPhotos`)
     var alleFotoIds: [String] { ReiseRueckblick.alleFotos(self) }
-    /// Titelbild wie `tripCover`: Buchstaben = keins, gewähltes Foto (wenn noch da), sonst das neueste
+    /// Titelbild wie `tripCover`: Buchstaben = keins, gewähltes Foto (wenn noch da), sonst das neueste, ohne Foto das passende Motiv
     /// Anzeige-Kennung: Foto-ID, „mo:<motiv>“ oder „st:trips/…/titel/…“ (FotoLader kennt alle drei)
-    var titelbildAnzeige: String? { Titelmotive.anzeige(cover: roh["cover"], fotos: alleFotoIds, reise: id) }
+    var titelbildAnzeige: String? { Titelmotive.anzeige(cover: roh["cover"], fotos: alleFotoIds, reise: id, motiv: titelMotivAuto) }
+    /// Motiv ohne Foto und ohne eigene Wahl (`tmoAuto`); Ziele der Wunschliste behalten ihre Buchstaben
+    var titelMotivAuto: String? {
+        (roh["ziel"]?.istWahr ?? false) ? nil : Titelmotive.automatisch(name: name, ziele: planZiele.map { $0.roh["n"]?.text ?? "" })
+    }
     /// Titelbild-Art für die Auswahl: "photo", "motif", "library", "letters" oder "auto"
     var titelbildArt: String { Titelmotive.art(cover: roh["cover"]) }
     /// Aktuelle Wahl für das Titelbild-Blatt

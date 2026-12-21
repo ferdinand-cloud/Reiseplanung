@@ -83,11 +83,11 @@ public struct ReiseRueckblick: Sendable {
                 : (a.tag ?? "~", a.ort.name) < (b.tag ?? "~", b.ort.name)
         }
         lieblinge = sortiert
-        // Titelbild: gewähltes, sonst Foto des ersten Lieblingsorts, sonst neuestes Foto (`trcHero`/`tripCover`)
+        // Titelbild: gewähltes, sonst Foto des ersten Lieblingsorts, sonst Titelbild der Reise, ohne Foto das Motiv (`trcHero`/`tripCover`)
         let alle = Self.alleFotos(r)
         if let c = r.roh["cover"]?["ph"]?.text, alle.contains(c) { titelFoto = c }
         else if let f = sortiert.lazy.compactMap({ r.fotos($0.ort.id).first }).first { titelFoto = f }
-        else { titelFoto = alle.last }
+        else { titelFoto = r.titelbildAnzeige }
     }
 
     static func alleFotos(_ r: Reise) -> [String] {

@@ -125,7 +125,7 @@ struct ReisePDF {
     func bloecke() -> [[Block]] {
         let b = seite.width - 2 * rand
         var seiten: [[Block]] = []
-        seiten.append([.titel(foto: rb.titelFoto.flatMap { f in okFoto(f, ortVon(f) ?? "") ? f : nil })])
+        seiten.append([.titel(foto: rb.titelFoto.flatMap { f in !f.hasPrefix("mo:") && okFoto(f, ortVon(f) ?? "") ? f : nil })])
         // Übersicht
         let alle = rb.routeJeTag.map { x in (x.tag, reise.stopps(x.tag.schluessel).filter { reise.erledigt($0.id) && okOrt($0.id) }.compactMap { Lage.von($0.roh) }) }
             .filter { !$0.1.isEmpty }.map { (tag: $0.0, punkte: $0.1) }

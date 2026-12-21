@@ -22,6 +22,25 @@ struct TitelmotiveTests {
         #expect(Titelmotive.passend(name: "", ziele: ["New York"]) == "newyork")
     }
 
+    /// Reise ohne Foto bekommt ein Motiv (`tmoAuto`, Ferdinand 21.12.2026) – gleiche Fälle wie der Klicktest „Titelbild automatisch …“
+    @Test func automatischesMotiv() throws {
+        #expect(Titelmotive.automatisch(name: "New York", ziele: []) == "newyork")
+        #expect(Titelmotive.automatisch(name: "Sommer", ziele: ["Mallorca"]) == "insel")
+        #expect(Titelmotive.automatisch(name: "Ostsee mit Oma", ziele: []) == "strand")
+        #expect(Titelmotive.automatisch(name: "Wandern in Südtirol", ziele: []) == "berge")
+        #expect(Titelmotive.automatisch(name: "Skiurlaub Tirol", ziele: []) == "winter")
+        #expect(Titelmotive.automatisch(name: "Roadtrip", ziele: ["Porto", "Faro"]) == "roadtrip")
+        #expect(Titelmotive.automatisch(name: "Tokio", ziele: ["Tokio"]) == "stadt")
+        #expect(Titelmotive.automatisch(name: "", ziele: []) == "stadt")
+        func r(_ j: String) throws -> Reise { try Reise(id: "t", jsonText: j) }
+        #expect(try r(#"{"name":"Rom"}"#).titelbildAnzeige == "mo:rom")
+        #expect(try r(#"{"name":"Rom","ziel":1}"#).titelbildAnzeige == nil)
+        #expect(try r(#"{"name":"Rom","cover":{"txt":1}}"#).titelbildAnzeige == nil)
+        #expect(try r(#"{"name":"Rom","photos":{"a":["p1"]}}"#).titelbildAnzeige == "p1")
+        #expect(ReiseKopf(id: "t", felder: ["json": #"{"name":"X","orte":[{"n":"Lissabon"}]}"#]).titelbild == "mo:lissabon")
+        #expect(ReiseKopf(id: "t", felder: ["json": #"{"name":"Rom","ziel":1}"#]).titelbild == nil)
+    }
+
     @Test func anzeigeWieCoverSrc() throws {
         let fotos = ["p1", "p2"]
         func c(_ j: String) throws -> JSONWert { try JSONWert(jsonText: j) }

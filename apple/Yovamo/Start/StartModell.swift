@@ -96,8 +96,7 @@ final class StartModell {
                 MainActor.assumeIsolated {
                     guard let self, let text, let r = try? Reise(id: k.id, jsonText: text) else { return }
                     let z = r.ziele.first { $0.breite != nil && $0.laenge != nil }
-                    let ph = r.roh["cover"]?["ph"]?.text
-                    self.karten[k.id] = ReiseKarte(titelbild: ph?.isEmpty == false ? ph : nil, breite: z?.breite, laenge: z?.laenge,
+                    self.karten[k.id] = ReiseKarte(titelbild: r.titelbildAnzeige, breite: z?.breite, laenge: z?.laenge,
                                                    ziele: r.ziele.filter { !$0.name.isEmpty }.count)
                 }
             }

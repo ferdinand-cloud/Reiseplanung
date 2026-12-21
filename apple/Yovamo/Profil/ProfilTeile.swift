@@ -332,7 +332,7 @@ struct ReiseKachel: View {
         VStack(alignment: .leading, spacing: 6) {
             Color.clear.aspectRatio(1, contentMode: .fit)
                 .overlay {
-                    if let f = reise.fotos.last {
+                    if let f = reise.titelbild {
                         FotoFlaeche(quelle: .reise(reise: reise.id, foto: f), kante: 180)
                     } else {
                         Text(Self.kuerzel(reise.name)).font(.system(size: 28, weight: .semibold)).foregroundStyle(.white.opacity(0.9))

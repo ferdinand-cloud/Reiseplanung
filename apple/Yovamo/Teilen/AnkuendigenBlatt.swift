@@ -239,8 +239,7 @@ struct AnkuendigenBlatt: View {
         if let w = await HighlightErstellen.reiseLesen(reise.id) {
             let r = Reise(id: reise.id, roh: w)
             roh = r
-            let fotoId = w["cover"]?["ph"]?.text.flatMap { $0.isEmpty ? nil : $0 }
-                ?? (w["photos"]?.objekt?.values.flatMap { $0.textListe }.last)
+            let fotoId = r.titelbildAnzeige
             titelFoto = fotoId
             if let f = fotoId { titel = await FotoLader.shared.bild(reise: reise.id, foto: f, kante: 400) }
         }

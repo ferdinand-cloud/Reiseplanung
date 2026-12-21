@@ -51,7 +51,8 @@ public struct ReiseKopf: Identifiable, Hashable, Sendable {
     /// Foto-IDs der Reise (`tripPhotos`, aus `photos` je Ort, ohne Doppelte) – für den Fotostreifen im Profil
     public let fotos: [String]
     /// Titelbild wie `tripCover`: Motiv („mo:<id>“), Mediathek-Foto („st:trips/…/titel/…“), gewähltes Foto (`cover.ph`, wenn noch in der Reise),
-    /// Textbild (`cover.txt`) = keins, sonst das neueste Foto
+    /// Textbild (`cover.txt`) = keins, sonst das neueste Foto,
+    /// ohne Foto das passende Motiv
     public let titelbild: String?
     /// Eigene Farbe des Titelbilds (`cover.col`, „#RRGGBB“), sonst nil (dann Farbe aus der ID, `ReiseMenue.farbe`)
     public let titelFarbe: String?
@@ -100,7 +101,8 @@ public struct ReiseKopf: Identifiable, Hashable, Sendable {
         }
         self.fotos = fs
         let cover = roh["cover"]
-        self.titelbild = Titelmotive.anzeige(cover: cover, fotos: fs, reise: id)
+        self.titelbild = Titelmotive.anzeige(cover: cover, fotos: fs, reise: id,
+                                             motiv: istZiel ? nil : Titelmotive.automatisch(name: name, ziele: ziele))
         let col = cover?["col"]?.text ?? ""
         self.titelFarbe = col.isEmpty ? nil : col
         var geplant = 0
