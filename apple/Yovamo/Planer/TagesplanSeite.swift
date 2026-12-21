@@ -158,16 +158,16 @@ struct TagesplanSeite: View {
                 if k != tag { withAnimation(.smooth) { tag = k } }
             }
         }
-        .sheet(isPresented: $tagSenden) {
+        .sheet(isPresented: $tagSenden) { Group {
             if let x = ChatTeilen.tagNachricht(reise, tag: tag) {
                 AnChatSenden(uid: modell?.ich ?? "", nachricht: x.nachricht, vorschau: x.vorschau)
             }
-        }
-        .sheet(item: $gruppeSenden) { g in
+        }.blattGrund() }
+        .sheet(item: $gruppeSenden) { g in Group {
             if let x = ChatTeilen.gruppeNachricht(reise, gruppe: g.id) {
                 AnChatSenden(uid: modell?.ich ?? "", nachricht: x.nachricht, vorschau: x.vorschau)
             }
-        }
+        }.blattGrund() }
         .sheet(item: $tagesGruppeWahl) { g in
             GruppeAmTagBlatt(reise: reise, tag: tag, gruppe: g.id) { a in reiseAendern(a, modell, frage: $frage, meldung: $meldung) }
         }

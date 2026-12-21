@@ -550,13 +550,13 @@ struct OrteNachtragenBlatt: View {
                     .disabled(n == 0 || laeuft || sucht)
             }
         }
-        .sheet(isPresented: $suche) {
+        .sheet(isPresented: $suche) { Group {
             OrtSucheAnsicht(titel: "Ort nachtragen", umgebung: umgebung) { t in
                 let k = Kandidat(name: t.name, adresse: t.adresse, kategorie: t.kategorie, lage: Lage(breite: t.breite, laenge: t.laenge))
                 if NachgetragenSeite.doppelt(aktuell, name: k.name, lage: k.lage) { meldung = "„\(k.name)“ ist schon in der Reise." }
                 else { sichern([k], schliessenDanach: false) }
             }
-        }
+        }.blattGrund() }
         .fileImporter(isPresented: $datei, allowedContentTypes: Self.dateiArten) { r in
             if case .success(let url) = r { dateiLesen(url) }
         }

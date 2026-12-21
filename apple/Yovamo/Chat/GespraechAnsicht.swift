@@ -420,7 +420,7 @@ struct GespraechAnsicht: View {
                 }
             }
         }
-        .sheet(item: $teilenInhalt) { t in TeilenBlatt(dinge: t.dinge).presentationDetents([.medium, .large]) }
+        .sheet(item: $teilenInhalt) { t in Group { TeilenBlatt(dinge: t.dinge).presentationDetents([.medium, .large]) }.blattGrund() }
         .sheet(isPresented: $plusOffen) {
             ChatPlusBereich(modell: modell, reisen: reisen, chatMitglieder: c?.mitglieder ?? cid.split(separator: "_").map(String.init),
                             hd: hd, hdUmschalten: { hdUmschalten() }) { w in
@@ -490,9 +490,9 @@ struct GespraechAnsicht: View {
                 }
             }
         }
-        .sheet(isPresented: $umfrageNeu) {
+        .sheet(isPresented: $umfrageNeu) { Group {
             UmfrageNeu { frage, antworten, mehrere in umfrageSenden(frage, antworten, mehrere) }
-        }
+        }.blattGrund() }
         .navigationDestination(isPresented: $infoOffen) {
             ChatInfo(cid: cid, modell: modell, g: g, reisen: reisen, zurListe: zurListe) { id in
                 infoOffen = false
@@ -548,7 +548,7 @@ struct GespraechAnsicht: View {
                 }
             }
         }
-        .sheet(item: $pdf) { d in ChatPDF(cid: cid, dokument: d) }
+        .sheet(item: $pdf) { d in Group { ChatPDF(cid: cid, dokument: d) }.blattGrund() }
         // Nachrichteninfo als Seite von rechts (Entwurf A, Ferdinand 19.12.2026; vorher Bereich von unten)
         .fullScreenCover(item: $info) { m in
             SeiteVonRechts { zu in

@@ -38,6 +38,7 @@ enum Bewegung {
 /// alle anderen Bereiche bleiben ohne Auswahl, damit beim Ziehen und Einrasten nichts im Inhalt neu rechnet.
 private struct BereichHoehen: ViewModifier {
     let nurHoch: Bool
+    var nurMittel = false
     let klein: CGFloat?
     let hoehe: Binding<PresentationDetent>?
     let stufeMelden: Bool
@@ -48,6 +49,7 @@ private struct BereichHoehen: ViewModifier {
     @State private var eigene = BereichStufe(.medium)
 
     private var stufen: Set<PresentationDetent> {
+        if nurMittel { return [.medium] }
         var h: Set<PresentationDetent> = nurHoch ? [.large] : [.medium, .large]
         if let klein { h.insert(.height(klein)) }
         return h
@@ -58,11 +60,11 @@ private struct BereichHoehen: ViewModifier {
         if let stufe {
             let _ = stufe.wert   // Stufenwechsel von außen (Bereich kommt hoch zurück) erreicht so die Auswahl
             content
-                .environment(\.imBereich, !nurHoch)
+                .environment(\.imBereich, !nurHoch && !nurMittel)
                 .presentationDetents(h, selection: Binding(get: { stufe.wert }, set: { stufe.wert = $0 }))
         } else if let hoehe {
             content
-                .environment(\.imBereich, !nurHoch)
+                .environment(\.imBereich, !nurHoch && !nurMittel)
                 .presentationDetents(h, selection: hoehe)
         } else if !nurHoch && (stufeMelden || klein != nil) {
             let e = eigene
@@ -73,7 +75,7 @@ private struct BereichHoehen: ViewModifier {
                 .presentationDetents(h, selection: Binding(get: { e.wert }, set: { e.wert = $0 }))
         } else {
             content
-                .environment(\.imBereich, !nurHoch)
+                .environment(\.imBereich, !nurHoch && !nurMittel)
                 .presentationDetents(h)
         }
     }
@@ -130,15 +132,17 @@ extension View {
     /// `klein`: zusätzliche kleine Raststufe (Web Ortskarte `cardMini`: nur Kopf und Knopfleiste, weiter ziehen schließt)
     /// `stufe`: wie `hoehe`, aber als feste Klasse (Stufenwechsel rechnet nur den Bereich, nicht den Besitzer neu)
     /// `stufeMelden`: gewählte Stufe an den Inhalt geben (nur Ortskarte, für `.scrolltErstHoch()`)
-    func bereich(karteFrei: Bool = false, nurHoch: Bool = false, klein: CGFloat? = nil, hoehe: Binding<PresentationDetent>? = nil, stufeMelden: Bool = false, stufe: BereichStufe? = nil) -> some View {
+    /// `nurMittel`: nur EINE Höhe (halbhoch), der Inhalt scrollt darin (Kommentare am Foto, Ferdinand 21.12.2026 „keine zwei Größen“)
+    func bereich(karteFrei: Bool = false, nurHoch: Bool = false, nurMittel: Bool = false, klein: CGFloat? = nil, hoehe: Binding<PresentationDetent>? = nil, stufeMelden: Bool = false, stufe: BereichStufe? = nil) -> some View {
         self
             .environment(\.imBlatt, true)
-            .modifier(BereichHoehen(nurHoch: nurHoch, klein: klein, hoehe: hoehe, stufeMelden: stufeMelden, stufe: stufe))
+            .modifier(BereichHoehen(nurHoch: nurHoch, nurMittel: nurMittel, klein: klein, hoehe: hoehe, stufeMelden: stufeMelden, stufe: stufe))
             .presentationDragIndicator(.visible)
             .presentationBackgroundInteraction(karteFrei ? .enabled(upThrough: .medium) : .disabled)
             // Wischen im Inhalt ändert erst die Höhe, gescrollt wird in der hohen Stufe (Apples Standard, wie Apple Karten;
-            // Ferdinand 18.12.2026 – vorher `.scrolls`: halbhoch scrollte der Inhalt, die hohe Stufe ging kaum auf)
-            .presentationContentInteraction(.resizes)
+            // Ferdinand 18.12.2026 – vorher `.scrolls`: halbhoch scrollte der Inhalt, die hohe Stufe ging kaum auf).
+            // Mit nur einer Höhe scrollt der Inhalt sofort.
+            .presentationContentInteraction(nurMittel ? .scrolls : .resizes)
             .modifier(BlattObenMelden(aktiv: karteFrei))
             .modifier(BlattGrund(aktiv: true))
     }

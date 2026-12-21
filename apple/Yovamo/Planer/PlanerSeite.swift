@@ -54,9 +54,9 @@ struct PlanerSeite: View {
         .sheet(item: $flugOffen) { w in
             FlugBlatt(reise: reise, flug: w.flug) { a in reiseAendern(a, modell, frage: $frage, meldung: $meldung) }
         }
-        .sheet(isPresented: $zielSuche) {
+        .sheet(isPresented: $zielSuche) { Group {
             OrtSucheAnsicht(titel: "Reiseziel suchen") { t in zielHinzu(t) }
-        }
+        }.blattGrund() }
         .confirmationDialog("Alle Nächte sind vergeben", isPresented: Binding(get: { neuesZiel != nil }, set: { if !$0 { neuesZiel = nil } }),
                             titleVisibility: .visible, presenting: neuesZiel) { t in
             Button("Reise um 1 Nacht verlängern") { zielSpeichern(t, .verlaengern) }

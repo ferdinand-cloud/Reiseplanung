@@ -80,9 +80,9 @@ struct ReiseSeite: View {
         .fullScreenCover(isPresented: $rueckblick) {
             ReiseRueckblickSeite(reise: reise, beobachter: beobachter).environment(modell)
         }
-        .sheet(isPresented: $gemerkt) {
+        .sheet(isPresented: $gemerkt) { Group {
             GemerktListe(reise: reise) { _ in }.environment(modell)
-        }
+        }.blattGrund() }
         .sheet(isPresented: $einladen) {
             if let m = modell { EinladenBlatt(modell: m, alsBeobachter: !m.darfVerwalten) }
         }

@@ -49,6 +49,8 @@ struct FotoGalerie: View {
     @State private var gezoomt = false
     @State private var knoepfe = true
     @State private var kommentare: FotoQuelle?
+    /// Höhe des offenen Kommentar-Bereichs (folgt beim Ziehen am Griff); 0 = zu
+    @State private var kommentarHoehe: CGFloat = 0
 
     /// Bisherige Schnittstelle (Reisefotos einer Reise)
     init(reise: String, fotos: [String], aktuell: String, texte: [String: FotoText] = [:], modell: ReiseModell? = nil) {
@@ -99,8 +101,12 @@ struct FotoGalerie: View {
                 .ignoresSafeArea()
                 .scaleEffect(1 - fortschritt * 0.35)
                 .offset(zug)
+                // Kommentare offen: Foto verkleinert sich flüssig in den Platz über dem Bereich (wie Instagram, Ferdinand 21.12.2026)
+                .scaleEffect(kommentarMass(geo).s, anchor: .top)
+                .offset(y: kommentarMass(geo).y)
+                .animation(Bewegung.bereich, value: kommentarMass(geo).s)
 
-                if knoepfe && !zieht {
+                if knoepfe && !zieht && kommentare == nil {
                     Bedienung(quelle: aktuell, text: texte[aktuell], sozial: sozial, modell: modell, beitrag: beitraege[aktuell],
                               anzahl: sichtbar.count, nummer: (sichtbar.firstIndex(of: aktuell) ?? 0) + 1,
                               schliessen: { schliessen() },
@@ -114,12 +120,22 @@ struct FotoGalerie: View {
         .statusBarHidden(!knoepfe || zieht)
         .sheet(item: $kommentare) { q in
             if case let .reise(r, f) = q {
-                FotoKommentareBereich(reise: r, foto: f)
-                    .presentationDetents([.medium, .large])
-                    .presentationDragIndicator(.visible)
+                FotoKommentareBereich(reise: r, foto: f)   // Höhen und Grund über `.bereich()` im Bereich selbst
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height + $0.safeAreaInsets.bottom } action: { kommentarHoehe = $0 }
             }
         }
         .onChange(of: aktuell) { gezoomt = false }
+        .onChange(of: kommentare) { _, k in if k == nil { kommentarHoehe = 0 } }
+    }
+
+    /// Verkleinerung und Lage des Fotos bei offenen Kommentaren: es passt genau zwischen Statusleiste und Oberkante des Bereichs
+    private func kommentarMass(_ geo: GeometryProxy) -> (s: CGFloat, y: CGFloat) {
+        guard kommentare != nil, kommentarHoehe > 0 else { return (1, 0) }
+        let oben = geo.safeAreaInsets.top
+        let ganz = geo.size.height + oben + geo.safeAreaInsets.bottom
+        let frei = ganz - kommentarHoehe - oben - 16
+        guard frei > 80 else { return (max(80, frei) / ganz, oben + 8) }
+        return (min(1, frei / ganz), oben + 8)
     }
 
     /// ohne gelöschte Fotos (Löschen in der Ansicht)
@@ -250,11 +266,11 @@ private struct Bedienung: View {
             if sozial, case let .reise(r, f) = quelle { zaehler.beobachten(reise: r, foto: f) }
         }
         .onDisappear { zaehler.stoppen() }
-        .sheet(isPresented: $chatOffen) {
+        .sheet(isPresented: $chatOffen) { Group {
             if case let .reise(r, f) = quelle {
                 FotoAnChatSenden(uid: Auth.auth().currentUser?.uid ?? "", reise: r, foto: f)
             }
-        }
+        }.blattGrund() }
         .alert("Text zum Foto", isPresented: $textFrage) {
             TextField("Text", text: $textEntwurf, axis: .vertical)
             Button("Abbrechen", role: .cancel) {}
@@ -462,11 +478,11 @@ private struct BeitragKnoepfe: View {
         }
         .task(id: b.id) { spots.laden(b) }
         .sheet(isPresented: $bewertungen) { BewertungenBlatt(v: v).bereich() }
-        .sheet(isPresented: $chatSenden) {
+        .sheet(isPresented: $chatSenden) { Group {
             AnChatSenden(uid: ich, nachricht: ["place": ChatTeilen.ort(name: b.name, kategorie: b.kategorie, breite: b.breite ?? 0, laenge: b.laenge ?? 0,
                                                                       adresse: b.adresse ?? "", reise: b.reise, bewertung: b.bewertung)],
                          vorschau: b.name)
-        }
+        }.blattGrund() }
     }
 }
 

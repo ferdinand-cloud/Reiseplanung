@@ -172,7 +172,7 @@ struct ChatSucheLeiste: View {
         }
         .padding(.horizontal, 12)
         .padding(.bottom, 8)
-        .sheet(isPresented: $kalender) {
+        .sheet(isPresented: $kalender) { Group {
             // Bereich von unten: Titel mittig, × rechts; Tag antippen springt sofort (wie WhatsApp)
             NavigationStack {
                 DatePicker("Tag", selection: $tag, in: ...Date(), displayedComponents: .date)
@@ -188,7 +188,7 @@ struct ChatSucheLeiste: View {
                 kalender = false
                 Task { try? await Task.sleep(for: .milliseconds(300)); zumTag(t) }
             }
-        }
+        }.blattGrund() }
     }
 
     private func pfeil(_ symbol: String, _ text: String, id: String, aus: Bool, _ tun: @escaping () -> String?) -> some View {

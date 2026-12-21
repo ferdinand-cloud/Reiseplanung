@@ -498,10 +498,10 @@ struct StoryBearbeiten: View {
         .statusBarHidden()
         .presentationBackground(.black)
         .environment(\.colorScheme, .dark)
-        .sheet(isPresented: $stickerOffen) { stickerWahl }
-        .sheet(isPresented: $personWahl, onDismiss: personUebernehmen) {
+        .sheet(isPresented: $stickerOffen) { Group { stickerWahl }.blattGrund() }
+        .sheet(isPresented: $personWahl, onDismiss: personUebernehmen) { Group {
             PersonenWahl(ich: ich, gewaehlt: $person, titel: "Person", hoechstens: 1)
-        }
+        }.blattGrund() }
         .confirmationDialog("Änderungen verwerfen?", isPresented: $verwerfenFrage, titleVisibility: .visible) {
             Button("Verwerfen", role: .destructive) { schliessen() }
             Button("Weiter bearbeiten", role: .cancel) {}

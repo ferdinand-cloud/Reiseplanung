@@ -498,9 +498,9 @@ struct MitteilungenSeite: View {
         }
         .navigationTitle("Mitteilungen")
         .navigationBarTitleDisplayMode(.large)
-        .sheet(item: $ortZiel) { z in
+        .sheet(item: $ortZiel) { z in Group {
             MitteilungOrtAnsicht(ziel: z, uid: uid, beobachter: koepfe.first { $0.id == z.reise }?.istBeobachter(uid) ?? false)
-        }
+        }.blattGrund() }
         .fullScreenCover(item: $fotoZiel) { z in
             MitteilungOrtAnsicht(ziel: z, uid: uid, beobachter: koepfe.first { $0.id == z.reise }?.istBeobachter(uid) ?? false)
         }

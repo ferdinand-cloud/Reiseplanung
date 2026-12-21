@@ -169,12 +169,12 @@ struct GemerktListe: View {
                     return nil
                 }
             }
-            .sheet(isPresented: $sucheOffen) {
+            .sheet(isPresented: $sucheOffen) { Group {
                 OrtSucheAnsicht(titel: "Ort merken", umgebung: umgebung) { t in merken(t) }
-            }
-            .sheet(isPresented: $zieleOffen) {
+            }.blattGrund() }
+            .sheet(isPresented: $zieleOffen) { Group {
                 ZieleUebernehmenBlatt(reise: aktuell).environment(modell)
-            }
+            }.blattGrund() }
             .confirmationDialog("Ort löschen?", isPresented: Binding(get: { loeschen != nil }, set: { if !$0 { loeschen = nil } }),
                                 titleVisibility: .visible, presenting: loeschen) { o in
                 Button("Löschen", role: .destructive) { reiseAendern(.gemerkt(.loeschen(ort: o.id)), modell, frage: $frage, meldung: $meldung) }

@@ -58,9 +58,9 @@ struct OrtBlatt: View {
             OrtInhalt(reise: aktuell, ort: ort, tag: tag, imChat: teilbar ? { teilen = true } : nil, kopfKnoepfe: AnyView(kopfKnoepfe))
                 // Web: Tavi und × stehen in der Zeile des Titels (keine eigene Leiste darüber, spart ~50 pt)
                 .toolbar(.hidden, for: .navigationBar)
-                .sheet(isPresented: $teilen) {
+                .sheet(isPresented: $teilen) { Group {
                     AnChatSenden(uid: modell?.ich ?? "", nachricht: ["place": chatOrt], vorschau: ort.name)
-                }
+                }.blattGrund() }
         }
         .speicherMeldung($meldung)
         .modifier(EigeneHoehen(aktiv: !imBereich))
