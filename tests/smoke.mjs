@@ -17468,7 +17468,7 @@ await test("Karte warm wie im Design Papier (auch im bisherigen Design): Land cr
   await rp(`document.documentElement.removeAttribute("data-theme")`);
 });
 
-await test("Ort-Detail als Bereich von unten (Entwurf A · Alles untereinander): runde Knöpfe, Fotoraster, Abschnitte Notiz · Bewertungen · Infos · Kommentare, scrollbar, Feld fest unten über der Tastatur, Sichtbarkeit als Glas-Menü", async () => {
+await test("Ort-Detail als Bereich von unten (einheitlicher Aufbau A, 21.12.2026): Knopfleiste wie die kleine Ortskarte, Fotoreihe mit Kachel „Foto“, Abschnitte Bewertungen · Infos · Planung · Notiz · Kommentare, scrollbar, Feld fest unten über der Tastatur, Sichtbarkeit als Glas-Menü", async () => {
   // Ferdinand 07.12.2026: Detail-Pop-up war „zu viel los, zu unübersichtlich“ → Entwurf 1 gewählt
   await seed();
   const NOTE = "Sehr lecker! Beim Bestellen darauf achten, dass man das Pastrami bestellt, aber nicht als Sandwich, sondern als Baguettebrot! Sonst bekommt man es zwischen zwei dünnen Scheiben und das wäre schade.";
@@ -17484,26 +17484,28 @@ await test("Ort-Detail als Bereich von unten (Entwurf A · Alles untereinander):
     if(SHOTS && vp.width===390) for(const y of [520, 2000]){ await page.evaluate(y => { document.querySelector("#jPop .jp-body").scrollTop = y; }, y); await page.waitForTimeout(150); await shot("ort-detail-390-gescrollt-"+y); await page.evaluate(() => { document.querySelector("#jPop .jp-body").scrollTop = 0; }); }
     const r = await page.evaluate(() => { const el = document.querySelector("#jPop"), c = el.querySelector(".ag-card.jp"), cr = c.getBoundingClientRect(), q = s => { const e = el.querySelector(s); return e ? e.getBoundingClientRect() : null; };
       const ks = [...el.querySelectorAll(".jp-kl > .jp-k:not(.jq-r)")].map(e => e.getBoundingClientRect()), kr = el.querySelector(".jp-kl > .jq-r .jq-rt"), x = el.querySelector(".jp-wrap > .ag-x").getBoundingClientRect(), ht = q(".jp-ht");
-      const gr = el.querySelector(".jp-phs .jp-grid"), add = el.querySelector(".jp-phs .jp-h .jp-add"), nt = el.querySelector("#nText"), bd = el.querySelector(".jp-body"), ko = [...el.querySelectorAll(".jp-kl.jp-rk > .jp-k > .jp-o")].map(e => e.getBoundingClientRect());
+      const gr = el.querySelector(".jp-phs .jp-grid"), add = el.querySelector(".jp-phs .jp-grid > .jp-add"), nt = el.querySelector("#nText"), bd = el.querySelector(".jp-body"), kl = q(".jp-kl"), pr = [...el.querySelectorAll(".jp-pls .jp-row")].map(e => e.textContent), gx = gr ? [...gr.children].map(e => { const b = e.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)]; }) : [];
       const glas = getComputedStyle(c).backdropFilter || getComputedStyle(c).webkitBackdropFilter || "";
       const cut = [...el.querySelectorAll(".jp-body *, .jp-cmf *")].filter(e => e.offsetParent && !e.children.length && e.textContent.trim() && e.tagName!=="TEXTAREA" && (e.scrollWidth > e.clientWidth + 1 && /hidden|clip/.test(getComputedStyle(e).overflowX))).map(e => e.textContent.trim().slice(0, 30));
       return {jpsh:el.classList.contains("jpsh"), l:cr.left, r:cr.right, b:cr.bottom, top:cr.top, W:innerWidth, H:innerHeight, glas:/blur/.test(glas), bg:getComputedStyle(el).backdropFilter,
-        ord:[".jp-head", ".jp-ql", ".jp-kl", ".jp-phs", ".jp-nsw", ".jp-rvs", ".jp-infs", ".jp-cms"].map(s => { const b = q(s); return b ? Math.round(b.top) : null; }),
-        nk:ks.length + 1, rt1:kr && kr.getBoundingClientRect().height < 20 && kr.scrollWidth <= kr.clientWidth + 1, kw:ks.map(k => Math.round(k.width)), kTop:ks.map(k => Math.round(k.top)), kv:(el.querySelector(".jp-kv")||{}).textContent,
-        xIn:x.top >= cr.top && x.right <= cr.right, xFree:ht && ht.right <= x.left + 1, grid:!!gr && gr.querySelectorAll("[data-act=phview]").length > 0, add:!!add, rund:ko.length===5 && ko.every(k => Math.round(k.width)===52 && Math.round(k.height)===52), scroll:bd.scrollHeight > bd.clientHeight + 20, hs:[...el.querySelectorAll(".jp-h > span:first-child")].map(e => e.textContent), rows:el.querySelectorAll(".jp-rvs .jp-row").length, gm:!!el.querySelector(".jp-infs a.jp-gm[href*='google.com/maps']"),
+        ord:[".jp-head", ".jp-ql", ".jp-kl", ".jp-phs", ".jp-rvs", ".jp-infs", ".jp-pls", ".jp-nsw", ".jp-cms"].map(s => { const b = q(s); return b ? Math.round(b.top) : null; }),
+        nk:ks.length + 1, rt1:kr && kr.getBoundingClientRect().height < 20 && kr.scrollWidth <= kr.clientWidth + 1, kw:ks.map(k => Math.round(k.width)), kTop:ks.map(k => Math.round(k.top)), kv:(el.querySelector(".jp-pls .jp-kv .jp-pvl")||{}).textContent, pr, gx, klBg:getComputedStyle(el.querySelector(".jp-kl")).backgroundColor, klW:kl.width, cW:cr.width, alt:el.querySelectorAll(".jp-rk, .jp-o, .jp-kl .jp-kv").length,
+        xIn:x.top >= cr.top && x.right <= cr.right, xFree:ht && ht.right <= x.left + 1, grid:!!gr && gr.querySelectorAll("[data-act=phview]").length > 0, add:!!add, scroll:bd.scrollHeight > bd.clientHeight + 20, hs:[...el.querySelectorAll(".jp-h > span:first-child")].map(e => e.textContent), rows:el.querySelectorAll(".jp-rvs .jp-row").length, gm:!!el.querySelector(".jp-infs a.jp-gm[href*='google.com/maps']"),
         ntOk:nt && nt.scrollHeight <= nt.clientHeight + 2, ntV:nt && nt.value.length, cut, cms:el.querySelectorAll("#cmList .cm.ig").length, hrt:el.querySelectorAll("#cmList .cm-hrt").length, more:(el.querySelector("#cmList [data-act=cmmore]") || {}).textContent || "",
         fIn:!!el.querySelector(".jp-body #cmForm"), f:q("#cmForm"), sh:(el.querySelector(".jp-cmsh")||{}).textContent, upper:[...el.querySelectorAll(".jp-lbl")].some(e => getComputedStyle(e).textTransform==="uppercase"),
         rv:el.querySelectorAll(".rvisl .rvc").length, old:el.querySelectorAll(".vis-seg, .cmshrow, .rvseg").length}; });
     const m = vp.width+": "+JSON.stringify(r);
     const jL = await LIFT(); ok(r.jpsh && r.l <= (jL ? 8.5 : 0.5) && r.r >= r.W - (jL ? 8.5 : 0.5) && r.b >= r.H - jL - 0.5 && r.top > 40, "nicht als Bereich von unten angedockt (oben Karte frei) "+m);
     ok(!r.glas && r.bg==="none", "Fläche nicht im ÖPNV-Stil (fester Grund ohne Glas, 20.12.2026) oder Hintergrund unscharf "+m);
-    ok(r.ord.every((y, i) => y!==null && (!i || y > r.ord[i-1])), "Reihenfolge Kopf → Zeile → Knöpfe → Fotos → Notiz → Bewertungen → Infos → Kommentare stimmt nicht "+m);
-    ok(r.nk===5 && Math.max(...r.kw) - Math.min(...r.kw) <= 1 && new Set(r.kTop).size===1 && r.kv==="Freunde" && r.rund, "Knöpfe nicht 5 runde 52-px-Knöpfe gleich verteilt mit „Freunde“ "+m);
+    ok(r.ord.every((y, i) => y!==null && (!i || y > r.ord[i-1])), "Reihenfolge Kopf → Zeile → Knopfleiste → Fotos → Bewertungen → Infos → Planung → Notiz → Kommentare stimmt nicht "+m);
+    ok(r.nk===4 && Math.max(...r.kw) - Math.min(...r.kw) <= 1 && new Set(r.kTop).size===1 && r.alt===0 && /255, 255, 255/.test(r.klBg) && r.klW >= r.cW - 40, "Knopfleiste nicht EINE weiße Leiste mit 4 Feldern (Erledigt · Bewertung · Route · Mehr) wie an der kleinen Ortskarte "+m);
+    ok(r.pr.length===2 && /Uhrzeit/.test(r.pr[0]) && /Sichtbar für/.test(r.pr[1]) && r.kv==="Freunde", "Insel „Planung“ ohne die Zeilen Uhrzeit und Sichtbar für (Freunde) "+m);
+    ok(r.gx.length===3 && new Set(r.gx.map(g => g[1])).size===1 && r.gx[0][2] > 100 && Math.abs(r.gx[0][2] - r.gx[1][2]) <= 1 && r.gx[2][2] >= 60 && r.gx[2][2] <= 80 && r.gx[2][0] > r.gx[1][0], "Fotoreihe: zwei gleich breite Fotos nebeneinander und rechts die Kachel „Foto“ erwartet "+m);
     ok(r.scroll && ["Notiz", "Bewertungen", "Infos", "Kommentare"].every(t => r.hs.includes(t)), "nicht ausführlich mit Abschnitten oder nicht scrollbar "+m);
     ok(r.rows >= 1 && r.gm, "Bewertung je Person oder Google-Maps-Zeile fehlt "+m);
     ok(r.rt1, "Bewertung „Outstanding“ bricht mitten im Wort um "+m);
     ok(r.xIn && r.xFree, "× nicht frei oben rechts "+m);
-    ok(r.grid && r.add, "Fotoraster oder „Hinzufügen“ in der Überschrift fehlt "+m);
+    ok(r.grid && r.add, "Fotoraster oder Kachel „Foto“ fehlt "+m);
     ok(r.ntOk && r.ntV > 150, "Notiz angeschnitten (Feld wächst nicht mit) "+m);
     ok(!r.cut.length, "Text angeschnitten: "+r.cut.join(", "));
     ok(r.cms===1 && r.hrt===1 && /1 Antwort ansehen/.test(r.more), "Kommentare nicht wie in der Foto-Ansicht (Herz, Antworten zugeklappt wie Instagram, 11.12.) "+m);
@@ -17537,15 +17539,15 @@ await test("Ort-Detail als Bereich von unten (Entwurf A · Alles untereinander):
   const kb = await page.evaluate(() => { const f = document.querySelector("#cmIn").getBoundingClientRect(), c = document.querySelector("#jPop .ag-card").getBoundingClientRect(); return {fb:f.bottom, ft:f.top, cb:c.bottom, ct:c.top}; });
   ok(kb.fb <= 844 - 336 && kb.ft > 60 && kb.cb >= 843, "Kommentarfeld unter der Tastatur oder Fläche nicht angedockt "+JSON.stringify(kb));
   await page.evaluate(() => { document.activeElement.blur(); delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); }); await page.waitForTimeout(300);
-  // Ansicht: 3 Felder, Sichtbarkeit nur lesend, keine Foto-Kachel
+  // Ansicht (Gehmodus): 3 Felder Bewertung · Route · Mehr, Sichtbarkeit nur lesend in der leisen Zeile, keine Foto-Kachel, keine Insel „Planung“
   await rp(`closeJPop(); setTripMode("view"); renderAll(); openJPop("p4", dayOf("p4")); true`); await page.waitForTimeout(350);
   await shot("ort-detail-ansicht");
-  const v = await page.evaluate(() => { const el = document.querySelector("#jPop"); return {n:el.querySelectorAll(".jp-kl > .jp-k").length, ro:el.querySelectorAll(".jp-kl .vis-ro").length, vm:el.querySelectorAll("[data-act=jpvm]").length, add:el.querySelectorAll(".jp-add").length, ro2:!!el.querySelector("#nText[readonly]")}; });
-  ok(v.n===3 && v.vm===0 && v.add===0 && v.ro2, "Ansicht nicht ruhig (3 Felder, nichts bearbeitbar) "+JSON.stringify(v));
-  // runde Knöpfe gleichmäßig verteilt, auch mit gesetzter Bewertung (Ferdinand 08.12.: „Alignment“)
-  const al = await page.evaluate(() => { const c = document.querySelector("#jPop .ag-card.jp").getBoundingClientRect(), xs = [...document.querySelectorAll("#jPop .jp-rk .jp-o")].map(e => { const r = e.getBoundingClientRect(); return r.left + r.width/2; }); return {xs, mid:c.left + c.width/2}; });
-  const dd = al.xs.slice(1).map((x, i) => x - al.xs[i]);
-  ok(al.xs.length===3 && Math.max(...dd) - Math.min(...dd) <= 2 && Math.abs(al.xs[1] - al.mid) <= 2, "runde Knöpfe ungleich verteilt: "+JSON.stringify(al));
+  const v = await page.evaluate(() => { const el = document.querySelector("#jPop"); return {n:el.querySelectorAll(".jp-kl > .jp-k").length, go:el.querySelectorAll(".jp-kl > [data-act=go]").length, ro:el.querySelectorAll(".jp-ql .vis-ro").length, pls:el.querySelectorAll(".jp-pls").length, vm:el.querySelectorAll("[data-act=jpvm]").length, add:el.querySelectorAll(".jp-add").length, ro2:!!el.querySelector("#nText[readonly]")}; });
+  ok(v.n===3 && v.go===1 && v.ro===1 && v.pls===0 && v.vm===0 && v.add===0 && v.ro2, "Ansicht nicht ruhig (3 Felder mit Route, Sichtbarkeit lesend, nichts bearbeitbar) "+JSON.stringify(v));
+  // Beobachter: keine Route (Privatsphäre: Beobachter ohne Routen)
+  await rp(`closeJPop(); setTripMode("edit"); META[S.cur] = META[S.cur] || {}; var m0 = META[S.cur], v0 = m0.viewers; m0.viewers = [acct.user.uid]; renderAll(); openJPop("p4", dayOf("p4")); window.__v0 = v0; true`); await page.waitForTimeout(300);
+  ok(await page.locator("#jPop .jp-kl > [data-act=go]").count()===0, "Beobachter sieht „Route“ in den Ort-Details");
+  await rp(`closeJPop(); META[S.cur].viewers = window.__v0; setTripMode("view"); renderAll(); openJPop("p4", dayOf("p4")); true`); await page.waitForTimeout(300);
   // × und Stift: deckendes helles Glas, auch über dunklen Fotos sichtbar (Ferdinand 08.12.)
   const xb = await page.evaluate(() => [...document.querySelectorAll("#jPop .jp-wrap > .ag-x, #jPop .jp-wrap > .edpen")].map(e => { const m = getComputedStyle(e).backgroundColor.match(/[\d.]+/g).map(Number); return (m[3]===undefined ? 1 : m[3]) >= .8 && m[0] > 200; }));
   ok(xb.length===2 && xb.every(Boolean), "× oder Stift nicht deckend hell: "+JSON.stringify(xb));
@@ -17574,6 +17576,33 @@ await test("Ortskarte: × und Stift liegen in der Titelzeile der Karte und fahre
   await page.locator("#card .x").click(); await page.waitForTimeout(300);
   ok(await rp(`$("card").hidden`), "× schließt die Karte nicht");
 });
+await test("Ortskarte einheitlich (Aufbau A, 21.12.2026): Gehmodus mit Route in der Knopfleiste (klein und groß), Beobachter ohne Route, Groß hat dieselbe Leiste statt runder Knöpfe", async () => {
+  // Ferdinand 21.12.2026: Ortskarte in Web und iPhone gleich; im Web fehlte die Route in der Ansicht, Groß hatte runde Einzelknöpfe statt der Leiste
+  await seed();
+  await rp(`setTripMode("view"); renderAll(); sel = null; select("p4"); true`); await page.waitForTimeout(400);
+  await shot("ortskarte-a-gehmodus-klein");
+  const k = await page.evaluate(() => [...document.querySelectorAll("#card .ctiles .jp-tile")].filter(b => b.offsetParent).map(b => b.dataset.act || "bewertung"));
+  ok(k.includes("go") && k.includes("jpedit") && k.includes("cardmore") && !k.includes("done"), "Gehmodus klein: Route · Details · Mehr erwartet (ohne Abhaken): "+k.join(","));
+  await rp(`sel = null; renderCard(); openJPop("p4", dayOf("p4")); true`); await page.waitForTimeout(450);
+  await shot("ortskarte-a-gehmodus-gross");
+  const g = await page.evaluate(() => { const el = document.querySelector("#jPop"), l = el.querySelector(".jp-kl").getBoundingClientRect(), c = el.querySelector(".ag-card.jp").getBoundingClientRect();
+    return {acts:[...el.querySelectorAll(".jp-kl > .jp-k")].map(b => b.dataset.act || "bewertung"), rund:el.querySelectorAll(".jp-rk, .jp-o").length, breit:l.width >= c.width - 40, pls:el.querySelectorAll(".jp-pls").length}; });
+  ok(g.acts.includes("go") && g.acts.includes("jpmore") && !g.acts.includes("done") && g.rund===0 && g.breit && g.pls===0, "Gehmodus groß: Leiste mit Route · Mehr über die Breite, keine runden Knöpfe, keine Planung: "+JSON.stringify(g));
+  // Route öffnet die Navigations-Vorschau auch in der Ansicht
+  await click("#jPop .jp-kl > [data-act=go]"); await page.waitForTimeout(400);
+  ok(await rp(`!!goSt`), "Route öffnet in der Ansicht nichts");
+  await rp(`closeCatPop(); closeJPop(); true`); await page.waitForTimeout(200);
+  // Bearbeiten groß: Abhaken · Route · Mehr in der Leiste, Zeilen Uhrzeit und Sichtbar für
+  await rp(`setTripMode("edit"); renderAll(); openJPop("p4", dayOf("p4")); true`); await page.waitForTimeout(450);
+  await shot("ortskarte-a-bearbeiten-gross");
+  const e = await page.evaluate(() => { const el = document.querySelector("#jPop"); return {acts:[...el.querySelectorAll(".jp-kl > .jp-k")].map(b => b.dataset.act || "bewertung"), rows:[...el.querySelectorAll(".jp-pls .jp-row")].map(r => r.querySelector("b").textContent), time:!!el.querySelector(".jp-pls input[type=time][data-act=time]")}; });
+  ok(e.acts[0]==="done" && e.acts.includes("go") && e.acts.includes("jpmore") && !e.acts.includes("jpvm") && e.rows.join("|")==="Uhrzeit|Sichtbar für" && e.time, "Bearbeiten groß: Leiste oder Zeilen Uhrzeit · Sichtbar für falsch: "+JSON.stringify(e));
+  // Beobachter: keine Route (klein und groß)
+  await rp(`closeJPop(); META[S.cur] = META[S.cur] || {}; window.__v1 = META[S.cur].viewers; META[S.cur].viewers = [acct.user.uid]; renderAll(); sel = null; select("p4"); true`); await page.waitForTimeout(400);
+  ok(await page.locator("#card .ctiles [data-act=go]").count()===0, "Beobachter sieht Route an der kleinen Ortskarte");
+  await rp(`META[S.cur].viewers = window.__v1; sel = null; renderAll(); true`);
+});
+
 await test("Stift im Ansichtsmodus: Ortskarte, Details und Tageskopf starten das Bearbeiten an derselben Stelle (nicht für Beobachter)", async () => {
   // Ferdinand 07.12.: Besitzer, Admins und Mitreisende sollen in der Ansicht per Stift direkt bearbeiten (Fotos, Notizen …)
   await seed();

@@ -6668,16 +6668,6 @@ body.k2e #tripMenu{background:rgba(244,244,247,.97)}
 #jPop.jpsh .jp-h .jp-pv{margin-left:auto;padding:2px 0;background:none !important;font:500 12.5px/1.2 var(--f-body);color:var(--muted)}
 #jPop.jpsh .jp-h .jp-pv svg,#jPop.jpsh .jp-h .jp-pv .lk{color:var(--jm)}
 /* runde Knöpfe */
-#jPop.jpsh .jp-kl.jp-rk{justify-content:space-between;gap:2px;padding:2px 0 0;background:none;border-radius:0}
-#jPop.jpsh .jp-rk .jp-k{flex:1 1 0;gap:6px;padding:0;border-radius:0;background:none !important;font:500 12px/1.2 var(--f-body);color:var(--jt)}
-#jPop.jpsh .jp-rk .jp-k::before{display:none !important}
-#jPop.jpsh .jp-rk .jp-o{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--jb);box-shadow:0 1px 2px rgba(0,0,0,.06),inset 0 .5px 0 rgba(255,255,255,.9);color:var(--jt);font-style:normal}
-#jPop.jpsh .jp-rk .jp-o svg{width:22px;height:22px;color:inherit}
-#jPop.jpsh .jp-rk .jp-k > span{opacity:1;color:var(--jt);font-weight:500}
-#jPop.jpsh .jp-rk .jp-kd.on .jp-o{background:var(--ja);color:#fff;box-shadow:none}
-#jPop.jpsh .jp-rk .jp-kd.on svg{color:#fff}
-#jPop.jpsh .jp-rk .jp-kv.open .jp-o{background:var(--jf)}
-#jPop.jpsh .jp-rk .jq-r .jq-rt{white-space:nowrap}
 /* Fotoraster: eins groß, zwei klein; „Hinzufügen“ in der Überschrift */
 #jPop.jpsh .jp-grid{display:grid;gap:6px;height:198px}
 #jPop.jpsh .jp-grid.g1{grid-template-columns:1fr}
@@ -6694,6 +6684,19 @@ body.k2e #tripMenu{background:rgba(244,244,247,.97)}
 #jPop.jpsh .jp-h .jp-add svg{width:16px;height:16px}
 #jPop.jpsh .jp-h .jp-add{aspect-ratio:auto;min-height:0}
 #jPop.jpsh .jp-h .jp-add span{font:inherit;line-height:inherit}
+/* Einheitlicher Aufbau A der Ortskarte (Ferdinand 21.12.2026): Kachel „Foto“ rechts in der Fotoreihe, Insel „Planung“ mit Uhrzeit und Sichtbarkeit als Zeilen */
+#jPop.jpsh .jp-grid.gadd.g1{grid-template-columns:1fr 76px}
+#jPop.jpsh .jp-grid.gadd.g2{grid-template-columns:1fr 1fr 76px}
+#jPop.jpsh .jp-grid.gadd.g3{grid-template-columns:1fr 1fr 1fr 64px}
+#jPop.jpsh .jp-grid > .jp-add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:auto;height:100%;min-height:0;aspect-ratio:auto;margin:0;padding:0;border:0;border-radius:14px;background:var(--ji);box-shadow:none;color:var(--jt);font:500 12.5px/1.2 var(--f-body);cursor:pointer}
+#jPop.jpsh .jp-grid > .jp-add svg{width:22px;height:22px}
+#jPop.jpsh .jp-grid > .jp-add span{font:inherit;line-height:inherit}
+#jPop.jpsh .jp-pls .jp-row{position:relative;cursor:pointer}
+#jPop.jpsh .jp-pls .jp-row + .jp-row{border-top:.5px solid var(--jh)}
+#jPop.jpsh .jp-pvl{flex:none;color:var(--jm);font-weight:400;white-space:nowrap}
+#jPop.jpsh .jp-pt input{position:absolute;inset:0;opacity:0;width:100%;height:100%;border:0;font-size:16px}
+#jPop.jpsh i.jp-ri{display:grid;place-items:center;padding:0;font-style:normal}
+#jPop.jpsh i.jp-ri svg,#jPop.jpsh i.jp-ri .lk{width:16px;height:16px;margin:0}
 /* Zeilen in Inseln: Symbol links, Titel 500, rechts Wert oder › */
 #jPop.jpsh .jp-rows > * + *{border-top:.5px solid var(--jh)}
 #jPop.jpsh .jp-row{display:flex;align-items:center;gap:11px;width:100%;margin:0;padding:10px 14px;border:0;border-radius:0;background:none;box-shadow:none;color:var(--jt);text-align:left;text-decoration:none;font:500 15.5px/1.25 var(--f-body);cursor:default}
@@ -6924,8 +6927,6 @@ body.kb #aiPop,#aiPop.kbpin{padding:0 !important;align-items:flex-end !important
 #dcView .dc-bar.ls-one{position:relative;z-index:2;margin:-6px -16px 0;padding:8px 16px;background:color-mix(in srgb,var(--sheet) 80%,transparent);-webkit-backdrop-filter:blur(40px) saturate(180%);backdrop-filter:blur(40px) saturate(180%);box-shadow:0 8px 12px -10px rgba(0,0,0,.25)}
 #dcView .dc-bar.ls-one::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:120px;background:inherit;-webkit-backdrop-filter:inherit;backdrop-filter:inherit}
 /* runde Knöpfe immer gleich breit verteilt, auch die gesetzte Bewertung (Ferdinand 08.12.: „Alignment“); lange Stufe ragt mittig über die eigene Spalte */
-#jPop.jpsh .jp-kl.jp-rk > .jp-k,#jPop.jpsh .jp-kl.jp-rk > .jq-r.set{flex:1 1 0;overflow:visible}
-#jPop.jpsh .jp-rk .jq-r .jq-rt{width:max-content;max-width:none}
 /* × und Stift/Auge der Ort-Details schweben über dem gescrollten Inhalt: immer als helles Glas mit Schatten, auch über dunklen Fotos sichtbar (Ferdinand 08.12.) */
 #jPop.jpsh .jp-wrap > .ag-x,#jPop.jpsh .jp-wrap > .edpen.jpen{background:rgba(255,255,255,.86);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:0 1px 4px rgba(0,0,0,.14),0 0 0 .5px rgba(0,0,0,.06);color:#1C1C1E}
 :root[data-theme="dark"] #jPop.jpsh .jp-wrap > .ag-x,:root[data-theme="dark"] #jPop.jpsh .jp-wrap > .edpen.jpen{background:rgba(44,44,46,.88);color:#F2F2F7;box-shadow:0 1px 4px rgba(0,0,0,.4),0 0 0 .5px rgba(255,255,255,.08)}
@@ -30880,7 +30881,7 @@ function renderCardIn(){
   if(dk){ var crv = rateOf(sel), crr = RATES.filter(function(r){ return r[0]===crv; })[0];
     tl += "<button type=\"button\" class=\"jp-tile crate"+(crr?" set":"")+"\""+(crr ? " style=\"--rc:"+crr[2]+"\"" : "")+(isRO() ? " disabled" : " data-act=\"ratepick\"")+" aria-haspopup=\"menu\">"+
          "<svg viewBox=\"0 0 20 20\" fill=\""+(crr ? "currentColor" : "none")+"\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 3.2l2 4.2 4.6.6-3.4 3.2.9 4.5L10 13.5l-4.1 2.2.9-4.5L3.4 8l4.6-.6z\"/></svg><span>"+(crr ? crr[1] : "Bewerten")+"</span></button>"; }
-  if(!isRO() && !p.nl && (hasLoc(p) || p.addr)) tl += "<button type=\"button\" class=\"jp-tile\" data-act=\"go\">"+I(IC.route)+"<span>Route</span></button>";
+  if(!isViewer() && !p.nl && (hasLoc(p) || p.addr)) tl += "<button type=\"button\" class=\"jp-tile\" data-act=\"go\">"+I(IC.route)+"<span>Route</span></button>";
   tl += "<button type=\"button\" class=\"jp-tile\" data-act=\"jpedit\" data-pid=\""+sel+"\">"+I(IC.note)+"<span>Details</span>"+(ph+nc ? "<i class=\"tbadge\">"+(ph+nc)+"</i>" : "")+"</button>";
   tl += "<button type=\"button\" class=\"jp-tile\" data-act=\"cardmore\" aria-haspopup=\"dialog\">"+I(IC.more)+"<span>Mehr</span></button>";
   tl += "</div>";
@@ -32924,7 +32925,7 @@ document.addEventListener("scroll", function(e){
 var OG = null;
 // Paare [Mittel, Groß, Art]: same = gleiches Element (nur Groß sichtbar, gleitet + wächst), morph = überblenden auf dem Weg, photo = Foto (Rahmen + Bild gegenskaliert)
 var OGPAIRS = [[".cic", ".jp-ic", "same"], [".cht h3", ".jp-ht b, .jp-ht .jp-name", "same"], [".x", ".jp-wrap > .ag-x", "same"],
-  [".cht p", ".jp-ht small", "morph"], [".cchips .jp-day", ".jp-ql .jp-day", "morph"], [".cchips .cvis", ".jp-kl .jp-kv, .jp-kl .jp-pv", "morph"],
+  [".cht p", ".jp-ht small", "morph"], [".cchips .jp-day", ".jp-ql .jp-day", "morph"], [".cchips .cvis", ".jp-pls .jp-kv .jp-pvl, .jp-ql .jq-v", "morph"],
   [".ctiles [data-act=done]", ".jp-kl [data-act=done]", "morph"], [".ctiles [data-act=ratepick]", ".jp-kl .jq-r", "morph"], [".ctiles [data-act=go]", ".jp-kl [data-act=go]", "morph"],
   [".ctiles [data-act=cardmore]", ".jp-kl [data-act=jpmore]", "morph"], [".cphb .cpst.s1", ".jp-grid > button", "photo"], [".cphb.n0 .cphadd", ".jp-strip.n0 .jp-add", "morph"],
   [".cisl .cnote", ".jp-nsw .jp-isl", "morph"], [".cisl .rvchips .rvc:nth-child(1)", ".rvsec .rvc:nth-child(1)", "morph"], [".cisl .rvchips .rvc:nth-child(2)", ".rvsec .rvc:nth-child(2)", "morph"],
@@ -33792,8 +33793,10 @@ function renderJPop(){
   var rv0 = rateOf(jp.pid), rr = RATES.filter(function(r){ return r[0]===rv0; })[0], pv0 = canPriv() && isPrivP(jp.pid);
   // leise Zeile: Tag (antippen = anderer Tag), Uhrzeit, Gruppe
   h += "<div class=\"jp-ql\">"+dayChip(jp.pid, planned, true);
-  if(planned) h += isRO() ? (tm ? "<span class=\"jq jq-t on\">"+I("<circle cx=\"10\" cy=\"10\" r=\"7.5\"/><path d=\"M10 6v4l2.6 1.8\"/>")+esc(tm)+"</span>" : "")
-    : "<label class=\"jq jq-t"+(tm?" on":"")+"\" title=\"Uhrzeit\">"+I("<circle cx=\"10\" cy=\"10\" r=\"7.5\"/><path d=\"M10 6v4l2.6 1.8\"/>")+"<span>"+(tm ? esc(tm) : "Uhrzeit")+"</span><input type=\"time\" data-act=\"time\" value=\""+esc(tm)+"\" aria-label=\"Uhrzeit\"></label>";
+  // Einheitlicher Aufbau A (Ferdinand 21.12.2026): beim Bearbeiten stehen Uhrzeit und Sichtbarkeit als Zeilen in der Insel „Planung“ (.jp-pls), in der Ansicht leise hier
+  var CLK = I("<circle cx=\"10\" cy=\"10\" r=\"7.5\"/><path d=\"M10 6v4l2.6 1.8\"/>");
+  if(planned && isRO() && tm) h += "<span class=\"jq jq-t on\">"+CLK+esc(tm)+"</span>";
+  if(p.k!=="hotel" && !canPriv() && privSee()){ var vr = visOf4(jp.pid); h += "<span class=\"jq jq-v jp-pv vis-ro vlv-"+vr+"\" role=\"img\" aria-label=\"Sichtbarkeit: "+VISLBL[vr]+"\">"+visIco(vr)+"<span>"+VISLBL[vr]+"</span></span>"; }
   if(!isRO() && grpNames(p)) h += "<button type=\"button\" class=\"jq jq-g\" data-act=\"grppick\" data-id=\""+jp.pid+"\">"+ic("group", "ii")+"<span>"+esc(grpNames(p))+"</span></button>";
   h += "</div>";
   // Knopfleiste: gleich breite Felder in EINER Glaskapsel, Symbol über Text
@@ -33801,30 +33804,19 @@ function renderJPop(){
   if(planned && !isRO()) kl += "<button type=\"button\" class=\"jp-k jp-kd"+(dn?" on":"")+"\""+(isRO() ? " disabled" : " data-act=\"done\"")+" aria-pressed=\""+dn+"\">"+I(dn ? "<circle cx=\"10\" cy=\"10\" r=\"7.5\"/><path d=\"M6.5 10.2l2.4 2.4 4.6-4.9\"/>" : "<circle cx=\"10\" cy=\"10\" r=\"7.5\"/>")+"<span>"+(dn ? "Erledigt" : "Abhaken")+"</span></button>";
   if(isRO() ? rr : (planned || dn || rr)) kl += "<button type=\"button\" class=\"jp-k jq-r"+(rr?" set":"")+(isHl?" hl":"")+"\""+(rr ? " style=\"--rc:"+rr[2]+"\"" : "")+(isRO() ? " disabled" : " data-act=\"ratepick\"")+" aria-haspopup=\"menu\" aria-label=\"Bewertung"+(rr ? ": "+rr[1] : "")+(isHl ? ", Highlight des Tages" : "")+"\">"+
        "<svg viewBox=\"0 0 20 20\" fill=\""+(rr ? "currentColor" : "none")+"\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 3.2l2 4.2 4.6.6-3.4 3.2.9 4.5L10 13.5l-4.1 2.2.9-4.5L3.4 8l4.6-.6z\"/></svg><span class=\"jq-rt\">"+(rr ? esc(rr[1]) : "Bewerten")+(isHl ? " ★" : "")+"</span></button>";
-  if(p.k!=="hotel" && canPriv()){ var vk = visOf4(jp.pid);
-    kl += "<button type=\"button\" class=\"jp-k jp-kv vlv-"+vk+(jp.vm ? " open" : "")+"\" data-act=\"jpvm\" aria-haspopup=\"menu\" aria-expanded=\""+!!jp.vm+"\" aria-label=\"Sichtbarkeit: "+VISLBL[vk]+"\">"+visIco(vk)+"<span>"+VISLBL[vk]+"</span></button>"; }
-  else if(p.k!=="hotel" && privSee()){ var vr = visOf4(jp.pid);
-    kl += "<span class=\"jp-k jp-pv vis-ro vlv-"+vr+"\" role=\"img\" aria-label=\"Sichtbarkeit: "+VISLBL[vr]+"\">"+visIco(vr)+"<span>"+VISLBL[vr]+"</span></span>"; }
-  if(!isRO() && (hasLoc(p) || p.addr)) kl += "<button type=\"button\" class=\"jp-k\" data-act=\"go\">"+I(IC.route)+"<span>Route</span></button>";
+  if(!isViewer() && (hasLoc(p) || p.addr)) kl += "<button type=\"button\" class=\"jp-k\" data-act=\"go\">"+I(IC.route)+"<span>Route</span></button>";
   kl += "<button type=\"button\" class=\"jp-k"+(grpNames(p)?" grp":"")+"\" data-act=\"jpmore\" aria-haspopup=\"dialog\" aria-label=\"Mehr\">"+(p.k==="hotel" && pv0 ? ILOCK : I(IC.more))+"<span>Mehr</span></button>";
-  // Entwurf A „Alles untereinander“ (Ferdinand 08.12.2026): Aktionen als runde Knöpfe mit Text darunter (Symbol im Kreis .jp-o)
-  h += "<div class=\"jp-kl jp-rk\">"+kl.replace(/(class="jp-k[^"]*"[^>]*>)(<svg[\s\S]*?<\/svg>)/g, "$1<i class=\"jp-o\">$2</i>")+"</div>";
+  // dieselbe weiße Knopfleiste wie an der kleinen Ortskarte (Ferdinand 21.12.2026, ersetzt die runden Einzelknöpfe vom 08.12.)
+  h += "<div class=\"jp-kl\">"+kl+"</div>";
   // Fotos als Raster (Entwurf A): erstes groß, zwei klein, beim dritten „+N“; Antippen öffnet alle zum Wischen. „Hinzufügen“ rechts in der Überschrift
   var qn = (function(){ var q = phQueue(); return ph.filter(function(x){ return q.up.indexOf(x) > -1; }).length; })();
-  var padd = isRO() ? "" : "<label class=\"jp-add\" for=\"phIn\" aria-label=\"Fotos hinzufügen\">"+I("<path d=\"M2.5 7h2.6l1.4-2h4\"/><path d=\"M12.5 9.8V15.5H2.5V7\"/><circle cx=\"7.5\" cy=\"10.8\" r=\"2.3\"/><path d=\"M15.5 3v6M12.5 6h6\"/>")+"<span>"+(ph.length ? "Hinzufügen" : "Foto hinzufügen")+"</span></label>";
+  var padd = isRO() ? "" : "<label class=\"jp-add\" for=\"phIn\" aria-label=\"Fotos hinzufügen\">"+I("<path d=\"M2.5 7h2.6l1.4-2h4\"/><path d=\"M12.5 9.8V15.5H2.5V7\"/><circle cx=\"7.5\" cy=\"10.8\" r=\"2.3\"/><path d=\"M15.5 3v6M12.5 6h6\"/>")+"<span>"+(ph.length ? "Foto" : "Foto hinzufügen")+"</span></label>";
   var phB = function(x, more){ var own = phPlace(x), od = own && own!==jp.pid ? dayByKey(dayOf(own)) : null; return "<button type=\"button\" data-act=\"phview\" data-ph=\""+x+"\""+(privSee() && isPrivPh(x, own || jp.pid) ? " class=\"pv-lk\"" : "")+"><img data-ph=\""+x+"\" alt=\"Foto\">"+(privSee() && isPrivPh(x, own || jp.pid) ? "<i>"+ILOCK+"</i>" : privSee() && itemVis("ph", x, own || jp.pid)==="pub" ? "<i class=\"vp\">"+VISPUB+"</i>" : "")+(od ? "<em class=\"phday\" style=\"background:"+dayColor(od)+"\">"+esc(shortD(od.key))+"</em>" : "")+(more ? "<b class=\"jp-gm\">+"+more+"</b>" : "")+"</button>"; };
-  if(ph.length) h += "<div class=\"jp-sec jp-phs\"><div class=\"jp-h\"><span>Fotos · "+ph.length+"</span>"+padd+"</div><div class=\"jp-grid g"+Math.min(ph.length, 3)+"\">"+
-       ph.slice(0, 3).map(function(x, k){ return phB(x, k===2 && ph.length > 3 ? ph.length - 3 : 0); }).join("")+"</div>"+
+  if(ph.length) h += "<div class=\"jp-sec jp-phs\"><div class=\"jp-h\"><span>Fotos · "+ph.length+"</span></div><div class=\"jp-grid g"+Math.min(ph.length, 3)+(padd ? " gadd" : "")+"\">"+
+       ph.slice(0, 3).map(function(x, k){ return phB(x, k===2 && ph.length > 3 ? ph.length - 3 : 0); }).join("")+padd+"</div>"+
        (qn ? "<p class=\"note jp-phq\">"+qn+(qn===1 ? " Foto" : " Fotos")+" noch nicht hochgeladen</p>" : "")+"</div>";
   else if(padd) h += "<div class=\"jp-sec jp-phs\"><div class=\"jp-strip n0\">"+padd+"</div></div>";
   h += "<input type=\"file\" id=\"phIn\" accept=\"image/*,image/heic,image/heif\" multiple hidden><p class=\"note pherr\" id=\"jpPhErr\" hidden><span></span> <button type=\"button\" class=\"tf-link\" data-act=\"phretry\">Erneut laden</button></p>";
-  // Abschnitte mit Überschrift: Notiz (wächst mit, nie abgeschnitten) → Bewertungen → Infos → Besuche → Kommentare
-  var ntx = noteOf(jp.pid), isl = "";
-  var nvb = "";
-  if(!canPriv() && privSee() && ntx){ var nv0 = isPrivP(jp.pid) ? "priv" : itemVis("n", rootOf(jp.pid), jp.pid); nvb = "<span class=\"jp-pv vis-ro vlv-"+nv0+(nv0==="priv" ? " on" : "")+"\">"+visIco(nv0)+VISLBL[nv0]+"</span>"; }
-  if(canPriv()) nvb = isPrivP(jp.pid) ? "<span class=\"jp-pv on\">"+ILOCK+"privat</span>" : (function(){ var nv = itemVis("n", rootOf(jp.pid), jp.pid); return "<button type=\"button\" class=\"jp-pv vlv-"+nv+"\" data-act=\"itemvispick\" data-k=\"n\" data-key=\""+rootOf(jp.pid)+"\" aria-haspopup=\"menu\" aria-label=\"Sichtbarkeit der Notiz: "+VISLBL[nv]+"\">"+IEYE+VISLBL[nv]+"</button>"; })();
-  isl += "<div class=\"jp-nsec\">"+(isRO() && !ntx ? "<p class=\"note jp-nonote\">Noch keine Notiz.</p>" : "<textarea id=\"nText\" class=\"jp-t\" data-note=\""+rootOf(jp.pid)+"\" rows=\"1\" maxlength=\"5000\""+(isRO() ? " readonly" : "")+" placeholder=\""+(isRO() ? "Noch keine Notiz." : dn ? "Was hast du hier erlebt?" : "Was willst du hier machen, probieren oder kaufen?")+"\">"+esc(ntx)+"</textarea>")+"</div>";
-  h += "<div class=\"jp-sec jp-nsw\"><div class=\"jp-h\"><span>Notiz</span>"+nvb+"</div><div class=\"jp-isl\">"+isl+"</div></div>";
   // Bewertungen: jede Person der Reise, darunter Freunde | Öffentlich
   var me = rateMe(), ra = rateAll(T(), S.cur, jp.pid); if(rv0 && !isViewerOf(S.cur) && !ra.some(function(x){ return x.uid===me; })) ra.unshift({uid:me, v:rv0});
   // Mitreisende, die schon unter „Freunde“ stehen (mit Bewertung), nicht doppelt zeigen
@@ -33842,6 +33834,19 @@ function renderJPop(){
   if(gUrl) inf += "<a class=\"jp-row jp-gm\" href=\""+esc(gUrl)+"\" target=\"_blank\" rel=\"noopener\">"+ic("pin", "jp-ri")+"<span class=\"jp-rt\"><b>"+esc(p.addr || "Adresse")+"</b><small>In Google Maps öffnen</small></span>"+CH+"</a>";
   if(hasLoc(p) && !p.nl) inf += stationLine(p);
   if(inf) h += "<div class=\"jp-sec jp-infs\"><div class=\"jp-h\"><span>Infos</span></div><div class=\"jp-isl jp-rows\">"+inf+"</div></div>";
+  // Planung (nur beim Bearbeiten): Uhrzeit und Sichtbarkeit des Orts als Zeilen einer Insel
+  var pls = "";
+  if(planned && !isRO()) pls += "<label class=\"jp-row jp-pt"+(tm?" on":"")+"\">"+CLK.replace("<svg ", "<svg class=\"jp-ri\" ")+"<span class=\"jp-rt\"><b>Uhrzeit</b></span><span class=\"jp-pvl\">"+(tm ? esc(tm) : "Keine")+"</span>"+CH+"<input type=\"time\" data-act=\"time\" value=\""+esc(tm)+"\" aria-label=\"Uhrzeit\"></label>";
+  if(p.k!=="hotel" && canPriv()){ var vk = visOf4(jp.pid);
+    pls += "<button type=\"button\" class=\"jp-row jp-kv vlv-"+vk+(jp.vm ? " open" : "")+"\" data-act=\"jpvm\" aria-haspopup=\"menu\" aria-expanded=\""+!!jp.vm+"\" aria-label=\"Sichtbarkeit: "+VISLBL[vk]+"\"><i class=\"jp-ri\">"+visIco(vk)+"</i><span class=\"jp-rt\"><b>Sichtbar für</b></span><span class=\"jp-pvl\">"+VISLBL[vk]+"</span>"+CH+"</button>"; }
+  if(pls) h += "<div class=\"jp-sec jp-pls\"><div class=\"jp-isl jp-rows\">"+pls+"</div></div>";
+  // Abschnitte mit Überschrift: Notiz (wächst mit, nie abgeschnitten) → Bewertungen → Infos → Besuche → Kommentare
+  var ntx = noteOf(jp.pid), isl = "";
+  var nvb = "";
+  if(!canPriv() && privSee() && ntx){ var nv0 = isPrivP(jp.pid) ? "priv" : itemVis("n", rootOf(jp.pid), jp.pid); nvb = "<span class=\"jp-pv vis-ro vlv-"+nv0+(nv0==="priv" ? " on" : "")+"\">"+visIco(nv0)+VISLBL[nv0]+"</span>"; }
+  if(canPriv()) nvb = isPrivP(jp.pid) ? "<span class=\"jp-pv on\">"+ILOCK+"privat</span>" : (function(){ var nv = itemVis("n", rootOf(jp.pid), jp.pid); return "<button type=\"button\" class=\"jp-pv vlv-"+nv+"\" data-act=\"itemvispick\" data-k=\"n\" data-key=\""+rootOf(jp.pid)+"\" aria-haspopup=\"menu\" aria-label=\"Sichtbarkeit der Notiz: "+VISLBL[nv]+"\">"+IEYE+VISLBL[nv]+"</button>"; })();
+  isl += "<div class=\"jp-nsec\">"+(isRO() && !ntx ? "<p class=\"note jp-nonote\">Noch keine Notiz.</p>" : "<textarea id=\"nText\" class=\"jp-t\" data-note=\""+rootOf(jp.pid)+"\" rows=\"1\" maxlength=\"5000\""+(isRO() ? " readonly" : "")+" placeholder=\""+(isRO() ? "Noch keine Notiz." : dn ? "Was hast du hier erlebt?" : "Was willst du hier machen, probieren oder kaufen?")+"\">"+esc(ntx)+"</textarea>")+"</div>";
+  h += "<div class=\"jp-sec jp-nsw\"><div class=\"jp-h\"><span>Notiz</span>"+nvb+"</div><div class=\"jp-isl\">"+isl+"</div></div>";
   // Besuche: erst ab zwei Besuchen (einer steht schon in der Zeile oben); Antippen öffnet den Tag
   var vs = visitsOf(jp.pid);
   if(vs.length > 1) h += "<div class=\"jp-sec jp-vis\"><div class=\"jp-h\"><span>Besuche</span></div><div class=\"jp-isl jp-rows\">"+vs.map(function(v){ var Dv = dayByKey(v.k), tv = timeOf(v.id), dv = !!T().done[v.id];

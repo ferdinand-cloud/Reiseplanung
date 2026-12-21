@@ -1,6 +1,6 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1217** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1218** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
 ## Wartet auf deine Entscheidung (6)
 
@@ -8,8 +8,8 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Repo privat stellen und Mac als Prüfrechner](wartet-auf-dich/2026-12-17-repo-privat-mac-runner.md) – Gesamtplan (Strato entschieden 17.12.) – offen: ÖPNV/Transitous, Freigabe-Weg, Madrid/Chicago · Vorschläge in Projektdatei repo-privat/gesamtplan-2026-12-17.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2UcBiCM9xSu2YEUBwPb6Bi))
 - [Codequalität und Leistung analysieren](wartet-auf-dich/2026-12-19-code-analyse.md) – welche Funde zuerst angegangen werden (Vorschlag Paket 1 „Schnell und billig“) · Vorschläge in docs/analyse-2026-12-19/0-gesamtbericht.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFT6ZuJYVTKvYfo753C5qVV8))
 - [iPhone-App in TestFlight bringen](wartet-auf-dich/2026-12-19-testflight.md) – erst Apple-Mitgliedschaft abschließen (Stand 19.12. 02:21: „Kauf abschließen … bis 48 h“), dann Schritte 2–7 · Anleitung in docs/TESTFLIGHT.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF4sK4LsW6a4MGZ9uouXbrac))
+- [Fotoübersicht der Reise von unten](wartet-auf-dich/2026-12-21-fotouebersicht-der-reise.md) – Aufbau der Fotoübersicht, die sich beim Tipp auf „Fotos“ in der Reiseseite von unten öffnet (A Nach Tagen · B Großes Raster · C Erinnerungen) · Vorschläge in Projektdateien `fotouebersicht-reise/` · Thread: Fotoübersicht der Reise von unten
 - [Gemerkt-Umschalter schöner gestalten](wartet-auf-dich/2026-12-21-gemerkt-umschalter-schoener.md) – Darstellung von Offen/Eingeplant/Zurückgestellt und „Nach Kategorie“ in Gemerkt (A Reiter mit Linie, B Zähler-Kacheln, C Weißer Umschalter) · Vorschläge in Projektdateien gemerkt-umschalter/ (uebersicht.png) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFWePQZD1PyTir2rYYDrv5oc)
-- [Ortskarte in Web und iPhone vereinheitlichen](wartet-auf-dich/2026-12-21-ortskarte-einheitlich.md) – Design der Ortskarte für beide Apps auf Basis von A Knopfleiste (A1 Feine Leiste · A2 Kacheln · A3 Pastell-Tag), je Bearbeitungsmodus und Gehmodus, klein und groß · Vorschläge in Projektdateien `ortskarte-einheitlich/runde2/` · Thread: Ortskarte in Web und iPhone vereinheitlichen
 
 ## Zu testen am iPhone (138)
 
@@ -152,13 +152,14 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Kommentare-Menü an ÖPNV-Stil angleichen](zu-testen/2026-12-21-kommentare-menue-oepnv-stil.md) – Foto öffnen › Kommentare: grauer Grund mit weißen Blöcken, nur eine Höhe (scrollt darin), Foto schrumpft darüber · Web v1216, iPhone nach Sammellauf
 - [Web-App live durchklicken und Fehler beheben (Nacht)](zu-testen/2026-12-21-web-rundgang.md) – Web-App – Reise-Menü mit langem Reisenamen endet mit „…“; Tipp auf die Tageslinie bei halb offenem Tagesplan: Plan endet über „Suche · Gemerkt · Plan“; Tavi fest grau statt Glas; Dunkelmodus: Weltkarte im Profil dunkel · v1217 (Bericht: Projektdateien rundgang-2026-12-21/web/BERICHT.md)
 
-## In Arbeit (6)
+## In Arbeit (7)
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
 - [iPhone-App auf dem Mac bauen und prüfen](in-arbeit/2026-12-13-mac-bauen-pruefen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVW2DNBzX3sB3UjQH5BpQPa))
 - [Native iPhone-App aufbauen](in-arbeit/2026-12-13-native-iphone-app.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF989DzAEc1ZsqAXmiKKZXvd))
 - [Chat-Scrollen flüssig mit 120 Hz (iPhone-App)](in-arbeit/2026-12-20-chat-scrollen-120hz.md) – entschieden: 20.12.2026 – erst messen (Instruments am Mac), dann gezielt beheben · Thread: Chat-Scrollen flüssig mit 120 Hz
 - [Fehler-Rundgang iPhone-App und Abgleich mit Web (Nacht)](in-arbeit/2026-12-21-fehler-rundgang-abgleich.md) · Thread: Fehler in der iPhone-App über Nacht finden
+- [Ortskarte in Web und iPhone vereinheitlichen](in-arbeit/2026-12-21-ortskarte-einheitlich.md) – entschieden: 2026-12-21 – ursprüngliches A (Knopfleiste) übernehmen und in Web und iPhone umsetzen · Thread: Ortskarte in Web und iPhone vereinheitlichen
 - [Wackelige Klicktests stabil machen (Nacht)](in-arbeit/2026-12-21-wackelige-tests.md) · Thread: Wackelige Klicktests stabil machen
 
 ## Als Nächstes (0, in dieser Reihenfolge)
