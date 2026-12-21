@@ -52,6 +52,7 @@ Pausiert (Grundumfang fertig): Standort/Startseite, Wunschliste/Rückblick, Stor
 
 | Reisende als Gesichter-Stapel auf der Reiseseite (20.12.) | `Reisen/ReisendeStapel.swift` (neu); kleiner Eingriff `Reisen/ReiseSeite.swift` (`metaZeile`), Test `YovamoTests/ReisendeStapelTests` | Reisende auf der Übersicht neu zeigen | `iphone/reisende-stapel` |
 | Status der Reise in den Reise-Einstellungen oben mit Rückfrage (20.12.) | kleiner Eingriff `Planer/ReiseEinstellungen.swift` (Abschnitt „Status“ unter Name, Knopf Abschließen/Wieder öffnen, Alert) | Reisestatus oben mit Bestätigung | `iphone/reisestatus` |
+| Fotoübersicht der Reise als Bereich von unten (21.12., Entwurf C „Erinnerungen“) | `Fotos/FotoUebersichtBlatt.swift` (neu: `FotoUebersichtBlatt`, `FotoGruppeBlatt`, `FotoRaster`), Kern `FotoUebersicht.swift` (+ `FotoUebersichtTests`); kleine Eingriffe `Reisen/ReiseSeite.swift` (Zeile „Fotos“ und „+n“ öffnen den Bereich, `alleFotos` aus dem Kern), Vorschau `planer-fotos`, Test `YovamoTests/FotoUebersichtBlattTests` | Fotoübersicht der Reise von unten | `iphone/fotouebersicht` |
 | Privacy Manifest: ungefährer Standort + Produktinteraktion (21.12.) | kleiner Eingriff `Yovamo/App/PrivacyInfo.xcprivacy` (nur Angaben, kein Code) | App-Store-Start vorbereiten | `iphone/store-angaben` |
 
 Regeln:
