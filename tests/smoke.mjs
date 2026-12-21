@@ -4178,6 +4178,26 @@ await test("Reiseseite: Kachel im Profil öffnet Reiseseite, Knöpfe/Tage/Heute,
   ok(await rp(`S.cur`)==="t_alt" && !(await visible("#rspView")) && await rp(`!profOpen`), "Karte öffnet die Reise nicht");
 });
 
+// Reisen ohne Foto bekommen das passende Motiv (Ferdinand 21.12.2026) – gleiche Fälle wie Kern TitelmotiveTests.automatischesMotiv
+await test("Titelbild automatisch: ohne Foto passendes Motiv, Foto und eigene Wahl gehen vor", async () => {
+  await seed();
+  const r = await rp(`(function(){ var alt = S.trips.t_test, f = function(n, o, x){ S.trips.t_test = Object.assign({}, alt, {name:n, orte:(o||[]).map(function(k){ return {n:k}; }), photos:{}, cover:undefined, ziel:undefined}, x||{}); return tripCover("t_test"); };
+    var out = [f("New York"), f("Sommer", ["Mallorca"]), f("Ostsee mit Oma"), f("Wandern in Südtirol"), f("Skiurlaub Tirol"), f("Roadtrip", ["Porto", "Faro"]), f("Tokio", ["Tokio"]), f(""),
+      f("Rom", [], {ziel:1}), f("Rom", [], {cover:{txt:1}}), f("Rom", [], {photos:{a:["p1"]}}), f("Rom", [], {cover:{mo:"strand"}})];
+    S.trips.t_test = alt; return JSON.stringify(out); })()`);
+  ok(r===JSON.stringify(["mo:newyork", "mo:insel", "mo:strand", "mo:berge", "mo:winter", "mo:roadtrip", "mo:stadt", "mo:stadt", null, null, "p1", "mo:strand"]), "Automatisches Titelbild falsch: "+r);
+  // Kacheln zeigen das Motiv wirklich, die Zeitleiste zählt es nicht als Foto
+  await rp(`window.__altT = JSON.stringify(S.trips.t_test); S.trips.t_test.photos = {}; delete S.trips.t_test.cover; S.trips.t_test.name = "Paris"; lsSet("rp-pfview", "grid"); openProfile(); true`);
+  await page.waitForTimeout(500);
+  await rp(`profTab = "mine"; renderProfile(); true`); await page.waitForTimeout(600);
+  const im = await page.evaluate(() => { const i = document.querySelector('#profView .pf-trip[data-trip="t_test"] .pf-cov img'); return i ? [i.getAttribute("src"), i.naturalWidth > 0] : null; });
+  const zl = await rp(`tripPhotos("t_test").length`);
+  await shot("titelbild-automatisch");
+  await rp(`S.trips.t_test = JSON.parse(window.__altT); closeProfile(); true`);
+  ok(im && /paris\.svg$/.test(im[0]) && im[1], "Reise-Kachel ohne Foto zeigt kein Motiv: "+JSON.stringify(im));
+  ok(zl===0, "Motiv zählt als Foto der Reise");
+});
+
 await test("Titelbild der Reisenden gilt auch für Beobachter, private Fotos bleiben verborgen", async () => {
   await seed();
   const r = await rp(`(function(){ var t = S.trips.t_test, all = tripPhotos("t_test"), first = all[0], last = all[all.length-1];

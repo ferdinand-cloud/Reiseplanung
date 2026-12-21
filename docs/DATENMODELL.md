@@ -55,7 +55,7 @@ Rechte: lesen Mitglieder und Eingeladene. Mitreisende ändern alles außer den P
 | `rateU`, `overU` | Bewertung je Person (uid → Ort-ID → Wert) |
 | `journal` | Map Tag → `{text, hl}` (Tagebuch, Highlight) |
 | `photos`, `capt` | Map Ort-ID → Foto-ID[]; Bildunterschriften je Foto-ID |
-| `cover` | Titelbild `{ph}` (Foto der Reise), `{mo}` (gezeichnetes Motiv, Schlüssel = Datei `bilder/titel/<mo>.svg`: paris, newyork, rom, london, barcelona, lissabon, strand, stadt, berge, roadtrip, insel, winter; seit 20.12.2026), `{st:"st:trips/<id>/titel/<hash>"}` (Foto aus der Mediathek, nur Titelbild, kein Foto der Reise; seit 20.12.2026) oder `{txt:1, col}` (Buchstaben); fehlt = automatisch neuestes Foto. Beobachter speichern ihre eigene Wahl nur auf dem Gerät (`localStorage` `rp-cover-<id>`, Mediathek-Foto dort als `{img:"data:…"}`) |
+| `cover` | Titelbild `{ph}` (Foto der Reise), `{mo}` (gezeichnetes Motiv, Schlüssel = Datei `bilder/titel/<mo>.svg`: paris, newyork, rom, london, barcelona, lissabon, strand, stadt, berge, roadtrip, insel, winter; seit 20.12.2026), `{st:"st:trips/<id>/titel/<hash>"}` (Foto aus der Mediathek, nur Titelbild, kein Foto der Reise; seit 20.12.2026) oder `{txt:1, col}` (Buchstaben); fehlt = automatisch neuestes Foto, ohne Foto das passende Motiv aus Name und Zielen (`tmoAuto`, wird nicht gespeichert; Ziele der Wunschliste: Buchstaben; seit 21.12.2026). Beobachter speichern ihre eigene Wahl nur auf dem Gerät (`localStorage` `rp-cover-<id>`, Mediathek-Foto dort als `{img:"data:…"}`) |
 | `lists`, `groups` | Listen (Gemerkt) und Gruppen von Orten |
 | `legMode`, `legAlt`, `legOpt`, `legLine`, `via` | Wege zwischen zwei Orten (Schlüssel enthält beide Ort-IDs) |
 | `akt` | letzte Aktivitäten |

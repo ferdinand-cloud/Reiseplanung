@@ -852,9 +852,10 @@ function coverOwn(id){ if(!isViewerOf(id)) return null; try { return JSON.parse(
 function coverSet(id){ var t = S.trips[id]; if(!t) return null; return coverOwn(id) || t.cover || null; }
 function tripPhotos(id){ var t = S.trips[id], ps = (t && t.photos) || {}, out = []; Object.keys(ps).forEach(function(k){ (ps[k]||[]).forEach(function(x){ if(out.indexOf(x) < 0) out.push(x); }); }); return out; }
 /* Titelbild-Quellen (Ferdinand 20.12.2026, Entwurf A „Eine Seite“): {mo} gezeichnetes Motiv (bilder/titel/<mo>.svg), {st} Foto aus der Mediathek
-   (nur Titelbild, Storage trips/<id>/titel/<hash>), {img} Mediathek-Foto eines Beobachters (nur auf dem Gerät), {ph} Foto der Reise, {txt,col} Buchstaben. */
+   (nur Titelbild, Storage trips/<id>/titel/<hash>), {img} Mediathek-Foto eines Beobachters (nur auf dem Gerät), {ph} Foto der Reise, {txt,col} Buchstaben.
+   Ohne Wahl: neuestes Foto, ohne Foto das passende Motiv (tmoAuto, Ferdinand 21.12.2026). */
 function coverSrc(id, c){ var all = tripPhotos(id); if(c && c.txt) return null; if(c && c.mo && TMO[c.mo]) return "mo:"+c.mo; if(c && spIs(c.st)) return c.st;
-  if(c && typeof c.img==="string" && c.img.slice(0, 5)==="data:") return c.img; if(c && c.ph && all.indexOf(c.ph) > -1) return c.ph; return all.length ? all[all.length-1] : null; }
+  if(c && typeof c.img==="string" && c.img.slice(0, 5)==="data:") return c.img; if(c && c.ph && all.indexOf(c.ph) > -1) return c.ph; if(all.length) return all[all.length-1]; var m = tmoAuto(id); return m ? "mo:"+m : null; }
 function tripCover(id){ return coverSrc(id, coverSet(id)); }
 function tripInitials(n){ var w = String(n||"?").trim().split(/[\s\-–]+/).filter(Boolean); return (w.length > 1 ? w[0][0]+w[1][0] : (w[0]||"?")[0]).toUpperCase(); }
 function tripColor(id){ var c = coverSet(id); if(c && c.col) return cvPastel(c.col); var h = 0; String(id).split("").forEach(function(ch){ h = (h*31 + ch.charCodeAt(0)) >>> 0; }); return CV_COLS[h % CV_COLS.length]; }
@@ -871,9 +872,20 @@ var TMO = {paris:{n:"Paris", w:["paris"]}, newyork:{n:"New York", w:["new york",
 var TMO_ALLG = ["strand", "stadt", "berge", "roadtrip", "insel", "winter"];
 function tmoCities(){ return Object.keys(TMO).filter(function(k){ return TMO[k].w; }); }
 function tmoFile(k){ return "bilder/titel/"+k+".svg"; }
+// Landschafts-Motive nach Suchwörtern (gleiche Liste: Kern Titelmotive.landschaft), Reihenfolge = Vorrang
+var TMO_LAND = [
+  ["winter", ["ski", "skiurlaub", "skifahren", "skireise", "snowboard", "winterurlaub", "winterreise", "lappland"]],
+  ["roadtrip", ["roadtrip", "road trip", "rundreise", "camper", "wohnmobil", "campervan", "vanlife", "route 66"]],
+  ["insel", ["insel", "inseln", "mallorca", "menorca", "ibiza", "formentera", "kreta", "korfu", "rhodos", "kos", "santorini", "mykonos", "naxos", "sardinien", "sizilien", "korsika", "zypern", "malta", "madeira", "azoren", "kanaren", "teneriffa", "gran canaria", "lanzarote", "fuerteventura", "la palma", "bali", "lombok", "malediven", "mauritius", "seychellen", "hawaii", "maui", "karibik", "kuba", "jamaika", "sansibar", "sylt", "rügen", "usedom"]],
+  ["strand", ["strand", "strandurlaub", "badeurlaub", "beach", "meer", "küste", "ostsee", "nordsee", "algarve", "riviera", "costa brava", "costa del sol", "adria", "amalfiküste", "rimini", "phuket"]],
+  ["berge", ["berge", "gebirge", "alpen", "wandern", "wanderurlaub", "hüttentour", "dolomiten", "tirol", "südtirol", "allgäu", "zermatt", "garmisch", "zugspitze", "berchtesgaden", "schwarzwald", "harz", "pyrenäen", "himalaya", "patagonien"]]];
+function tmoTxt(id){ var t = S.trips[id]; return " "+[t.name].concat((t.orte||[]).map(function(o){ return o && o.n; })).filter(Boolean).join(" ").toLowerCase().replace(/[^a-z0-9äöüß]+/g, " ")+" "; }
+function tmoHit(txt, ws){ return ws.some(function(w){ return txt.indexOf(" "+w+" ") > -1; }); }
 // passendes Stadt-Motiv zur Reise: Reisename und Ziele (orte) nach Suchwörtern durchsuchen
-function tmoFor(id){ var t = S.trips[id]; if(!t) return null; var txt = " "+[t.name].concat((t.orte||[]).map(function(o){ return o && o.n; })).filter(Boolean).join(" ").toLowerCase().replace(/[^a-z0-9äöüß]+/g, " ")+" ";
-  var hit = null; tmoCities().some(function(k){ return TMO[k].w.some(function(w){ if(txt.indexOf(" "+w+" ") > -1){ hit = k; return true; } return false; }); }); return hit; }
+function tmoFor(id){ if(!S.trips[id]) return null; var txt = tmoTxt(id); return tmoCities().filter(function(k){ return tmoHit(txt, TMO[k].w); })[0] || null; }
+// Motiv für Reisen ohne Foto und ohne eigene Wahl: Stadt, sonst Landschaft, sonst „Stadt“; Ziele (Wunschliste) behalten ihre Buchstaben
+function tmoAuto(id){ var t = S.trips[id]; if(!t || t.ziel) return null; var c = tmoFor(id); if(c) return c; var txt = tmoTxt(id);
+  return (TMO_LAND.filter(function(l){ return tmoHit(txt, l[1]); })[0] || ["stadt"])[0]; }
 var CVP = null;
 function openCoverPick(id){
   closeJpMore(); var t = S.trips[id]; if(!t) return; var c = coverSet(id);
@@ -917,7 +929,7 @@ function renderCoverPick(){
     h += "<div class=\"cv-sec\"><span>Motive</span>"+(m ? "<em>"+esc(TMO[m].n)+" passt zum Reiseziel</em>" : "")+"</div><div class=\"cv-g2\">"+mo.map(function(k){ return cvMo(k, true); }).join("")+"</div>"+
       "<div class=\"cv-sec\"><span>Weitere Reiseziele</span></div><div class=\"cv-hr\">"+tmoCities().filter(function(k){ return k!==m; }).map(function(k){ return cvMo(k, false); }).join("")+"</div>";
     h += "<div class=\"cv-sec\"><span>Ohne Bild</span></div><div class=\"cv-isl\">"+
-      "<button type=\"button\" class=\"cv-row\" data-act=\"cvauto\" aria-pressed=\""+cvIs("auto")+"\"><span class=\"cv-ri\">"+ic("sync")+"</span><span class=\"cv-rt\"><b>Automatisch</b><small>Immer das neueste Foto der Reise</small></span><span class=\"cv-o"+(cvIs("auto") ? " on" : "")+"\">"+(cvIs("auto") ? ic("ok") : "")+"</span></button>"+
+      "<button type=\"button\" class=\"cv-row\" data-act=\"cvauto\" aria-pressed=\""+cvIs("auto")+"\"><span class=\"cv-ri\">"+ic("sync")+"</span><span class=\"cv-rt\"><b>Automatisch</b><small>"+(t.ziel ? "Immer das neueste Foto" : "Neuestes Foto, sonst passendes Motiv")+"</small></span><span class=\"cv-o"+(cvIs("auto") ? " on" : "")+"\">"+(cvIs("auto") ? ic("ok") : "")+"</span></button>"+
       "<button type=\"button\" class=\"cv-row\" data-act=\"cvletters\"><span class=\"cv-ri cv-bu\" style=\"--cc:"+CVP.col+"\">"+esc(tripInitials(nm))+"</span><span class=\"cv-rt\"><b>Buchstaben</b><small>"+esc(tripInitials(nm))+" auf einer Pastellfarbe</small></span>"+
         (cvIs("txt") ? "<span class=\"cv-o on\">"+ic("ok")+"</span>" : "<span class=\"cv-ch\">"+ic("chev")+"</span>")+"</button></div>";
   }
@@ -1271,7 +1283,7 @@ function renderProfile(){
       var role = vw ? "Beobachter" : own || !m ? (n > 1 ? "mit "+(n-1)+(n===2?" Person":" Personen") : "Privat") : "Mitreisende/r";
       var y = gLbl(id);
       if(y!==yr){ h += "<div class=\"pfo-yr\">"+esc(y)+"</div>"; yr = y; }
-      var P = tripPhotos(id), cov = tripCover(id); if(cov){ P = P.filter(function(x){ return x!==cov; }); P.push(cov); }
+      var P = tripPhotos(id), cov = tripCover(id); if(P.indexOf(cov) > -1){ P = P.filter(function(x){ return x!==cov; }); P.push(cov); }
       var strip = P.length ? "<span class=\"pfo-strip\">"+P.slice(-3).reverse().map(function(x){ return "<span><img data-ph=\""+esc(x)+"\" alt=\"\"></span>"; }).join("")+(P.length > 3 ? "<span class=\"pl\">+"+(P.length-3)+"</span>" : "")+"</span>" : "";
       h += "<button type=\"button\" class=\"pfo-ti pf-trip pft-"+st+(id===S.cur ? " cur" : "")+"\" data-act=\"pfopen\" data-trip=\""+esc(id)+"\"><b>"+esc(t.name||"Reise")+"</b>"+
            "<small>"+esc([t.opt ? "ohne Termin" : t.nach && !t.start ? rnTripLbl(t) : t.start && t.end ? shortD(t.start)+"–"+shortD(t.end) : "", role].filter(Boolean).join(" · "))+"</small>"+strip+"</button>";   // ⋯ entfällt: alles steht auf der Reiseseite (09g-reiseseite.js)
