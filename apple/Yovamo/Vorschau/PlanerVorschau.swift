@@ -75,6 +75,8 @@ struct PlanerBlattVorschau: View {
                     TagesRueckblickSeite(reise: r, tag: Datum.plus(heute, -1))
                 case "neu":
                     NeueReiseBlatt(uid: "", vorlageName: "Lissabon und Porto")
+                case "fotos":
+                    FotoUebersichtBlatt(reise: PlanerVorschau.mitFotos(r), beobachter: false)
                 case "etappe":
                     let s = r.echteStopps(heute)
                     if s.count > 1 { EtappenMenue(etappe: Etappe(von: s[0], nach: s[1], tag: heute, uhr: nil), reise: r) }
@@ -112,7 +114,7 @@ func planerVorschau(_ name: String) -> AnyView? {
     #if DEBUG
     guard name.hasPrefix("planer-") else { return nil }
     let seite = String(name.dropFirst("planer-".count))
-    if ["platzhalter", "platzhalter-neu", "ort", "etappe", "tag-karte", "einplanen", "alletage", "rueckblick-tag", "neu"].contains(seite) { return AnyView(PlanerBlattVorschau(blatt: seite)) }
+    if ["platzhalter", "platzhalter-neu", "ort", "etappe", "tag-karte", "einplanen", "alletage", "rueckblick-tag", "neu", "fotos"].contains(seite) { return AnyView(PlanerBlattVorschau(blatt: seite)) }
     if seite == "reisen" { return AnyView(ReisenSeiteVorschau()) }
     guard ["reise", "reise-fotos", "planer", "tag", "unterkuenfte", "einstellungen"].contains(seite) else { return nil }
     return AnyView(PlanerVorschau(seite: seite))
