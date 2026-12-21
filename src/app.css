@@ -10508,3 +10508,16 @@ body.k2e #tripMenu:has(.tm-top + .tm-body > .tm-acts) .tm-grip{margin-bottom:12p
 .ch-head.srch .chs-f{background:var(--fill) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;box-shadow:none !important}
 :is(.frs-q,.ak-q,.nc-sf,.hl-fld.an-q,.rn-f,.sr-fld,.tm-fld,.frl-q,.fb-q,.cp-q .gs-box,.wtop .search,.st-plbox):has(input[type="search"]){background:var(--fill) !important;border:0 !important;box-shadow:none !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;border-radius:999px !important}
 :is(.frs-q,.ak-q,.nc-sf,.hl-fld.an-q,.rn-f,.sr-fld,.tm-fld,.frl-q,.fb-q,.cp-q .gs-box,.wtop .search,.st-plbox) input[type="search"]{background:transparent !important;border:0 !important;box-shadow:none !important}
+/* Kommentare am Foto (.pv-panel) im ÖPNV-Stil (Ferdinand 21.12.2026, IMG_3604: rutschte als einziger Bereich durch): grauer Grund,
+   Gefällt-Zeile und Kommentare als weiße Blöcke, Eingabefeld weiß ohne Rand; Emojis + Eingabe bleiben unten */
+#pvLayer .pv-panel{--sheet:var(--oe-grund);--chip:var(--oe-block);background:var(--oe-grund) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+#pvLayer .pv-panel .pv-who{background:var(--oe-block);border:0;border-radius:14px;margin:2px 12px 8px;padding:10px 12px;color:var(--ink)}
+#pvLayer .pv-panel .pv-stk .cmav{box-shadow:0 0 0 2px var(--oe-block)}
+#pvLayer .pv-panel .cmlist.ig{flex:0 1 auto;background:var(--oe-block);border-radius:18px;margin:0 12px 8px;padding:14px}
+#pvLayer .pv-panel .cmlist.ig:has(> .pv-none){background:none;flex:1}
+#pvLayer .pv-panel .pv-quick{margin-top:auto}
+#pvLayer .pv-panel .pv-inr input{background:var(--oe-block);border:0}
+/* Kommentare offen: das Foto verkleinert sich flüssig in den Platz über dem Bereich (wie Instagram, Ferdinand 21.12.2026, BEWEGUNG 7 Nr. 16).
+   Höhe der Folie statt transform – das Foto-Zoomen setzt transform am Bild, das Herunterziehen am Track */
+#pvLayer .pv-wrap.full .pv-slide{transition:height var(--up-t) var(--up-e),margin-top var(--up-t) var(--up-e)}
+#pvLayer:has(.pv-panel) .pv-wrap.full .pv-slide{height:calc(38dvh - env(safe-area-inset-top,0px) - 16px);margin-top:calc(env(safe-area-inset-top,0px) + 8px)}

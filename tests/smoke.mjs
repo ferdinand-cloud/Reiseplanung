@@ -11430,10 +11430,10 @@ await test("Foto-Kommentare wie Instagram: Bereich von unten, Herz je Kommentar,
   ok((await page.inputValue("#phcIn")).startsWith("@Ludwig"), "@Name fehlt beim Antworten: "+await page.inputValue("#phcIn"));
   await click("#pvRe [data-act=cmrecancel]"); ok(await page.inputValue("#phcIn")==="" && !(await visible("#pvRe")), "Abbrechen räumt nicht auf");
   await shot("foto-kommentare-instagram");
-  // Griff antippen: ganze Höhe, nochmal: zurück
+  // Nur EINE Höhe (Ferdinand 21.12.2026): Griff antippen ändert nichts, die Liste scrollt darin
   await click("#pvLayer .pv-grip"); await page.waitForTimeout(400);
-  const hf = (await page.locator("#pvLayer .pv-panel").boundingBox()).height; ok(hf > hd.h + 100, "Griff vergrößert nicht: "+hd.h+" → "+hf);
-  await click("#pvLayer .pv-grip"); await page.waitForTimeout(400);
+  const hf = (await page.locator("#pvLayer .pv-panel").boundingBox()).height; ok(Math.abs(hf - hd.h) < 2, "Griff ändert die Höhe (soll nur eine Höhe haben): "+hd.h+" → "+hf);
+  ok(await page.evaluate(() => getComputedStyle(document.getElementById("pvCm")).overflowY)==="auto", "Kommentarliste scrollt nicht");
   await click("#pvLayer .pv-ph .x"); ok(!(await page.locator("#pvLayer .pv-panel").count()), "× schließt nicht");
   // Tipp aufs Foto oberhalb des Bereichs schließt die Kommentare, Foto-Ansicht bleibt offen
   await click("#pvLayer .pv-side [data-act=pvcm]"); await page.waitForSelector("#pvLayer .pv-panel");
@@ -11441,6 +11441,24 @@ await test("Foto-Kommentare wie Instagram: Bereich von unten, Herz je Kommentar,
   ok(!(await page.locator("#pvLayer .pv-panel").count()) && await page.evaluate(() => !document.getElementById("pvLayer").hidden), "Tipp aufs Foto schließt die Kommentare nicht (oder schließt das Foto)");
   await page.mouse.click(120, 140); await page.waitForTimeout(300);
   ok(await page.evaluate(() => !document.getElementById("pvLayer").hidden), "Tipp aufs Foto ohne Kommentare schließt das Foto");
+});
+await test("Kommentare am Foto im ÖPNV-Stil, Foto verkleinert sich darüber wie Instagram (Ferdinand 21.12.2026)", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; phSocial = function(){ return true; }; CMTS = {}; CMTS["ph:ph_a"] = [{id:"c1", pid:"ph:ph_a", text:"Schön", by:"u_anna", at:Date.now() - 60000, col:"comments"}]; CMTS["lk:ph_a"] = [{id:"lk1", by:"u_anna", at:Date.now()}]; openJPop("p4", dayOf("p4"), "ph_a"); true`);
+  await page.waitForSelector("#pvLayer .pv-slide img");
+  const h0 = await page.evaluate(() => document.querySelector("#pvLayer .pv-slide").getBoundingClientRect().height);
+  await rp(`pvCm = true; phMetaRefresh(); true`);
+  await page.waitForSelector("#pvLayer .pv-panel #pvCm"); await page.waitForTimeout(900);
+  await page.evaluate(() => document.getAnimations().forEach(a => { try{ a.finish(); }catch(e){} }));
+  const r = await page.evaluate(() => { const P = document.querySelector("#pvLayer .pv-panel"), cs = getComputedStyle(P), sl = [...document.querySelectorAll("#pvLayer .pv-slide")].find(s => s.querySelector("img[src]")) || document.querySelector("#pvLayer .pv-slide"),
+      b = e => getComputedStyle(document.querySelector(e)).backgroundColor;
+    return {bg:cs.backgroundColor, bf:cs.backdropFilter || "none", liste:b("#pvLayer #pvCm"), wer:b("#pvLayer .pv-who"), feld:b("#phcIn"), slH:sl.getBoundingClientRect().height, slB:sl.getBoundingClientRect().bottom, pTop:P.getBoundingClientRect().top}; });
+  await shot("foto-kommentare-oepnv");
+  ok(r.bg==="rgb(242, 242, 247)" && !/blur/.test(r.bf), "Kommentar-Bereich nicht im ÖPNV-Stil (grauer Grund, kein Glas): "+JSON.stringify(r));
+  ok(r.liste==="rgb(255, 255, 255)" && r.wer==="rgb(255, 255, 255)" && r.feld==="rgb(255, 255, 255)", "Kommentare/Gefällt/Feld nicht als weiße Blöcke: "+JSON.stringify(r));
+  ok(r.slH < h0 * 0.5 && r.slB <= r.pTop + 1, "Foto verkleinert sich nicht über den Bereich: "+JSON.stringify(r)+" vorher "+h0);
+  await click("#pvLayer .pv-ph .x"); await page.waitForTimeout(900);
+  ok(await page.evaluate(h => Math.abs(document.querySelector("#pvLayer .pv-slide").getBoundingClientRect().height - h) < 2, h0), "Foto nach dem Schließen der Kommentare nicht wieder groß");
 });
 await test("Tastatur in der Foto-Ansicht: Kommentarfeld sitzt über der Tastatur (auch beim Antippen), kein Foto darunter, danach wieder unten", async () => {
   await seed();
