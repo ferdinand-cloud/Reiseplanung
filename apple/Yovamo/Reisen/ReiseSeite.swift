@@ -602,20 +602,16 @@ struct TitelBild: View {
                             .foregroundStyle(.white.opacity(0.55)) // Web `.rsp-hero.lt > i`
                     }
                 }
+                // Web `.rsp-hero::after`: oben leicht dunkel (Knöpfe lesbar), Mitte frei, unten dunkel für Name und Zeitraum.
+                // Liegt AM Bild und dehnt sich mit: als eigene Ebene darüber blieb sie beim Herunterziehen stehen, ihre
+                // Oberkante zog eine waagerechte Kante durchs gedehnte Foto (Ferdinand 21.12.2026, New York, FALLEN 11).
+                .overlay { verlauf }
                 .clipped()
                 // Reiseseite: beim Herunterziehen dehnt sich das Titelbild nach oben (Apple-Optik statt Web-Parallaxe, FUNKTIONEN 4.1)
                 .visualEffect { [randlos] inhalt, geo in
                     let y = randlos ? geo.frame(in: .scrollView(axis: .vertical)).minY : 0
                     return inhalt.scaleEffect(y > 0 ? 1 + y / max(1, geo.size.height) : 1, anchor: .bottom)
                 }
-            // Web `.rsp-hero::after`: oben leicht dunkel (Knöpfe lesbar), Mitte frei, unten dunkel für Name und Zeitraum
-            if randlos {
-                LinearGradient(stops: [.init(color: .black.opacity(0.22), location: 0), .init(color: .clear, location: 0.32),
-                                       .init(color: .clear, location: 0.48), .init(color: .black.opacity(0.55), location: 1)],
-                               startPoint: .top, endPoint: .bottom)
-            } else {
-                LinearGradient(colors: [.clear, .black.opacity(ohneText ? 0.12 : bild == nil ? 0.15 : 0.45)], startPoint: .center, endPoint: .bottom)
-            }
             if !ohneText {
             VStack(alignment: .leading, spacing: 3) {
                 Text(reise.name.isEmpty ? "Reise" : reise.name)
@@ -637,6 +633,18 @@ struct TitelBild: View {
         }
         .accessibilityElement(children: .combine)
     }
+
+    /// Abdunkelung über dem Bild (Web `.rsp-hero::after`)
+    @ViewBuilder private var verlauf: some View {
+        if randlos {
+            LinearGradient(stops: Self.verlaufRandlos, startPoint: .top, endPoint: .bottom)
+        } else {
+            LinearGradient(colors: [.clear, .black.opacity(ohneText ? 0.12 : bild == nil ? 0.15 : 0.45)], startPoint: .center, endPoint: .bottom)
+        }
+    }
+
+    static let verlaufRandlos: [Gradient.Stop] = [.init(color: .black.opacity(0.22), location: 0), .init(color: .clear, location: 0.32),
+                                                  .init(color: .clear, location: 0.48), .init(color: .black.opacity(0.55), location: 1)]
 
     /// Anfangsbuchstaben wie `tripInitials`
     private var anfang: String { ReiseMenue.kuerzel(reise.name) }
