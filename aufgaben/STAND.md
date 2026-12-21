@@ -9,7 +9,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Codequalität und Leistung analysieren](wartet-auf-dich/2026-12-19-code-analyse.md) – welche Funde zuerst angegangen werden (Vorschlag Paket 1 „Schnell und billig“) · Vorschläge in docs/analyse-2026-12-19/0-gesamtbericht.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFT6ZuJYVTKvYfo753C5qVV8))
 - [iPhone-App in TestFlight bringen](wartet-auf-dich/2026-12-19-testflight.md) – erst Apple-Mitgliedschaft abschließen (Stand 19.12. 02:21: „Kauf abschließen … bis 48 h“), dann Schritte 2–7 · Anleitung in docs/TESTFLIGHT.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF4sK4LsW6a4MGZ9uouXbrac))
 
-## Zu testen am iPhone (140)
+## Zu testen am iPhone (141)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
@@ -150,16 +150,16 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Fehler-Rundgang iPhone-App und Abgleich mit Web (Nacht)](zu-testen/2026-12-21-fehler-rundgang-abgleich.md) – iPhone im Dunkelmodus: Karte dunkel; auf kleinem iPhone Tageskapsel, „Einplanen“, „Blockieren“, „3 Nächte“ ungekürzt; lange Etappe als „Std. Min.“ · v1215
 - [Gemerkt-Umschalter schöner gestalten](zu-testen/2026-12-21-gemerkt-umschalter-schoener.md) – Gemerkt › Umschalter Offen/Eingeplant/Zurückgestellt als weiße Kapsel mit blauem Feld, darunter Zeile „Sortiert / nach …“ ohne Leerraum · Web v1219 (iPhone-App folgt auf Zweig iphone/gemerkt)
 - [Kommentare-Menü an ÖPNV-Stil angleichen](zu-testen/2026-12-21-kommentare-menue-oepnv-stil.md) – Foto öffnen › Kommentare: grauer Grund mit weißen Blöcken, nur eine Höhe (scrollt darin), Foto schrumpft darüber · Web v1216, iPhone nach Sammellauf
+- [Ortskarte in Web und iPhone vereinheitlichen](zu-testen/2026-12-21-ortskarte-einheitlich.md) – Ortskarte klein/groß in Bearbeiten und Gehmodus – Web v1218; iPhone nach neuem Überspielen (Knopfleiste im Gehmodus, Fotos nebeneinander, Insel Planung mit Uhrzeit/Sichtbar für, Kommentarfeld fest unten) · v1218
 - [Web-App live durchklicken und Fehler beheben (Nacht)](zu-testen/2026-12-21-web-rundgang.md) – Web-App – Reise-Menü mit langem Reisenamen endet mit „…“; Tipp auf die Tageslinie bei halb offenem Tagesplan: Plan endet über „Suche · Gemerkt · Plan“; Tavi fest grau statt Glas; Dunkelmodus: Weltkarte im Profil dunkel · v1217 (Bericht: Projektdateien rundgang-2026-12-21/web/BERICHT.md)
 
-## In Arbeit (6)
+## In Arbeit (5)
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
 - [iPhone-App auf dem Mac bauen und prüfen](in-arbeit/2026-12-13-mac-bauen-pruefen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVW2DNBzX3sB3UjQH5BpQPa))
 - [Native iPhone-App aufbauen](in-arbeit/2026-12-13-native-iphone-app.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF989DzAEc1ZsqAXmiKKZXvd))
 - [Chat-Scrollen flüssig mit 120 Hz (iPhone-App)](in-arbeit/2026-12-20-chat-scrollen-120hz.md) – entschieden: 20.12.2026 – erst messen (Instruments am Mac), dann gezielt beheben · Thread: Chat-Scrollen flüssig mit 120 Hz
 - [Fotoübersicht der Reise von unten](in-arbeit/2026-12-21-fotouebersicht-der-reise.md) – entschieden: 2026-12-21 – C · Erinnerungen · Thread: Fotoübersicht der Reise von unten
-- [Ortskarte in Web und iPhone vereinheitlichen](in-arbeit/2026-12-21-ortskarte-einheitlich.md) – entschieden: 2026-12-21 – ursprüngliches A (Knopfleiste) übernehmen und in Web und iPhone umsetzen · Thread: Ortskarte in Web und iPhone vereinheitlichen
 
 ## Als Nächstes (0, in dieser Reihenfolge)
 
