@@ -92,6 +92,8 @@ struct OrtInhalt: View {
     /// „Als Hotel übernehmen“ (Web `stay2h` → Unterkunft mit Quell-Ort)
     @State private var alsHotel: UnterkunftWahl?
     @State private var frage: Rueckfrage?
+    /// Kommentare: Liste im Inhalt, Feld fest unten (einheitlicher Aufbau A wie Web, Ferdinand 21.12.2026)
+    @State private var kommentare = OrtKommentarZustand()
     /// Mehr › „Im Chat schicken“ (Web `chshare`); nil = nicht teilbar
     var imChat: (() -> Void)? = nil
     /// Knöpfe rechts in der Titelzeile (Ortskarte als Bereich: Tavi · ×); nil = Seite mit Leiste (z. B. aus Alternativen)
@@ -148,12 +150,13 @@ struct OrtInhalt: View {
                     }
                 }
                 // Vorschlag 4 (Ferdinand): Details direkt darunter statt eigener Seite – in der hohen Stufe sichtbar
-                OrtDetailsInhalt(reise: aktuell, ort: ort, mitNotiz: false)
+                OrtDetailsInhalt(reise: aktuell, ort: ort, mitNotiz: false, kommentare: kommentare)
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 20)
         }
         .scrollGrundAus()
+        .safeAreaInset(edge: .bottom, spacing: 0) { KommentarFeldUnten(ort: ort, zustand: kommentare) }
         // Ferdinand 18.12.2026: klein/halbhoch scrollt nichts, Wischen nach oben öffnet die große Ansicht (wie Apple Karten)
         .scrolltErstHoch()
         .navigationTitle(ort.name)
@@ -633,6 +636,8 @@ struct OrtDetailsInhalt: View {
     let reise: Reise
     let ort: Ort
     var mitNotiz = true
+    /// gesetzt: nur die Liste zeigen, das Feld steht fest unten am Bereich (`KommentarFeldUnten`)
+    var kommentare: OrtKommentarZustand? = nil
     @Environment(\.ansichtStift) private var ansichtStift
     @Environment(ReiseModell.self) private var modell: ReiseModell?
 
@@ -659,9 +664,35 @@ struct OrtDetailsInhalt: View {
                     OrtKommentare(reise: reise.id, ort: wurzel,
                                   privat: reise.roh["privP"]?[wurzel]?.istWahr ?? false,
                                   mitreisende: m.personen.mitglieder.filter { !m.personen.beobachter.contains($0) },
-                                  mitPrivatLesen: m.darfSchreiben, uid: m.ich, reiseModell: m)
+                                  mitPrivatLesen: m.darfSchreiben, uid: m.ich, reiseModell: m,
+                                  zustand: kommentare, teil: kommentare == nil ? .alles : .liste)
                 }
             }
+        }
+    }
+}
+
+/// Kommentarfeld fest unten an der großen Ortskarte (Web: Feld unten an `#jPop`; einheitlicher Aufbau A, Ferdinand
+/// 21.12.2026). Nur in der hohen Stufe: klein und halbhoch bleibt die Karte frei. Liest die Stufe hier und nicht in
+/// `OrtInhalt`, damit ein Stufenwechsel nicht die ganze Ortskarte neu rechnet.
+private struct KommentarFeldUnten: View {
+    let ort: Ort
+    let zustand: OrtKommentarZustand
+    @Environment(\.bereichStufe) private var stufe
+    @Environment(ReiseModell.self) private var modell: ReiseModell?
+
+    var body: some View {
+        let hoch = stufe.map { $0.wert == .large } ?? true
+        if hoch, FirebaseStart.an, let m = modell, let r = m.reise, !m.ich.isEmpty, !ort.istPlatzhalter {
+            let wurzel = ort.unterortVon ?? ort.id
+            OrtKommentare(reise: r.id, ort: wurzel,
+                          privat: r.roh["privP"]?[wurzel]?.istWahr ?? false,
+                          mitreisende: m.personen.mitglieder.filter { !m.personen.beobachter.contains($0) },
+                          mitPrivatLesen: m.darfSchreiben, uid: m.ich, reiseModell: m,
+                          zustand: zustand, teil: .eingabe)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .background(Farbe.grund)
         }
     }
 }

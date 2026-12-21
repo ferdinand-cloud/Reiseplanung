@@ -293,6 +293,8 @@ final class PlanerAblaufTests: XCTestCase {
         XCTAssertLessThan(zu.frame.minY, hoeheBild * 0.4, "Wischen nach oben öffnet die große Ansicht nicht")
         ruhig(zu, "Ortskarte in der großen Ansicht")
         bild("planer-ablauf-6b-ortskarte-gross")
+        // Einheitlicher Aufbau A (Ferdinand 21.12.2026): Insel „Planung“ mit der Zeile „Sichtbar für“ wie im Web
+        XCTAssertTrue(app.staticTexts["Sichtbar für"].firstMatch.exists, "Große Ortskarte: Zeile „Sichtbar für“ in der Insel Planung fehlt")
         // groß: jetzt scrollt der Inhalt (Knopfleiste wandert mit nach oben)
         let gross = zu.frame.minY
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
