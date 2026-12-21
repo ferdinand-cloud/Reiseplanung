@@ -119,7 +119,7 @@ struct GemerktListe: View {
                             .listRowInsets(EdgeInsets())
                             .listRowBackground(Color.clear)
                         standZeile
-                            .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
+                            .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
                             .listRowBackground(Color.clear)
                         if stand == .offen { passtZu }
                     }
@@ -346,26 +346,50 @@ struct GemerktListe: View {
         String(Kategorie.name(k).components(separatedBy: " & ").first ?? Kategorie.name(k))
     }
 
-    /// Umschalter Offen · Eingeplant · Zurückgestellt (Ferdinand 20.12.2026: das Menü „Offen · n ⌄“ war zu unscheinbar),
-    /// darunter rechts Ordnen (`gm-line`)
+    /// Umschalter Offen · Eingeplant · Zurückgestellt als weiße Kapsel, gewähltes Feld Akzent-Glas, Zahlen leise
+    /// (Entwurf C „Weißer Umschalter“, Ferdinand 21.12.2026; Web `.gm-seg`). Vorher Apple-Segmente (20.12.) mit
+    /// der Ordnen-Kapsel allein rechts darunter. Direkt darunter die leise Zeile „Sortiert … nach Kategorie ⌄“ (`gm-line`).
     private var standZeile: some View {
-        VStack(alignment: .trailing, spacing: 8) {
-            Picker("Anzeigen", selection: $stand) {
+        VStack(spacing: 6) {
+            HStack(spacing: 0) {
                 ForEach(GemerktStand.allCases) { s in
-                    Text("\(s.kurz) \(gefiltert(s).count)").tag(s)
+                    let an = stand == s
+                    let zahl = gefiltert(s).count
+                    Button { stand = s } label: {
+                        HStack(spacing: 4) {
+                            Text(s.kurz).font(.system(size: 13.5, weight: an ? .semibold : .medium))
+                            Text("\(zahl)").font(.system(size: 12, weight: .medium))
+                                .foregroundStyle(an ? Farbe.aufAkzent.opacity(0.78) : Farbe.leise)
+                        }
+                        .foregroundStyle(an ? Farbe.aufAkzent : Farbe.text)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .padding(.horizontal, 4)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 38)
+                        .akzentWahl(an, sonst: .clear, in: Capsule(), schatten: true)
+                        .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("\(s.kurz) \(zahl)")
+                    .accessibilityAddTraits(an ? .isSelected : [])
+                    .accessibilityIdentifier("gemerktStand-\(s.rawValue)")
                 }
             }
-            .pickerStyle(.segmented)
-            .accessibilityIdentifier("gemerktStand")
+            .padding(3)
+            .background(Color(.secondarySystemGroupedBackground), in: Capsule())
+            .overlay { Capsule().strokeBorder(Color(.separator).opacity(0.35), lineWidth: 0.5) }
             .sensoryFeedback(.selection, trigger: stand)
             ordnenMenue
         }
-        .padding(.vertical, 4)
+        .padding(.top, 4)
     }
 
     /// „Nach Kategorie ⌄“: Ordnen, Filter, Aktionen (`gmSortMenu`)
     private var ordnenMenue: some View {
         HStack {
+            Text("Sortiert").font(.system(size: 13.5)).foregroundStyle(Farbe.leise)
+            Spacer(minLength: 8)
             Menu {
                 Picker("Ordnen nach", selection: $ordnungRoh) {
                     ForEach(GemerktOrdnung.allCases.filter { ($0 != .ziel || aktuell.planZiele.count > 1) && ($0 != .gruppe || !aktuell.gruppen.isEmpty) && ($0 != .bezirk || bezirkMoeglich) && ($0 != .tag || !aktuell.tage.isEmpty) }) { o in
@@ -415,13 +439,17 @@ struct GemerktListe: View {
                 Section("Aktionen") { aktionen }
             } label: {
                 HStack(spacing: 4) {
-                    Text("Nach ").foregroundStyle(Farbe.leise) + Text(ordnung.titel).foregroundStyle(Farbe.text).bold()
+                    Text("nach \(ordnung.titel)").foregroundStyle(Farbe.text)
                     Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold)).foregroundStyle(Farbe.leise)
                 }
-                .font(.system(size: 14))
+                .font(.system(size: 13.5, weight: .medium))
+                .padding(.vertical, 6)
+                .contentShape(Rectangle())
             }
+            .accessibilityLabel("Sortiert nach \(ordnung.titel)")
+            .accessibilityIdentifier("gemerktOrdnen")
         }
-        .padding(.vertical, 2)
+        .padding(.horizontal, 4)
     }
 
     /// Aktionen (`gmSortMenu` › Aktionen)

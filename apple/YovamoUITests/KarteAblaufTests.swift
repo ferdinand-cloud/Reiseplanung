@@ -620,4 +620,46 @@ final class KarteAblaufTests: XCTestCase {
             XCTAssertFalse(plan.exists && plan.isHittable, "\(name): × schließt den Bereich nicht")
         }
     }
+
+    /// Ferdinand 21.12.2026 (IMG_3611, Entwurf C „Weißer Umschalter“): Offen · Eingeplant · Zurückgestellt als eigene Kapsel
+    /// (keine Apple-Segmente mehr), Tippen wählt; direkt darunter die Zeile „Sortiert … nach …“ über die volle Breite.
+    @MainActor func testGemerktUmschalterWeisseKapsel() {
+        app = XCUIApplication()
+        app.launchArguments = ["-vorschau", "leiste"]
+        app.launch()
+        let leiste = app.tabBars.firstMatch
+        XCTAssertTrue(leiste.waitForExistence(timeout: 15), "Leiste fehlt")
+        sleep(3)
+        let rahmen = leiste.frame
+        guard let k = app.buttons.matching(NSPredicate(format: "label == 'Gemerkt'")).allElementsBoundByIndex
+            .first(where: { $0.exists && $0.frame.maxY < rahmen.minY - 2 }) else { XCTFail("Knopf „Gemerkt“ fehlt"); return }
+        k.tap()
+        let offen = app.buttons["gemerktStand-offen"]
+        let geplant = app.buttons["gemerktStand-eingeplant"]
+        let zurueck = app.buttons["gemerktStand-zurueckgestellt"]
+        XCTAssertTrue(offen.waitForExistence(timeout: 8), "Umschalter fehlt")
+        if app.keyboards.count > 0 { app.swipeDown(); sleep(1) }
+        // Gemerkt öffnet halbhoch: hochziehen, damit Umschalter und Sortier-Zeile frei stehen
+        if !geplant.isHittable { app.swipeUp(); sleep(1) }
+        bild("gemerkt-umschalter")
+        XCTAssertTrue(geplant.exists && zurueck.exists, "Felder Eingeplant/Zurückgestellt fehlen")
+        XCTAssertTrue(offen.isSelected, "„Offen“ ist beim Öffnen nicht gewählt")
+        XCTAssertEqual(offen.frame.midY, zurueck.frame.midY, accuracy: 2, "Felder stehen nicht in einer Zeile")
+        XCTAssertLessThan(offen.frame.maxX, geplant.frame.minX + 2, "Felder überlappen")
+        geplant.tap()
+        sleep(1)
+        XCTAssertTrue(app.buttons["gemerktStand-eingeplant"].isSelected, "Tippen auf „Eingeplant“ wählt nicht")
+        XCTAssertFalse(app.buttons["gemerktStand-offen"].isSelected, "„Offen“ bleibt gewählt")
+        let sortiert = app.staticTexts["Sortiert"].firstMatch
+        let ordnen = app.buttons["gemerktOrdnen"].firstMatch
+        XCTAssertTrue(sortiert.exists && ordnen.exists, "Zeile „Sortiert … nach …“ fehlt")
+        if sortiert.exists && ordnen.exists {
+            let feld = app.buttons["gemerktStand-eingeplant"].frame
+            XCTAssertLessThan(sortiert.frame.minY - feld.maxY, 24, "Leerraum zwischen Umschalter und Sortier-Zeile")
+            XCTAssertEqual(sortiert.frame.midY, ordnen.frame.midY, accuracy: 6, "„Sortiert“ und Ordnen-Menü nicht in einer Zeile")
+            XCTAssertLessThan(sortiert.frame.maxX, ordnen.frame.minX, "„Sortiert“ steht nicht links vom Ordnen-Menü")
+        }
+        bild("gemerkt-umschalter-eingeplant")
+        app.buttons["gemerktStand-offen"].tap()
+    }
 }
