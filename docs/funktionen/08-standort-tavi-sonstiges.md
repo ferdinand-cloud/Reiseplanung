@@ -76,3 +76,10 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 3. Universal Links (Mitteilungen, Mails, Listen-Links) – ❌
 4. Offline-Paket: Karte ✅ 16.12. (`Karte/OfflineKarten.swift`, je Reise in Reise-Einstellungen, Reiseseite und Geräte-Einstellungen), ÖPNV-Linien/Haltestellen/Bezirke ✅ 16.12.; Sicherung siehe 06 Nr. 3 – ⚠️
 5. ~~Person auf der Karte ausblenden~~ – ✅ geprüft 14.12. (`FreundeEinstellungen`, gleiches Feld `hid`)
+
+## Live-Anzeige und Widget (nur iPhone, Ferdinand 21.12.2026: „Mischung 1 + 2“)
+
+| Funktion | Web | iPhone |
+|---|---|---|
+| Live-Anzeige „Nächster Stopp“ (Sperrbildschirm, Dynamic Island) | — | ✅ `Unterwegs/UnterwegsModell.swift`, Aussehen `apple/YovamoWidgets/UnterwegsAnzeigeWidget.swift`, Logik Kern `UnterwegsAnzeige`. Läuft eine eigene Reise und ist heute noch ein Stopp offen, startet sie beim Öffnen der App. Zeigt Reise · Tag, „Stopp 3 von 6“, nächsten Stopp, geschätzte Wegzeit **vom vorigen Stopp** (keine Ortung), Zeitleiste in der Tagesfarbe (höchstens 7 Punkte), „Danach …“. Ändert sich beim Abhaken/Umplanen, solange die App läuft (kein Push). Endet nach dem letzten Stopp, am nächsten Tag beim Öffnen, beim Abmelden. Weggewischt = heute nicht wieder. Tipp öffnet die Karte an der Reise |
+| Widget „Nächste Reise“ (klein, mittel) | — | ✅ `apple/YovamoWidgets/CountdownWidget.swift`, Kern `WidgetReise`. Titelbild der Reise, „Noch 5 Tage“ / „Morgen“ / „Tag 3 von 6“; mittel zusätzlich Zeitraum und „4 von 6 Tagen geplant“. Laufende vor kommender eigener Reise, keine beobachteten. Zählt um Mitternacht selbst weiter; Daten und Bild legt die App im gemeinsamen Ordner ab (App Group `group.com.yovamo.app`), beim Abmelden geleert. Ohne Reise „Keine Reise geplant“ |

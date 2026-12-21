@@ -29,6 +29,7 @@ enum Vorschau {
             profilVorschau,
             standortStartVorschau,
             teilenVorschau,
+            unterwegsVorschau,
         ]
     }
 

@@ -132,6 +132,14 @@ struct Hauptseiten: View {
         }
         .task { try? await Task.sleep(for: .seconds(8)); startVorbei = true }
         .task(id: uid) { reisen.starten(uid: uid) }
+        // Live-Anzeige „Nächster Stopp“ und Widget „Nächste Reise“ (Unterwegs/UnterwegsModell.swift, 21.12.2026)
+        .unterwegs(uid: uid, reisen: reisen)
+        .onOpenURL { u in
+            guard let id = WidgetAblage.reise(aus: u) else { return }
+            reiterNachStart = nil   // Tipp auf Widget/Live-Anzeige geht vor „dort weiter, wo ich aufgehört habe“
+            kartenZiel = ReiseAufKarteZiel(reise: id, tag: nil)
+            reiter = .karte
+        }
         // Chats, Freunde, Entdecken und neueste Chat-Verläufe nach dem Start leise vorladen (Leistung/Vorladen.swift)
         .vorladen(uid: uid)
         .task(id: ProfilLader.shared.profil(uid)) {   // Fotos-Thread: Profilbild für den Reiter

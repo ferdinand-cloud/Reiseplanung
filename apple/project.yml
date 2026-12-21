@@ -39,7 +39,9 @@ targets:
     platform: iOS
     sources:
       - path: Yovamo
+      - path: Geteilt
     dependencies:
+      - target: YovamoWidgets
       - package: Firebase
         product: FirebaseCore
       - package: Firebase
@@ -74,9 +76,38 @@ targets:
       # App Attest für App Check NUR im Release-Bau (TestFlight/App Store, docs/TESTFLIGHT.md). Firebase nimmt nur
       # production an (docs/APP-CHECK.md). Debug bleibt ohne, damit Xcode-Bauten aufs iPhone auch ohne/vor der
       # bezahlten Mitgliedschaft signieren (App Attest gibt es nur mit Apple Developer Program).
+      # App Group group.com.yovamo.app (Titelbild und Reisen für das Widget) steht in beiden Dateien.
       configs:
+        Debug:
+          CODE_SIGN_ENTITLEMENTS: Yovamo/App/Yovamo-Debug.entitlements
         Release:
           CODE_SIGN_ENTITLEMENTS: Yovamo/App/Yovamo.entitlements
+  # Widget „Nächste Reise“ und Live-Anzeige „Nächster Stopp“ (Ferdinand 21.12.2026): eigenes Programm in der App,
+  # deshalb nur Kern und Geteilt/, kein Firebase und keine App-Bausteine
+  YovamoWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: YovamoWidgets
+      - path: Geteilt
+    dependencies:
+      - package: YovamoKern
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+    info:
+      path: YovamoWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Yovamo
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.yovamo.app.widgets
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
+        CODE_SIGN_ENTITLEMENTS: YovamoWidgets/YovamoWidgets.entitlements
   YovamoTests:
     type: bundle.unit-test
     platform: iOS

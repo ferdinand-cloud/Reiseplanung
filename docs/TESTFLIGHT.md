@@ -18,7 +18,8 @@ Stand 19.12.2026 (Thread „iPhone-App in TestFlight bringen“). Apple Develope
 
 1. **Vereinbarungen:** https://developer.apple.com/account – oben keine offenen Hinweise „Vereinbarung annehmen“. Sonst annehmen.
 2. **Bundle-ID registrieren:** developer.apple.com › Certificates, Identifiers & Profiles › Identifiers › + › App IDs › App ·
-   Beschreibung „Yovamo“, Bundle ID **Explicit** `com.yovamo.app` · Capability **App Attest** anhaken · Register.
+   Beschreibung „Yovamo“, Bundle ID **Explicit** `com.yovamo.app` · Capability **App Attest** und **App Groups** (`group.com.yovamo.app`) anhaken · Register.
+   Ebenso `com.yovamo.app.widgets` (Widget und Live-Anzeige, seit 21.12.2026) mit **App Groups**, gleiche Gruppe.
    (Meldet Apple „nicht verfügbar“, ist die ID vergeben → im Thread melden, dann neue ID auch in Firebase.)
 3. **App anlegen:** https://appstoreconnect.apple.com › Apps › + › Neue App · Plattform iOS · Name „Yovamo“
    (ist der Name im Store vergeben: z. B. „Yovamo – Reisen planen“, später änderbar) · Primäre Sprache Deutsch ·

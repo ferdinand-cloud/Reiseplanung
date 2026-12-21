@@ -303,6 +303,7 @@ struct AppEinstellungen: View {
     @AppStorage("entdecken.quelle") private var quelle = EntdeckenListe.Quelle.alle.rawValue
     @AppStorage(Erscheinungsbild.schluessel) private var erscheinung = ""
     @AppStorage(Einheiten.schluessel) private var einheit = ""
+    @AppStorage(UnterwegsModell.anSchluessel) private var liveAnzeige = true   // nur iPhone-App
     @AppStorage(KartenEinstellung.dreiDZoomSchluessel) private var dreiDZoom = true
     @AppStorage(KartenEinstellung.navigationDreiDSchluessel) private var nav3d = true
     @AppStorage(KartenEinstellung.fahrtrichtungSchluessel) private var navRichtung = true   // Web rp-unit, wirkt über Geo.text/Navigation.strecke
@@ -352,6 +353,13 @@ struct AppEinstellungen: View {
                     Text("**Navigation in 3D:** Schräge Sicht beim Navigieren")
                     Text("**Karte in Fahrtrichtung drehen:** Beim Navigieren; aus = Norden oben")
                 }
+            }
+            Section {
+                Toggle(isOn: $liveAnzeige) { EinstellungsZeile(titel: "Nächster Stopp live", symbol: "clock") }
+            } header: {
+                Text("Unterwegs")
+            } footer: {
+                Text("Zeigt an Reisetagen den nächsten Stopp auf dem Sperrbildschirm und in der Dynamic Island, sobald du Yovamo öffnest.")
             }
             Section("Was du siehst") {
                 SegmentZeile(titel: "Entdecken zeigt", symbol: "globe", wahl: $quelle) {

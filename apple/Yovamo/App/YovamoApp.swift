@@ -57,6 +57,8 @@ struct Wurzel: View {
         .tint(Farbe.akzent)
         .erscheinungsbild()   // Fotos/Profil-Thread: Auto/Hell/Dunkel aus Einstellungen › App und Karte (Web rp-theme)
         .task { konto.beobachten() }
+        // Abgemeldet: keine Reisedaten auf Sperr- und Home-Bildschirm lassen
+        .onChange(of: konto.uid) { alt, neu in if alt != nil, neu == nil { UnterwegsModell.leeren() } }
     }
 }
 
