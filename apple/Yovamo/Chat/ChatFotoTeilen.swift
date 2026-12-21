@@ -114,9 +114,9 @@ struct ChatFotoTeilen: View {
         .alert(meldung ?? "", isPresented: Binding(get: { meldung != nil }, set: { if !$0 { meldung = nil } })) {
             Button("OK", role: .cancel) { meldung = nil }
         }
-        .sheet(isPresented: $story) {
+        .sheet(isPresented: $story) { Group {
             if let g = gross { NavigationStack { StoryErstellen(ich: ich, startBild: g) } }
-        }
+        }.blattGrund() }
         .sheet(item: $sticker) { s in StickerVorschau(sticker: s.bild) }
         .task(id: bild.id) {
             guard FirebaseStart.an else { gross = ChatBilder.shared.vorschau(bild.vorschau); return }

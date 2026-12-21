@@ -224,17 +224,18 @@ struct FotoKommentareBereich: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 10) {
                     if !modell.herzen.isEmpty {
                         HStack(spacing: 8) {
                             HStack(spacing: -8) {
                                 ForEach(modell.herzen.prefix(3), id: \.self) { u in
                                     ProfilBild(uid: u, groesse: 24)
-                                        .overlay(Circle().stroke(Color(uiColor: .systemBackground), lineWidth: 1.5))
+                                        .overlay(Circle().stroke(Color(.secondarySystemGroupedBackground), lineWidth: 1.5))
                                 }
                             }
                             Text(gefaelltText).font(.system(size: 13.5)).foregroundStyle(Farbe.text)
                         }
+                        .blattBlock(innen: 12)
                     }
                     if modell.geladen && modell.kommentare.isEmpty {
                         VStack(spacing: 4) {
@@ -245,25 +246,29 @@ struct FotoKommentareBereich: View {
                         .frame(maxWidth: .infinity)
                         .padding(.top, 40)
                     }
-                    ForEach(modell.faeden) { faden in
-                        faden_(faden.wurzel, faden.antworten)
+                    // ÖPNV-Stil (Ferdinand 20./21.12.2026): Kommentare als weißer Block auf dem grauen Grund
+                    if !modell.faeden.isEmpty {
+                        LazyVStack(alignment: .leading, spacing: 18) {
+                            ForEach(modell.faeden) { faden in
+                                faden_(faden.wurzel, faden.antworten)
+                            }
+                        }
+                        .blattBlock()
                     }
                 }
                 .padding(.horizontal, 16)
-                .padding(.vertical, 12)
+                .padding(.vertical, 8)
             }
-            .scrollGrundAus()
+            .weicheKante()
             .profilZiele(uid: Auth.auth().currentUser?.uid ?? "")
             .scrollDismissesKeyboard(.interactively)
-            .safeAreaInset(edge: .bottom) { if darf { eingabe } }
-            .navigationTitle("Kommentare")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }.tint(Farbe.text)
-                }
-            }
+            .safeAreaInset(edge: .top, spacing: 0) { BereichKopf(titel: "Kommentare") }
+            .safeAreaInset(edge: .bottom, spacing: 0) { if darf { eingabe } }
+            .toolbar(.hidden, for: .navigationBar)
+            .background(Farbe.grund)
         }
+        // nur EINE Höhe, Kommentare scrollen darin; das Foto darüber verkleinert sich (FotoGalerie.kommentarMass)
+        .bereich(nurMittel: true)
         .meldenAblauf($meldung)
         .blockierenFrage($blockZiel)
         .task {
@@ -326,20 +331,23 @@ struct FotoKommentareBereich: View {
                     .focused($feld)
                     .font(.system(size: 15))
                     .padding(.horizontal, 14).padding(.vertical, 9)
-                    .glassEffect(.regular, in: .rect(cornerRadius: 20))
+                    // ÖPNV-Stil: weißes Feld auf grauem Grund, kein Glas (wie Web `--chip` im Bereich)
+                    .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20))
+                let leer = sendet || entwurf.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                 Button { Task { await senden() } } label: {
                     Image(systemName: "arrow.up").font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(leer ? Farbe.leise : Farbe.aufAkzent)
                         .frame(width: 36, height: 36)
+                        .akzentWahl(!leer, sonst: Color(.tertiarySystemFill), in: Circle())
                 }
-                .buttonStyle(.glassProminent)
-                .buttonBorderShape(.circle)
-                .disabled(sendet || entwurf.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .buttonStyle(.plain)
+                .disabled(leer)
                 .accessibilityLabel("Senden")
             }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
-        .background(.bar)
+        .background(Farbe.grund)
         .onChange(of: entwurf) { if fehler != nil { fehler = nil } }
     }
 

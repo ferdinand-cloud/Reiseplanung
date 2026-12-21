@@ -517,11 +517,11 @@ struct VorschlagKarte: View {
         .sheet(isPresented: $bewertungen) {
             BewertungenBlatt(v: v).bereich()
         }
-        .sheet(isPresented: $chatSenden) {
+        .sheet(isPresented: $chatSenden) { Group {
             AnChatSenden(uid: ich, nachricht: ["place": ChatTeilen.ort(name: b.name, kategorie: b.kategorie, breite: b.breite ?? 0, laenge: b.laenge ?? 0,
                                                                       adresse: b.adresse ?? "", reise: b.reise, bewertung: b.bewertung)],
                          vorschau: b.name)
-        }
+        }.blattGrund() }
     }
 
     /// Statusleiste und Home-Balken des Fensters (im Vollbild liegt das Reel darunter, `ignoresSafeArea`)
