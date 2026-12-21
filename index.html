@@ -6979,14 +6979,17 @@ body.k2e #body .k2seg .dkb, .pf-seg > button{flex:1 1 0 !important;min-width:0}
 .gmc small{font:400 11.5px/1 var(--f-body);color:var(--muted)}
 .gmc[aria-pressed=true] i{background:var(--acglas),var(--accent);color:var(--onac,#fff);box-shadow:none}
 .gm-line{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin:4px 2px 0}
-/* Umschalter Offen · Eingeplant · Zurückgestellt (Ferdinand 20.12.2026: deutlich sichtbar statt leisem Menü) */
-.gm-seg{display:flex;padding:2px;margin:10px 2px 0;border-radius:10px;background:var(--fill)}
-.gm-seg button{flex:1 1 0;min-width:0;border:0;background:none;padding:7px 4px;border-radius:8px;font:500 13.5px/1.15 var(--f-body);color:var(--ink);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.gm-seg button small{color:var(--muted);font-weight:500}
-.gm-seg button[aria-checked="true"]{background:var(--sheet);background:var(--seg-on,var(--sheet));box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:600}
-.gm-line button{display:inline-flex;align-items:center;gap:4px;border:0;background:none;padding:6px 4px;font:400 13.5px/1.2 var(--f-body);color:var(--muted);cursor:pointer}
-.gm-line button b{font-weight:600;color:var(--ink)}
-.gm-line button svg{width:12px;height:12px}
+/* Umschalter Offen · Eingeplant · Zurückgestellt: Entwurf C „Weißer Umschalter“ (Ferdinand 21.12.2026): weiße Kapsel, gewähltes Feld Akzent-Glas,
+   Zahlen leise; darunter eine leise Zeile „Sortiert … nach Kategorie ⌄“ über die volle Breite (vorher grauer Umschalter + Kapsel allein rechts) */
+.gm-seg{display:flex;padding:3px;margin:10px 0 0;height:44px;border-radius:22px;background:var(--pg-isl,#fff);box-shadow:0 0 0 .5px var(--hair)}
+.gm-seg button{flex:1 1 auto;min-width:0;border:0;background:none;padding:0 8px;border-radius:19px;font:500 13.5px/1.15 var(--f-body);color:var(--ink);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gm-seg button small{font:500 12px/1 var(--f-body);color:var(--muted);margin-left:1px}
+.gm-seg button[aria-checked="true"]{background:var(--acglas),var(--accent);color:var(--onac);box-shadow:var(--acsh);font-weight:600}
+.gm-seg button[aria-checked="true"] small{color:inherit;opacity:.78}
+.gm-line{justify-content:space-between;margin:8px 4px 0;font:400 13.5px/1.2 var(--f-body);color:var(--muted)}
+.gm-line button{display:inline-flex;align-items:center;gap:4px;border:0;background:none;padding:6px 0 6px 8px;font:500 13.5px/1.2 var(--f-body);color:var(--ink);cursor:pointer}
+.gm-line button b{font-weight:500}
+.gm-line button svg{width:12px;height:12px;color:var(--muted)}
 #jpMenu:is([data-kind=gmst],[data-kind=gmsort]) .gm-n{margin-left:auto;font:400 13.5px var(--f-body);color:var(--muted)}
 #jpMenu:is([data-kind=gmst],[data-kind=gmsort]) .vp-h + button{margin-top:0}
 .gm-sug h5{margin:14px 4px 7px;font:600 12.5px/1.2 var(--f-body);color:var(--muted);text-transform:none;letter-spacing:0}
@@ -34918,7 +34921,7 @@ function gmHead(){
   var fc = function(p){ return gmFc(p) && catOk(p.c); };
   h += "</div><div class=\"gm-seg\" role=\"radiogroup\" aria-label=\"Anzeigen\">"+[["open", "Offen"], ["planned", "Eingeplant"], ["parked", "Zurückgestellt"]].map(function(x){
     return "<button type=\"button\" role=\"radio\" data-act=\"gmst\" data-v=\""+x[0]+"\" aria-checked=\""+(gmStat===x[0])+"\">"+x[1]+" <small>"+gmAll(x[0]).filter(fc).length+"</small></button>"; }).join("")+"</div>";
-  return h+"<div class=\"gm-line\"><button type=\"button\" class=\"gm-so\" data-act=\"gmsortpick\" aria-haspopup=\"menu\">Nach <b>"+GMV[gmView0()]+"</b>"+CHEV+"</button></div>";
+  return h+"<div class=\"gm-line\"><span>Sortiert</span><button type=\"button\" class=\"gm-so\" data-act=\"gmsortpick\" aria-haspopup=\"menu\" aria-label=\"Sortiert nach "+GMV[gmView0()]+"\">nach <b>"+GMV[gmView0()]+"</b>"+CHEV+"</button></div>";
 }
 function gmSortMenu(){
   var v0 = gmView0(), r = function(v){ var on = v0===v; return "<button type=\"button\" role=\"menuitemradio\" data-act=\"gmsort\" data-v=\""+v+"\" aria-checked=\""+on+"\"><span class=\"cm-t\"><b>"+GMV[v]+"</b></span>"+(on ? "<b class=\"ck\">✓</b>" : "")+"</button>"; };
