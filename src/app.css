@@ -6647,16 +6647,6 @@ body.k2e #tripMenu{background:rgba(244,244,247,.97)}
 #jPop.jpsh .jp-h .jp-pv{margin-left:auto;padding:2px 0;background:none !important;font:500 12.5px/1.2 var(--f-body);color:var(--muted)}
 #jPop.jpsh .jp-h .jp-pv svg,#jPop.jpsh .jp-h .jp-pv .lk{color:var(--jm)}
 /* runde Knöpfe */
-#jPop.jpsh .jp-kl.jp-rk{justify-content:space-between;gap:2px;padding:2px 0 0;background:none;border-radius:0}
-#jPop.jpsh .jp-rk .jp-k{flex:1 1 0;gap:6px;padding:0;border-radius:0;background:none !important;font:500 12px/1.2 var(--f-body);color:var(--jt)}
-#jPop.jpsh .jp-rk .jp-k::before{display:none !important}
-#jPop.jpsh .jp-rk .jp-o{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--jb);box-shadow:0 1px 2px rgba(0,0,0,.06),inset 0 .5px 0 rgba(255,255,255,.9);color:var(--jt);font-style:normal}
-#jPop.jpsh .jp-rk .jp-o svg{width:22px;height:22px;color:inherit}
-#jPop.jpsh .jp-rk .jp-k > span{opacity:1;color:var(--jt);font-weight:500}
-#jPop.jpsh .jp-rk .jp-kd.on .jp-o{background:var(--ja);color:#fff;box-shadow:none}
-#jPop.jpsh .jp-rk .jp-kd.on svg{color:#fff}
-#jPop.jpsh .jp-rk .jp-kv.open .jp-o{background:var(--jf)}
-#jPop.jpsh .jp-rk .jq-r .jq-rt{white-space:nowrap}
 /* Fotoraster: eins groß, zwei klein; „Hinzufügen“ in der Überschrift */
 #jPop.jpsh .jp-grid{display:grid;gap:6px;height:198px}
 #jPop.jpsh .jp-grid.g1{grid-template-columns:1fr}
@@ -6673,6 +6663,19 @@ body.k2e #tripMenu{background:rgba(244,244,247,.97)}
 #jPop.jpsh .jp-h .jp-add svg{width:16px;height:16px}
 #jPop.jpsh .jp-h .jp-add{aspect-ratio:auto;min-height:0}
 #jPop.jpsh .jp-h .jp-add span{font:inherit;line-height:inherit}
+/* Einheitlicher Aufbau A der Ortskarte (Ferdinand 21.12.2026): Kachel „Foto“ rechts in der Fotoreihe, Insel „Planung“ mit Uhrzeit und Sichtbarkeit als Zeilen */
+#jPop.jpsh .jp-grid.gadd.g1{grid-template-columns:1fr 76px}
+#jPop.jpsh .jp-grid.gadd.g2{grid-template-columns:1fr 1fr 76px}
+#jPop.jpsh .jp-grid.gadd.g3{grid-template-columns:1fr 1fr 1fr 64px}
+#jPop.jpsh .jp-grid > .jp-add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:auto;height:100%;min-height:0;aspect-ratio:auto;margin:0;padding:0;border:0;border-radius:14px;background:var(--ji);box-shadow:none;color:var(--jt);font:500 12.5px/1.2 var(--f-body);cursor:pointer}
+#jPop.jpsh .jp-grid > .jp-add svg{width:22px;height:22px}
+#jPop.jpsh .jp-grid > .jp-add span{font:inherit;line-height:inherit}
+#jPop.jpsh .jp-pls .jp-row{position:relative;cursor:pointer}
+#jPop.jpsh .jp-pls .jp-row + .jp-row{border-top:.5px solid var(--jh)}
+#jPop.jpsh .jp-pvl{flex:none;color:var(--jm);font-weight:400;white-space:nowrap}
+#jPop.jpsh .jp-pt input{position:absolute;inset:0;opacity:0;width:100%;height:100%;border:0;font-size:16px}
+#jPop.jpsh i.jp-ri{display:grid;place-items:center;padding:0;font-style:normal}
+#jPop.jpsh i.jp-ri svg,#jPop.jpsh i.jp-ri .lk{width:16px;height:16px;margin:0}
 /* Zeilen in Inseln: Symbol links, Titel 500, rechts Wert oder › */
 #jPop.jpsh .jp-rows > * + *{border-top:.5px solid var(--jh)}
 #jPop.jpsh .jp-row{display:flex;align-items:center;gap:11px;width:100%;margin:0;padding:10px 14px;border:0;border-radius:0;background:none;box-shadow:none;color:var(--jt);text-align:left;text-decoration:none;font:500 15.5px/1.25 var(--f-body);cursor:default}
@@ -6903,8 +6906,6 @@ body.kb #aiPop,#aiPop.kbpin{padding:0 !important;align-items:flex-end !important
 #dcView .dc-bar.ls-one{position:relative;z-index:2;margin:-6px -16px 0;padding:8px 16px;background:color-mix(in srgb,var(--sheet) 80%,transparent);-webkit-backdrop-filter:blur(40px) saturate(180%);backdrop-filter:blur(40px) saturate(180%);box-shadow:0 8px 12px -10px rgba(0,0,0,.25)}
 #dcView .dc-bar.ls-one::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:120px;background:inherit;-webkit-backdrop-filter:inherit;backdrop-filter:inherit}
 /* runde Knöpfe immer gleich breit verteilt, auch die gesetzte Bewertung (Ferdinand 08.12.: „Alignment“); lange Stufe ragt mittig über die eigene Spalte */
-#jPop.jpsh .jp-kl.jp-rk > .jp-k,#jPop.jpsh .jp-kl.jp-rk > .jq-r.set{flex:1 1 0;overflow:visible}
-#jPop.jpsh .jp-rk .jq-r .jq-rt{width:max-content;max-width:none}
 /* × und Stift/Auge der Ort-Details schweben über dem gescrollten Inhalt: immer als helles Glas mit Schatten, auch über dunklen Fotos sichtbar (Ferdinand 08.12.) */
 #jPop.jpsh .jp-wrap > .ag-x,#jPop.jpsh .jp-wrap > .edpen.jpen{background:rgba(255,255,255,.86);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:0 1px 4px rgba(0,0,0,.14),0 0 0 .5px rgba(0,0,0,.06);color:#1C1C1E}
 :root[data-theme="dark"] #jPop.jpsh .jp-wrap > .ag-x,:root[data-theme="dark"] #jPop.jpsh .jp-wrap > .edpen.jpen{background:rgba(44,44,46,.88);color:#F2F2F7;box-shadow:0 1px 4px rgba(0,0,0,.4),0 0 0 .5px rgba(255,255,255,.08)}
