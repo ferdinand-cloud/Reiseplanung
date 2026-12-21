@@ -6,3 +6,4 @@ Entschieden: 2026-12-21 – Startländer weltweit inkl. USA (Altersabfrage Decla
 Entschieden: 2026-12-21 – Anbieter ist eine Firma (Impressum Variante B, Apple-Konto auf Organisation umstellen, DSA-Händler)
 Entschieden: 2026-12-21 – Abrechnung als „Andere Finanzinfos“ angeben
 Entschieden: 2026-12-21 – Prüf-Konto als eigenes Konto mit Beispielreise (Skript gebaut, Anlegen per Action mit Freigabe)
+Entschieden: 2026-12-21 – Rechtstexte unter yovamo.com/recht/ (Umzug mit Strato). Offen bis vor dem Release nur die Firmenangaben; Bauaufgaben G1–G9 in Projektdateien app-store/1-checkliste.md
