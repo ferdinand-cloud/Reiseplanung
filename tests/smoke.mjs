@@ -15902,7 +15902,11 @@ await test("Profil: Weltkarte Vollbild im Querformat", async () => { await wmFul
 await test("Lösch-X sitzt im Suchfeld, auch nach Scrollen (Profil → Ziele, Suche)", async () => {
   await seed();
   const xIn = async (fld, what) => {
-    const f = await page.locator(fld).first().boundingBox(), x = await page.locator("#clrX").boundingBox();
+    // erst messen, wenn das X am Feld sitzt (CI 20.12.2026: 5–20 px daneben, während der Bereich noch fuhr)
+    await page.waitForFunction(fld => { const e = document.querySelector(fld), x = document.getElementById("clrX"); if(!e || !x) return false; const f = e.getBoundingClientRect(), r = x.getBoundingClientRect(), cx = r.left + r.width/2, cy = r.top + r.height/2;
+      return cx > f.left + f.width - 40 && cx < f.right && Math.abs(cy - (f.top + f.height/2)) <= 3; }, fld, {timeout:6000}).catch(() => {});
+    // Feld und X im selben Bild messen (zwei getrennte boundingBox-Abfragen lagen bei fahrendem Bereich ein paar px auseinander)
+    const [f, x] = await page.evaluate(fld => [document.querySelector(fld), document.getElementById("clrX")].map(e => { if(!e) return null; const r = e.getBoundingClientRect(); return {x:r.left, y:r.top, width:r.width, height:r.height}; }), fld);
     ok(x && await visible("#clrX"), what+": X fehlt");
     const cx = x.x + x.width/2, cy = x.y + x.height/2;
     ok(cx > f.x + f.width - 40 && cx < f.x + f.width && Math.abs(cy - (f.y + f.height/2)) <= 3, what+": X verschoben "+JSON.stringify([f, x]));
@@ -16103,10 +16107,15 @@ await test("Foto-Ansicht: Runterziehen wie in Apple Fotos – Foto folgt dem Fin
     "Zurückfedern lässt Reste oder schließt: "+JSON.stringify(await rp(`[$("pvLayer").hidden, $("pvTrack").style.transform, $("pvLayer").style.background]`)));
   // schneller kurzer Wisch nach unten: Schwung schließt
   // (im Seitenkontext mit echtem Zeitabstand, CDP-Ereignisse kommen im Testbrowser zu langsam für einen echten Schwung)
-  await page.evaluate(async () => { const el = document.querySelector("#pvTrack img") || document.getElementById("pvTrack"), w = (ms) => new Promise(r => setTimeout(r, ms));
-    const ev = (type, y) => { const t = new Touch({identifier:7, target:el, clientX:200, clientY:y}); el.dispatchEvent(new TouchEvent(type, {touches:type==="touchend" ? [] : [t], changedTouches:[t], bubbles:true, cancelable:true})); };
-    ev("touchstart", 400); for(const y of [412, 430, 455, 480]){ await w(14); ev("touchmove", y); } await w(10); ev("touchend", 480); });
-  await page.waitForFunction(() => window.__rp(`$("pvLayer").hidden`), null, {timeout:3000}).catch(() => {});
+  // unter Last kommen die 14-ms-Zeitgeber verspätet, der Schwung wird dann zu langsam gemessen und federt zurück (CI 20.12.2026) –
+  // dann bis zu zweimal neu wischen (zurückgefedert = offen und ohne Verschiebung); geschlossen werden muss es mit einem schnellen Wisch
+  for(let k = 0; k < 3 && !(await rp(`$("pvLayer").hidden`)); k++){
+    if(k) await page.waitForFunction(() => window.__rp(`!$("pvTrack").style.transform`), null, {timeout:3000}).catch(() => {});
+    await page.evaluate(async () => { const el = document.querySelector("#pvTrack img") || document.getElementById("pvTrack"), w = (ms) => new Promise(r => setTimeout(r, ms));
+      const ev = (type, y) => { const t = new Touch({identifier:7, target:el, clientX:200, clientY:y}); el.dispatchEvent(new TouchEvent(type, {touches:type==="touchend" ? [] : [t], changedTouches:[t], bubbles:true, cancelable:true})); };
+      ev("touchstart", 400); for(const y of [412, 430, 455, 480]){ await w(14); ev("touchmove", y); } await w(10); ev("touchend", 480); });
+    await page.waitForFunction(() => window.__rp(`$("pvLayer").hidden`), null, {timeout:1500}).catch(() => {});
+  }
   ok(await rp(`$("pvLayer").hidden`), "Schneller Wisch schließt nicht: "+JSON.stringify(await rp(`FX.last`)));
   // Chat-Foto: Runterziehen schließt ebenso
   await rp(`chGal(["ph_a"], 0, {n:"Brooklyn Bridge", trip:"Testreise"})`); await page.waitForTimeout(200);
@@ -19908,15 +19917,19 @@ await test("Archiv-Seite im Chat (10.12., IMG_3419): Titel steht oben wie „Cha
   const r = (sel) => page.evaluate((sel) => { const e = document.querySelector(sel); if(!e) return null; const b = e.getBoundingClientRect(); return {x:b.left, y:b.top, w:b.width, h:b.height, b:b.bottom}; }, sel);
   const t0 = await r("#chView .ch-page .ch-title b");
   ok(!!t0, "Titel „Chats“ fehlt");
-  await page.locator("#chView .ch-arcrow").click(); await page.waitForTimeout(120);
   // Geist = altes Bild an derselben Stelle (kein Sprung), bildschirmhoch; hinter der neuen Seite eine deckende Fläche bis zum rechten Rand
-  const g = await r("#chView .ch-arcgh"), gt = await r("#chView .ch-arcgh .ch-title b"), bg = await r("#chView .ch-arcbg"), vh = await rp(`innerHeight`);
+  // Antippen und Messen im Browser in einem Schritt, sobald die Ebenen da sind (nach Klick + 120 ms war der Übergang unter Last halb abgebaut, CI 20.12.2026)
+  const mU = (open) => page.evaluate(async (open) => { const R = (sel) => { const e = document.querySelector(sel); if(!e) return null; const b = e.getBoundingClientRect(); return {x:b.left, y:b.top, w:b.width, h:b.height, b:b.bottom}; };
+    document.querySelector(open).click(); const t0 = performance.now();
+    while(!document.querySelector("#chView .ch-arcgh") && performance.now() - t0 < 2000) await new Promise(r => requestAnimationFrame(r));
+    return {g:R("#chView .ch-arcgh"), gt:R("#chView .ch-arcgh .ch-title b"), gb:R("#chView .ch-arcgh .chi-tt"), bg:R("#chView .ch-arcbg"), bgc:document.querySelector("#chView .ch-arcbg") ? getComputedStyle(document.querySelector("#chView .ch-arcbg")).backgroundColor : ""}; }, open);
+  const U1 = await mU("#chView .ch-arcrow"), g = U1.g, gt = U1.gt, bg = U1.bg, vh = await rp(`innerHeight`);
   ok(g && bg && gt, "Übergang fehlt: "+JSON.stringify([g, bg, gt]));
   ok(Math.abs(gt.y - t0.y) < 1.5 && Math.abs(gt.w - t0.w) < 1.5, "Alte Liste springt beim Übergang: "+JSON.stringify([t0, gt]));
   ok(g.y <= 1 && g.h >= vh - 1 && bg.y <= 1 && bg.h >= vh - 1 && bg.x + bg.w >= 389, "Ebenen decken nicht den ganzen Bildschirm: "+JSON.stringify([g, bg, vh]));
-  ok(await rp(`getComputedStyle(document.querySelector("#chView .ch-arcbg")).backgroundColor!=="rgba(0, 0, 0, 0)"`), "Fläche hinter der neuen Seite ist durchsichtig");
+  ok(U1.bgc!=="rgba(0, 0, 0, 0)", "Fläche hinter der neuen Seite ist durchsichtig");
   await shot("chat-archiv-mitte");
-  await page.waitForTimeout(550);
+  await page.waitForFunction(() => !document.querySelector("#chView .ch-arcgh,#chView .ch-arcbg,#chView .ch-arcdim"), null, {timeout:3000}).catch(() => {});
   ok(await rp(`!document.querySelector("#chView .ch-arcgh,#chView .ch-arcbg,#chView .ch-arcdim")`), "Übergangsebenen bleiben liegen");
   // Kopf: kein zweiter Statusleisten-Abstand, Titel auf Höhe von „Chats“, Liste direkt darunter
   ok(await rp(`getComputedStyle(document.querySelector("#chView .ch-arctop")).paddingTop==="0px"`), "Archiv-Kopf hat oben noch Abstand (Statusleiste doppelt)");
@@ -19925,10 +19938,9 @@ await test("Archiv-Seite im Chat (10.12., IMG_3419): Titel steht oben wie „Cha
   ok(row.y - x.b < 90, "Großer Leerbereich zwischen Kopf und Liste: "+JSON.stringify([x, row]));
   ok(await rp(`!document.querySelector("#chView .chf-bar")`), "Chat-Filter (Kapseln/Filterknopf) erscheint auch auf der Archiv-Seite");
   await shot("chat-archiv-oben");
-  await page.locator("#chView [data-act=charcx]").click(); await page.waitForTimeout(120);
-  const gb = await r("#chView .ch-arcgh .chi-tt");
+  const gb = (await mU("#chView [data-act=charcx]")).gb;
   ok(gb && Math.abs(gb.y - a.y) < 1.5, "Archiv springt beim Zurück: "+JSON.stringify([a, gb]));
-  await page.waitForTimeout(550);
+  await page.waitForFunction(() => !document.querySelector("#chView .ch-arcgh,#chView .ch-arcbg,#chView .ch-arcdim"), null, {timeout:3000}).catch(() => {});
   ok(await rp(`!CHARC && !document.querySelector("#chView .ch-arcgh,#chView .ch-arcbg,#chView .ch-arcdim") && !!document.querySelector("#chView .ch-arcrow")`), "Zurück aus dem Archiv geht nicht sauber");
   await rp(`cfgSet = window.__cs1; CFG = {}; closeChPage(); CH.list = []; CH.byId = {}; CH.got = false; chBadge(); true`);
 });
