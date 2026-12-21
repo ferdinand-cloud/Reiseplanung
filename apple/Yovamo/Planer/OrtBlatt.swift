@@ -92,6 +92,8 @@ struct OrtInhalt: View {
     /// „Als Hotel übernehmen“ (Web `stay2h` → Unterkunft mit Quell-Ort)
     @State private var alsHotel: UnterkunftWahl?
     @State private var frage: Rueckfrage?
+    /// Kommentare: Liste im Inhalt, Feld fest unten (einheitlicher Aufbau A wie Web, Ferdinand 21.12.2026)
+    @State private var kommentare = OrtKommentarZustand()
     /// Mehr › „Im Chat schicken“ (Web `chshare`); nil = nicht teilbar
     var imChat: (() -> Void)? = nil
     /// Knöpfe rechts in der Titelzeile (Ortskarte als Bereich: Tavi · ×); nil = Seite mit Leiste (z. B. aus Alternativen)
@@ -136,17 +138,25 @@ struct OrtInhalt: View {
                 if echterOrt, let la = ort.breite, let lo = ort.laenge, let s = stationBei?(la, lo) {
                     StationZeile(h: s.0, meter: s.1)
                 }
-                if bearbeiter == nil, let n = aktuell.notiz(ort.id) {
-                    Insel { Text(n).font(.system(size: 15)).foregroundStyle(Farbe.text).padding(16) }
-                }
+                // Einheitlicher Aufbau A (Ferdinand 21.12.2026, wie Web): Groß = Klein plus mehr darunter – Fotos nebeneinander, dann Notiz
                 fotos
+                if bearbeiter == nil, let n = aktuell.notiz(ort.id) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        InselTitel(text: "Notiz")
+                        Insel {
+                            Text(n).font(.system(size: 15)).foregroundStyle(Farbe.text).padding(16)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }
+                }
                 // Vorschlag 4 (Ferdinand): Details direkt darunter statt eigener Seite – in der hohen Stufe sichtbar
-                OrtDetailsInhalt(reise: aktuell, ort: ort, mitNotiz: false)
+                OrtDetailsInhalt(reise: aktuell, ort: ort, mitNotiz: false, kommentare: kommentare)
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 20)
         }
         .scrollGrundAus()
+        .safeAreaInset(edge: .bottom, spacing: 0) { KommentarFeldUnten(ort: ort, zustand: kommentare) }
         // Ferdinand 18.12.2026: klein/halbhoch scrollt nichts, Wischen nach oben öffnet die große Ansicht (wie Apple Karten)
         .scrolltErstHoch()
         .navigationTitle(ort.name)
@@ -376,8 +386,14 @@ struct OrtInhalt: View {
 
     /// Ferdinand 18.12.2026: steht nur „Route“ in der Leiste (Ansicht, Beobachter, Hotel), war sie eine fast leere graue
     /// Fläche mit kleinem Symbol in der Mitte, kaum vom Grund zu unterscheiden → dann blaue Hauptaktion volle Breite
+    /// Ferdinand 21.12.2026 (einheitlicher Aufbau A wie Web): im Gehmodus dieselbe weiße Leiste wie beim Bearbeiten –
+    /// Bewertung · Route · Mehr; die blaue Hauptaktion bleibt nur, wenn Route wirklich der einzige Knopf ist
     @ViewBuilder private var aktionen: some View {
-        if !(bearbeiter != nil && echterOrt), let k = koordinate {
+        if bearbeiter != nil && echterOrt {
+            aktionsLeiste
+        } else if echterOrt && gehFelder >= 2 {
+            gehLeiste
+        } else if let k = koordinate {
             Button { routeZeigen(k) } label: {
                 Label("Route", systemImage: "location.fill")
                     .font(.body.weight(.semibold))
@@ -389,9 +405,42 @@ struct OrtInhalt: View {
             .controlSize(.large)
             .tint(Farbe.akzent)
             .accessibilityLabel("Route")
-        } else {
-            aktionsLeiste
         }
+    }
+
+    /// eigene Bewertung (0 = keine), auch in der Ansicht sichtbar
+    private var meineStufe: Int {
+        aktuell.bewertung(ort.id, von: modell?.ich ?? "", besitzer: modell?.personen.besitzer ?? "")
+    }
+
+    /// Felder der Leiste im Gehmodus: Bewertung (wenn gesetzt), Route (mit Lage), Mehr (wenn teilbar)
+    private var gehFelder: Int {
+        (meineStufe != 0 ? 1 : 0) + (koordinate != nil ? 1 : 0) + (imChat != nil ? 1 : 0)
+    }
+
+    /// Leiste im Gehmodus (Web `ctiles` in der Ansicht): Bewertung nur lesend · Route · Mehr
+    private var gehLeiste: some View {
+        let stufe = meineStufe
+        return HStack(spacing: 0) {
+            if stufe != 0 {
+                aktionInhalt(Bewertung.name(stufe) ?? "Bewertet", "star.fill", an: true)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Bewertung: \(Bewertung.name(stufe) ?? "Bewertet")")
+                if koordinate != nil || imChat != nil { trenner }
+            }
+            if let k = koordinate {
+                aktion("Route", "location") { routeZeigen(k) }
+                if imChat != nil { trenner }
+            }
+            if let imChat {
+                Menu {
+                    Button(action: imChat) { Label("Im Chat schicken", systemImage: "paperplane") }
+                } label: { aktionInhalt("Mehr", "ellipsis") }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.vertical, 10)
+        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 
     private func routeZeigen(_ k: CLLocationCoordinate2D) {
@@ -487,11 +536,32 @@ struct OrtInhalt: View {
         let f = aktuell.fotos(ort.id)
         if let erstes = f.first {
             Button { galerie = GalerieAuswahl(fotos: f, start: erstes) } label: {
+                // wie Web `.cphb`: mehrere Fotos als Stapel mit Zahl, Antippen öffnet alle zum Wischen
                 FotoFlaeche(quelle: .reise(reise: aktuell.id, foto: erstes), kante: 240)
                     .frame(width: 120, height: 150)
                     .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .overlay(alignment: .bottomLeading) {
+                        if f.count > 1 {
+                            Label("\(f.count)", systemImage: "square.on.square")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(.white)
+                                .shadow(color: .black.opacity(0.5), radius: 2, y: 1)
+                                .padding(9)
+                        }
+                    }
+                    .background {
+                        if f.count > 1 {
+                            FotoFlaeche(quelle: .reise(reise: aktuell.id, foto: f[1]), kante: 240)
+                                .frame(width: 120, height: 150)
+                                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                                .opacity(0.9)
+                                .rotationEffect(.degrees(4))
+                                .offset(x: 5, y: -2)
+                        }
+                    }
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(f.count > 1 ? "\(f.count) Fotos ansehen" : "Foto ansehen")
         } else if let m = bearbeiter, echterOrt {
             OrtFotosKnopf(modell: m, ort: ort.id) {
                 VStack(spacing: 8) {
@@ -527,15 +597,34 @@ struct OrtInhalt: View {
         .frame(maxWidth: .infinity)
     }
 
+    /// Fotos in Groß (Web `.jp-grid`, BEWEGUNG Block 7 Nr. 11): NUR nebeneinander, höchstens drei, ab dem vierten „+N“ auf dem dritten
     @ViewBuilder private var fotos: some View {
         let f = aktuell.fotos(ort.id)
         if f.count > 1 {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 4)], spacing: 4) {
-                ForEach(f, id: \.self) { x in
-                    Button { galerie = GalerieAuswahl(fotos: f, start: x) } label: {
-                        FotoKachel(reise: aktuell.id, foto: x, kante: 110)
+            let reihe = Array(f.prefix(3))
+            VStack(alignment: .leading, spacing: 6) {
+                InselTitel(text: "Fotos · \(f.count)")
+                HStack(spacing: 6) {
+                    ForEach(reihe, id: \.self) { x in
+                        Button { galerie = GalerieAuswahl(fotos: f, start: x) } label: {
+                            Color.clear
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 170)
+                                .overlay { FotoFlaeche(quelle: .reise(reise: aktuell.id, foto: x), kante: 240) }
+                                .overlay {
+                                    if x == reihe.last && f.count > 3 {
+                                        ZStack {
+                                            Color.black.opacity(0.36)
+                                            Text("+\(f.count - 3)").font(.system(size: 17, weight: .semibold)).foregroundStyle(.white)
+                                        }
+                                    }
+                                }
+                                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Foto ansehen")
                     }
-                    .buttonStyle(.plain)
                 }
             }
         }
@@ -547,6 +636,8 @@ struct OrtDetailsInhalt: View {
     let reise: Reise
     let ort: Ort
     var mitNotiz = true
+    /// gesetzt: nur die Liste zeigen, das Feld steht fest unten am Bereich (`KommentarFeldUnten`)
+    var kommentare: OrtKommentarZustand? = nil
     @Environment(\.ansichtStift) private var ansichtStift
     @Environment(ReiseModell.self) private var modell: ReiseModell?
 
@@ -573,9 +664,35 @@ struct OrtDetailsInhalt: View {
                     OrtKommentare(reise: reise.id, ort: wurzel,
                                   privat: reise.roh["privP"]?[wurzel]?.istWahr ?? false,
                                   mitreisende: m.personen.mitglieder.filter { !m.personen.beobachter.contains($0) },
-                                  mitPrivatLesen: m.darfSchreiben, uid: m.ich, reiseModell: m)
+                                  mitPrivatLesen: m.darfSchreiben, uid: m.ich, reiseModell: m,
+                                  zustand: kommentare, teil: kommentare == nil ? .alles : .liste)
                 }
             }
+        }
+    }
+}
+
+/// Kommentarfeld fest unten an der großen Ortskarte (Web: Feld unten an `#jPop`; einheitlicher Aufbau A, Ferdinand
+/// 21.12.2026). Nur in der hohen Stufe: klein und halbhoch bleibt die Karte frei. Liest die Stufe hier und nicht in
+/// `OrtInhalt`, damit ein Stufenwechsel nicht die ganze Ortskarte neu rechnet.
+private struct KommentarFeldUnten: View {
+    let ort: Ort
+    let zustand: OrtKommentarZustand
+    @Environment(\.bereichStufe) private var stufe
+    @Environment(ReiseModell.self) private var modell: ReiseModell?
+
+    var body: some View {
+        let hoch = stufe.map { $0.wert == .large } ?? true
+        if hoch, FirebaseStart.an, let m = modell, let r = m.reise, !m.ich.isEmpty, !ort.istPlatzhalter {
+            let wurzel = ort.unterortVon ?? ort.id
+            OrtKommentare(reise: r.id, ort: wurzel,
+                          privat: r.roh["privP"]?[wurzel]?.istWahr ?? false,
+                          mitreisende: m.personen.mitglieder.filter { !m.personen.beobachter.contains($0) },
+                          mitPrivatLesen: m.darfSchreiben, uid: m.ich, reiseModell: m,
+                          zustand: zustand, teil: .eingabe)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .background(Farbe.grund)
         }
     }
 }

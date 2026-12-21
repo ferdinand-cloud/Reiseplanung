@@ -31,7 +31,7 @@ struct OrtBearbeiten: View {
         VStack(spacing: 12) {
             if reise.kannUmbenennen(ort.id) { umbenennen }
             if echterOrt { bewerten }
-            if tag != nil { planung }
+            if tag != nil || echterOrt { planung }
             notizFeld
             if echterOrt {
                 Insel {
@@ -132,8 +132,32 @@ struct OrtBearbeiten: View {
 
     // MARK: Uhrzeit
 
+    /// Insel „Planung“ wie Web `.jp-pls` (einheitlicher Aufbau A, Ferdinand 21.12.2026): Zeilen Uhrzeit und Sichtbar für
     private var planung: some View {
-        Insel {
+        VStack(spacing: 6) {
+            InselTitel(text: "Planung")
+            Insel {
+                if tag != nil { uhrzeitZeile }
+                if tag != nil && echterOrt { InselLinie() }
+                if echterOrt { sichtbarZeile }
+            }
+        }
+    }
+
+    private var sichtbarZeile: some View {
+        HStack(spacing: 12) {
+            SymbolKreis(symbol: "eye")
+            Text("Sichtbar für").font(.system(size: 15.5, weight: .medium)).foregroundStyle(Farbe.text)
+            Spacer(minLength: 8)
+            SichtbarkeitKnopf(modell: modell, ort: ort.unterortVon ?? ort.id)
+                .font(.system(size: 15))
+                .tint(Farbe.leise)
+        }
+        .padding(.horizontal, 16)
+        .frame(minHeight: 52)
+    }
+
+    private var uhrzeitZeile: some View {
             HStack(spacing: 12) {
                 SymbolKreis(symbol: "clock")
                 Toggle(isOn: Binding(get: { zeitAn }, set: { an in
@@ -154,7 +178,6 @@ struct OrtBearbeiten: View {
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
-        }
     }
 
     /// Drehen am Rad nicht bei jedem Schritt speichern: kurz warten
