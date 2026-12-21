@@ -191,7 +191,7 @@ function pfoMap(){ var el = $("pfoMap"); if(!el || !window.maplibregl || !PFO) r
   pfoMapStop(); var G = pfwTrips(), z0 = wmGlobeZ(el), c0 = wmCenter(G), m;
   try { m = PFOMAP = new maplibregl.Map({container:el, style:STYLE_URL, center:c0, zoom:GLOBE ? z0 : Math.max(0, z0 - .6), minZoom:GLOBE ? z0 : 0, attributionControl:false, dragRotate:false, touchPitch:false, pitchWithRotate:false, maxPitch:0, renderWorldCopies:!GLOBE, fadeDuration:0, maxTileCacheSize:40, pixelRatio:Math.min(2, window.devicePixelRatio || 1)}); }
   catch(e){ PFOMAP = null; return; }
-  m.__uid = u; PFOMAPEL = el; pfwStats();
+  m.__uid = u; PFOMAPEL = el; mapDarkOn(m); pfwStats();
   m.on("styleimagemissing", function(e){ pfwMissing(m, e.id); });
   m.on("style.load", function(){ if(GLOBE){ try { m.setProjection({type:"globe"}); } catch(e){} try { m.setSky({"atmosphere-blend":isDark() ? .6 : 0}); } catch(e){} } });
   var first = true, fill = function(){ if(PFOMAP!==m || !m.isStyleLoaded()) return; pfwLayers(m); pfwStats(); if(first && WMLAND){ first = false; pfwSeq(m); } };

@@ -100,7 +100,7 @@ function rcMap(k){
   if(!pts.length){ el.innerHTML = "<p class=\"rc-empty\" style=\"padding:24px\">Keine Orte mit Lage für diesen Tag.</p>"; return; }
   var col = rcColor(D), b = new maplibregl.LngLatBounds();
   pts.forEach(function(p){ b.extend([p.lo, p.la]); });
-  var m = RC.map = new maplibregl.Map({container:el, style:STYLE_URL, bounds:b, fitBoundsOptions:{padding:64, maxZoom:15.5}, attributionControl:false, dragPan:false, scrollZoom:false, boxZoom:false, dragRotate:false, keyboard:false, doubleClickZoom:false, touchZoomRotate:false, touchPitch:false, fadeDuration:0, maxZoom:17.5, pixelRatio:Math.min(2, window.devicePixelRatio || 1), maxTileCacheSize:60});
+  var m = RC.map = mapDarkOn(new maplibregl.Map({container:el, style:STYLE_URL, bounds:b, fitBoundsOptions:{padding:64, maxZoom:15.5}, attributionControl:false, dragPan:false, scrollZoom:false, boxZoom:false, dragRotate:false, keyboard:false, doubleClickZoom:false, touchZoomRotate:false, touchPitch:false, fadeDuration:0, maxZoom:17.5, pixelRatio:Math.min(2, window.devicePixelRatio || 1), maxTileCacheSize:60}));
   // Stationen als Marker: mit Foto, sonst Nummer
   var mkEls = [];
   if(HT){ var hw = document.createElement("div"); hw.className = "rc-mkw"; var he = document.createElement("div"); he.className = "rc-mk hot"; he.textContent = "H"; hw.appendChild(he); mkEls.push({el:he, at:0}); RC.mks.push(new maplibregl.Marker({element:hw}).setLngLat([HT.lo, HT.la]).addTo(m)); }

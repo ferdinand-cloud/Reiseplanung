@@ -20147,6 +20147,16 @@ await test("Rundgang 21.12.: Liste am Rechner zweispaltig – bei ungerader Zahl
   ok(r, "Keine zweispaltige Liste mit ungerader Zahl gefunden: "+await page.evaluate(() => [...document.querySelectorAll(".ls-list")].map(x => x.className+"/"+x.children.length+"/"+getComputedStyle(x).display+"/"+!!x.closest(".ls-page")).join(" ")+" lsPage="+window.__rp("lsPage")+" W="+innerWidth+" mouse="+document.body.classList.contains("mouse")));
   ok(r.ab===r.cb && r.ah===r.ch, "Leere letzte Zelle hebt sich grau ab: "+JSON.stringify(r));
 });
+await test("Rundgang 21.12.: Weltkarte im Profil folgt dem Dunkelmodus (Nebenkarten wie die Hauptkarte abgedunkelt)", async () => {
+  await seed();
+  await rp(`lsSet("rp-theme", "dark"); themeApply(); openProfile(); profTab = "welt"; renderProfile(); true`);
+  await page.waitForFunction(() => window.__rp(`!!PFMAP && PFMAP.isStyleLoaded()`), null, {timeout:8000}).catch(() => {});
+  await page.waitForTimeout(300);
+  const bg = await rp(`PFMAP.getStyle().layers.filter(function(l){ return l.type==="background"; }).map(function(l){ return PFMAP.getPaintProperty(l.id, "background-color"); }).join()`);
+  ok(/#2C2B28/i.test(bg), "Weltkarte im Dunkelmodus hell: "+bg);
+  ok(await rp(`typeof mapDarkOn==="function"`), "gemeinsame Funktion mapDarkOn fehlt");
+  await rp(`lsSet("rp-theme", ""); themeApply(); true`);
+});
 srv.close();
 if(SHARD){ console.log("@@"+JSON.stringify(results)); process.exit(0); }
 report(results);

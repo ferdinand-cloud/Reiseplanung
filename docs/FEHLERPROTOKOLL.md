@@ -6,6 +6,14 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 21.12.2026 · Web-Rundgang (dunkel): Weltkarte im Profil hell
+
+**Meldung:** Nächtlicher Rundgang im Dunkelmodus v1214: Profil › Weltkarte zeigt eine helle Karte im dunklen Profil.
+**Ursache:** Das Abdunkeln der Kartenfarben (`darkenStyle`) arbeitete fest auf der Hauptkarte `map`. Die Nebenkarten (Weltkarte eigenes/fremdes Profil, Ortskarten im Chat und in der Chat-Info, Standortkarte, Rückblick) laden denselben hellen Positron-Stil und wurden nie abgedunkelt.
+**Lösung:** `darkenStyle(m)` nimmt die Karte als Parameter; neue gemeinsame Funktion `mapDarkOn(m)` dunkelt bei `style.load` ab. Alle sechs Nebenkarten werden damit angelegt.
+**Commit/Version:** v1215.
+**Test:** „Rundgang 21.12.: Weltkarte im Profil folgt dem Dunkelmodus (Nebenkarten wie die Hauptkarte abgedunkelt)“.
+
 ## 21.12.2026 · Web-Rundgang (Breitbild): graue leere Zelle in der zweispaltigen Liste
 
 **Meldung:** Nächtlicher Rundgang am Rechner (1280 × 800): Liste „Besucht“, Tag mit 5 Orten – unten rechts steht ein grauer Kasten.

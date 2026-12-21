@@ -725,7 +725,7 @@ function chPlsOpen(){ if(!chOpen) return; var L = chPlsList(), me = acct.user &&
   var el = $("chPlsMap"); if(!el || !window.maplibregl) return;
   var b = new maplibregl.LngLatBounds(); L.forEach(function(x){ b.extend([x.pl.lo, x.pl.la]); });
   try {
-    var m = CHPLS.map = new maplibregl.Map({container:el, style:STYLE_URL, bounds:b, fitBoundsOptions:{padding:40, maxZoom:15}, attributionControl:false, dragRotate:false, touchPitch:false, pitchWithRotate:false, maxPitch:0, fadeDuration:0, maxTileCacheSize:40, pixelRatio:Math.min(2, window.devicePixelRatio || 1)});
+    var m = CHPLS.map = mapDarkOn(new maplibregl.Map({container:el, style:STYLE_URL, bounds:b, fitBoundsOptions:{padding:40, maxZoom:15}, attributionControl:false, dragRotate:false, touchPitch:false, pitchWithRotate:false, maxPitch:0, fadeDuration:0, maxTileCacheSize:40, pixelRatio:Math.min(2, window.devicePixelRatio || 1)}));
     L.forEach(function(x, i){ var e = document.createElement("button"); e.type = "button"; e.className = "ch-plsmk"; e.style.setProperty("--cc", catCol(x.pl.c)); e.textContent = i+1; e.setAttribute("aria-label", x.pl.n);
       e.addEventListener("click", function(ev){ ev.stopPropagation(); var r = document.querySelector(".ch-plsl [data-k=\""+x.key+"\"]"); if(r){ r.scrollIntoView({block:"nearest", behavior:reduceMotion ? "auto" : "smooth"}); r.classList.remove("hl"); void r.offsetWidth; r.classList.add("hl"); } });
       CHPLS.mks.push(new maplibregl.Marker({element:e}).setLngLat([x.pl.lo, x.pl.la]).addTo(m)); });
