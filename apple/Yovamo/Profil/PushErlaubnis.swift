@@ -41,6 +41,9 @@ final class PushErlaubnis {
 
     /// Beim ersten Öffnen eines Chats: kurz warten, bis der Chat eingeblendet ist, dann einmal fragen
     func imChatFragen() async {
+        // Vorschau/Oberflächentests (-vorschau): nie fragen – die offene iOS-Abfrage lag sonst über allen
+        // folgenden Vorschau-Bildern (Fehler-Rundgang 21.12.2026, frischer Simulator)
+        guard Vorschau.name == nil else { return }
         await pruefen()
         guard stand == .notDetermined else { return }
         try? await Task.sleep(for: .milliseconds(700))

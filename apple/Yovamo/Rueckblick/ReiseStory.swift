@@ -256,10 +256,17 @@ struct ReiseStory: View {
                         RueckblickZahl(wert: "\(z.fotos)", text: z.fotos == 1 ? "Foto" : "Fotos")
                         if z.fluege > 0 { RueckblickZahl(wert: "\(z.fluege)", text: (z.fluege == 1 ? "Flug · " : "Flüge · ") + "\(z.flugKm.formatted()) km") }
                         else { RueckblickZahl(wert: "\(z.ziele)", text: z.ziele == 1 ? "Ziel" : "Ziele") }
-                        RueckblickZahl(wert: "\(z.lieblinge)", text: z.lieblinge == 1 ? "Lieblingsort" : "Lieblingsorte")
-                        RueckblickZahl(wert: "\(max(1, reise.ziele.count))", text: reise.ziele.count > 1 ? "Ziele" : "Ziel")
+                        // ohne Flug steht „Ziele“ schon im 4. Feld: Lieblingsorte über die ganze Breite statt „Ziel“ doppelt
+                        // (Rundgang 21.12.2026, Web gleich)
+                        if z.fluege > 0 {
+                            RueckblickZahl(wert: "\(z.lieblinge)", text: z.lieblinge == 1 ? "Lieblingsort" : "Lieblingsorte")
+                            RueckblickZahl(wert: "\(max(1, reise.ziele.count))", text: reise.ziele.count > 1 ? "Ziele" : "Ziel")
+                        }
                     }
                     .padding(.top, 26)
+                    if z.fluege == 0 {
+                        RueckblickZahl(wert: "\(z.lieblinge)", text: z.lieblinge == 1 ? "Lieblingsort" : "Lieblingsorte").padding(.top, 10)
+                    }
                     if z.km > 0 {
                         Text("km geschätzt aus den besuchten Orten").font(.system(size: 12.5)).foregroundStyle(.white.opacity(0.55))
                             .frame(maxWidth: .infinity).padding(.top, 16)

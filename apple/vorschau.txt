@@ -136,3 +136,10 @@ start-reise
 start-welt
 start-folge
 besucht
+
+# Fehler-Rundgang 21.12.2026: schwere Daten (600 Nachrichten; 3 Wochen, 120 Orte, 400 Fotos)
+chat-viel
+planer-reise-viel
+planer-planer-viel
+planer-tag-viel
+planer-unterkuenfte-viel

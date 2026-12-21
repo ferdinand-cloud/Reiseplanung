@@ -14,14 +14,14 @@ struct PlanerVorschau: View {
 
     var body: some View {
         let b = Beispielreise.reise(heute: heute)
-        let r = seite == "reise-fotos" ? Self.mitFotos(b) : b
+        let r = seite == "reise-fotos" ? Self.mitFotos(b) : seite.hasSuffix("-viel") ? Self.mitViel(b, heute: heute) : b
         let json = (try? r.roh.jsonText()) ?? "{}"
         let kopf = ReiseKopf(id: r.id, felder: ["json": json, "owner": "u_me", "members": ["u_me"]])
         NavigationStack(path: $pfad) {
             ReiseAnsicht(kopf: kopf, uid: "u_me", vorschau: r)
         }
         .onAppear {
-            switch seite {
+            switch seite.replacingOccurrences(of: "-viel", with: "") {
             case "planer": pfad.append(ReiseWeg.planer)
             case "tag": pfad.append(ReiseWeg.tag(heute))
             case "unterkuenfte": pfad.append(ReiseWeg.unterkuenfte)
@@ -29,6 +29,40 @@ struct PlanerVorschau: View {
             default: break
             }
         }
+    }
+
+    /// Schwere Reise für den Fehler-Rundgang (21.12.2026): 3 Wochen, 8 Ziele, 120 Orte mit langen Namen, 400 Fotos,
+    /// 8 Unterkünfte, 4 Flüge – Seiten mit „-viel“ (planer-reise-viel …) prüfen Hänger, Überstehen und abgeschnittene Texte
+    static func mitViel(_ r: Reise, heute: String) -> Reise {
+        guard case .objekt(var o) = r.roh else { return r }
+        let d = { (n: Int) in Datum.plus(heute, n) }
+        let staedte: [(String, Double, Double)] = [("Lissabon", 38.72, -9.14), ("Sintra", 38.80, -9.38), ("Coimbra", 40.21, -8.43),
+            ("Porto", 41.16, -8.63), ("Braga", 41.55, -8.42), ("Aveiro", 40.64, -8.65), ("Évora", 38.57, -7.91), ("Lagos (Algarve, Ponta da Piedade)", 37.10, -8.67)]
+        let arten = ["sight", "essen", "cafe", "kultur", "bar", "natur"]
+        var places: [String: JSONWert] = [:], order: [String: JSONWert] = [:], photos: [String: JSONWert] = [:], done: [String: JSONWert] = [:]
+        var orte: [JSONWert] = [], hotels: [JSONWert] = []
+        for (z, s) in staedte.enumerated() {
+            let von = d(-10 + z * 3), bis = d(-10 + z * 3 + 3)
+            orte.append(.objekt(["id": .text("o\(z)"), "n": .text(s.0), "la": .zahl(s.1), "lo": .zahl(s.2), "from": .text(von), "to": .text(bis)]))
+            hotels.append(.objekt(["id": .text("h\(z)"), "n": .text("Hotel mit einem sehr langen Namen am Rio Douro \(z + 1)"), "la": .zahl(s.1 + 0.003), "lo": .zahl(s.2),
+                                   "from": .text(von), "to": .text(bis), "ci": .text("15:00"), "co": .text("11:00")]))
+        }
+        for i in 0..<120 {
+            let z = i % staedte.count, s = staedte[z], id = "v\(i)"
+            let name = i % 7 == 0 ? "Miradouro de Santa Luzia mit Blick über die Alfama und den Tejo Nr. \(i)" : "\(s.0) Ort \(i)"
+            places[id] = .objekt(["id": .text(id), "n": .text(name), "c": .text(arten[i % arten.count]),
+                                  "la": .zahl(s.1 + Double(i % 9) * 0.004), "lo": .zahl(s.2 + Double(i % 5) * 0.004),
+                                  "list": .text("l_main"), "note": .text(i % 5 == 0 ? String(repeating: "Lange Notiz mit vielen Wörtern. ", count: 12) : ""),
+                                  "addr": .text("Rua Exemplo \(i), \(s.0)")])
+            let tag = d(-10 + (i % 21))
+            if case .liste(var l)? = order[tag] { l.append(.text(id)); order[tag] = .liste(l) } else { order[tag] = .liste([.text(id)]) }
+            if i % 21 < 10 { done[id] = .zahl(1) }
+            if i % 2 == 0 { photos[id] = .liste((0..<7).map { .text("ph_vorschau\((i * 7 + $0) % 12 + 1)") }) }
+        }
+        o["start"] = .text(d(-10)); o["end"] = .text(d(13)); o["name"] = .text("Große Portugal-Rundreise mit Freunden und Familie 2027")
+        o["orte"] = .liste(orte); o["hotels"] = .liste(hotels); o["places"] = .objekt(places)
+        o["order"] = .objekt(order); o["done"] = .objekt(done); o["photos"] = .objekt(photos)
+        return Reise(id: r.id, roh: .objekt(o))
     }
 
     /// Reiseseite mit vielen Fotos (Insel „Erinnerungen“: 4 Kacheln + „+n“) – damit Breite-Prüfungen den Fall sehen,
@@ -114,7 +148,7 @@ func planerVorschau(_ name: String) -> AnyView? {
     let seite = String(name.dropFirst("planer-".count))
     if ["platzhalter", "platzhalter-neu", "ort", "etappe", "tag-karte", "einplanen", "alletage", "rueckblick-tag", "neu"].contains(seite) { return AnyView(PlanerBlattVorschau(blatt: seite)) }
     if seite == "reisen" { return AnyView(ReisenSeiteVorschau()) }
-    guard ["reise", "reise-fotos", "planer", "tag", "unterkuenfte", "einstellungen"].contains(seite) else { return nil }
+    guard ["reise", "reise-fotos", "planer", "tag", "unterkuenfte", "einstellungen"].contains(seite.replacingOccurrences(of: "-viel", with: "")) else { return nil }
     return AnyView(PlanerVorschau(seite: seite))
     #else
     return nil

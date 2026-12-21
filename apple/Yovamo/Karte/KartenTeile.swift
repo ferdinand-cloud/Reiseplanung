@@ -51,13 +51,15 @@ struct KartenKopf: View {
                 Button { tagOffen = true } label: {
                     HStack(spacing: 8) {
                         if let n = tagNummer { TagKreis(nummer: n, groesse: 24) }
-                        Text(tagText).font(.system(size: 15.5, weight: .semibold)).lineLimit(1)
+                        // Tag nie kürzen (SE zeigte „Mo…“, Rundgang 21.12.2026): erst der Reisename weicht
+                        Text(tagText).font(.system(size: 15.5, weight: .semibold)).lineLimit(1).fixedSize()
                         Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold)).foregroundStyle(Farbe.leise)
                     }
                     .foregroundStyle(Farbe.text)
                     .glasKapsel(hoehe: 40)
                 }
                 .buttonStyle(.plain)
+                .layoutPriority(1)
                 .accessibilityLabel("Tag wählen")
                 .accessibilityValue(tagText)
                 .popover(isPresented: $tagOffen, attachmentAnchor: .rect(.bounds), arrowEdge: .top) {

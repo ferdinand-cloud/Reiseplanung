@@ -97,7 +97,10 @@ struct GeraeteZugriff: View {
                     }
                 }
                 Spacer(minLength: 4)
-                Text(stand[k] ?? "…").font(.subheadline)
+                // Stand höchstens 100 pt breit, darf zweizeilig werden: sonst quetscht er auf dem SE die Beschreibung
+                // links in Silben („Sprachnach-richten“, Rundgang 21.12.2026)
+                Text(stand[k] ?? "…").font(.subheadline).multilineTextAlignment(.trailing)
+                    .frame(maxWidth: 100, alignment: .trailing)
                     .foregroundStyle(stand[k] == "Erlaubt" ? Color.green : stand[k] == "Nicht erlaubt" ? Farbe.loeschen : Farbe.leise)
                 Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(.tertiary)
             }

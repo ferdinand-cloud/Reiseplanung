@@ -1023,7 +1023,8 @@ struct WegZeile: View {
                 .background(Color(uiColor: .secondarySystemGroupedBackground), in: Circle())
                 .overlay(Circle().strokeBorder(Farbe.leise.opacity(0.18), lineWidth: 0.5))
                 .shadow(color: .black.opacity(0.08), radius: 2, y: 1) // Web: weißer Kreis hebt sich mit leichtem Schatten vom Band ab
-            Text("\(Text("\(art.minuten(meter)) Min.").font(.system(size: 15, weight: .semibold)).foregroundStyle(Farbe.text))\(Text(" · \(Geo.text(art == .fuss ? meter * 1.25 : meter)) (ca.)").font(.system(size: 14)).foregroundStyle(Farbe.leise))")
+            // lange Wege als „5 Std. 43 Min.“ statt „343 Min.“ (Rundgang 21.12.2026)
+            Text("\(Text(Navigation.dauer(Double(art.minuten(meter)) * 60)).font(.system(size: 15, weight: .semibold)).foregroundStyle(Farbe.text))\(Text(" · \(Geo.text(art == .fuss ? meter * 1.25 : meter)) (ca.)").font(.system(size: 14)).foregroundStyle(Farbe.leise))")
             Spacer()
             Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Farbe.leise.opacity(0.5))
         }

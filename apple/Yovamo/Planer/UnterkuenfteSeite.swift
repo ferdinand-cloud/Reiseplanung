@@ -138,7 +138,7 @@ struct UnterkuenfteSeite: View {
         let offen = reise.offeneNachtAbschnitte
         let offenText = offen.prefix(2).map { "\(Datum.kurz($0.von))–\(Datum.kurz($0.bis))" }.joined(separator: ", ")
         return VStack(spacing: 6) {
-            HStack(spacing: 3) {
+            HStack(alignment: .top, spacing: 3) {
                 ForEach(naechte) { t in
                     let frei = reise.unterkunft(nacht: t.schluessel) == nil
                     VStack(spacing: 4) {
@@ -147,8 +147,12 @@ struct UnterkuenfteSeite: View {
                             else { RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Farbe.akzent.opacity(0.85)) }
                         }
                         .frame(height: 24)
-                        Text(Datum.kurz(t.schluessel).split(separator: " ").first.map(String.init) ?? "")
+                        // viele Nächte: nur der erste Buchstabe, nie umbrechen (23 Nächte brachen „S|a“ und versetzten die
+                        // Balken, Rundgang 21.12.2026)
+                        let tag = Datum.kurz(t.schluessel).split(separator: " ").first.map(String.init) ?? ""
+                        Text(naechte.count > 12 ? String(tag.prefix(1)) : tag)
                             .font(.system(size: 11)).foregroundStyle(Farbe.leise)
+                            .lineLimit(1).minimumScaleFactor(0.7)
                     }
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("Nacht \(t.nummer), \(frei ? "frei" : "gebucht")")
@@ -268,7 +272,9 @@ struct UnterkuenfteSeite: View {
                     let z = standardZeitraum
                     blatt = UnterkunftWahl(entwurf: entwurf(o, z.von, z.bis), neuerOrt: nil)
                 } label: {
+                    // nie kürzen (SE zeigte „Einpla…“, Rundgang 21.12.2026): der Name links weicht
                     Text("Einplanen").font(.system(size: 15, weight: .semibold)).foregroundStyle(Farbe.aufAkzent)
+                        .lineLimit(1).fixedSize()
                         .padding(.horizontal, 16).frame(height: 34)
                         .akzentFlaeche(Capsule())
                 }

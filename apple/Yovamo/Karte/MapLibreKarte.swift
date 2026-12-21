@@ -420,7 +420,19 @@ struct MapLibreKarte: UIViewRepresentable {
         private var gezeichnet: KartenInhalt?
         private var markenStand: [String: MarkenPunkt] = [:]
 
+        /// Stil im Dunkelmodus geladen? Wechselt das Erscheinungsbild, lädt die Karte den Stil neu (Web: darkMQ change → setStyle)
+        var dunkelGeladen = false
+        private var erscheinungBeobachtet = false
+
         func stilLaden(_ m: MLNMapView) {
+            if !erscheinungBeobachtet {
+                erscheinungBeobachtet = true
+                m.registerForTraitChanges([UITraitUserInterfaceStyle.self]) { [weak self] (v: MLNMapView, _: UITraitCollection) in
+                    guard let self, self.stilFertig, (v.traitCollection.userInterfaceStyle == .dark) != self.dunkelGeladen else { return }
+                    self.stilFertig = false
+                    self.stilLaden(v)
+                }
+            }
             // Stil mit Globus (Web: map.setProjection({type:"globe"})) aus dem Gerätespeicher, sofort ohne Netz;
             // nur beim allerersten Start aus dem Netz (Leistung/KartenStil.swift, wie der Service Worker der Web-App)
             if let json = KartenStil.sofort() {
@@ -813,6 +825,9 @@ extension MapLibreKarte.Koordinator: @MainActor UIGestureRecognizerDelegate {
 extension MapLibreKarte.Koordinator: @MainActor MLNMapViewDelegate {
     func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) {
         Messen.punkt("stil")   // Messmodus (Leistung/Messen.swift): Stil geladen, Zeit seit Start
+        // Papier/Dunkel wie Web, vor den eigenen Ebenen (KartenFarben.swift)
+        dunkelGeladen = mapView.traitCollection.userInterfaceStyle == .dark
+        KartenFarben.anwenden(style, dunkel: dunkelGeladen)
         ebenenAnlegen(style)
         gezeichnet = nil
         bezirkeGezeigt = nil

@@ -68,6 +68,8 @@ func chatVorschau(_ name: String) -> AnyView? {
     case "chat-bearbeiten":
         // Oberflächentest „Fotos bearbeiten“ (19.12.2026): großes Foto (2400 × 1800) wie aus der Mediathek, scharf und zoombar
         return AnyView(BearbeitenVorschau())
+    case "chat-viel":
+        return AnyView(NavigationStack { GespraechAnsicht(cid: "u2_u_me", modell: m, reisen: []) })
     case "chat-verlauf":
         return AnyView(NavigationStack { GespraechAnsicht(cid: "u1_u_me", modell: m, reisen: [ChatBeispiel.reise]) })
     case "chat-gruppe":
@@ -197,10 +199,14 @@ enum ChatBeispiel {
     /// Ludwig: 30 Nachrichten + Brooklyn Bridge (eigene Funktion: als Ausdruck im Wörterbuch zu schwer für den Compiler)
     private static func ludwig(_ n: Int64) -> [ChatNachricht] {
         var L: [ChatNachricht] = []
-        for i in 1...30 {
+        // „chat-viel“ (Fehler-Rundgang 21.12.2026): 600 Nachrichten, jede 9. lang, verteilt über viele Tage
+        let anzahl = Vorschau.name == "chat-viel" ? 600 : 30
+        for i in 1...anzahl {
             let von: String = i % 3 == 0 ? ich : "u2"
-            let at: Int64 = n - 90_000_000 - Int64(31 - i) * 600_000
-            let f: [String: Any] = ["from": von, "t": "Ludwig \(i): Tipp Nummer \(i) für New York", "at": at]
+            let at: Int64 = n - 90_000_000 - Int64(anzahl + 1 - i) * (anzahl > 30 ? 3_600_000 : 600_000)
+            let text = anzahl > 30 && i % 9 == 0 ? String(repeating: "Ludwig \(i): sehr lange Nachricht mit https://www.beispiel-mit-langem-link.example/pfad/zu/einer/seite ", count: 4)
+                : "Ludwig \(i): Tipp Nummer \(i) für New York"
+            let f: [String: Any] = ["from": von, "t": text, "at": at]
             L.append(ChatNachricht(id: "l\(i)", felder: f))
         }
         let letzte: [String: Any] = ["from": "u2", "t": "Schau dir die Brooklyn Bridge an!", "at": n - 90_000_000]

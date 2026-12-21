@@ -504,13 +504,11 @@ struct AnfrageBanner: View {
                     Text("Tipps" + (anfrage.ziel.isEmpty ? " zu deiner Reise" : " zu deiner Reise nach \(anfrage.ziel)")
                          + (ueber.isEmpty ? "" : " · über @\(ueber)"))
                         .font(.footnote).foregroundStyle(Farbe.leise).multilineTextAlignment(.center)
-                    HStack(spacing: 8) {
-                        Button { wahl(.annehmen) } label: { Label("Annehmen", systemImage: "checkmark") }
-                            .buttonStyle(.borderedProminent)
-                        Button { wahl(.blockieren) } label: { Label("Blockieren", systemImage: "hand.raised") }
-                            .buttonStyle(.bordered).tint(Farbe.text)
-                        Button { wahl(.melden) } label: { Label("Melden", systemImage: "flag") }
-                            .buttonStyle(.bordered).tint(Farbe.text)
+                    // Knöpfe nie umbrechen (SE zeigte „Blockie-ren“, Rundgang 21.12.2026): passt die Reihe nicht,
+                    // verlieren Blockieren/Melden ihre Symbole
+                    ViewThatFits(in: .horizontal) {
+                        anfrageKnoepfe(symbole: true).fixedSize()
+                        anfrageKnoepfe(symbole: false).fixedSize()
                     }
                     .font(.footnote.weight(.medium))
                     .buttonBorderShape(.capsule)
@@ -522,5 +520,21 @@ struct AnfrageBanner: View {
                 .glassEffect(.regular, in: .rect(cornerRadius: 20))
             }
         }
+    }
+
+    private func anfrageKnoepfe(symbole: Bool) -> some View {
+        HStack(spacing: 8) {
+            Button { wahl(.annehmen) } label: { Label("Annehmen", systemImage: "checkmark") }
+                .buttonStyle(.borderedProminent)
+            Button { wahl(.blockieren) } label: {
+                if symbole { Label("Blockieren", systemImage: "hand.raised") } else { Text("Blockieren") }
+            }
+            .buttonStyle(.bordered).tint(Farbe.text)
+            Button { wahl(.melden) } label: {
+                if symbole { Label("Melden", systemImage: "flag") } else { Text("Melden") }
+            }
+            .buttonStyle(.bordered).tint(Farbe.text)
+        }
+        .lineLimit(1)
     }
 }

@@ -113,6 +113,14 @@ struct PlatzhalterNeuBlatt: View {
         return Array(alle.filter { ok.contains($0.kategorie) }.prefix(8))
     }
 
+    /// „Mittag-⏎essen“, „Abend-⏎programm“ (fester Umbruch an der Wortfuge)
+    static func getrennt(_ n: String) -> String {
+        for teil in ["programm", "essen", "stück"] where n.hasSuffix(teil) && n.count > teil.count {
+            return String(n.dropLast(teil.count)) + "-\n" + teil
+        }
+        return n
+    }
+
     private func vorlageKnopf(_ v: PlatzhalterVorlage) -> some View {
         let an = vorlage == v.id
         return VStack(spacing: 6) {
@@ -121,12 +129,15 @@ struct PlatzhalterNeuBlatt: View {
                 .foregroundStyle(an ? .white : Farbe.text)
                 .frame(width: 50, height: 50)
                 .background(an ? AnyShapeStyle(Farbe.akzent) : AnyShapeStyle(Color(uiColor: .secondarySystemGroupedBackground)), in: Circle())
-            // Web trennt lange Namen („Abend-programm“): weiches Trennzeichen, zwei Zeilen statt Verkleinern
-            Text(v.name.replacingOccurrences(of: "programm", with: "\u{00AD}programm"))
+            // Web trennt lange Namen („Abend-programm“). iOS übergeht weiche Trennstriche und trennte auf dem SE
+            // „Mittages-sen“ (Rundgang 21.12.2026): passt der Name nicht in eine Zeile, fester Umbruch an der Wortfuge
+            ViewThatFits(in: .horizontal) {
+                Text(v.name).lineLimit(1).fixedSize()
+                Text(Self.getrennt(v.name)).lineLimit(2)
+            }
                 .font(.system(size: 11.5, weight: .medium))
                 .foregroundStyle(Farbe.text)
                 .multilineTextAlignment(.center)
-                .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity)

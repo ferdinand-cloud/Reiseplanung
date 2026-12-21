@@ -337,6 +337,8 @@ struct PlanerSeite: View {
                                 .contentTransition(.numericText())
                             Text(nn == 1 ? "Nacht" : "Nächte").font(.system(size: 13)).foregroundStyle(Farbe.leise)
                         }
+                        // nie umbrechen (SE: „Nächt|e“ neben langem Zeitraum, Rundgang 21.12.2026)
+                        .lineLimit(1).fixedSize()
                         .frame(minWidth: 56)
                         .accessibilityElement(children: .combine)
                         nachtKnopf(z, 1, aus: reise.naechteVerteilt >= reise.naechteGesamt)
