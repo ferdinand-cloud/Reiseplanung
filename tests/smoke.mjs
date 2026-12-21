@@ -132,6 +132,8 @@ async function newPage(vp, safe){
   await p.goto(URL0);
   await p.waitForFunction(() => typeof window.__rp === "function" && window.__rp("mapReady"), null, { timeout: 20000 });
   await p.waitForTimeout(400);
+  // Neuladen mitten im Test erkennen (CI: „window.__rp is not a function“ im Test „Wischrichtung“) – Adresse kommt in die Fehlermeldung
+  navs = []; p.on("framenavigated", fr => { if(fr===p.mainFrame()) navs.push(fr.url().replace(/^.*?\?/, "?")); });
   return p;
 }
 const rp = (code) => page.evaluate(c => window.__rp(c), code);
@@ -243,7 +245,7 @@ async function seed(){
   })()`);
 }
 
-let testNo = -1, teilNo = -1;
+let testNo = -1, teilNo = -1, navs = [];
 async function test(name, fn, opt){
   if(ONLY && !ONLY.toLowerCase().split("|").some(function(o){ return name.toLowerCase().includes(o); })) return; // mehrere Stichwörter mit | trennen
   const idx = ++testNo; if(TEIL && idx % TEIL[1] !== TEIL[0]) return;
@@ -259,7 +261,7 @@ async function test(name, fn, opt){
       results.push({name, idx, ok:true, ms:Date.now()-t0, retry:err}); return;
     } catch(e){
       const em = e.message||String(e), wl = /waiting for (locator\(.*?\)|[^\n]*)\n/.exec(em);   // bei Zeitüberschreitung den Wähler mit ausgeben (sonst nur „locator.click: Timeout“)
-      err = em.split("\n")[0]+(wl && /Timeout/.test(em.split("\n")[0]) ? " ("+wl[1].slice(0, 160)+" · "+em.trim().split("\n").pop().replace(/\x1b\[\d+m/g, "").trim().slice(0, 200)+")" : "")+(errs.length ? " | JS: "+errs.join(" | ") : "");
+      err = em.split("\n")[0]+(wl && /Timeout/.test(em.split("\n")[0]) ? " ("+wl[1].slice(0, 160)+" · "+em.trim().split("\n").pop().replace(/\x1b\[\d+m/g, "").trim().slice(0, 200)+")" : "")+(errs.length ? " | JS: "+errs.join(" | ") : "")+(navs.length ? " | Seite neu geladen: "+navs.join(" , ").slice(0, 200) : "");
       if(run) await shot("FEHLER-"+name.replace(/[^\w]+/g, "_")).catch(()=>{});
     } finally { if(browser) await browser.close().catch(()=>{}); browser = null; globalThis.FOOTMOCK = false; }
   }
@@ -12989,7 +12991,7 @@ await test("Chat-Info: Name antippen öffnet Seite von rechts – Kreise, Geteil
   await ghWatch();
   await page.tap("#chInfo [data-act=chishared][data-tab=ph]"); await page.waitForTimeout(40);
   ok(await rp(`__gh.some(function(g){ return g.fwd && / under/.test(g.cls) && g.cs; })`), "Unterseite kommt nicht von rechts (alte Seite darunter fehlt): "+await rp(`JSON.stringify(__gh.slice(0, 4))`));
-  await page.waitForTimeout(650);
+  await page.waitForFunction(() => !document.querySelector(".chi-gh") && !document.getElementById("chInfo").classList.contains("chi-fwd"), null, {timeout:4000, polling:50}).catch(() => {});   // unter Last länger als 650 ms (CI)
   ok(await rp(`!document.querySelector(".chi-gh") && !$("chInfo").classList.contains("chi-fwd")`), "Rest der Bewegung bleibt stehen");
   ok(await rp(`document.querySelectorAll("#chInfo .chi-grid .chi-gc").length===2 && document.querySelector("#chInfo .chi-seg .on").textContent==="Fotos 2"`), "Fotos-Reiter falsch");
   await shot("chat-info-geteilt");
