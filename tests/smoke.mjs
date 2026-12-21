@@ -2053,8 +2053,11 @@ await test("Chat: nach rechts wischen führt zurück zur Übersicht, Position un
   ok(sl.cls && sl.under && sl.x > 20, "Chat kommt nicht von rechts: "+JSON.stringify(sl));
   await page.waitForTimeout(650);
   ok(await rp(`!document.querySelector("#chView .ch-under") && document.querySelector("#chView .ch-conv").getBoundingClientRect().left===0`), "Übersicht darunter bleibt nach dem Hereinschieben stehen");
-  await page.tap("#chView [data-act=chback]"); await page.waitForTimeout(60);
-  const go = await page.evaluate(() => { const g = document.querySelector(".ch-ghost"); return {g:!!g, out:!!g && g.classList.contains("out"), list:!!document.querySelector("#chView .ch-list"), ids:!!g && !!g.querySelector("[id]")}; });
+  // Wegschieben ebenfalls beobachten (unter Last war das Bild 60 ms nach dem Tipp schon weg, CI)
+  await page.evaluate(() => { const o = window.__go = {g:false, out:false, list:false, ids:false}; const look = () => { const g = document.querySelector(".ch-ghost"); if(!g) return false; o.g = true; o.out = o.out || g.classList.contains("out"); o.list = o.list || !!document.querySelector("#chView .ch-list"); o.ids = o.ids || !!g.querySelector("[id]"); return true; };
+    const mo = new MutationObserver(() => look()); mo.observe(document.body, {subtree:true, childList:true, attributes:true, attributeFilter:["class"]}); setTimeout(() => mo.disconnect(), 8000); });
+  await page.tap("#chView [data-act=chback]"); await page.waitForFunction(() => window.__go.out, null, {timeout:5000}).catch(() => {}); await page.waitForTimeout(60);
+  const go = await page.evaluate(() => window.__go);
   ok(go.g && go.out && go.list && !go.ids, "Chat geht nicht nach rechts weg: "+JSON.stringify(go));
   await page.waitForTimeout(650);
   ok(await rp(`!chOpen && !document.querySelector(".ch-ghost") && !document.querySelector('#chView [data-v="u_me_u9"]').classList.contains("ch-ret")`), "Zurück-Knopf: Rest bleibt stehen oder Chat blau markiert");
