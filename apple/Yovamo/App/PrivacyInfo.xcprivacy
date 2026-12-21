@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Stand 21.12.2026 (Thread „App-Store-Start vorbereiten“): ungefährer Standort + Produktinteraktion ergänzt;
-     „Andere Finanzinfos“ (Abrechnung) auskommentiert, bis Ferdinand entscheidet (Projektdateien app-store/3-app-datenschutz-angaben.md).
+     „Andere Finanzinfos“ (Abrechnung) angegeben (Ferdinand 21.12.2026).
      Required-Reason-APIs geprüft: nur UserDefaults (CA92.1). Dateigröße (.fileSizeKey/.totalFileAllocatedSizeKey) ist keine
      Required-Reason-API; Dateidatum, freier Speicher, Systemstartzeit, Tastaturen werden nicht abgefragt.
      Nach dem ersten Archiv-Bau: Xcode Organizer › Archiv › „Generate Privacy Report“ prüfen (zeigt auch Firebase/MapLibre).
@@ -98,14 +98,13 @@
 			<key>NSPrivacyCollectedDataTypeTracking</key><false/>
 			<key>NSPrivacyCollectedDataTypePurposes</key><array><string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string></array>
 		</dict>
-		<!-- NEU 21.12.2026, ENTSCHEIDUNG FERDINAND (Empfehlung: aufnehmen): Abrechnung (trips/…/kosten, PayPal.me-Name)
+		<!-- NEU 21.12.2026, Ferdinand entschieden „angeben“: Abrechnung (trips/…/kosten, PayPal.me-Name) -->
 		<dict>
 			<key>NSPrivacyCollectedDataType</key><string>NSPrivacyCollectedDataTypeOtherFinancialInfo</string>
 			<key>NSPrivacyCollectedDataTypeLinked</key><true/>
 			<key>NSPrivacyCollectedDataTypeTracking</key><false/>
 			<key>NSPrivacyCollectedDataTypePurposes</key><array><string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string></array>
 		</dict>
-		-->
 	</array>
 </dict>
 </plist>
