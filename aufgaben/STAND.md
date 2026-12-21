@@ -8,9 +8,9 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Repo privat stellen und Mac als Prüfrechner](wartet-auf-dich/2026-12-17-repo-privat-mac-runner.md) – Gesamtplan (Strato entschieden 17.12.) – offen: ÖPNV/Transitous, Freigabe-Weg, Madrid/Chicago · Vorschläge in Projektdatei repo-privat/gesamtplan-2026-12-17.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2UcBiCM9xSu2YEUBwPb6Bi))
 - [Codequalität und Leistung analysieren](wartet-auf-dich/2026-12-19-code-analyse.md) – welche Funde zuerst angegangen werden (Vorschlag Paket 1 „Schnell und billig“) · Vorschläge in docs/analyse-2026-12-19/0-gesamtbericht.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFT6ZuJYVTKvYfo753C5qVV8))
 - [iPhone-App in TestFlight bringen](wartet-auf-dich/2026-12-19-testflight.md) – erst Apple-Mitgliedschaft abschließen (Stand 19.12. 02:21: „Kauf abschließen … bis 48 h“), dann Schritte 2–7 · Anleitung in docs/TESTFLIGHT.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF4sK4LsW6a4MGZ9uouXbrac))
-- [Ortskarte in Web und iPhone vereinheitlichen](wartet-auf-dich/2026-12-21-ortskarte-einheitlich.md) – Aufbau der Ortskarte für beide Apps (A Knopfleiste · B Hauptaktion vorn · C Statuskapseln), je Bearbeitungsmodus und Gehmodus, klein und groß · Vorschläge in Projektdateien `ortskarte-einheitlich/` · Thread: Ortskarte in Web und iPhone vereinheitlichen
+- [Ortskarte in Web und iPhone vereinheitlichen](wartet-auf-dich/2026-12-21-ortskarte-einheitlich.md) – Design der Ortskarte für beide Apps auf Basis von A Knopfleiste (A1 Feine Leiste · A2 Kacheln · A3 Pastell-Tag), je Bearbeitungsmodus und Gehmodus, klein und groß · Vorschläge in Projektdateien `ortskarte-einheitlich/runde2/` · Thread: Ortskarte in Web und iPhone vereinheitlichen
 
-## Zu testen am iPhone (136)
+## Zu testen am iPhone (137)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
@@ -148,8 +148,9 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Unterkünfte-Seite neu gestalten (Einstieg aus dem Planer je Ziel)](zu-testen/2026-12-20-unterkuenfte-seite-neu.md) – Planer › Ziel aufklappen › Unterkunft-Zeile antippen: Bereich „Unterkunft in <Ziel>“ von unten, Nächte anwählen, Unterkunft wählen (auch zwei Unterkünfte an einem Ziel), eine Nacht auf „Unterwegs“, wieder offen lassen · v1204 (Web) und iPhone-App (Zweig iphone/unterkunft-ziel, nach dem Sammellauf in main)
 - [Wegpunkt mit Rückfrage löschen](zu-testen/2026-12-20-wegpunkt-mit-rueckfrage-loeschen.md) – Beim „Weg lenken“ einen gesetzten Wegpunkt erneut antippen → daneben Mülleimer (rot) links vom Punkt, × rechts vom Punkt; × oder Tipp daneben behält ihn, Mülleimer löscht ihn · Web v1188 · iPhone nach dem Sammellauf (Zweig iphone/wegpunkt-loeschen)
 - [Zurück ins Reise-Menü ohne Hochfahren](zu-testen/2026-12-20-zurueck-reise-menue.md) – Reise-Menü › Planer bzw. Einstellungen › zurück (‹ und Wischen vom linken Rand) → Menü steht sofort da, fährt nicht hoch · Web v1196 · iPhone nach dem Sammellauf (Zweig iphone/menue-zurueck)
+- [Web-App live durchklicken und Fehler beheben (Nacht)](zu-testen/2026-12-21-web-rundgang.md) – Web-App – Reise-Menü mit langem Reisenamen endet mit „…“; Tipp auf die Tageslinie bei halb offenem Tagesplan: Plan endet über „Suche · Gemerkt · Plan“; Tavi fest grau statt Glas; Dunkelmodus: Weltkarte im Profil dunkel · v1217 (Bericht: Projektdateien rundgang-2026-12-21/web/BERICHT.md)
 
-## In Arbeit (8)
+## In Arbeit (7)
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
 - [iPhone-App auf dem Mac bauen und prüfen](in-arbeit/2026-12-13-mac-bauen-pruefen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVW2DNBzX3sB3UjQH5BpQPa))
@@ -158,7 +159,6 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Fehler-Rundgang iPhone-App und Abgleich mit Web (Nacht)](in-arbeit/2026-12-21-fehler-rundgang-abgleich.md) · Thread: Fehler in der iPhone-App über Nacht finden
 - [Kommentare-Menü an ÖPNV-Stil angleichen](in-arbeit/2026-12-21-kommentare-menue-oepnv-stil.md) · Thread: Kommentare-Menü an ÖPNV-Stil angleichen
 - [Wackelige Klicktests stabil machen (Nacht)](in-arbeit/2026-12-21-wackelige-tests.md) · Thread: Wackelige Klicktests stabil machen
-- [Web-App live durchklicken und Fehler beheben (Nacht)](in-arbeit/2026-12-21-web-rundgang.md) · Thread: Web-App live durchklicken und Fehler beheben
 
 ## Als Nächstes (0, in dieser Reihenfolge)
 
