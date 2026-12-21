@@ -11,6 +11,8 @@ struct ReiseSeite: View {
     let reise: Reise
     let beobachter: Bool
     @State private var galerie: GalerieAuswahl?
+    /// Fotoübersicht als Bereich von unten (Entwurf C „Erinnerungen“, Ferdinand 21.12.2026)
+    @State private var fotoUebersicht = false
     @State private var mediathek = false
     @State private var zuordnen = false
     @State private var rueckblick = false
@@ -83,6 +85,9 @@ struct ReiseSeite: View {
         .sheet(isPresented: $gemerkt) { Group {
             GemerktListe(reise: reise) { _ in }.environment(modell)
         }.blattGrund() }
+        .sheet(isPresented: $fotoUebersicht) {
+            FotoUebersichtBlatt(reise: reise, beobachter: beobachter).environment(modell)
+        }
         .sheet(isPresented: $einladen) {
             if let m = modell { EinladenBlatt(modell: m, alsBeobachter: !m.darfVerwalten) }
         }
@@ -450,13 +455,13 @@ struct ReiseSeite: View {
                 InselTitel(text: "Erinnerungen")
                 if !fotos.isEmpty {
                     Insel {
-                        Button { galerie = GalerieAuswahl(fotos: fotos, start: fotos[0]) } label: {
+                        Button { fotoUebersicht = true } label: {
                             InselZeile(titel: "Fotos", unter: fotos.count == 1 ? "1 Foto" : "\(fotos.count) Fotos") {
                                 SymbolKreis(symbol: "square.grid.2x2")
                             }
                         }
                         .buttonStyle(.plain)
-                        FotoVorschauReihe(reise: reise.id, fotos: fotos) { f in galerie = GalerieAuswahl(fotos: fotos, start: f) }
+                        FotoVorschauReihe(reise: reise.id, fotos: fotos) { f in galerie = GalerieAuswahl(fotos: fotos, start: f) } mehr: { fotoUebersicht = true }
                         .padding(.horizontal, 16)
                         .padding(.bottom, hinzufuegen ? 4 : 14)
                         if hinzufuegen { fotosHinzu }
@@ -493,17 +498,8 @@ struct ReiseSeite: View {
         }
     }
 
-    /// Fotos in Reihenfolge der Tage, dann die übrigen
-    private var alleFotos: [String] {
-        var gesehen = Set<String>(), r: [String] = []
-        for t in reise.tage {
-            for o in reise.stopps(t.schluessel) { for f in reise.fotos(o.id) where gesehen.insert(f).inserted { r.append(f) } }
-        }
-        for (id, _) in reise.orte.sorted(by: { $0.key < $1.key }) {
-            for f in reise.fotos(id) where gesehen.insert(f).inserted { r.append(f) }
-        }
-        return r
-    }
+    /// Fotos in Reihenfolge der Tage, dann die übrigen (wie die Fotoübersicht)
+    private var alleFotos: [String] { FotoUebersicht(reise: reise).alle }
 }
 
 /// Karte am Tag öffnen (Reise-ID, Tag oder nil). Setzt die Hauptseite (Haupt-Thread: Reiter Karte wählen, Reise und Tag
@@ -534,6 +530,8 @@ struct FotoVorschauReihe: View {
     let reise: String
     let fotos: [String]
     var tippen: (String) -> Void = { _ in }
+    /// Tipp auf „+n“: Fotoübersicht öffnen
+    var mehr: () -> Void = {}
     static let kante: CGFloat = 72
 
     var body: some View {
@@ -545,13 +543,17 @@ struct FotoVorschauReihe: View {
                 .buttonStyle(.plain)
             }
             if fotos.count > 4 {
-                kachel {
-                    Text("+\(fotos.count - 4)")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(Farbe.leise)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(Farbe.feld)
+                Button(action: mehr) {
+                    kachel {
+                        Text("+\(fotos.count - 4)")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(Farbe.leise)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .background(Farbe.feld)
+                    }
                 }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Alle \(fotos.count) Fotos zeigen")
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
