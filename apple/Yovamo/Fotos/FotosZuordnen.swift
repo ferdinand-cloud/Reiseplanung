@@ -47,12 +47,12 @@ private struct ZuordnenOeffnen: ViewModifier {
                 auswahl = []
                 blatt = true
             }
-            .sheet(isPresented: $blatt) {
+            .sheet(isPresented: $blatt) { Group {
                 FotosZuordnenBlatt(modell: modell, items: gewaehlt) { text, fehler in
                     stand = FotoFortschritt(text: text, fertig: true, fehler: fehler)
                 }
                 .interactiveDismissDisabled()
-            }
+            }.blattGrund() }
             .fotoFortschritt($stand)
     }
 }

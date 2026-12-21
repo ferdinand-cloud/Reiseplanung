@@ -122,6 +122,6 @@ struct ZieleAngebotHinweis: View {
         }
         .animation(.easeOut(duration: 0.25), value: a.count)
         .task(id: leer) { if leer { ziele.starten(uid: modell?.ich ?? "") } }
-        .sheet(isPresented: $offen) { ZieleUebernehmenBlatt(reise: reise).environment(modell) }
+        .sheet(isPresented: $offen) { Group { ZieleUebernehmenBlatt(reise: reise).environment(modell) }.blattGrund() }
     }
 }

@@ -69,7 +69,7 @@ struct FreundeSeite: View {
         .searchable(text: $filter, prompt: reiter == .abos ? "Abos durchsuchen" : reiter == .anfragen ? "Anfragen durchsuchen" : "Freunde durchsuchen")
         .textInputAutocapitalization(.never)
         .navigationDestination(for: LeuteSuchenZiel.self) { _ in LeuteSuchen(uid: uid) }
-        .sheet(item: $gruppe) { g in GruppeBearbeiten(ich: uid, ziel: g) }
+        .sheet(item: $gruppe) { g in Group { GruppeBearbeiten(ich: uid, ziel: g) }.blattGrund() }
         .confirmationDialog("Freundschaft beenden?", isPresented: Binding(get: { beenden != nil }, set: { if !$0 { beenden = nil } }), titleVisibility: .visible) {
             Button("Freundschaft beenden", role: .destructive) {
                 if let u = beenden { Task { fehler = await m.beenden(u) } }

@@ -133,12 +133,12 @@ struct NachtragenBlatt: View {
                 .padding(.bottom, 8)
             }
             .onAppear { if let r = bearbeiten { laden(r) } else { nameFokus = true } }
-            .sheet(isPresented: $suche) {
+            .sheet(isPresented: $suche) { Group {
                 OrtSucheAnsicht(titel: "Stadt, Region oder Land") { t in
                     ziele.append(.init(name: t.name, breite: t.breite, laenge: t.laenge))
                     if bearbeiten != nil { zielIds.append(ReiseBearbeiten.neueId("o")) }
                 }
-            }
+            }.blattGrund() }
             .sheet(item: $zeitFuer) { ziel in
                 zeitBlatt(ziel.index)
             }

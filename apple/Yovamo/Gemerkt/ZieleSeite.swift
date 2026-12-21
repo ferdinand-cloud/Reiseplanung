@@ -64,11 +64,11 @@ struct ZieleSeite: View {
         .navigationTitle("Ziele")
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(for: ZielZiel.self) { z in ZielDetail(id: z.id) }
-        .sheet(isPresented: $neu) {
+        .sheet(isPresented: $neu) { Group {
             OrtSucheAnsicht(titel: "Neues Ziel") { t in
                 Task { meldung = await ziele.neuesZiel(name: t.name, lage: Lage(breite: t.breite, laenge: t.laenge)) }
             }
-        }
+        }.blattGrund() }
         .speicherMeldung($meldung)
         .fileImporter(isPresented: $dateiWahl, allowedContentTypes: ZielImportDatei.arten) { r in
             guard case .success(let url) = r else { return }

@@ -776,7 +776,7 @@ function renderCardIn(){
   if(dk){ var crv = rateOf(sel), crr = RATES.filter(function(r){ return r[0]===crv; })[0];
     tl += "<button type=\"button\" class=\"jp-tile crate"+(crr?" set":"")+"\""+(crr ? " style=\"--rc:"+crr[2]+"\"" : "")+(isRO() ? " disabled" : " data-act=\"ratepick\"")+" aria-haspopup=\"menu\">"+
          "<svg viewBox=\"0 0 20 20\" fill=\""+(crr ? "currentColor" : "none")+"\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 3.2l2 4.2 4.6.6-3.4 3.2.9 4.5L10 13.5l-4.1 2.2.9-4.5L3.4 8l4.6-.6z\"/></svg><span>"+(crr ? crr[1] : "Bewerten")+"</span></button>"; }
-  if(!isRO() && !p.nl && (hasLoc(p) || p.addr)) tl += "<button type=\"button\" class=\"jp-tile\" data-act=\"go\">"+I(IC.route)+"<span>Route</span></button>";
+  if(!isViewer() && !p.nl && (hasLoc(p) || p.addr)) tl += "<button type=\"button\" class=\"jp-tile\" data-act=\"go\">"+I(IC.route)+"<span>Route</span></button>";
   tl += "<button type=\"button\" class=\"jp-tile\" data-act=\"jpedit\" data-pid=\""+sel+"\">"+I(IC.note)+"<span>Details</span>"+(ph+nc ? "<i class=\"tbadge\">"+(ph+nc)+"</i>" : "")+"</button>";
   tl += "<button type=\"button\" class=\"jp-tile\" data-act=\"cardmore\" aria-haspopup=\"dialog\">"+I(IC.more)+"<span>Mehr</span></button>";
   tl += "</div>";

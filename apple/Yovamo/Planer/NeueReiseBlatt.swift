@@ -258,12 +258,12 @@ struct NeueReiseBlatt: View {
             HauptAktion(titel: laeuft ? "Wird angelegt …" : "Anlegen") { anlegen() }
                 .disabled(laeuft)
         }
-        .sheet(isPresented: $suche) {
+        .sheet(isPresented: $suche) { Group {
             OrtSucheAnsicht(titel: "Reiseziel suchen") { t in
                 ziele.append(.init(name: t.name, breite: t.breite, laenge: t.laenge))
                 naechteNeu()
             }
-        }
+        }.blattGrund() }
         .sheet(isPresented: $freundeWahl) { freundeBlatt }
     }
 

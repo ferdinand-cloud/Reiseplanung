@@ -6647,16 +6647,6 @@ body.k2e #tripMenu{background:rgba(244,244,247,.97)}
 #jPop.jpsh .jp-h .jp-pv{margin-left:auto;padding:2px 0;background:none !important;font:500 12.5px/1.2 var(--f-body);color:var(--muted)}
 #jPop.jpsh .jp-h .jp-pv svg,#jPop.jpsh .jp-h .jp-pv .lk{color:var(--jm)}
 /* runde Knöpfe */
-#jPop.jpsh .jp-kl.jp-rk{justify-content:space-between;gap:2px;padding:2px 0 0;background:none;border-radius:0}
-#jPop.jpsh .jp-rk .jp-k{flex:1 1 0;gap:6px;padding:0;border-radius:0;background:none !important;font:500 12px/1.2 var(--f-body);color:var(--jt)}
-#jPop.jpsh .jp-rk .jp-k::before{display:none !important}
-#jPop.jpsh .jp-rk .jp-o{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--jb);box-shadow:0 1px 2px rgba(0,0,0,.06),inset 0 .5px 0 rgba(255,255,255,.9);color:var(--jt);font-style:normal}
-#jPop.jpsh .jp-rk .jp-o svg{width:22px;height:22px;color:inherit}
-#jPop.jpsh .jp-rk .jp-k > span{opacity:1;color:var(--jt);font-weight:500}
-#jPop.jpsh .jp-rk .jp-kd.on .jp-o{background:var(--ja);color:#fff;box-shadow:none}
-#jPop.jpsh .jp-rk .jp-kd.on svg{color:#fff}
-#jPop.jpsh .jp-rk .jp-kv.open .jp-o{background:var(--jf)}
-#jPop.jpsh .jp-rk .jq-r .jq-rt{white-space:nowrap}
 /* Fotoraster: eins groß, zwei klein; „Hinzufügen“ in der Überschrift */
 #jPop.jpsh .jp-grid{display:grid;gap:6px;height:198px}
 #jPop.jpsh .jp-grid.g1{grid-template-columns:1fr}
@@ -6673,6 +6663,19 @@ body.k2e #tripMenu{background:rgba(244,244,247,.97)}
 #jPop.jpsh .jp-h .jp-add svg{width:16px;height:16px}
 #jPop.jpsh .jp-h .jp-add{aspect-ratio:auto;min-height:0}
 #jPop.jpsh .jp-h .jp-add span{font:inherit;line-height:inherit}
+/* Einheitlicher Aufbau A der Ortskarte (Ferdinand 21.12.2026): Kachel „Foto“ rechts in der Fotoreihe, Insel „Planung“ mit Uhrzeit und Sichtbarkeit als Zeilen */
+#jPop.jpsh .jp-grid.gadd.g1{grid-template-columns:1fr 76px}
+#jPop.jpsh .jp-grid.gadd.g2{grid-template-columns:1fr 1fr 76px}
+#jPop.jpsh .jp-grid.gadd.g3{grid-template-columns:1fr 1fr 1fr 64px}
+#jPop.jpsh .jp-grid > .jp-add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:auto;height:100%;min-height:0;aspect-ratio:auto;margin:0;padding:0;border:0;border-radius:14px;background:var(--ji);box-shadow:none;color:var(--jt);font:500 12.5px/1.2 var(--f-body);cursor:pointer}
+#jPop.jpsh .jp-grid > .jp-add svg{width:22px;height:22px}
+#jPop.jpsh .jp-grid > .jp-add span{font:inherit;line-height:inherit}
+#jPop.jpsh .jp-pls .jp-row{position:relative;cursor:pointer}
+#jPop.jpsh .jp-pls .jp-row + .jp-row{border-top:.5px solid var(--jh)}
+#jPop.jpsh .jp-pvl{flex:none;color:var(--jm);font-weight:400;white-space:nowrap}
+#jPop.jpsh .jp-pt input{position:absolute;inset:0;opacity:0;width:100%;height:100%;border:0;font-size:16px}
+#jPop.jpsh i.jp-ri{display:grid;place-items:center;padding:0;font-style:normal}
+#jPop.jpsh i.jp-ri svg,#jPop.jpsh i.jp-ri .lk{width:16px;height:16px;margin:0}
 /* Zeilen in Inseln: Symbol links, Titel 500, rechts Wert oder › */
 #jPop.jpsh .jp-rows > * + *{border-top:.5px solid var(--jh)}
 #jPop.jpsh .jp-row{display:flex;align-items:center;gap:11px;width:100%;margin:0;padding:10px 14px;border:0;border-radius:0;background:none;box-shadow:none;color:var(--jt);text-align:left;text-decoration:none;font:500 15.5px/1.25 var(--f-body);cursor:default}
@@ -6903,8 +6906,6 @@ body.kb #aiPop,#aiPop.kbpin{padding:0 !important;align-items:flex-end !important
 #dcView .dc-bar.ls-one{position:relative;z-index:2;margin:-6px -16px 0;padding:8px 16px;background:color-mix(in srgb,var(--sheet) 80%,transparent);-webkit-backdrop-filter:blur(40px) saturate(180%);backdrop-filter:blur(40px) saturate(180%);box-shadow:0 8px 12px -10px rgba(0,0,0,.25)}
 #dcView .dc-bar.ls-one::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:120px;background:inherit;-webkit-backdrop-filter:inherit;backdrop-filter:inherit}
 /* runde Knöpfe immer gleich breit verteilt, auch die gesetzte Bewertung (Ferdinand 08.12.: „Alignment“); lange Stufe ragt mittig über die eigene Spalte */
-#jPop.jpsh .jp-kl.jp-rk > .jp-k,#jPop.jpsh .jp-kl.jp-rk > .jq-r.set{flex:1 1 0;overflow:visible}
-#jPop.jpsh .jp-rk .jq-r .jq-rt{width:max-content;max-width:none}
 /* × und Stift/Auge der Ort-Details schweben über dem gescrollten Inhalt: immer als helles Glas mit Schatten, auch über dunklen Fotos sichtbar (Ferdinand 08.12.) */
 #jPop.jpsh .jp-wrap > .ag-x,#jPop.jpsh .jp-wrap > .edpen.jpen{background:rgba(255,255,255,.86);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:0 1px 4px rgba(0,0,0,.14),0 0 0 .5px rgba(0,0,0,.06);color:#1C1C1E}
 :root[data-theme="dark"] #jPop.jpsh .jp-wrap > .ag-x,:root[data-theme="dark"] #jPop.jpsh .jp-wrap > .edpen.jpen{background:rgba(44,44,46,.88);color:#F2F2F7;box-shadow:0 1px 4px rgba(0,0,0,.4),0 0 0 .5px rgba(255,255,255,.08)}
@@ -6957,14 +6958,17 @@ body.k2e #body .k2seg .dkb, .pf-seg > button{flex:1 1 0 !important;min-width:0}
 .gmc small{font:400 11.5px/1 var(--f-body);color:var(--muted)}
 .gmc[aria-pressed=true] i{background:var(--acglas),var(--accent);color:var(--onac,#fff);box-shadow:none}
 .gm-line{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin:4px 2px 0}
-/* Umschalter Offen · Eingeplant · Zurückgestellt (Ferdinand 20.12.2026: deutlich sichtbar statt leisem Menü) */
-.gm-seg{display:flex;padding:2px;margin:10px 2px 0;border-radius:10px;background:var(--fill)}
-.gm-seg button{flex:1 1 0;min-width:0;border:0;background:none;padding:7px 4px;border-radius:8px;font:500 13.5px/1.15 var(--f-body);color:var(--ink);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.gm-seg button small{color:var(--muted);font-weight:500}
-.gm-seg button[aria-checked="true"]{background:var(--sheet);background:var(--seg-on,var(--sheet));box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:600}
-.gm-line button{display:inline-flex;align-items:center;gap:4px;border:0;background:none;padding:6px 4px;font:400 13.5px/1.2 var(--f-body);color:var(--muted);cursor:pointer}
-.gm-line button b{font-weight:600;color:var(--ink)}
-.gm-line button svg{width:12px;height:12px}
+/* Umschalter Offen · Eingeplant · Zurückgestellt: Entwurf C „Weißer Umschalter“ (Ferdinand 21.12.2026): weiße Kapsel, gewähltes Feld Akzent-Glas,
+   Zahlen leise; darunter eine leise Zeile „Sortiert … nach Kategorie ⌄“ über die volle Breite (vorher grauer Umschalter + Kapsel allein rechts) */
+.gm-seg{display:flex;padding:3px;margin:10px 0 0;height:44px;border-radius:22px;background:var(--pg-isl,#fff);box-shadow:0 0 0 .5px var(--hair)}
+.gm-seg button{flex:1 1 auto;min-width:0;border:0;background:none;padding:0 8px;border-radius:19px;font:500 13.5px/1.15 var(--f-body);color:var(--ink);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gm-seg button small{font:500 12px/1 var(--f-body);color:var(--muted);margin-left:1px}
+.gm-seg button[aria-checked="true"]{background:var(--acglas),var(--accent);color:var(--onac);box-shadow:var(--acsh);font-weight:600}
+.gm-seg button[aria-checked="true"] small{color:inherit;opacity:.78}
+.gm-line{justify-content:space-between;margin:8px 4px 0;font:400 13.5px/1.2 var(--f-body);color:var(--muted)}
+.gm-line button{display:inline-flex;align-items:center;gap:4px;border:0;background:none;padding:6px 0 6px 8px;font:500 13.5px/1.2 var(--f-body);color:var(--ink);cursor:pointer}
+.gm-line button b{font-weight:500}
+.gm-line button svg{width:12px;height:12px;color:var(--muted)}
 #jpMenu:is([data-kind=gmst],[data-kind=gmsort]) .gm-n{margin-left:auto;font:400 13.5px var(--f-body);color:var(--muted)}
 #jpMenu:is([data-kind=gmst],[data-kind=gmsort]) .vp-h + button{margin-top:0}
 .gm-sug h5{margin:14px 4px 7px;font:600 12.5px/1.2 var(--f-body);color:var(--muted);text-transform:none;letter-spacing:0}

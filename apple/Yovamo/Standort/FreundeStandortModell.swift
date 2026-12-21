@@ -203,7 +203,7 @@ final class FreundeStandort {
 
     /// Freunde, die gerade sichtbar sind (`alle`: auch ausgeblendete)
     func sichtbar(alle: Bool = false) -> [FreundPosition] {
-        StandortLogik.sichtbar(liste, freunde: Set(freunde), ausgeblendet: einstellung.ausgeblendet, jetzt: jetzt, alle: alle)
+        StandortLogik.sichtbar(liste, freunde: Set(freunde), ausgeblendet: einstellung.ausgeblendete(jetzt: jetzt), jetzt: jetzt, alle: alle)
     }
 
     /// Gruppen für die Karte (nur wenn „Freunde zeigen“ an ist)
@@ -334,10 +334,40 @@ final class FreundeStandort {
         await speichern(["show": an])
     }
 
+    /// Haken in „Wen du auf der Karte siehst“: zeigt eine (auch befristet) ausgeblendete Person sofort wieder bzw. blendet dauerhaft aus
     func ausblenden(_ u: String) async {
-        let neu = !einstellung.ausgeblendet.contains(u)
+        let neu = !istAusgeblendet(u)
+        einstellung.ausgeblendetBis[u] = nil
         if neu { einstellung.ausgeblendet.insert(u) } else { einstellung.ausgeblendet.remove(u) }
         await speichern(["hid": [u: neu]])
+    }
+
+    /// Ausblenden mit Dauer aus dem Menü einer Person (Web frlHidSet, Ferdinand 20.12.2026): Zeitpunkt in ms, „Bis ich es ändere“ = true
+    func ausblenden(_ u: String, dauer: AusblendDauer) async {
+        einstellung.ausgeblendet.remove(u)
+        einstellung.ausgeblendetBis[u] = nil
+        if let b = dauer.bis(jetzt: Date()) {
+            einstellung.ausgeblendetBis[u] = b
+            await speichern(["hid": [u: Int64(b)]])
+        } else {
+            einstellung.ausgeblendet.insert(u)
+            await speichern(["hid": [u: true]])
+        }
+    }
+
+    func istAusgeblendet(_ u: String) -> Bool { einstellung.istAusgeblendet(u, jetzt: jetzt) }
+
+    /// „ausgeblendet bis 21:40“ bzw. „bis Sa., 26.12.“ für die Liste; leer, wenn nicht befristet
+    func ausgeblendetBisText(_ u: String) -> String {
+        guard let b = einstellung.ausgeblendetBis[u], b > jetzt else { return "" }
+        let d = Date(timeIntervalSince1970: b / 1000)
+        return Calendar.current.isDateInToday(d) ? "ausgeblendet bis \(Self.uhr(b))"
+            : "ausgeblendet bis \(d.formatted(.dateTime.weekday(.abbreviated).day().month(.twoDigits).locale(Locale(identifier: "de_DE"))))"
+    }
+
+    /// Kapsel im Menü einer Person: „Du teilst: Genau“ / „… · pausiert“ / „Du teilst nicht“
+    func teilenText(_ u: String) -> (text: String, an: Bool) {
+        StandortLogik.teilenText(einstellung, fuer: u, jetzt: jetzt)
     }
 
     func pausieren() async {

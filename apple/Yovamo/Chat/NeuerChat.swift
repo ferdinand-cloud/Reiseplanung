@@ -347,7 +347,7 @@ struct NeuerChatSeite: View {
         .alert(fehler ?? "", isPresented: Binding(get: { fehler != nil }, set: { if !$0 { fehler = nil } })) {
             Button("OK", role: .cancel) {}
         }
-        .sheet(isPresented: $gruppe) { NeuerChat(modell: modell, gruppe: true, oeffnen: oeffnen) }
+        .sheet(isPresented: $gruppe) { Group { NeuerChat(modell: modell, gruppe: true, oeffnen: oeffnen) }.blattGrund() }
         .task { freunde.starten(uid: modell.ich) }
         .onChange(of: freunde.kreis.freunde, initial: true) { modell.personen.beobachten(freunde.kreis.freunde) }
         .onAppear { fokus = true }

@@ -1063,7 +1063,7 @@ function wmMount(){
   try {
     PFMAP = new maplibregl.Map({container:el, style:STYLE_URL, center:c0, zoom:GLOBE ? z0 : Math.max(0, z0 - .6), minZoom:GLOBE ? z0 : 0, attributionControl:false, dragRotate:false, touchPitch:false, pitchWithRotate:false, maxPitch:0, renderWorldCopies:!GLOBE, fadeDuration:0, maxTileCacheSize:40, pixelRatio:Math.min(2, window.devicePixelRatio || 1)});
   } catch(e){ PFMAP = null; return; }
-  PFMAPEL = el; var m = PFMAP;
+  PFMAPEL = el; var m = PFMAP; mapDarkOn(m);
   m.on("styleimagemissing", function(e){ wmMissing(m, e.id); });
   m.on("style.load", function(){ if(GLOBE){ try { m.setProjection({type:"globe"}); } catch(e){} try { m.setSky({"atmosphere-blend":isDark() ? .6 : 0}); } catch(e){} } });
   m.on("load", function(){ try { m.resize(); } catch(e){} wmFill(); });

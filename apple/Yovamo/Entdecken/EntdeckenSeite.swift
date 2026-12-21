@@ -499,6 +499,7 @@ struct VorschlagKarte: View {
                     Image(systemName: vollbild ? "xmark" : "arrow.up.left.and.arrow.down.right")
                         .font(.system(size: vollbild ? 17 : 13, weight: vollbild ? .semibold : .medium))
                         .frame(width: vollbild ? 44 : 34, height: vollbild ? 44 : 34)
+                        .contentShape(Circle())   // ganzer Kreis antippbar (im GitHub-Simulator war der Knopf sonst nur so groß wie das ×, 20.12.2026)
                         .glassEffect(.regular.tint(.black.opacity(0.15)).interactive(), in: .circle)
                 }
                 .buttonStyle(.plain)
@@ -517,11 +518,11 @@ struct VorschlagKarte: View {
         .sheet(isPresented: $bewertungen) {
             BewertungenBlatt(v: v).bereich()
         }
-        .sheet(isPresented: $chatSenden) {
+        .sheet(isPresented: $chatSenden) { Group {
             AnChatSenden(uid: ich, nachricht: ["place": ChatTeilen.ort(name: b.name, kategorie: b.kategorie, breite: b.breite ?? 0, laenge: b.laenge ?? 0,
                                                                       adresse: b.adresse ?? "", reise: b.reise, bewertung: b.bewertung)],
                          vorschau: b.name)
-        }
+        }.blattGrund() }
     }
 
     /// Statusleiste und Home-Balken des Fensters (im Vollbild liegt das Reel darunter, `ignoresSafeArea`)

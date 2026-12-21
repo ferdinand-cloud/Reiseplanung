@@ -2,7 +2,7 @@ import Foundation
 
 // Standort mit Freunden teilen – Logik ohne Firebase/Oberfläche (Web-Vorbild: src/teile/23-freunde-standort.js, Regeln 16).
 // Daten: fl/{empfänger}/von/{absender} = {la, lo, g:'e'|'c', city, at (Serverzeit), ex (Ablauf ≤ 25 Std.)},
-//        flcfg/{uid} = {on, dur, bis, pause, nf, je:{uid:'e'|'c'|'off'}, show, hid:{uid:bool}, at}.
+//        flcfg/{uid} = {on, dur, bis, pause, nf, je:{uid:'e'|'c'|'off'}, show, hid:{uid: true | Zeitpunkt in ms}, at}.
 // Zeitpunkte hier immer in Millisekunden seit 1970 (wie die Web-App); die App wandelt Firestore-Timestamps vorher um.
 
 /// Wie genau eine Person dich sieht
@@ -44,8 +44,10 @@ public struct StandortEinstellung: Sendable, Equatable {
     public var je: [String: StandortGenauigkeit] = [:]
     /// Freunde auf der Karte zeigen (nur eigene Anzeige)
     public var zeigen = true
-    /// auf der eigenen Karte ausgeblendete Freunde
+    /// auf der eigenen Karte ausgeblendete Freunde (bis man es ändert, `hid[uid] = true`)
     public var ausgeblendet: Set<String> = []
+    /// befristet ausgeblendet (Ferdinand 20.12.2026): `hid[uid]` = Zeitpunkt in ms, bis zu dem die Person ausgeblendet bleibt
+    public var ausgeblendetBis: [String: Double] = [:]
 
     public init() {}
 
@@ -60,7 +62,19 @@ public struct StandortEinstellung: Sendable, Equatable {
             if let s = w as? String, let g = StandortGenauigkeit(rawValue: s) { je[u] = g }
         }
         if let s = d["show"] as? Bool { zeigen = s }
-        for (u, w) in d["hid"] as? [String: Any] ?? [:] where (w as? Bool) == true { ausgeblendet.insert(u) }
+        for (u, w) in d["hid"] as? [String: Any] ?? [:] {
+            if let b = w as? Bool { if b { ausgeblendet.insert(u) } } else if let x = Self.zahl(w) { ausgeblendetBis[u] = x }
+        }
+    }
+
+    /// Gerade ausgeblendet: dauerhaft oder die Frist läuft noch
+    public func istAusgeblendet(_ uid: String, jetzt: Double) -> Bool {
+        ausgeblendet.contains(uid) || (ausgeblendetBis[uid] ?? 0) > jetzt
+    }
+
+    /// Alle gerade Ausgeblendeten (abgelaufene Fristen zählen nicht mehr)
+    public func ausgeblendete(jetzt: Double) -> Set<String> {
+        ausgeblendet.union(ausgeblendetBis.filter { $0.value > jetzt }.keys)
     }
 
     static func zahl(_ v: Any?) -> Double? {
@@ -87,6 +101,30 @@ public struct StandortEinstellung: Sendable, Equatable {
             if g != .aus { r[f] = g }
         }
         return r
+    }
+}
+
+/// Wie lange eine Person auf der eigenen Karte ausgeblendet wird (Web FRL_HID, Ferdinand 20.12.2026)
+public enum AusblendDauer: String, Sendable, CaseIterable {
+    case stunde = "1h", heute = "heute", woche = "woche", immer = "immer"
+
+    public var titel: String {
+        switch self {
+        case .stunde: "1 Stunde"
+        case .heute: "Bis heute Abend"
+        case .woche: "1 Woche"
+        case .immer: "Bis ich es ändere"
+        }
+    }
+
+    /// Ende der Frist in ms, nil = bis man es ändert (`hid[uid] = true`)
+    public func bis(jetzt: Date, kalender: Calendar = .current) -> Double? {
+        switch self {
+        case .stunde: (jetzt.timeIntervalSince1970 + 3600) * 1000
+        case .heute: (kalender.startOfDay(for: jetzt).timeIntervalSince1970 + 86_399) * 1000
+        case .woche: (jetzt.timeIntervalSince1970 + 7 * 86_400) * 1000
+        case .immer: nil
+        }
     }
 }
 
@@ -127,6 +165,37 @@ public struct StandortEintrag: Sendable, Equatable {
 }
 
 public enum StandortLogik {
+    /// „Gerade auf Reise“ im Menü einer Person (Web frlTripOf): laufende Reise, bei der sie mitreist und die ich sehen darf
+    public static func reiseVon(_ uid: String, reisen: [ReiseKopf], heute: String) -> ReiseKopf? {
+        reisen.first { !$0.istZiel && !$0.geloescht && $0.mitglieder.contains(uid) && $0.status(heute: heute) == .jetzt }
+    }
+
+    /// „Tag 3 von 6“ (Web frlTripSub): Tag der Reise heute und ihre Länge; nil ohne gültigen Zeitraum
+    public static func tagVon(start: String, ende: String, heute: String) -> (tag: Int, von: Int)? {
+        guard let a = tagZahl(start), let b = tagZahl(ende), let h = tagZahl(heute), b >= a else { return nil }
+        let n = b - a + 1
+        return (min(n, max(1, h - a + 1)), n)
+    }
+
+    /// Tage seit 1970 für „JJJJ-MM-TT“
+    static func tagZahl(_ s: String) -> Int? {
+        let t = s.split(separator: "-").compactMap { Int($0) }
+        guard t.count == 3 else { return nil }
+        var c = DateComponents(); c.year = t[0]; c.month = t[1]; c.day = t[2]
+        var k = Calendar(identifier: .gregorian)
+        k.timeZone = TimeZone(identifier: "UTC") ?? .current
+        guard let d = k.date(from: c) else { return nil }
+        return Int((d.timeIntervalSince1970 / 86_400).rounded())
+    }
+
+    /// Kapsel „Du teilst: …“ im Menü einer Person (Web frlShareLbl): Text und ob gerade wirklich gesendet wird
+    public static func teilenText(_ e: StandortEinstellung, fuer uid: String, jetzt: Double, verborgen: Bool = false) -> (text: String, an: Bool) {
+        let g = e.genauigkeit(uid)
+        guard e.aktiv(jetzt: jetzt), g != .aus else { return ("Du teilst nicht", false) }
+        let halt = e.pausiertBis(jetzt: jetzt) != nil || verborgen
+        return ("Du teilst: \(g.titel)" + (halt ? " · pausiert" : ""), !halt)
+    }
+
     /// Kopie läuft nach 24 Std. ohne Aktualisierung ab (Regel: höchstens 25 Std.)
     public static let ablauf: Double = 86_400_000
 

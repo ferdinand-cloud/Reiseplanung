@@ -442,26 +442,28 @@ var GEO = (function(){
 function token(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
 var darkMQ = window.matchMedia("(prefers-color-scheme: dark)");
 function isDark(){ var t = document.documentElement.getAttribute("data-theme"); return t ? t==="dark" : darkMQ.matches; }
-function darkenStyle(){
-  map.getStyle().layers.forEach(function(l){
+function darkenStyle(m){ m = m || map;
+  m.getStyle().layers.forEach(function(l){
     var id = l.id;
     try {
-      if(l.type==="background") map.setPaintProperty(id, "background-color", "#2C2B28");
+      if(l.type==="background") m.setPaintProperty(id, "background-color", "#2C2B28");
       else if(l.type==="fill"){
-        if(/water/.test(id)) map.setPaintProperty(id, "fill-color", "#1D2426");
-        else if(/park|wood|grass|landcover/.test(id)) map.setPaintProperty(id, "fill-color", "#2F3529");
-        else if(/building/.test(id)) map.setPaintProperty(id, "fill-color", "#353430");
-        else map.setPaintProperty(id, "fill-color", "#2C2B28");
+        if(/water/.test(id)) m.setPaintProperty(id, "fill-color", "#1D2426");
+        else if(/park|wood|grass|landcover/.test(id)) m.setPaintProperty(id, "fill-color", "#2F3529");
+        else if(/building/.test(id)) m.setPaintProperty(id, "fill-color", "#353430");
+        else m.setPaintProperty(id, "fill-color", "#2C2B28");
       }
       else if(l.type==="line"){
-        if(/water/.test(id)) map.setPaintProperty(id, "line-color", "#1D2426");
-        else if(/boundary|admin/.test(id)) map.setPaintProperty(id, "line-color", "#4A4843");
-        else map.setPaintProperty(id, "line-color", /casing/.test(id) ? "#2C2B28" : "#3F3E3A");
+        if(/water/.test(id)) m.setPaintProperty(id, "line-color", "#1D2426");
+        else if(/boundary|admin/.test(id)) m.setPaintProperty(id, "line-color", "#4A4843");
+        else m.setPaintProperty(id, "line-color", /casing/.test(id) ? "#2C2B28" : "#3F3E3A");
       }
-      else if(l.type==="symbol"){ map.setPaintProperty(id, "text-color", "#A6A39A"); map.setPaintProperty(id, "text-halo-color", "#2C2B28"); }
+      else if(l.type==="symbol"){ m.setPaintProperty(id, "text-color", "#A6A39A"); m.setPaintProperty(id, "text-halo-color", "#2C2B28"); }
     } catch(e){}
   });
 }
+/* Nebenkarten (Weltkarte im Profil, Karten im Chat, Standort, Rückblick) im Dunkelmodus wie die Hauptkarte abdunkeln (Rundgang 21.12.2026: Weltkarte war hell im dunklen Profil) */
+function mapDarkOn(m){ m.on("style.load", function(){ if(isDark()) darkenStyle(m); }); return m; }
 /* Farbige Karte im Design Papier: Land cremefarben, Wasser gedämpft graublau, Parks blassgrün (dunkel: warmes Anthrazit), dezente Töne für Strand, Kliniken, Schulen … (ähnlich Apple Karten) */
 var colorOn = true; // farbige Karte ist Standard (kein Schalter mehr)
 function colorStyle(){
