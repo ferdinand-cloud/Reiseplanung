@@ -151,7 +151,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Kommentare-Menü an ÖPNV-Stil angleichen](zu-testen/2026-12-21-kommentare-menue-oepnv-stil.md) – Foto öffnen › Kommentare: grauer Grund mit weißen Blöcken, nur eine Höhe (scrollt darin), Foto schrumpft darüber · Web v1216, iPhone nach Sammellauf
 - [Web-App live durchklicken und Fehler beheben (Nacht)](zu-testen/2026-12-21-web-rundgang.md) – Web-App – Reise-Menü mit langem Reisenamen endet mit „…“; Tipp auf die Tageslinie bei halb offenem Tagesplan: Plan endet über „Suche · Gemerkt · Plan“; Tavi fest grau statt Glas; Dunkelmodus: Weltkarte im Profil dunkel · v1217 (Bericht: Projektdateien rundgang-2026-12-21/web/BERICHT.md)
 
-## In Arbeit (8)
+## In Arbeit (7)
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
 - [iPhone-App auf dem Mac bauen und prüfen](in-arbeit/2026-12-13-mac-bauen-pruefen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVW2DNBzX3sB3UjQH5BpQPa))
@@ -160,7 +160,6 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Fehler-Rundgang iPhone-App und Abgleich mit Web (Nacht)](in-arbeit/2026-12-21-fehler-rundgang-abgleich.md) · Thread: Fehler in der iPhone-App über Nacht finden
 - [Fotoübersicht der Reise von unten](in-arbeit/2026-12-21-fotouebersicht-der-reise.md) – entschieden: 2026-12-21 – C · Erinnerungen · Thread: Fotoübersicht der Reise von unten
 - [Ortskarte in Web und iPhone vereinheitlichen](in-arbeit/2026-12-21-ortskarte-einheitlich.md) – entschieden: 2026-12-21 – ursprüngliches A (Knopfleiste) übernehmen und in Web und iPhone umsetzen · Thread: Ortskarte in Web und iPhone vereinheitlichen
-- [Wackelige Klicktests stabil machen (Nacht)](in-arbeit/2026-12-21-wackelige-tests.md) · Thread: Wackelige Klicktests stabil machen
 
 ## Als Nächstes (0, in dieser Reihenfolge)
 

@@ -139,6 +139,19 @@ final class OrtKommentarModell {
     }
 }
 
+/// Zustand der Kommentare eines Orts (Liste und Eingabe). Eigene Klasse, damit das Kommentarfeld getrennt von der
+/// Liste fest unten am Bereich stehen kann (einheitlicher Aufbau A wie Web, Ferdinand 21.12.2026).
+@Observable
+final class OrtKommentarZustand {
+    let modell = OrtKommentarModell()
+    var text = ""
+    var antwort: Kommentar?
+    var auchFreunde = false
+    var sendet = false
+    /// hochgezählt, wenn die Liste das Feld scharf stellen will („Antworten“)
+    var fokusWunsch = 0
+}
+
 /// Kommentarbereich für die Ortskarte bzw. den Ort im Tagesplan.
 /// `mitreisende`: Mitglieder der Reise (für @Erwähnungen); `privat`: Ort ist privat → `pcomments`;
 /// `mitPrivatLesen`: ich bin Besitzer/Mitreisende/r (nicht Beobachter).
@@ -151,21 +164,35 @@ struct OrtKommentare: View {
     let mitPrivatLesen: Bool
     let uid: String
     var reiseModell: ReiseModell? = nil
-    @State private var auchFreunde = false
+    /// gemeinsamer Zustand, wenn Liste und Eingabe an zwei Stellen stehen (Ortskarte: Feld fest unten)
+    var zustand: OrtKommentarZustand? = nil
+    var teil: Teil = .alles
+    enum Teil { case alles, liste, eingabe }
+    @State private var eigen = OrtKommentarZustand()
+    private var z: OrtKommentarZustand { zustand ?? eigen }
+    private var modell: OrtKommentarModell { z.modell }
+    private var text: String { get { z.text } nonmutating set { z.text = newValue } }
+    private var antwort: Kommentar? { get { z.antwort } nonmutating set { z.antwort = newValue } }
+    private var auchFreunde: Bool { get { z.auchFreunde } nonmutating set { z.auchFreunde = newValue } }
+    private var sendet: Bool { get { z.sendet } nonmutating set { z.sendet = newValue } }
     /// aufgeklappte Fäden (CMOPEN): Antworten erst nach „N Antworten ansehen“ wie Instagram
     @State private var offen: Set<String> = []
-    @State private var modell = OrtKommentarModell()
-    @State private var text = ""
-    @State private var antwort: Kommentar?
     @State private var meldung: Meldung?
-    @State private var sendet = false
     @FocusState private var fokus: Bool
     private var personen: ChatPersonen { ChatModell.shared.personen }
     private var sicherheit: Sicherheit { .shared }
 
     var body: some View {
+        if teil == .eingabe {
+            eingabe.onChange(of: z.fokusWunsch) { _, _ in fokus = true }
+        } else {
+            liste
+        }
+    }
+
+    private var liste: some View {
         let faden = KommentarLogik.faden(modell.kommentare.filter { !sicherheit.istBlockiert($0.von) })
-        VStack(alignment: .leading, spacing: 12) {
+        return VStack(alignment: .leading, spacing: 12) {
             if modell.laedt {
                 ProgressView().frame(maxWidth: .infinity)
             } else if faden.isEmpty {
@@ -190,7 +217,7 @@ struct OrtKommentare: View {
                 }
             }
             if let f = modell.fehler { Text(f).font(.caption).foregroundStyle(Farbe.loeschen) }
-            eingabe
+            if teil == .alles { eingabe }
         }
         .task(id: "\(reise)|\(ort)|\(mitPrivatLesen)") {
             personen.beobachten(mitreisende)
@@ -256,6 +283,7 @@ struct OrtKommentare: View {
                     let n = personen.name(k.von)
                     if k.von != uid, !text.contains("@" + n) { text = "@\(n) " + text }
                     fokus = true
+                    z.fokusWunsch += 1
                 }
                 .font(.caption).foregroundStyle(Farbe.leise)
                 .buttonStyle(.plain)
@@ -322,7 +350,7 @@ struct OrtKommentare: View {
             if teilbar {
                 // Sichtbarkeit des neuen Kommentars (cmshLbl): Menü am Knopf
                 Menu {
-                    Picker("Sichtbarkeit", selection: $auchFreunde) {
+                    Picker("Sichtbarkeit", selection: Binding(get: { z.auchFreunde }, set: { z.auchFreunde = $0 })) {
                         Label("Sichtbar nur für die Reise", systemImage: "suitcase").tag(false)
                         Label("Auch für Freunde sichtbar", systemImage: "person.2").tag(true)
                     }
@@ -341,7 +369,7 @@ struct OrtKommentare: View {
                 }
             }
             HStack(alignment: .bottom, spacing: 8) {
-                TextField(privat ? "Kommentar (nur Mitreisende)" : "Kommentar", text: $text, axis: .vertical)
+                TextField(privat ? "Kommentar (nur Mitreisende)" : "Kommentar", text: Binding(get: { z.text }, set: { z.text = $0 }), axis: .vertical)
                     .lineLimit(1...5)
                     .focused($fokus)
                     .padding(.horizontal, 14)
