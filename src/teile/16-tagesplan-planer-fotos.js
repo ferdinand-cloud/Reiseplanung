@@ -1526,7 +1526,7 @@ function locStart(){
 var LOCMAP = null;
 function locMapOff(){ if(LOCMAP){ try { LOCMAP.remove(); } catch(e){} LOCMAP = null; } }
 function locMapOn(){ var L = locSt && locSt.loc, el = $("locMap"); if(!L || !el || !window.maplibregl) return; locMapOff();
-  try { LOCMAP = new maplibregl.Map({container:el, style:STYLE_URL, center:[L.lo, L.la], zoom:16, interactive:false, attributionControl:false, fadeDuration:0, maxTileCacheSize:24}); } catch(e){ LOCMAP = null; } }
+  try { LOCMAP = mapDarkOn(new maplibregl.Map({container:el, style:STYLE_URL, center:[L.lo, L.la], zoom:16, interactive:false, attributionControl:false, fadeDuration:0, maxTileCacheSize:24})); } catch(e){ LOCMAP = null; } }
 function locAccR(L){ var mpp = 156543.03 * Math.cos(L.la * Math.PI / 180) / Math.pow(2, 16); return Math.round(Math.max(14, Math.min(58, (L.acc || 15) / mpp))); }
 function locStHtml(){
   var L = locSt.loc, nb = L && nbOf({la:L.la, lo:L.lo}), CHK = "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3.5 8.5l3 3 6-7\"/></svg>";

@@ -3080,26 +3080,31 @@ await test("Tagesplan S2: Plan/Tagebuch als runde Knöpfe, Stopps und Einträge 
 });
 await test("Platzhalter und erledigte Stopps: Wischen nach links zeigt „Löschen“ (wie bei anderen Orten), kein Zurück in die Wunschliste", async () => {
   await seed(); const Y = await rp(`dayOf("p4")`);
-  const sid = await rp(`(function(){ var id = "s_t1"; T().places[id] = {id:id, k:"slot", n:"Mittagessen", st:"mi", c:"essen", alt:[]}; ord(cur).push(id); doneShow = true; setSheet("full"); renderAll(); return id; })()`); await page.waitForTimeout(300);
-  const cdp = await page.context().newCDPSession(page);
-  const swipeHold = async (sel, dxs) => { const b = await page.locator(sel).boundingBox(); const y = b.y + b.height/2, x0 = b.x + b.width - 30;
-    await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:x0, y}]});
-    for(const d of dxs){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:x0 + d, y}]}); await page.waitForTimeout(16); } };
-  await page.waitForTimeout(700); await page.evaluate(id => { const e = document.querySelector('#body li.plh[data-id="'+id+'"]'); if(e) e.scrollIntoView({block:"center"}); }, sid); await page.waitForTimeout(300);
-  await swipeHold(`#body li.plh[data-id="${sid}"] > .stc`, [-10, -30, -60, -90]);
+  // Platzhalter einfügen; unter Last kam ein späteres Neuzeichnen dazwischen und die Zeile fehlte (CI) → bis sie steht, erneut einfügen
+  const mk = `(function(){ var id = "s_t1"; if(!T().places[id]) T().places[id] = {id:id, k:"slot", n:"Mittagessen", st:"mi", c:"essen", alt:[]}; if(ord(cur).indexOf(id) < 0) ord(cur).push(id); doneShow = true; if(!document.querySelector('#body li.plh[data-id="'+id+'"]')){ setSheet("full"); renderAll(); } return id; })()`;
+  const sid = await rp(mk);
+  for(let i = 0; i < 20; i++){ await page.waitForTimeout(150); const r = await page.evaluate(id => { const e = document.querySelector('#body li.plh[data-id="'+id+'"]'); if(!e) return 0; e.scrollIntoView({block:"center"}); const b = e.getBoundingClientRect(); return b.height > 0 && b.top >= 0 && b.bottom <= innerHeight ? 2 : 1; }, sid); if(r===2 && i >= 2) break; if(!r) await rp(mk); }
+  // Wischen in der Seite mit echten Touch-Ereignissen (ohne Pausen zwischen den Schritten): unter Last kamen die CDP-Schritte zu spät/zerstückelt an
+  const swipeHold = (sel, dxs) => page.evaluate(([sel, dxs]) => { const c = document.querySelector(sel); if(!c) return "Zeile fehlt: "+sel; c.scrollIntoView({block:"center"}); const b = c.getBoundingClientRect(); const y = b.top + b.height/2, x0 = b.right - 30;
+    const ev = (type, x) => { const t = x==null ? null : new Touch({identifier:7, target:c, clientX:x, clientY:y, pageX:x, pageY:y}); c.dispatchEvent(new TouchEvent(type, {bubbles:true, cancelable:true, composed:true, touches:t ? [t] : [], targetTouches:t ? [t] : [], changedTouches:[t || new Touch({identifier:7, target:c, clientX:x0, clientY:y})]})); };
+    window.__swEnd = () => ev("touchend", null); ev("touchstart", x0); for(const d of dxs) ev("touchmove", x0 + d); return ""; }, [sel, dxs]);
+  const endTouch = () => page.evaluate(() => window.__swEnd && window.__swEnd());
+  // erst wischen, wenn die Zeile nicht mehr neu gezeichnet wird (unter Last kam ein spätes renderAll nach dem Loslassen und nahm „open“ weg)
+  for(let i = 0, n = 0; i < 40 && n < 6; i++){ const same = await page.evaluate(id => { const l = document.querySelector('#body li.plh[data-id="'+id+'"]'); if(!l) return false; const r = !!l.__mk; l.__mk = 1; return r; }, sid); n = same ? n + 1 : 0; await page.waitForTimeout(100); }
+  let e1 = await swipeHold(`#body li.plh[data-id="${sid}"] > .stc`, [-10, -30, -60, -90]); ok(!e1, e1);
   ok(await page.evaluate(id => { const r = document.querySelector('#body li.plh[data-id="'+id+'"] > .swr'); return !!r && getComputedStyle(r).visibility==="visible"; }, sid), "Platzhalter: „Löschen“ beim Wischen nicht sichtbar");
   ok(await page.locator(`#body li.plh[data-id="${sid}"] > .swl`).count()===0, "Platzhalter hat „Zurück in die Wunschliste“");
-  await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(300);
-  await page.waitForFunction(id => { const l = document.querySelector('#body li.plh[data-id="'+id+'"]'); return l && l.classList.contains("open"); }, sid, {timeout:3000}).catch(() => {}); ok(await visible(`#body li.plh[data-id="${sid}"] > .swr`) && await rp(`$("body").querySelector('li.plh[data-id="${sid}"]').classList.contains("open")`), "Platzhalter: „Löschen“ bleibt nach dem Loslassen nicht stehen");
+  await endTouch(); await page.waitForTimeout(300);
+  await page.waitForFunction(id => { const l = document.querySelector('#body li.plh[data-id="'+id+'"]'); return l && l.classList.contains("open"); }, sid, {timeout:3000}).catch(() => {}); ok(await visible(`#body li.plh[data-id="${sid}"] > .swr`) && await rp(`$("body").querySelector('li.plh[data-id="${sid}"]').classList.contains("open")`), "Platzhalter: „Löschen“ bleibt nach dem Loslassen nicht stehen: "+await page.evaluate(id => { const l = document.querySelector('#body li.plh[data-id="'+id+'"]'); return !l ? "keine Zeile" : (l.__mk ? "gleiche" : "neue")+" Zeile, "+l.className+" "+l.querySelector(".stc").style.transform; }, sid));
   await page.waitForTimeout(450); await page.evaluate(id => document.querySelector('#body li.plh[data-id="'+id+'"] > .swr').click(), sid); // Knopf „Löschen“ auslösen (Lage oben geprüft)
   await page.waitForFunction(id => window.__rp('ord(cur).indexOf("'+id+'") < 0'), sid, {timeout:3000}).catch(() => {});
   ok(await rp(`ord(cur).indexOf("${sid}") < 0`), "Platzhalter nicht gelöscht");
   // erledigter Stopp: ebenfalls „Löschen“ sichtbar
   await rp(`(function(){ cur = "${Y}"; doneShow = true; renderAll(); return true; })()`); await page.waitForTimeout(800);
-  await page.evaluate(() => { const e = document.querySelector("#body li.st.done[data-id=p4]"); if(e) e.scrollIntoView({block:"center"}); }); await page.waitForTimeout(300);
-  await swipeHold(`#body li.st.done[data-id=p4] > .stc`, [-10, -30, -60, -90]);
+  await page.waitForFunction(() => { const e = document.querySelector("#body li.st.done[data-id=p4]"); if(e) e.scrollIntoView({block:"center"}); return !!e; }, null, {timeout:5000, polling:150}).catch(() => {}); await page.waitForTimeout(300);
+  e1 = await swipeHold(`#body li.st.done[data-id=p4] > .stc`, [-10, -30, -60, -90]); ok(!e1, e1);
   ok(await page.evaluate(() => { const r = document.querySelector('#body li.st.done[data-id=p4] > .swr'); return !!r && getComputedStyle(r).visibility==="visible"; }), "Erledigter Stopp: „Löschen“ beim Wischen nicht sichtbar");
-  await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(300);
+  await endTouch(); await page.waitForTimeout(300);
 });
 await test("Platzhalter im Tagesplan: anlegen mit Vorlage, Alternativen (Bereich + Ort-Menü), Ringe auf der Karte, wählen, tauschen, zurück", async () => {
   await seed();
@@ -7164,12 +7169,17 @@ await test("Ortskarte klein, schnell nach unten gewischt: schließt direkt, ohne
   await seed();
   await rp(`select("p1")`); await page.waitForTimeout(1200);
   await rp(`cardMini($("card"), true); true`); await page.waitForTimeout(400);
+  // erst wischen, wenn die kleine Ortskarte steht (unter Last fuhr sie nach 400 ms noch, der Wisch begann dann an der falschen Stelle)
+  await page.waitForFunction(() => { const c = document.getElementById("card"); if(!c || c.hidden || c.getAnimations({subtree:true}).some(a => a.playState==="running")) return false;
+    const t = Math.round(c.getBoundingClientRect().top), ok = window.__cmt===t; window.__cmt = t; return ok; }, null, {polling:150, timeout:5000}).catch(() => {});
   // schneller Wisch im Seitenkontext (fester Takt), Oberkante Bild für Bild bis zum Schließen
   const a = await page.evaluate(async () => { const c = document.getElementById("card"), rec = []; let on = true;
     (function f(){ if(!on) return; rec.push(c.hidden ? null : c.getBoundingClientRect().top); requestAnimationFrame(f); })();
     const y0 = c.getBoundingClientRect().top + 20, t = document.elementFromPoint(200, y0) || c, mk = (y) => new Touch({identifier:7, target:t, clientX:200, clientY:y});
     const fire = (type, y) => t.dispatchEvent(new TouchEvent(type, {bubbles:true, cancelable:true, touches: type==="touchend" ? [] : [mk(y)], changedTouches:[mk(y)]}));
-    fire("touchstart", y0); for(let i = 1; i <= 4; i++){ await new Promise(r => setTimeout(r, 12)); fire("touchmove", y0 + 60*i/4); } fire("touchend", y0 + 60);
+    // fester Takt als Warteschleife statt setTimeout: unter Last kamen die 12-ms-Zeitgeber viel später, der Schwung war dann zu langsam (CI 20.12.2026)
+    const spin = (ms) => { const e = performance.now() + ms; while(performance.now() < e); };
+    fire("touchstart", y0); for(let i = 1; i <= 4; i++){ spin(12); fire("touchmove", y0 + 60*i/4); } fire("touchend", y0 + 60);
     await new Promise(r => setTimeout(r, 1300)); on = false; return rec; });
   ok(await rp(`$("card").hidden`), "Schneller Wisch schließt die kleine Ortskarte nicht");
   const vis = a.filter(v => v!==null); let mx = -1e9, back = 0;
@@ -16289,10 +16299,21 @@ await test("Seitenwischen (11.12.): Leistensymbol färbt sich mit der Glaskugel 
   await page.waitForTimeout(150);
   ok(await on()==="tbList", "Zurückgezogen: Färbung bleibt auf dem Ziel: "+await on());
   // schneller Schwung ab hier: beim Loslassen sofort gefärbt, die Fahrt läuft noch
-  for(const x of [250, 190, 120]){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x, y:561}]}); await page.waitForTimeout(12); }
-  await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(20);
-  const r = await rp(`({g:!!SWP.g, on:[].map.call(document.querySelectorAll("#tabbar .tb.on"), function(b){ return b.id; }).join(",")})`);
-  ok(r.g && r.on==="tbDisc", "Beim Loslassen (Fahrt läuft) nicht sofort gefärbt: "+JSON.stringify(r));
+  // Schwung im Browser mit festen Zeitstempeln (alle 12 ms): mit echten 12-ms-Pausen kamen die Bewegungen unter Last so langsam an,
+  // dass kein Schwung gemessen wurde (CI: v −0,24 px/ms → zurück). Die App liest die Zeit des Ereignisses (e.timeStamp).
+  await page.evaluate(() => { const el = document.elementFromPoint(290, 561) || document.body, t0 = performance.now();
+    const ev = (type, x, ts) => { const t = new Touch({identifier:1, target:el, clientX:x, clientY:561}); const e = new TouchEvent(type, {touches:type==="touchend" ? [] : [t], changedTouches:[t], bubbles:true, cancelable:true});
+      Object.defineProperty(e, "timeStamp", {value:ts}); el.dispatchEvent(e); };
+    [250, 190, 120].forEach((x, i) => ev("touchmove", x, t0 + 12*(i+1))); window.__swEnd = () => ev("touchend", 120, t0 + 44); });
+  // im Browser je Bild beobachten (ab dem Loslassen): wann wird umgefärbt, und läuft die Fahrt da noch? (feste 20 ms + Abfrage kamen unter Last zu früh/zu spät, CI)
+  await page.evaluate(() => { window.__swr = null; document.addEventListener("touchend", () => { const t0 = performance.now();
+    const f = () => { const on = [].map.call(document.querySelectorAll("#tabbar .tb.on"), b => b.id).join(","), g = !!window.__rp("!!SWP.g");
+      if(on==="tbDisc" || !g || performance.now() - t0 > 2000) window.__swr = {g, on}; else requestAnimationFrame(f); }; setTimeout(f, 0); }, {capture:true, once:true}); });
+  await page.evaluate(() => window.__swEnd());
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]});   // Finger auch im Browser lösen (die Geste ist schon beendet)
+  await page.waitForFunction(() => !!window.__swr, null, {timeout:4000}).catch(() => {});
+  const r = await page.evaluate(() => window.__swr || {});
+  ok(r.g && r.on==="tbDisc", "Beim Loslassen (Fahrt läuft) nicht sofort gefärbt: "+JSON.stringify(r)+" "+JSON.stringify(await rp(`SWP.last`)));
   await page.waitForTimeout(600);
   ok(await rp(`swpNow()`)==="tbDisc" && await on()==="tbDisc", "Nach der Fahrt falsch: "+await on());
   // abgebrochener Wisch: Färbung bleibt bzw. kehrt zurück
@@ -20183,6 +20204,16 @@ await test("Rundgang 21.12.: Liste am Rechner zweispaltig – bei ungerader Zahl
     if(!l) return null; const a = getComputedStyle(l, "::after"), c = getComputedStyle(l.children[0]); return {n:l.children.length, ab:a.backgroundColor, cb:c.backgroundColor, ah:a.height, ch:c.height}; });
   ok(r, "Keine zweispaltige Liste mit ungerader Zahl gefunden: "+await page.evaluate(() => [...document.querySelectorAll(".ls-list")].map(x => x.className+"/"+x.children.length+"/"+getComputedStyle(x).display+"/"+!!x.closest(".ls-page")).join(" ")+" lsPage="+window.__rp("lsPage")+" W="+innerWidth+" mouse="+document.body.classList.contains("mouse")));
   ok(r.ab===r.cb && r.ah===r.ch, "Leere letzte Zelle hebt sich grau ab: "+JSON.stringify(r));
+});
+await test("Rundgang 21.12.: Weltkarte im Profil folgt dem Dunkelmodus (Nebenkarten wie die Hauptkarte abgedunkelt)", async () => {
+  await seed();
+  await rp(`lsSet("rp-theme", "dark"); themeApply(); openProfile(); profTab = "welt"; renderProfile(); true`);
+  await page.waitForFunction(() => window.__rp(`!!PFMAP && PFMAP.isStyleLoaded()`), null, {timeout:8000}).catch(() => {});
+  await page.waitForTimeout(300);
+  const bg = await rp(`PFMAP.getStyle().layers.filter(function(l){ return l.type==="background"; }).map(function(l){ return PFMAP.getPaintProperty(l.id, "background-color"); }).join()`);
+  ok(/#2C2B28/i.test(bg), "Weltkarte im Dunkelmodus hell: "+bg);
+  ok(await rp(`typeof mapDarkOn==="function"`), "gemeinsame Funktion mapDarkOn fehlt");
+  await rp(`lsSet("rp-theme", ""); themeApply(); true`);
 });
 srv.close();
 if(SHARD){ console.log("@@"+JSON.stringify(results)); process.exit(0); }

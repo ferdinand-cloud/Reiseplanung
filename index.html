@@ -16082,7 +16082,7 @@ function chPlsOpen(){ if(!chOpen) return; var L = chPlsList(), me = acct.user &&
   var el = $("chPlsMap"); if(!el || !window.maplibregl) return;
   var b = new maplibregl.LngLatBounds(); L.forEach(function(x){ b.extend([x.pl.lo, x.pl.la]); });
   try {
-    var m = CHPLS.map = new maplibregl.Map({container:el, style:STYLE_URL, bounds:b, fitBoundsOptions:{padding:40, maxZoom:15}, attributionControl:false, dragRotate:false, touchPitch:false, pitchWithRotate:false, maxPitch:0, fadeDuration:0, maxTileCacheSize:40, pixelRatio:Math.min(2, window.devicePixelRatio || 1)});
+    var m = CHPLS.map = mapDarkOn(new maplibregl.Map({container:el, style:STYLE_URL, bounds:b, fitBoundsOptions:{padding:40, maxZoom:15}, attributionControl:false, dragRotate:false, touchPitch:false, pitchWithRotate:false, maxPitch:0, fadeDuration:0, maxTileCacheSize:40, pixelRatio:Math.min(2, window.devicePixelRatio || 1)}));
     L.forEach(function(x, i){ var e = document.createElement("button"); e.type = "button"; e.className = "ch-plsmk"; e.style.setProperty("--cc", catCol(x.pl.c)); e.textContent = i+1; e.setAttribute("aria-label", x.pl.n);
       e.addEventListener("click", function(ev){ ev.stopPropagation(); var r = document.querySelector(".ch-plsl [data-k=\""+x.key+"\"]"); if(r){ r.scrollIntoView({block:"nearest", behavior:reduceMotion ? "auto" : "smooth"}); r.classList.remove("hl"); void r.offsetWidth; r.classList.add("hl"); } });
       CHPLS.mks.push(new maplibregl.Marker({element:e}).setLngLat([x.pl.lo, x.pl.la]).addTo(m)); });
@@ -17369,7 +17369,7 @@ function chiRender(){ var el = $("chInfo"); if(!el || !CHI) return; chPlsStop();
   fillPhotos(el); if(CHI.v==="shared" && CHI.tab==="pl") chiMap(); }
 function chiMap(){ var el = $("chiMap"), L = chPlsList(); if(!el || !window.maplibregl || !L.length) return;
   var b = new maplibregl.LngLatBounds(); L.forEach(function(x){ b.extend([x.pl.lo, x.pl.la]); });
-  try { var m = CHPLS.map = new maplibregl.Map({container:el, style:STYLE_URL, bounds:b, fitBoundsOptions:{padding:40, maxZoom:15}, attributionControl:false, dragRotate:false, touchPitch:false, pitchWithRotate:false, maxPitch:0, fadeDuration:0, maxTileCacheSize:40, pixelRatio:Math.min(2, window.devicePixelRatio || 1)});
+  try { var m = CHPLS.map = mapDarkOn(new maplibregl.Map({container:el, style:STYLE_URL, bounds:b, fitBoundsOptions:{padding:40, maxZoom:15}, attributionControl:false, dragRotate:false, touchPitch:false, pitchWithRotate:false, maxPitch:0, fadeDuration:0, maxTileCacheSize:40, pixelRatio:Math.min(2, window.devicePixelRatio || 1)}));
     L.forEach(function(x, i){ var e = document.createElement("button"); e.type = "button"; e.className = "ch-plsmk chi-mk"; e.textContent = i+1; e.setAttribute("aria-label", x.pl.n);
       e.addEventListener("click", function(ev){ ev.stopPropagation(); var r = document.querySelector("#chInfo [data-k=\""+x.key+"\"]"); if(r){ r.scrollIntoView({block:"nearest", behavior:reduceMotion ? "auto" : "smooth"}); r.classList.remove("hl"); void r.offsetWidth; r.classList.add("hl"); } });
       CHPLS.mks.push(new maplibregl.Marker({element:e}).setLngLat([x.pl.lo, x.pl.la]).addTo(m)); });
@@ -20619,7 +20619,7 @@ function wmMount(){
   try {
     PFMAP = new maplibregl.Map({container:el, style:STYLE_URL, center:c0, zoom:GLOBE ? z0 : Math.max(0, z0 - .6), minZoom:GLOBE ? z0 : 0, attributionControl:false, dragRotate:false, touchPitch:false, pitchWithRotate:false, maxPitch:0, renderWorldCopies:!GLOBE, fadeDuration:0, maxTileCacheSize:40, pixelRatio:Math.min(2, window.devicePixelRatio || 1)});
   } catch(e){ PFMAP = null; return; }
-  PFMAPEL = el; var m = PFMAP;
+  PFMAPEL = el; var m = PFMAP; mapDarkOn(m);
   m.on("styleimagemissing", function(e){ wmMissing(m, e.id); });
   m.on("style.load", function(){ if(GLOBE){ try { m.setProjection({type:"globe"}); } catch(e){} try { m.setSky({"atmosphere-blend":isDark() ? .6 : 0}); } catch(e){} } });
   m.on("load", function(){ try { m.resize(); } catch(e){} wmFill(); });
@@ -24111,7 +24111,7 @@ function pfoMap(){ var el = $("pfoMap"); if(!el || !window.maplibregl || !PFO) r
   pfoMapStop(); var G = pfwTrips(), z0 = wmGlobeZ(el), c0 = wmCenter(G), m;
   try { m = PFOMAP = new maplibregl.Map({container:el, style:STYLE_URL, center:c0, zoom:GLOBE ? z0 : Math.max(0, z0 - .6), minZoom:GLOBE ? z0 : 0, attributionControl:false, dragRotate:false, touchPitch:false, pitchWithRotate:false, maxPitch:0, renderWorldCopies:!GLOBE, fadeDuration:0, maxTileCacheSize:40, pixelRatio:Math.min(2, window.devicePixelRatio || 1)}); }
   catch(e){ PFOMAP = null; return; }
-  m.__uid = u; PFOMAPEL = el; pfwStats();
+  m.__uid = u; PFOMAPEL = el; mapDarkOn(m); pfwStats();
   m.on("styleimagemissing", function(e){ pfwMissing(m, e.id); });
   m.on("style.load", function(){ if(GLOBE){ try { m.setProjection({type:"globe"}); } catch(e){} try { m.setSky({"atmosphere-blend":isDark() ? .6 : 0}); } catch(e){} } });
   var first = true, fill = function(){ if(PFOMAP!==m || !m.isStyleLoaded()) return; pfwLayers(m); pfwStats(); if(first && WMLAND){ first = false; pfwSeq(m); } };
@@ -25538,26 +25538,28 @@ var GEO = (function(){
 function token(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
 var darkMQ = window.matchMedia("(prefers-color-scheme: dark)");
 function isDark(){ var t = document.documentElement.getAttribute("data-theme"); return t ? t==="dark" : darkMQ.matches; }
-function darkenStyle(){
-  map.getStyle().layers.forEach(function(l){
+function darkenStyle(m){ m = m || map;
+  m.getStyle().layers.forEach(function(l){
     var id = l.id;
     try {
-      if(l.type==="background") map.setPaintProperty(id, "background-color", "#2C2B28");
+      if(l.type==="background") m.setPaintProperty(id, "background-color", "#2C2B28");
       else if(l.type==="fill"){
-        if(/water/.test(id)) map.setPaintProperty(id, "fill-color", "#1D2426");
-        else if(/park|wood|grass|landcover/.test(id)) map.setPaintProperty(id, "fill-color", "#2F3529");
-        else if(/building/.test(id)) map.setPaintProperty(id, "fill-color", "#353430");
-        else map.setPaintProperty(id, "fill-color", "#2C2B28");
+        if(/water/.test(id)) m.setPaintProperty(id, "fill-color", "#1D2426");
+        else if(/park|wood|grass|landcover/.test(id)) m.setPaintProperty(id, "fill-color", "#2F3529");
+        else if(/building/.test(id)) m.setPaintProperty(id, "fill-color", "#353430");
+        else m.setPaintProperty(id, "fill-color", "#2C2B28");
       }
       else if(l.type==="line"){
-        if(/water/.test(id)) map.setPaintProperty(id, "line-color", "#1D2426");
-        else if(/boundary|admin/.test(id)) map.setPaintProperty(id, "line-color", "#4A4843");
-        else map.setPaintProperty(id, "line-color", /casing/.test(id) ? "#2C2B28" : "#3F3E3A");
+        if(/water/.test(id)) m.setPaintProperty(id, "line-color", "#1D2426");
+        else if(/boundary|admin/.test(id)) m.setPaintProperty(id, "line-color", "#4A4843");
+        else m.setPaintProperty(id, "line-color", /casing/.test(id) ? "#2C2B28" : "#3F3E3A");
       }
-      else if(l.type==="symbol"){ map.setPaintProperty(id, "text-color", "#A6A39A"); map.setPaintProperty(id, "text-halo-color", "#2C2B28"); }
+      else if(l.type==="symbol"){ m.setPaintProperty(id, "text-color", "#A6A39A"); m.setPaintProperty(id, "text-halo-color", "#2C2B28"); }
     } catch(e){}
   });
 }
+/* Nebenkarten (Weltkarte im Profil, Karten im Chat, Standort, Rückblick) im Dunkelmodus wie die Hauptkarte abdunkeln (Rundgang 21.12.2026: Weltkarte war hell im dunklen Profil) */
+function mapDarkOn(m){ m.on("style.load", function(){ if(isDark()) darkenStyle(m); }); return m; }
 /* Farbige Karte im Design Papier: Land cremefarben, Wasser gedämpft graublau, Parks blassgrün (dunkel: warmes Anthrazit), dezente Töne für Strand, Kliniken, Schulen … (ähnlich Apple Karten) */
 var colorOn = true; // farbige Karte ist Standard (kein Schalter mehr)
 function colorStyle(){
@@ -34545,7 +34547,7 @@ function locStart(){
 var LOCMAP = null;
 function locMapOff(){ if(LOCMAP){ try { LOCMAP.remove(); } catch(e){} LOCMAP = null; } }
 function locMapOn(){ var L = locSt && locSt.loc, el = $("locMap"); if(!L || !el || !window.maplibregl) return; locMapOff();
-  try { LOCMAP = new maplibregl.Map({container:el, style:STYLE_URL, center:[L.lo, L.la], zoom:16, interactive:false, attributionControl:false, fadeDuration:0, maxTileCacheSize:24}); } catch(e){ LOCMAP = null; } }
+  try { LOCMAP = mapDarkOn(new maplibregl.Map({container:el, style:STYLE_URL, center:[L.lo, L.la], zoom:16, interactive:false, attributionControl:false, fadeDuration:0, maxTileCacheSize:24})); } catch(e){ LOCMAP = null; } }
 function locAccR(L){ var mpp = 156543.03 * Math.cos(L.la * Math.PI / 180) / Math.pow(2, 16); return Math.round(Math.max(14, Math.min(58, (L.acc || 15) / mpp))); }
 function locStHtml(){
   var L = locSt.loc, nb = L && nbOf({la:L.la, lo:L.lo}), CHK = "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3.5 8.5l3 3 6-7\"/></svg>";
@@ -38413,7 +38415,7 @@ function rcMap(k){
   if(!pts.length){ el.innerHTML = "<p class=\"rc-empty\" style=\"padding:24px\">Keine Orte mit Lage für diesen Tag.</p>"; return; }
   var col = rcColor(D), b = new maplibregl.LngLatBounds();
   pts.forEach(function(p){ b.extend([p.lo, p.la]); });
-  var m = RC.map = new maplibregl.Map({container:el, style:STYLE_URL, bounds:b, fitBoundsOptions:{padding:64, maxZoom:15.5}, attributionControl:false, dragPan:false, scrollZoom:false, boxZoom:false, dragRotate:false, keyboard:false, doubleClickZoom:false, touchZoomRotate:false, touchPitch:false, fadeDuration:0, maxZoom:17.5, pixelRatio:Math.min(2, window.devicePixelRatio || 1), maxTileCacheSize:60});
+  var m = RC.map = mapDarkOn(new maplibregl.Map({container:el, style:STYLE_URL, bounds:b, fitBoundsOptions:{padding:64, maxZoom:15.5}, attributionControl:false, dragPan:false, scrollZoom:false, boxZoom:false, dragRotate:false, keyboard:false, doubleClickZoom:false, touchZoomRotate:false, touchPitch:false, fadeDuration:0, maxZoom:17.5, pixelRatio:Math.min(2, window.devicePixelRatio || 1), maxTileCacheSize:60}));
   // Stationen als Marker: mit Foto, sonst Nummer
   var mkEls = [];
   if(HT){ var hw = document.createElement("div"); hw.className = "rc-mkw"; var he = document.createElement("div"); he.className = "rc-mk hot"; he.textContent = "H"; hw.appendChild(he); mkEls.push({el:he, at:0}); RC.mks.push(new maplibregl.Marker({element:hw}).setLngLat([HT.lo, HT.la]).addTo(m)); }
