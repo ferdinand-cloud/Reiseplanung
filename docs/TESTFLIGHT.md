@@ -2,6 +2,8 @@
 
 Stand 23.12.2026: Apple Developer Program als Person (Ferdinand) ist **aktiv**. Die einmaligen Schritte unten gehen jetzt. Für die kostenlose App und TestFlight sind **keine Steuer- und Bankdaten** nötig (nur für kostenpflichtige Apps oder In-App-Käufe, Vereinbarung „Paid Apps“). Der DSA-Händlerstatus wird erst für den Store in der EU gebraucht, nicht für TestFlight. Später zieht das Konto auf eine Firma um (Entscheidung 21.12.2026); TestFlight geht vorher schon mit dem Personenkonto.
 
+Erster Bau 23.12.2026: Version 0.1.0 (Build 1001) von main a1679a95 auf Ferdinands Mac per `xcodebuild archive` + `-exportArchive` mit dem ASC-Schlüssel hochgeladen („EXPORT SUCCEEDED“, 16:06 Uhr). Die GitHub-Action bekam an dem Tag keinen Mac (Kapazität, Lauf nach 15 min abgebrochen); der Mac ist der Ersatzweg. Warnungen „Upload Symbols Failed“ für absl/grpc/openssl_grpc (fehlende dSYMs der Firebase-Pakete) sind harmlos. Interne Testgruppe „Ich“ mit automatischer Verteilung angelegt. Nächste Builds brauchen eine höhere Build-Nummer (Mac: `CURRENT_PROJECT_VERSION=…`).
+
 ## Eckdaten
 
 | Was | Wert |
