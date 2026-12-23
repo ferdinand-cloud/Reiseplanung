@@ -1,6 +1,6 @@
 # iPhone-App in TestFlight (Yovamo, `apple/`)
 
-Stand 19.12.2026 (Thread „iPhone-App in TestFlight bringen“). Apple Developer Program als Person (Ferdinand): Kauf in Bearbeitung (developer.apple.com zeigt am 19.12. „Kauf abschließen … bis zu 48 Stunden“). Die Schritte unten gehen erst danach.
+Stand 23.12.2026: Apple Developer Program als Person (Ferdinand) ist **aktiv**. Die einmaligen Schritte unten gehen jetzt. Für die kostenlose App und TestFlight sind **keine Steuer- und Bankdaten** nötig (nur für kostenpflichtige Apps oder In-App-Käufe, Vereinbarung „Paid Apps“). Der DSA-Händlerstatus wird erst für den Store in der EU gebraucht, nicht für TestFlight. Später zieht das Konto auf eine Firma um (Entscheidung 21.12.2026); TestFlight geht vorher schon mit dem Personenkonto.
 
 ## Eckdaten
 
