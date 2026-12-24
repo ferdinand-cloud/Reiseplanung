@@ -8,7 +8,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Repo privat stellen und Mac als Prüfrechner](wartet-auf-dich/2026-12-17-repo-privat-mac-runner.md) – Gesamtplan (Strato entschieden 17.12.) – offen: ÖPNV/Transitous, Freigabe-Weg, Madrid/Chicago · Vorschläge in Projektdatei repo-privat/gesamtplan-2026-12-17.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2UcBiCM9xSu2YEUBwPb6Bi))
 - [Codequalität und Leistung analysieren](wartet-auf-dich/2026-12-19-code-analyse.md) – welche Funde zuerst angegangen werden (Vorschlag Paket 1 „Schnell und billig“) · Vorschläge in docs/analyse-2026-12-19/0-gesamtbericht.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFT6ZuJYVTKvYfo753C5qVV8))
 
-## Zu testen am iPhone (143)
+## Zu testen am iPhone (144)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
@@ -153,15 +153,15 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Kommentare-Menü an ÖPNV-Stil angleichen](zu-testen/2026-12-21-kommentare-menue-oepnv-stil.md) – Foto öffnen › Kommentare: grauer Grund mit weißen Blöcken, nur eine Höhe (scrollt darin), Foto schrumpft darüber · Web v1216, iPhone nach Sammellauf
 - [Ortskarte in Web und iPhone vereinheitlichen](zu-testen/2026-12-21-ortskarte-einheitlich.md) – Ortskarte klein/groß in Bearbeiten und Gehmodus – Web v1218; iPhone nach neuem Überspielen (Knopfleiste im Gehmodus, Fotos nebeneinander, Insel Planung mit Uhrzeit/Sichtbar für, Kommentarfeld fest unten) · v1218
 - [Web-App live durchklicken und Fehler beheben (Nacht)](zu-testen/2026-12-21-web-rundgang.md) – Web-App – Reise-Menü mit langem Reisenamen endet mit „…“; Tipp auf die Tageslinie bei halb offenem Tagesplan: Plan endet über „Suche · Gemerkt · Plan“; Tavi fest grau statt Glas; Dunkelmodus: Weltkarte im Profil dunkel · v1217 (Bericht: Projektdateien rundgang-2026-12-21/web/BERICHT.md)
+- [Entdecken mit 200 Yovamo-Empfehlungen füllen](zu-testen/2026-12-24-entdecken-yovamo-empfehlungen.md) – Entdecken › Inspiration durchscrollen (221 Yovamo-Empfehlungen mit Foto, „Offiziell · Stadt“, lädt ab 100 nach), Profil @yovamo zeigt „Offiziell“ · v1221 (iPhone-App: Zweig iphone/entdecken-yovamo, wartet auf Mac-Kapazität bei GitHub)
 
-## In Arbeit (7)
+## In Arbeit (6)
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
 - [iPhone-App auf dem Mac bauen und prüfen](in-arbeit/2026-12-13-mac-bauen-pruefen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVW2DNBzX3sB3UjQH5BpQPa))
 - [Native iPhone-App aufbauen](in-arbeit/2026-12-13-native-iphone-app.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF989DzAEc1ZsqAXmiKKZXvd))
 - [Chat-Scrollen flüssig mit 120 Hz (iPhone-App)](in-arbeit/2026-12-20-chat-scrollen-120hz.md) – entschieden: 20.12.2026 – erst messen (Instruments am Mac), dann gezielt beheben · Thread: Chat-Scrollen flüssig mit 120 Hz
 - [Automatische Titelbilder für Reisen ohne Foto](in-arbeit/2026-12-21-automatische-titelbilder.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFF1gQTvMGKkCmkr9xt6za1s)
-- [Entdecken mit 200 Yovamo-Empfehlungen füllen](in-arbeit/2026-12-24-entdecken-yovamo-empfehlungen.md) – entschieden: 2026-12-24 – offizielles Konto @yovamo, gekennzeichnet „Offiziell“ statt „Beispielkonto“ · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF55KrmHqKkKvXfijPkPnzEC)
 - [Neuen Rundgang in der iPhone-App bauen](in-arbeit/2026-12-24-rundgang-iphone-bauen.md) – entschieden: 2026-12-24 – Skript freigegeben (Claude Doc https://claude.ai/artifact/U5DLmAYEGAcGuZjuqXvejq), bauen NUR in der iPhone-App (apple/), auf Opus 5.6 · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFEEedXaJGAk7LPy9z7ADNuP)
 
 ## Als Nächstes (0, in dieser Reihenfolge)
