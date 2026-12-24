@@ -40,5 +40,5 @@ await db.doc("usernames/yovamo").set({ uid: "echt" });
 let abbruch = false; try { lauf("anlegen"); } catch (e) { abbruch = /gehört schon/.test(String(e.stderr)); }
 ok(abbruch && await zahl() === 0, "belegter Benutzername → Abbruch ohne Schreiben");
 // echte Daten: jeder Ort mit Lage nahe der erwarteten, freier Lizenz und Urheber
-for (const z of echt.filter((z) => !z.fehler.length)) ok(z.abw <= 5 && /^(CC|Public|PD|Attribution)/i.test(z.lizenz) && z.autor && z.url, "Nachweis " + z.key);
+for (const z of echt.filter((z) => !z.fehler.length)) ok(z.abw <= 5 && /^(CC|Public|PD|Attribution|FAL|Free Art|KOGL Type 1)/i.test(z.lizenz) && z.autor && z.url, "Nachweis " + z.key);
 console.log("ALLES OK");
