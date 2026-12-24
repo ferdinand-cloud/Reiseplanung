@@ -15,7 +15,7 @@ async function hole(u) {
 const text = (h) => String(h || "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
 export function km(a, b, c, d) { const R = 6371, r = Math.PI / 180, x = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); }
 const AUSW = new URL("./auswahl.json", import.meta.url), ZIEL = new URL("./daten.json", import.meta.url);
-const ERSATZ = existsSync(AUSW) ? JSON.parse(readFileSync(AUSW)) : {};   // {schluessel: "File:…"} = Foto von Hand gewählt, "suche:Begriffe" = Commons-Suche mit diesen Begriffen
+const ERSATZ = existsSync(AUSW) ? JSON.parse(readFileSync(AUSW)) : {};   // {schluessel: "File:…"} = Foto von Hand gewählt, "suche:Begriffe" = Commons-Suche mit diesen Begriffen, "aus" = Ort auslassen
 const WD = "https://www.wikidata.org/w/api.php";
 const alle = STAEDTE.flatMap((s) => s.orte.map((o) => ({ s, o, key: s.k + "_" + o[0] })));
 // Artikel holen (Koordinaten, Hauptbild, Wikidata-Kennung); Weiterleitungen folgen
@@ -57,7 +57,7 @@ for (const x of alle) {
   if (la != null) { z.la = +la.toFixed(5); z.lo = +lo.toFixed(5); z.abw = +km(x.o[5], x.o[6], la, lo).toFixed(2); if (!c) z.lageWd = 1; if (z.abw > 5) z.fehler.push(`Lage weicht ${z.abw} km ab`); }
   else z.fehler.push("keine Koordinaten");
   // Foto-Kandidaten der Reihe nach: von Hand gewählt, Hauptbild des Artikels, Wikidata-Bild
-  z.kand = [/^suche:/.test(ERSATZ[x.key] || "") ? "" : ERSATZ[x.key], p?.pageimage ? "File:" + p.pageimage.replace(/_/g, " ") : "", w.bild].filter(Boolean);
+  z.kand = [/^suche:|^aus$/.test(ERSATZ[x.key] || "") ? "" : ERSATZ[x.key], p?.pageimage ? "File:" + p.pageimage.replace(/_/g, " ") : "", w.bild].filter(Boolean);
   out.push(z);
 }
 // Lizenz, Urheber, Bildadresse je Foto (Commons)
@@ -83,6 +83,7 @@ const NICHT = /logo|map|karte|plan|coat of arms|wappen|sign\b|diagram|\.svg$/i;
 const gut = (x) => x && FREI.test(x.lizenz) && /^image\/jpeg$/.test(x.mime) && Math.max(x.w, x.h) >= 1000 && !NICHT.test(x.datei);
 const I = await infos([...new Set(out.flatMap((z) => z.kand))]);
 for (const z of out) {
+  if (ERSATZ[z.key] === "aus") { z.fehler.push("ausgelassen (kein passendes freies Foto)"); delete z.kand; continue; }
   const such0 = /^suche:/.test(ERSATZ[z.key] || "") ? ERSATZ[z.key].slice(6) : "", hand = such0 ? "" : ERSATZ[z.key];
   let x = such0 ? null : hand ? I[hand] : z.kand.map((t) => I[t]).find(gut);
   if (!x) z.abgelehnt = z.kand.map((t) => { const y = I[t]; return t + " → " + (y ? [y.lizenz, y.mime, Math.max(y.w, y.h)].join(" ") : "fehlt"); });
