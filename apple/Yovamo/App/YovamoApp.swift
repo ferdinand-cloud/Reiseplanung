@@ -3,6 +3,8 @@ import SwiftUI
 @main
 struct YovamoApp: App {
     @State private var konto = KontoModell()
+    /// Push über Apple: Gerätekennung, Antippen, Vordergrund (Profil/PushGeraet.swift)
+    @UIApplicationDelegateAdaptor(PushAppDelegate.self) private var pushDelegate
 
     init() {
         FirebaseStart.konfigurieren()
@@ -62,6 +64,8 @@ struct Wurzel: View {
                         bedingungen.beobachten(uid: uid)
                         Sicherheit.shared.starten(uid: uid)
                     }
+                    // Push über Apple: bei jedem Start Gerätekennung holen und ablegen, wenn erlaubt (Profil/PushGeraet.swift)
+                    .task(id: uid) { await PushGeraet.shared.starten(uid: uid) }
                     .fullScreenCover(isPresented: .constant(bedingungen.noetig)) {
                         NutzungsbedingungenAnsicht(modell: bedingungen)
                     }

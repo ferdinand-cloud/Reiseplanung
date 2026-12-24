@@ -14,7 +14,7 @@ Erster Bau 23.12.2026: Version 0.1.0 (Build 1001) von main a1679a95 auf Ferdinan
 | Verschlüsselung (Export) | `ITSAppUsesNonExemptEncryption = NO` (nur HTTPS) → App Store Connect fragt nicht je Build nach |
 | Datenschutz | `apple/Yovamo/App/PrivacyInfo.xcprivacy`; Angaben für App Store Connect in `docs/STORE.md` Abschnitt 4 |
 | App Check | Release-Bau nutzt App Attest; Entitlement `appattest-environment = production` (`apple/Yovamo/App/Yovamo.entitlements`, nur im Release-Bau, damit Debug-Bauten aufs iPhone ohne Mitgliedschaft signieren). App Check wird noch nicht erzwungen (`docs/APP-CHECK.md`) |
-| Push | noch nicht eingebaut (kein FirebaseMessaging, kein `aps-environment`) – eigener Schritt nach dem ersten TestFlight-Build |
+| Push | über Apple direkt (APNs, ohne FirebaseMessaging), seit 24.12.2026: `aps-environment` production im Release-Bau, development im Debug-Bau (`YovamoDebug.entitlements`); Schlüssel siehe `docs/PUSH-IPHONE.md` |
 
 ## Einmalig (nur Ferdinand)
 
@@ -55,5 +55,4 @@ Erster Bau 23.12.2026: Version 0.1.0 (Build 1001) von main a1679a95 auf Ferdinan
 
 - Externe Tester (ohne App-Store-Connect-Zugang, bis 10 000): brauchen Beta-App-Prüfung, Testinformationen
   (Beschreibung, Feedback-E-Mail, Prüf-Konto) – Texte in `docs/STORE.md` Abschnitt 7.
-- Push: Capability Push Notifications + APNs-Schlüssel in Firebase, FirebaseMessaging einbauen.
 - App Check: in Firebase › App Check die iOS-App für App Attest registrieren (Team-ID nötig), dann erst erzwingen.

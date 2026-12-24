@@ -1,0 +1,146 @@
+import SwiftUI
+import UIKit
+import UserNotifications
+import FirebaseAuth
+import FirebaseFirestore
+
+// Zuständig: Thread „Push-Mitteilungen in der iPhone-App bauen“ (24.12.2026, Zweig iphone/push).
+// Echte Push-Mitteilungen über Apple (APNs), Gestaltung docs/PUSH-DESIGN.md, Server functions/index.js › anIphones:
+// - Nach erteilter Erlaubnis meldet sich die App bei jedem Start bei Apple an (Apple: Kennung kann sich ändern) und legt
+//   die Gerätekennung unter push/{uid}/ios/{kennung} ab (Regeln (27), docs/DATENMODELL.md). env = Sandbox (Xcode-Bau)
+//   oder Production (TestFlight/App Store) – der Server schickt an den passenden Apple-Dienst.
+// - Abmelden löscht die Kennung, bevor die Anmeldung endet (sonst kämen Mitteilungen des alten Kontos aufs Gerät).
+// - Antippen: Chat-Mitteilung öffnet den Chat (wie der Hinweis in der App), alles andere die Mitteilungen im Profil.
+// - App im Vordergrund: Chat-Nachrichten zeigt der eigene Hinweis oben (ChatHinweis), deshalb dort kein System-Banner.
+
+@Observable
+final class PushGeraet {
+    static let shared = PushGeraet()
+    private init() {}
+
+    @ObservationIgnored private var uid: String?
+    @ObservationIgnored private var kennung: String?
+    /// zuletzt gespeichert (Kennung + Konto), damit nicht bei jedem Start neu geschrieben wird
+    @ObservationIgnored private var gespeichert: String?
+
+    #if DEBUG
+    static let umgebung = "dev"    // Xcode-Bau: aps-environment development → Apple-Sandbox
+    #else
+    static let umgebung = "prod"   // TestFlight/App Store: aps-environment production
+    #endif
+
+    /// Nach der Anmeldung (Hauptseiten): merken und, wenn erlaubt, bei Apple anmelden
+    func starten(uid: String) async {
+        guard FirebaseStart.an else { return }
+        self.uid = uid
+        await registrieren()
+    }
+
+    /// Bei Apple anmelden, sobald Mitteilungen erlaubt sind (auch direkt nach der Abfrage, PushErlaubnis.fragen)
+    func registrieren() async {
+        guard FirebaseStart.an, uid != nil else { return }
+        let s = await Self.stand()
+        guard s == .authorized || s == .provisional || s == .ephemeral else { return }
+        UIApplication.shared.registerForRemoteNotifications()
+        if let k = kennung { speichern(k) }
+    }
+
+    nonisolated private static func stand() async -> UNAuthorizationStatus {
+        await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+    }
+
+    /// Apple hat die Kennung geliefert (AppDelegate)
+    func erhalten(_ daten: Data) {
+        let k = daten.map { String(format: "%02x", $0) }.joined()
+        kennung = k
+        speichern(k)
+    }
+
+    private func speichern(_ k: String) {
+        guard FirebaseStart.an, let uid, Auth.auth().currentUser?.uid == uid else { return }
+        let schluessel = uid + "/" + k
+        guard gespeichert != schluessel else { return }
+        gespeichert = schluessel
+        let db = Firestore.firestore()
+        let jetzt = NSNumber(value: Int64(Date().timeIntervalSince1970 * 1000))
+        let info = Bundle.main.infoDictionary
+        let v = "\(info?["CFBundleShortVersionString"] as? String ?? "") (\(info?["CFBundleVersion"] as? String ?? ""))"
+        // push/{uid} muss es geben (der Server liest dort Schalter und „Nur Name“); merge lässt bestehende Werte stehen
+        db.collection("push").document(uid).setData(["at": jetzt], merge: true)
+        db.collection("push").document(uid).collection("ios").document(k)
+            .setData(["env": Self.umgebung, "at": jetzt, "v": String(v.prefix(40))]) { [weak self] f in
+                if f != nil { Task { @MainActor in self?.gespeichert = nil } }
+            }
+    }
+
+    /// Vor dem Abmelden: Kennung dieses Geräts entfernen, danach `fertig` (höchstens 2 s warten)
+    func abmelden(fertig: @escaping @MainActor @Sendable () -> Void) {
+        guard FirebaseStart.an, let uid, let k = kennung, Auth.auth().currentUser?.uid == uid else {
+            self.uid = nil; gespeichert = nil; fertig(); return
+        }
+        self.uid = nil
+        gespeichert = nil
+        let einmal = Einmal(fertig)
+        Firestore.firestore().collection("push").document(uid).collection("ios").document(k).delete { _ in
+            Task { @MainActor in einmal.los() }
+        }
+        Task { @MainActor in try? await Task.sleep(for: .seconds(2)); einmal.los() }
+    }
+
+    /// führt `fertig` genau einmal aus (Löschen bestätigt oder Zeit abgelaufen)
+    private final class Einmal {
+        private var aufgabe: (@MainActor @Sendable () -> Void)?
+        init(_ a: @escaping @MainActor @Sendable () -> Void) { aufgabe = a }
+        func los() { let a = aufgabe; aufgabe = nil; a?() }
+    }
+
+    /// Antippen einer Mitteilung (auch beim Kaltstart; die Seiten reagieren, sobald sie stehen)
+    func oeffnen(go: String, cid: String) {
+        let q = URLComponents(string: "https://x/" + go)?.queryItems ?? []
+        let chat = cid.isEmpty ? (q.first { $0.name == "chat" }?.value ?? "") : cid
+        if !chat.isEmpty {
+            var t = Transaction()
+            t.disablesAnimations = true
+            withTransaction(t) { ChatHinweis.shared.offen = .init(id: chat) }
+        } else {
+            MitteilungenModell.shared.oeffnen += 1
+        }
+    }
+}
+
+/// App-Delegate nur für Push (Kennung von Apple, Antippen, Vordergrund). Eingehängt in YovamoApp.
+final class PushAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
+    func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        // vor dem Ende des Starts setzen, sonst geht der Tipp auf eine Mitteilung beim Kaltstart verloren (Apple-Doku)
+        UNUserNotificationCenter.current().delegate = self
+        return true
+    }
+
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        PushGeraet.shared.erhalten(deviceToken)
+    }
+
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        print("Push: Anmeldung bei Apple fehlgeschlagen –", error.localizedDescription)
+    }
+
+    // Swift-6-Absturzfalle (README): iOS ruft die Mitteilungs-Methoden nicht zwingend auf dem Haupt-Thread → nonisolated,
+    // nur Texte herausziehen und auf dem MainActor weitermachen
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+                                            withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        let info = notification.request.content.userInfo
+        let chat = (info["cid"] as? String).map { !$0.isEmpty } ?? false
+        // Chat: eigener Hinweis oben in der App (mit Schnellantwort), sonst doppelt
+        completionHandler(chat ? [] : [.banner, .list, .sound])
+    }
+
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                            withCompletionHandler completionHandler: @escaping () -> Void) {
+        let info = response.notification.request.content.userInfo
+        let go = info["go"] as? String ?? ""
+        let cid = info["cid"] as? String ?? ""
+        let tipp = response.actionIdentifier == UNNotificationDefaultActionIdentifier
+        Task { @MainActor in if tipp { PushGeraet.shared.oeffnen(go: go, cid: cid) } }
+        completionHandler()
+    }
+}
