@@ -95,7 +95,7 @@ export const STAEDTE = [
  { s: "Dubai", k: "dxb", orte: [
   ["burjkhalifa", "Burj Khalifa", "Burj Khalifa", "aussicht", 2, 25.1972, 55.2744, "Zum Sonnenuntergang ist es oben am schönsten, dafür früh reservieren."],
   ["fountain", "Dubai Fountain", "Dubai Fountain", "erlebnis", 6, 25.1955, 55.2753, "Abends tanzen die Fontänen zu Musik, die Vorführung ist kostenlos und wiederholt sich regelmäßig."],
-  ["alfahidi", "Al Fahidi Historic District", "Al Fahidi", "sight", 6, 25.2637, 55.3003, "Altes Viertel mit Windtürmen und kleinen Museen. Danach mit dem Abra-Boot über den Creek."],
+  ["alfahidi", "Al Fahidi Historical Neighbourhood", "Al Fahidi", "sight", 6, 25.2637, 55.3003, "Altes Viertel mit Windtürmen und kleinen Museen. Danach mit dem Abra-Boot über den Creek."],
   ["goldsouk", "Dubai Gold Souk", "Gold Souk", "shop", 3, 25.2697, 55.2970, "Schaufenster voller Gold, auch nur zum Schauen interessant. Liegt direkt neben dem Gewürzsouk."],
   ["frame", "Dubai Frame", "Dubai Frame", "aussicht", 3, 25.2355, 55.3003, "Riesiger Bilderrahmen mit Blick auf das alte und das neue Dubai, oben mit Glasboden."],
   ["future", "Museum of the Future", "Museum of the Future", "kultur", 6, 25.2192, 55.2817, "Das Gebäude allein ist schon ein Erlebnis. Tickets vorab mit Zeitfenster buchen."],
@@ -177,7 +177,7 @@ export const STAEDTE = [
   ["vondel", "Vondelpark", "Vondelpark", "park", 6, 52.3580, 4.8686, "Der bekannteste Park der Stadt. Im Sommer gibt es im Freilufttheater kostenlose Vorstellungen."],
   ["albertcuyp", "Albert Cuyp Market", "Albert-Cuyp-Markt", "shop", 6, 52.3557, 4.8946, "Großer Straßenmarkt in De Pijp. Frische Stroopwafels direkt vom Stand probieren."],
   ["nemo", "NEMO (museum)", "NEMO", "kultur", 3, 52.3738, 4.9123, "Wissenschaftsmuseum zum Mitmachen. Die Dachterrasse mit Blick über die Stadt ist frei zugänglich."],
-  ["adam", "A'DAM Toren", "A'DAM Lookout", "aussicht", 6, 52.3841, 4.9017, "Mit der Fähre hinter dem Hauptbahnhof gratis hinüber. Oben gibt es eine Schaukel über der Kante."],
+  ["westerkerk", "Westerkerk", "Westerkerk", "sight", 6, 52.3745, 4.8838, "Renaissancekirche an der Prinsengracht mit dem höchsten Kirchturm der Altstadt. Gleich um die Ecke liegt das Anne Frank Huis."],
   ["begijnhof", "Begijnhof, Amsterdam", "Begijnhof", "sight", 6, 52.3693, 4.8901, "Stiller Innenhof mitten in der Stadt mit einem der ältesten Holzhäuser Amsterdams. Bitte leise sein, hier wohnen Menschen."],
  ]},
  { s: "Wien", k: "vie", orte: [

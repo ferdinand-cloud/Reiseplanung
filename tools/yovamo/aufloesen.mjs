@@ -16,25 +16,49 @@ const text = (h) => String(h || "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ")
 export function km(a, b, c, d) { const R = 6371, r = Math.PI / 180, x = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); }
 const AUSW = new URL("./auswahl.json", import.meta.url), ZIEL = new URL("./daten.json", import.meta.url);
 const ERSATZ = existsSync(AUSW) ? JSON.parse(readFileSync(AUSW)) : {};   // {schluessel: "File:…"} = Foto von Hand gewählt
+const WD = "https://www.wikidata.org/w/api.php";
 const alle = STAEDTE.flatMap((s) => s.orte.map((o) => ({ s, o, key: s.k + "_" + o[0] })));
-const out = [];
-for (let i = 0; i < alle.length; i += 20) {
-  const teil = alle.slice(i, i + 20);
-  const q = new URLSearchParams({ action: "query", format: "json", formatversion: "2", redirects: "1", prop: "coordinates|pageimages", colimit: "max", pilimit: "max", piprop: "name", pilicense: "free", titles: teil.map((x) => x.o[1]).join("|") });
-  const d = await hole(WP + "?" + q);
-  const umleit = {}; for (const r of [...(d.query.normalized || []), ...(d.query.redirects || [])]) umleit[r.from] = r.to;
-  const seiten = {}; for (const p of d.query.pages) seiten[p.title] = p;
-  for (const x of teil) {
-    let t = x.o[1]; while (umleit[t]) t = umleit[t];
-    const p = seiten[t] || {}, c = p.coordinates?.[0];
-    const z = { key: x.key, stadt: x.s.s, wiki: t, n: x.o[2], c: x.o[3], rating: x.o[4], note: x.o[7], fehler: [] };
-    if (p.missing || !p.pageid) z.fehler.push("Artikel fehlt");
-    if (c) { z.la = +c.lat.toFixed(5); z.lo = +c.lon.toFixed(5); z.abw = +km(x.o[5], x.o[6], c.lat, c.lon).toFixed(2); if (z.abw > 5) z.fehler.push(`Lage weicht ${z.abw} km ab`); }
-    else z.fehler.push("keine Koordinaten");
-    z.datei = ERSATZ[x.key] || (p.pageimage ? "File:" + p.pageimage.replace(/_/g, " ") : "");
-    if (!z.datei) z.fehler.push("kein Foto");
-    out.push(z);
+// Artikel holen (Koordinaten, Hauptbild, Wikidata-Kennung); Weiterleitungen folgen
+async function artikel(titel) {
+  const res = {};
+  for (let i = 0; i < titel.length; i += 20) {
+    const q = new URLSearchParams({ action: "query", format: "json", formatversion: "2", redirects: "1", prop: "coordinates|pageimages|pageprops", colimit: "max", pilimit: "max", piprop: "name", pilicense: "free", ppprop: "wikibase_item", titles: titel.slice(i, i + 20).join("|") });
+    const d = await hole(WP + "?" + q);
+    const umleit = {}; for (const r of [...(d.query.normalized || []), ...(d.query.redirects || [])]) umleit[r.from] = r.to;
+    const seiten = {}; for (const p of d.query.pages) seiten[p.title] = p;
+    for (const t0 of titel.slice(i, i + 20)) { let t = t0; while (umleit[t]) t = umleit[t]; const p = seiten[t]; res[t0] = p && !p.missing && p.pageid ? { ...p, title: t } : null; }
   }
+  return res;
+}
+const A = await artikel(alle.map((x) => x.o[1]));
+// Artikel nicht gefunden: Wikipedia-Suche „Name Stadt“, erster Treffer (die Lageprüfung unten fängt falsche Treffer ab)
+for (const x of alle) if (!A[x.o[1]]) {
+  const q = new URLSearchParams({ action: "query", format: "json", list: "search", srlimit: "1", srsearch: x.o[2] + " " + x.s.s });
+  const t = (await hole(WP + "?" + q)).query?.search?.[0]?.title;
+  if (t) { x.gesuchtWiki = t; Object.assign(A, await artikel([t])); A[x.o[1]] = A[t]; }
+}
+// Wikidata: Koordinaten (P625) und Bild (P18), falls der Artikel keine hat
+const ids = [...new Set(Object.values(A).filter(Boolean).map((p) => p.pageprops?.wikibase_item).filter(Boolean))], W = {};
+for (let i = 0; i < ids.length; i += 50) {
+  const q = new URLSearchParams({ action: "wbgetentities", format: "json", props: "claims", ids: ids.slice(i, i + 50).join("|") });
+  const d = await hole(WD + "?" + q);
+  for (const [id, e] of Object.entries(d.entities || {})) {
+    const k = e.claims?.P625?.[0]?.mainsnak?.datavalue?.value, b = e.claims?.P18?.[0]?.mainsnak?.datavalue?.value;
+    W[id] = { la: k?.latitude, lo: k?.longitude, bild: b ? "File:" + b : "" };
+  }
+}
+const out = [];
+for (const x of alle) {
+  const p = A[x.o[1]], w = W[p?.pageprops?.wikibase_item] || {};
+  const z = { key: x.key, stadt: x.s.s, wiki: p?.title || x.o[1], n: x.o[2], c: x.o[3], rating: x.o[4], note: x.o[7], fehler: [] };
+  if (x.gesuchtWiki) z.gesuchtWiki = 1;
+  if (!p) z.fehler.push("Artikel fehlt");
+  const c = p?.coordinates?.[0], la = c ? c.lat : w.la, lo = c ? c.lon : w.lo;
+  if (la != null) { z.la = +la.toFixed(5); z.lo = +lo.toFixed(5); z.abw = +km(x.o[5], x.o[6], la, lo).toFixed(2); if (!c) z.lageWd = 1; if (z.abw > 5) z.fehler.push(`Lage weicht ${z.abw} km ab`); }
+  else z.fehler.push("keine Koordinaten");
+  // Foto-Kandidaten der Reihe nach: von Hand gewählt, Hauptbild des Artikels, Wikidata-Bild
+  z.kand = [ERSATZ[x.key], p?.pageimage ? "File:" + p.pageimage.replace(/_/g, " ") : "", w.bild].filter(Boolean);
+  out.push(z);
 }
 // Lizenz, Urheber, Bildadresse je Foto (Commons)
 async function infos(titel) {
@@ -57,19 +81,20 @@ async function infos(titel) {
 }
 const NICHT = /logo|map|karte|plan|coat of arms|wappen|sign\b|diagram|\.svg$/i;
 const gut = (x) => x && FREI.test(x.lizenz) && /^image\/jpeg$/.test(x.mime) && Math.max(x.w, x.h) >= 1000 && !NICHT.test(x.datei);
-const I = await infos([...new Set(out.filter((z) => z.datei).map((z) => z.datei))]);
+const I = await infos([...new Set(out.flatMap((z) => z.kand))]);
 for (const z of out) {
-  let x = z.datei ? I[z.datei] : null;
-  // Hauptbild ungeeignet (Logo, unfreie Lizenz, zu klein, nicht auf Commons): erstes passendes Foto aus der Commons-Suche
-  if (!gut(x) && !ERSATZ[z.key]) {
-    const q = new URLSearchParams({ action: "query", format: "json", list: "search", srnamespace: "6", srlimit: "15", srsearch: z.wiki + " filetype:bitmap" });
+  const hand = ERSATZ[z.key];
+  let x = hand ? I[hand] : z.kand.map((t) => I[t]).find(gut);
+  // kein passendes Bild (Logo, unfreie Lizenz, zu klein, nicht auf Commons): erstes passendes Foto aus der Commons-Suche
+  if (!x) {
+    const q = new URLSearchParams({ action: "query", format: "json", list: "search", srnamespace: "6", srlimit: "20", srsearch: z.wiki + " " + z.stadt });
     const titel = ((await hole(CO + "?" + q)).query?.search || []).map((s) => s.title).filter((t) => /\.jpe?g$/i.test(t) && !NICHT.test(t));
     const kand = await infos(titel);
-    const y = titel.map((t) => kand[t]).find(gut);
-    if (y) { x = y; z.gesucht = 1; }
+    x = titel.map((t) => kand[t]).find(gut);
+    if (x) z.gesucht = 1;
   }
-  if (!x) { z.fehler.push(z.datei ? "Foto nicht auf Commons" : "kein Foto"); continue; }
-  z.fehler = z.fehler.filter((f) => f !== "kein Foto");
+  delete z.kand;
+  if (!x) { z.fehler.push("kein Foto"); continue; }
   Object.assign(z, x);
   if (!FREI.test(z.lizenz)) z.fehler.push("Lizenz " + z.lizenz);
   if (!/^image\/jpeg$/.test(z.mime)) z.fehler.push("Format " + z.mime);
