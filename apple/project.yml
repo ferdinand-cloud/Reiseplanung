@@ -74,7 +74,11 @@ targets:
       # App Attest für App Check NUR im Release-Bau (TestFlight/App Store, docs/TESTFLIGHT.md). Firebase nimmt nur
       # production an (docs/APP-CHECK.md). Debug bleibt ohne, damit Xcode-Bauten aufs iPhone auch ohne/vor der
       # bezahlten Mitgliedschaft signieren (App Attest gibt es nur mit Apple Developer Program).
+      # Push über Apple (24.12.2026, Profil/PushGeraet.swift): Debug (Xcode-Bau aufs iPhone) = Sandbox, Release = Production.
+      # Braucht die bezahlte Mitgliedschaft (seit 23.12.2026 aktiv); Xcode schaltet „Push Notifications“ an der App-ID selbst ein.
       configs:
+        Debug:
+          CODE_SIGN_ENTITLEMENTS: Yovamo/App/YovamoDebug.entitlements
         Release:
           CODE_SIGN_ENTITLEMENTS: Yovamo/App/Yovamo.entitlements
   YovamoTests:

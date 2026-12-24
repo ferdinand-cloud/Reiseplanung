@@ -45,7 +45,8 @@ final class KontoModell {
     func abmelden() {
         guard !Beispielschutz.an else { return }   // Beispielreise (Rundgang): das echte Konto bleibt angemeldet
         MitteilungenModell.shared.stoppen()
-        try? Auth.auth().signOut()
+        // erst die Push-Kennung dieses Geräts entfernen (braucht noch die Anmeldung), dann abmelden (Profil/PushGeraet.swift)
+        PushGeraet.shared.abmelden { try? Auth.auth().signOut() }
     }
 
     /// Verständliche deutsche Meldungen statt Firebase-Codes
