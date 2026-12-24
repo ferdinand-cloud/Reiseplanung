@@ -358,6 +358,7 @@ struct HighlightErstellen: View {
     }
 
     private func speichern() async {
+        guard !Beispielschutz.gesperrt() else { return }
         guard !gewaehlt.isEmpty else { fehler = "Wähle mindestens ein Foto"; return }
         let n = String((name.trimmingCharacters(in: .whitespaces).isEmpty ? "Highlight" : name.trimmingCharacters(in: .whitespaces)).prefix(40))
         if Wortfilter.anstoessig(n) { fehler = Wortfilter.hinweis; return }
@@ -420,6 +421,7 @@ struct HighlightErstellen: View {
 
     /// Story zu einem bestehenden Highlight hinzufügen (`stHlAdd`): Original ergänzen, Kopien neu veröffentlichen
     static func storyHinzu(ich: String, hid: String, sid: String, reisen: [ReiseKopf]) async -> String? {
+        if Beispielschutz.an { return Beispielschutz.text }
         guard let alt = await originalLesen(ich: ich, id: hid) else { return "Highlight nicht gefunden." }
         guard !alt.it.contains(.story(sid)) else { return nil }
         let it = alt.it + [.story(sid)]
@@ -439,6 +441,7 @@ struct HighlightErstellen: View {
 
     /// Story aus allen Highlights entfernen (Story gelöscht, `stDel`)
     static func storyEntfernen(ich: String, sid: String, reisen: [ReiseKopf]) async {
+        guard !Beispielschutz.an else { return }
         guard let q = try? await Firestore.firestore().collection("users").document(ich).collection("hls").getDocuments() else { return }
         for d in q.documents {
             guard let alt = await originalLesen(ich: ich, id: d.documentID), alt.it.contains(.story(sid)) else { continue }
@@ -456,6 +459,7 @@ struct HighlightErstellen: View {
     }
 
     nonisolated static func kopieSetzen(ich: String, id: String, lv: String, daten: JSONWert?) async {
+        guard !Beispielschutz.an else { return }
         let ref = Firestore.firestore().collection("hls").document(ich).collection("items").document("\(id)_\(lv)")
         if let d = daten?.firestore as? [String: Any] { try? await ref.setData(d) } else { try? await ref.delete() }
     }
@@ -467,6 +471,7 @@ struct HighlightErstellen: View {
     }
 
     nonisolated static func highlightLoeschen(ich: String, id: String) async {
+        guard !Beispielschutz.an else { return }
         let db = Firestore.firestore()
         try? await db.collection("users").document(ich).collection("hls").document(id).delete()
         try? await db.collection("hls").document(ich).collection("items").document("\(id)_f").delete()

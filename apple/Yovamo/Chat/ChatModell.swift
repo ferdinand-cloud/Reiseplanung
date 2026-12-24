@@ -10,7 +10,10 @@ import YovamoKern
 @Observable
 final class ChatModell {
     /// eine Instanz für Chat-Reiter, Reisechat aus der Reise und „An Chat senden“
-    static let shared = ChatModell()
+    /// eigene Fassung für die Beispielreise im Rundgang, damit sich ihre Daten nie mit dem Konto mischen (Beispielschutz)
+    static var shared: ChatModell { Beispielschutz.an ? beispiel : echt }
+    private static let echt = ChatModell()
+    private static let beispiel = ChatModell()
     private(set) var chats: [Chat] = [] { didSet { zahlNeu() } }
     private(set) var gelesen: [String: Int64] = [:] { didSet { zahlNeu() } }
     private(set) var einstellungen: [String: ChatEinstellung] = [:] { didSet { zahlNeu() } }
@@ -51,7 +54,7 @@ final class ChatModell {
     @ObservationIgnored private var zugestelltGeschrieben: [String: Int64] = [:]
     @ObservationIgnored private var gelesenJe: [String: Chat] = [:]
 
-    var db: Firestore { Firestore.firestore() }
+    var db: FirebaseFirestore.Firestore { Firestore.firestore() }
 
     func starten(uid: String) {
         guard FirebaseStart.an, uid != ich || horcher.isEmpty else { return }
@@ -210,6 +213,7 @@ final class ChatModell {
     /// (Lesezeit je Nachricht, Ferdinand 19.12.2026; Regeln 25). Erst die eigene Liste holen, dann anhängen.
     /// Verweigert der Server h (Regeln noch nicht veröffentlicht), bleibt es bei r wie bisher.
     private func lesezeitSchreiben(_ cid: String, at: Int64) {
+        guard !Beispielschutz.an else { return }
         let uid = ich
         db.collection("chats").document(cid).collection("rd").document(uid).getDocument { d, f in
             MainActor.assumeIsolated {
@@ -230,6 +234,7 @@ final class ChatModell {
 
     /// Zugestellt: neue fremde Nachricht ist in der App angekommen (`rdDeliver`)
     private func zustellen() {
+        guard !Beispielschutz.an else { return }
         for c in chats {
             guard let l = c.letzte, l.at > 0, !l.von.isEmpty, l.von != ich else { continue }
             guard l.at > max(c.zugestellt[ich] ?? 0, zugestelltGeschrieben[c.id] ?? 0) else { continue }

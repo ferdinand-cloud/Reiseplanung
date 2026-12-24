@@ -13,7 +13,10 @@ import YovamoKern
 @MainActor
 @Observable
 final class AboModell {
-    static let shared = AboModell()
+    /// eigene Fassung für die Beispielreise im Rundgang, damit sich ihre Daten nie mit dem Konto mischen (Beispielschutz)
+    static var shared: AboModell { Beispielschutz.an ? beispiel : echt }
+    private static let echt = AboModell()
+    private static let beispiel = AboModell()
 
     private(set) var abos = Abos()
     private(set) var bereit = false
@@ -73,6 +76,7 @@ final class AboModell {
 
     @discardableResult
     private func speichern(_ neu: Abos) async -> String? {
+        if Beispielschutz.an { return Beispielschutz.text }
         guard let me = ich else { return nil }
         let alt = abos
         abos = neu
@@ -88,6 +92,7 @@ final class AboModell {
 
     /// `aboSync` + `subFriendsSync`: bei jedem abonnierten Creator genau einmal mitgezählt; als Creator die Freundeszahl melden
     func abgleichen() {
+        guard !Beispielschutz.an else { return }
         guard let me = ich, bereit, FreundeModell.shared.bereit else { return }
         let z = abos.zaehlen(freunde: freunde) { ProfilLader.shared.profil($0)?.creator == true }
         for u in z.plus { schritt(u, +1, me) }
@@ -118,9 +123,11 @@ final class AboModell {
 
     /// `subStep`: Zahl und Merker gemeinsam (Transaktion)
     nonisolated private static func zaehlen(creator u: String, ich me: String, plus: Bool) async -> Bool {
+        guard !Beispielschutz.an else { return false }
         await withCheckedContinuation { (fort: CheckedContinuation<Bool, Never>) in
-            Firestore.firestore().runTransaction({ (tx, fehler) -> Any? in
-                let s = Firestore.firestore().collection("subs").document(u)
+            let db = Firestore.firestore()   // im Rumpf dieselbe Datenbank, auch wenn inzwischen der Rundgang offen ist
+            db.runTransaction({ (tx, fehler) -> Any? in
+                let s = db.collection("subs").document(u)
                 let m = s.collection("by").document(me)
                 do {
                     let md = try tx.getDocument(m), sd = try tx.getDocument(s)

@@ -305,6 +305,7 @@ enum SichtbarkeitAbgleich {
     }
 
     nonisolated static func fotoDokumente(reise: String, fotos: [(String, Bool, [String])]) async {
+        guard !Beispielschutz.an else { return }
         let col = Firestore.firestore().collection("trips").document(reise).collection("photos")
         for (f, priv, an) in fotos {
             try? await col.document(f).setData(["priv": priv, "shareTo": an], merge: true)
@@ -333,6 +334,7 @@ enum SichtbarkeitAbgleich {
     }
 
     nonisolated private static func verschieben(_ t: DocumentReference, _ id: String, daten: [String: Any], von: String, nach: String) async {
+        guard !Beispielschutz.an else { return }
         do {
             try await t.collection(nach).document(id).setData(daten)
             try await t.collection(von).document(id).delete()
@@ -340,6 +342,7 @@ enum SichtbarkeitAbgleich {
     }
 
     nonisolated static func kommentareFreigeben(reise: String, teilen: [String: Bool]) async {
+        guard !Beispielschutz.an else { return }
         let col = Firestore.firestore().collection("trips").document(reise).collection("comments")
         for (id, an) in teilen { try? await col.document(id).updateData(["share": an]) }
     }
@@ -388,6 +391,7 @@ enum SichtbarkeitAbgleich {
     }
 
     nonisolated private static func empfehlungWeg(ich: String, schluessel: String) async {
+        guard !Beispielschutz.an else { return }
         let db = Firestore.firestore()
         let rec = db.collection("recs").document(ich).collection("items").document(schluessel)
         if let d = try? await rec.getDocument(), d.exists {
@@ -400,6 +404,7 @@ enum SichtbarkeitAbgleich {
 
     nonisolated private static func empfehlungSchreiben(ich: String, schluessel: String, alle: Bool, bilder: [String],
                                                         rec recDok: [String: JSONWert], pub pubDok: [String: JSONWert]) async {
+        guard !Beispielschutz.an else { return }
         let db = Firestore.firestore()
         let rec = db.collection("recs").document(ich).collection("items").document(schluessel)
         let pub = db.collection("pub").document(ich + "_" + schluessel)
@@ -420,6 +425,7 @@ enum SichtbarkeitAbgleich {
     }
 
     nonisolated private static func hochladen(ordner: String, jpeg: Data) async -> String? {
+        guard !Beispielschutz.an else { return nil }
         let h = SHA256.hash(data: jpeg).prefix(16).map { String(format: "%02x", $0) }.joined()
         let pfad = ordner + h
         let m = StorageMetadata(); m.contentType = "image/jpeg"
@@ -431,6 +437,7 @@ enum SichtbarkeitAbgleich {
 
     /// eigene Empfehlungsbilder, auf die nichts mehr zeigt, löschen (`recStGone`)
     nonisolated private static func dateienWeg(_ alt: [String], behalten: [String]) async {
+        guard !Beispielschutz.an else { return }
         for u in alt where u.hasPrefix("st:recs/") || u.hasPrefix("st:pub/") {
             guard !behalten.contains(u) else { continue }
             try? await Storage.storage().reference(withPath: String(u.dropFirst(3))).delete()

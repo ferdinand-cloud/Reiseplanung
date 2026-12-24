@@ -410,6 +410,15 @@ struct DatenEinstellungen: View {
 
 struct HilfeEinstellungen: View {
     let uid: String
+
+    /// Der Rundgang fragt nach eigenen Reisen (Beispielreise frei ansehen) und Einladungen (Weg „Mitverfolgen“)
+    private func rundgang() async {
+        guard FirebaseStart.an else { RundgangModell.shared.oeffnen(ausHilfe: true); return }
+        let q = try? await Firestore.firestore().collection("trips").whereField("members", arrayContains: uid).getDocuments(source: .cache)
+        let reisen = (q?.documents ?? []).map { ReiseKopf(id: $0.documentID, felder: $0.data()) }
+        RundgangModell.shared.oeffnen(ausHilfe: true, reisen: ReiseKopf.sichtbar(reisen), uid: uid)
+    }
+
     private var version: String {
         let i = Bundle.main.infoDictionary
         return "\(i?["CFBundleShortVersionString"] as? String ?? "?") (\(i?["CFBundleVersion"] as? String ?? "?"))"
@@ -417,6 +426,13 @@ struct HilfeEinstellungen: View {
 
     var body: some View {
         List {
+            Section {
+                // Rundgang (Ferdinand 24.12.2026): jederzeit wieder, setzt an derselben Stelle fort
+                Button { Task { await rundgang() } } label: {
+                    EinstellungsZeile(titel: "Was kann Yovamo?", symbol: "sparkles.rectangle.stack", unter: "Kurzer Rundgang mit einer Beispielreise")
+                }
+                .foregroundStyle(Farbe.text)
+            }
             Section {
                 // Web: s-fb „Hilfe und Feedback“ (fbFormHTML)
                 NavigationLink(value: EinstellungenZiel(seite: .feedback)) {
@@ -539,6 +555,7 @@ struct KontoEinstellungen: View {
     }
 
     private func setzen(_ felder: [String: Any]) async {
+        guard !Beispielschutz.an else { return }
         do { try await Firestore.firestore().collection("profiles").document(uid).setData(felder, merge: true); fehler = nil }
         catch { fehler = "Ändern fehlgeschlagen." }
     }
@@ -579,6 +596,7 @@ struct KontoEinstellungen: View {
     }
 
     nonisolated static func hochladen(uid: String, jpeg: Data, alt: String?) async -> String? {
+        if Beispielschutz.an { return Beispielschutz.text }
         let h = SHA256.hash(data: jpeg).prefix(16).map { String(format: "%02x", $0) }.joined()
         let pfad = "profiles/\(uid)/av_\(h)"
         let m = StorageMetadata(); m.contentType = "image/jpeg"
@@ -594,6 +612,7 @@ struct KontoEinstellungen: View {
     }
 
     nonisolated static func entfernen(uid: String, alt: String?) async -> String? {
+        if Beispielschutz.an { return Beispielschutz.text }
         do {
             try await Firestore.firestore().collection("profiles").document(uid)
                 .setData(["photoSt": FieldValue.delete(), "photo": FieldValue.delete()], merge: true)
@@ -652,10 +671,12 @@ struct BenutzernameSeite: View {
 
     /// Wie nameClaim: usernames/{klein} = {uid} belegen und ins Profil schreiben, in einer Transaktion
     nonisolated static func belegen(uid: String, name: String, alt: String?) async -> String? {
+        if Beispielschutz.an { return Beispielschutz.text }
         let klein = name.lowercased()
         return await withCheckedContinuation { (fort: CheckedContinuation<String?, Never>) in
-            Firestore.firestore().runTransaction({ (tx, fehler) -> Any? in
-                let db = Firestore.firestore()
+            let db = Firestore.firestore()   // im Rumpf dieselbe Datenbank, auch wenn inzwischen der Rundgang offen ist
+            db.runTransaction({ (tx, fehler) -> Any? in
+                let db = db
                 let ref = db.collection("usernames").document(klein)
                 do {
                     let s = try tx.getDocument(ref)
@@ -720,6 +741,7 @@ struct PasswortSeite: View {
     }
 
     nonisolated static func setzen(alt: String, neu: String) async -> String? {
+        if Beispielschutz.an { return Beispielschutz.text }
         guard let u = Auth.auth().currentUser, let mail = u.email else { return "Nicht angemeldet." }
         do {
             _ = try await u.reauthenticate(with: EmailAuthProvider.credential(withEmail: mail, password: alt))
@@ -829,11 +851,13 @@ struct PrivatsphaereEinstellungen: View {
     }
 
     private func setzen(_ felder: [String: Any]) async {
+        guard !Beispielschutz.an else { return }
         do { try await Firestore.firestore().collection("profiles").document(uid).setData(felder, merge: true); fehler = nil }
         catch { fehler = "Ändern fehlgeschlagen." }
     }
 
     private func storyDauer(_ h: Int) {
+        guard !Beispielschutz.an else { return }
         storyStunden = h
         UserDefaults.standard.set(h, forKey: "rp-stdur-\(uid)")
         Task {

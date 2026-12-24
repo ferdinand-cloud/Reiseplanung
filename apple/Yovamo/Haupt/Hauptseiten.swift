@@ -20,6 +20,19 @@ struct Hauptseiten: View {
     @State private var nochmalZaehler: [Reiter: Int] = [:]
     @Environment(KontoModell.self) private var konto
 
+    @State private var neueReise = false
+
+    private func rundgangDanach(_ d: RundgangModell.Danach?) {
+        switch d {
+        case .neueReise:
+            RundgangModell.shared.danach = nil
+            // erst wenn der Rundgang weggefahren ist, sonst verwirft iOS den Bereich
+            Task { try? await Task.sleep(for: .milliseconds(500)); neueReise = true }
+        case .hilfe: reiter = .profil   // öffnet dort die Hilfe (ProfilSeite)
+        case nil: break
+        }
+    }
+
     nonisolated enum Reiter: String, Hashable, Sendable { case karte, entdecken, chats, profil, suche }
     @Environment(\.scenePhase) private var phase
 
@@ -108,7 +121,14 @@ struct Hauptseiten: View {
         .onChange(of: MitteilungenModell.shared.oeffnen) { reiter = .profil }
         // „Dort weiter, wo ich aufgehört habe“ (Web rp-last): Reiter merken und nach kurzer Pause wieder öffnen
         .onChange(of: phase) { _, p in if p == .background { let r = reiter.rawValue; LetzteLage.merken { $0.reiter = r } } }
+        // Rundgang (Rundgang/RundgangModell.swift): einmal nach der ersten Anmeldung; danach „Erste Reise anlegen“ bzw. zurück zur Hilfe
+        .onChange(of: reisen.laedt, initial: true) { _, laedt in
+            if !laedt { RundgangModell.shared.nachAnmeldung(uid: uid, reisen: reisen.reisen) }
+        }
+        .onChange(of: RundgangModell.shared.danach, initial: true) { _, d in rundgangDanach(d) }
+        .sheet(isPresented: $neueReise) { NeueReiseBlatt(uid: uid) { _ in neueReise = false } }
         .onAppear {
+            if RundgangModell.shared.danach != nil || neueReise { return }   // Rundgang bestimmt den Reiter
             guard let r = LetzteLage.beimStart?.reiter.flatMap(Reiter.init(rawValue:)), r != .suche else { return }
             // Karte vorladen wie die Web-App (dort steht die Karte immer): unter dem Logo-Start bleibt der Kartenreiter
             // gewählt, damit Apple ihn einmal aufbaut (Stil, Kacheln, Reise); erst wenn das Logo geht, der zuletzt offene Reiter

@@ -91,6 +91,7 @@ final class OfflineKarten {
     /// Rückmeldungen von MapLibre kommen als @Sendable-Schließungen; über die Grenze gehen nur Werte, die Pakete
     /// holt der Hauptfaden selbst aus `MLNOfflineStorage.shared.packs` (Swift 6: kein Paket über Isolationsgrenzen reichen).
     func starten(_ reise: Reise) {
+        guard !Beispielschutz.gesperrt() else { return }
         guard let g = reise.offlineGebiet, staende[reise.id]?.laeuft != true else { return }
         let id = reise.id, name = reise.name
         staende[id] = Stand(laeuft: true, gesamt: g.kacheln, bisZoom: g.bisZoom, name: name)

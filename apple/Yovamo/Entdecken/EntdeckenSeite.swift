@@ -32,10 +32,20 @@ final class EntdeckenModell {
     /// Beispiel-Beiträge für den Bildvergleich (Vorschau ohne Firebase), nil = normale App
     static var vorschau: [String: [Beitrag]]?
     /// gemeinsam mit der Suche (Empfehlungen der Freunde, renderGs → DC.items)
-    static let shared = EntdeckenModell()
+    /// eigene Fassung für die Beispielreise im Rundgang, damit sich ihre Daten nie mit dem Konto mischen (Beispielschutz)
+    static var shared: EntdeckenModell { Beispielschutz.an ? beispiel : echt }
+    private static let echt = EntdeckenModell()
+    private static let beispiel = EntdeckenModell()
 
     init() {
         if let v = Self.vorschau { freunde = v; oeffentlichBereit = true }
+    }
+
+    /// Beispielreise im Rundgang: Empfehlungen der Beispiel-Freunde
+    func beispielFuellen() {
+        guard Beispielschutz.an, let v = Self.vorschau else { return }
+        freunde = v
+        oeffentlichBereit = true
     }
 
     func starten(ich: String) {

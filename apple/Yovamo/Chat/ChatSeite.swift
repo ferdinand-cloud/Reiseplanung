@@ -110,7 +110,7 @@ struct ChatSeite: View {
         // Nach kurzer Pause (unter 5 Std., Web rp-last „Chats samt offenem Gespräch“): das zuletzt offene Gespräch
         // EINMAL als Startzustand des Stapels setzen (ohne Bewegung) – nie nach einem Zurück erneut öffnen
         .onChange(of: modell.chats.isEmpty, initial: true) { _, leer in
-            guard !leer, !Self.wiederhergestellt else { return }
+            guard !leer, !Self.wiederhergestellt, !Beispielschutz.an else { return }
             Self.wiederhergestellt = true
             guard let l = LetzteLage.beimStart, l.reiter == "chats", let cid = l.chat, modell.chat(cid) != nil, pfad.isEmpty else { return }
             var t = Transaction()
