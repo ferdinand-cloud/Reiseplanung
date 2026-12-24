@@ -180,6 +180,14 @@ struct MitteilungenEinstellungen: View {
             } footer: {
                 Text("Push aufs iPhone, wenn Yovamo geschlossen ist, kommt mit dem Apple-Entwicklerkonto. Die Erlaubnis gilt dann schon.")
             }
+            // Eigener Ton (nur iPhone-App; iOS erlaubt in den iPhone-Einstellungen nur Töne an/aus), Standard Esel
+            Section {
+                MitteilungsTonZeilen()
+            } header: {
+                Text("Ton")
+            } footer: {
+                Text("Gilt für Push-Mitteilungen auf diesem iPhone. Antippen spielt den Ton. „Gefällt mir“ kommt immer ohne Ton.")
+            }
             // wie Web „Was du bekommst“ (ntKindsHTML): in der Liste nichts zum Umschalten, rechts nur der Stand,
             // Tipp öffnet je Art einen Bereich von unten mit dem Schalter (ntkRender)
             Section {
