@@ -1,13 +1,12 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1220** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1221** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
-## Wartet auf deine Entscheidung (4)
+## Wartet auf deine Entscheidung (3)
 
 - [App Check für Web- und iPhone-App vorbereiten](wartet-auf-dich/2026-12-13-app-check.md) – Debug-Token eintragen und App-Check-Metriken (Firestore/Storage) als Screenshot schicken, danach Freigabe zum Erzwingen · Anleitung in docs/APP-CHECK.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2jZfa23fvbFrVSDS5vC6m3)
 - [Repo privat stellen und Mac als Prüfrechner](wartet-auf-dich/2026-12-17-repo-privat-mac-runner.md) – Gesamtplan (Strato entschieden 17.12.) – offen: ÖPNV/Transitous, Freigabe-Weg, Madrid/Chicago · Vorschläge in Projektdatei repo-privat/gesamtplan-2026-12-17.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2UcBiCM9xSu2YEUBwPb6Bi))
 - [Codequalität und Leistung analysieren](wartet-auf-dich/2026-12-19-code-analyse.md) – welche Funde zuerst angegangen werden (Vorschlag Paket 1 „Schnell und billig“) · Vorschläge in docs/analyse-2026-12-19/0-gesamtbericht.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFT6ZuJYVTKvYfo753C5qVV8))
-- [Demo-Rundgang der App neu planen (erst Skript)](wartet-auf-dich/2026-12-24-demo-rundgang-skript.md) – Skript für den neuen Rundgang (Format, Zeitpunkt, Wege, Beispielstadt, Texte) · Vorschläge in Claude Doc https://claude.ai/artifact/U5DLmAYEGAcGuZjuqXvejq · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFEEedXaJGAk7LPy9z7ADNuP)
 
 ## Zu testen am iPhone (143)
 
@@ -164,9 +163,9 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Automatische Titelbilder für Reisen ohne Foto](in-arbeit/2026-12-21-automatische-titelbilder.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFF1gQTvMGKkCmkr9xt6za1s)
 - [Entdecken mit 200 Yovamo-Empfehlungen füllen](in-arbeit/2026-12-24-entdecken-yovamo-empfehlungen.md) – entschieden: 2026-12-24 – offizielles Konto @yovamo, gekennzeichnet „Offiziell“ statt „Beispielkonto“ · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF55KrmHqKkKvXfijPkPnzEC)
 
-## Als Nächstes (0, in dieser Reihenfolge)
+## Als Nächstes (1, in dieser Reihenfolge)
 
-_nichts_
+- [Demo-Rundgang der App neu planen (erst Skript)](offen/2026-12-24-demo-rundgang-skript.md)
 
 ## Später (14)
 
