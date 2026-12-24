@@ -72,6 +72,7 @@ extension KontoModell {
     /// suCreate: erst das Konto, sofort danach den Benutzernamen belegen. Ist er vergeben, wird das neue Konto wieder gelöscht.
     /// Liefert einen Fehlertext und ob er den Benutzernamen betrifft.
     func erstellen(email: String, name: String, passwort: String) async -> (text: String, name: Bool)? {
+        if Beispielschutz.an { return (Beispielschutz.text, false) }
         erstelltGerade = true
         defer { erstelltGerade = false }
         let u: User

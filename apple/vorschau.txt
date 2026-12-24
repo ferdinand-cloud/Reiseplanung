@@ -144,3 +144,8 @@ planer-reise-viel
 planer-planer-viel
 planer-tag-viel
 planer-unterkuenfte-viel
+
+# Rundgang „Was kann Yovamo?“ (24.12.2026)
+rundgang
+rundgang-schluss
+rundgang-frei
