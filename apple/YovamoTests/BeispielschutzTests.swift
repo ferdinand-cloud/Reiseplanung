@@ -1,5 +1,6 @@
 import Testing
 import Foundation
+import UIKit
 import YovamoKern
 @testable import Yovamo
 
@@ -63,6 +64,12 @@ import YovamoKern
         #expect(TeilenVorschau.reisen == nil)
         #expect(TeilenVorschau.story == nil)
         #expect(GespraechModell.vorschau[BeispielDaten.chatId] == nil)
+    }
+
+    /// Aufnahme je Karte und Fotos der Beispielreise sind im App-Paket (sonst zeigte die Karte nur ihr Symbol)
+    @Test func bilderSindDabei() {
+        for k in Rundgang.karten where k.ziel != nil { #expect(UIImage(named: k.bild) != nil, "\(k.bild) fehlt") }
+        for f in BeispielNewYork.fotos { #expect(UIImage(named: "beispiel-" + f) != nil, "beispiel-\(f) fehlt") }
     }
 
     @Test func rolleDerBeispielreise() {

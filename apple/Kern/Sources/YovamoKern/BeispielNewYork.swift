@@ -10,7 +10,9 @@ public enum BeispielNewYork {
     public static let ben = "bsp_ben"
     public static let namen: [(id: String, name: String)] = [(ich, "Du"), (hannah, "Hannah"), (jonas, "Jonas"), (mira, "Mira"), (ben, "Ben")]
     /// Fotos aus dem App-Paket: `bsp:<name>` → Bild `beispiel-<name>` (FotoLader); Quellen in `Yovamo/Rundgang/BILDER.md`
-    public static let fotos = ["bruecke", "park", "highline", "skyline", "parkrand"]
+    public static let fotos = ["bruecke", "highline", "skyline"]
+    /// Bildnachweis; ohne Eintrag gemeinfrei (CC0)
+    public static let nachweis = ["highline": "Foto: Wil Fyfordy, CC BY-SA 4.0", "skyline": "Foto: NevinThompson, CC BY-SA 4.0"]
     public static func foto(_ n: String) -> String { "bsp:" + n }
 
     /// Tag, der schon vorbei ist (Rückblick, Bewerten)
@@ -25,7 +27,7 @@ public enum BeispielNewYork {
         let t = (-1...6).map { Datum.plus(heute, $0) }   // t[0] = Tag 1 … t[6] = Tag 7
         return #"""
         {"id":"bsp_ny","name":"New York und Boston","start":"\#(t[0])","end":"\#(t[6])",
-         "cover":{"mo":"newyork"},
+         "cover":{"mo":"newyork","ph":"mo:newyork"},
          "lists":[{"id":"l_main","n":"Gemerkt"}],
          "orte":[{"id":"o_ny","n":"New York","la":40.7128,"lo":-74.006,"from":"\#(t[0])","to":"\#(t[4])"},
                  {"id":"o_bo","n":"Boston","la":42.3601,"lo":-71.0589,"from":"\#(t[4])","to":"\#(t[6])"}],
@@ -42,7 +44,7 @@ public enum BeispielNewYork {
          "times":{"bsp_p3":"10:00","bsp_s1":"13:00"},
          "legMode":{"\#(t[1])|>bsp_p4":"walk","\#(t[1])|>bsp_p5":"bike"},
          "done":{"bsp_p1":true,"bsp_p2":true,"bsp_p3":true},
-         "photos":{"bsp_p1":["bsp:bruecke","bsp:skyline"],"bsp_p2":["bsp:park","bsp:parkrand"]},
+         "photos":{"bsp_p1":["bsp:bruecke","bsp:skyline"]},
          "rateU":{"bsp_ich":{"bsp_p1":1},"bsp_hannah":{"bsp_p1":1,"bsp_p2":2}},
          "journal":{"\#(t[0])":{"text":"Zu Fuß über die Brücke, danach mit einem Kaffee in den Park.","hl":"Brooklyn Bridge"}}}
         """#

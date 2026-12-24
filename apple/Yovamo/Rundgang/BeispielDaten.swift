@@ -27,16 +27,16 @@ enum BeispielDaten {
             ProfilLader.shared.vorschau(u, p)
         }
         let freunde = [b.hannah, b.jonas, b.mira, b.ben]
-        FreundeModell.shared.vorschau(ich: ich, freunde: freunde)
+        FreundeModell.shared.vorschau(ich: ich, freunde: freunde, mails: [b.ben: "ben@example.com"])
         AnkuendigenModell.shared.vorschau(ich: ich, eigene: [], eingang: [], tipps: [],
                                           gruppen: [Freundesgruppe(id: "bsp_g", name: "Familie", mitglieder: [b.mira])])
         standort()
         chat()
         entdecken()
         TeilenVorschau.reisen = [b.reiseId: reise.roh]
-        if let bild = UIImage(named: "beispiel-skyline") ?? UIImage(named: "beispiel-bruecke") {
+        if let bild = UIImage(named: "beispiel-skyline") {
             TeilenVorschau.story = (bild, "Was für ein Blick!",
-                                    StoryOrt(name: "Top of the Rock", kategorie: "sight", breite: 40.7593, laenge: -73.9794, adresse: "", reise: reise.name))
+                                    StoryOrt(name: "Manhattan Bridge", kategorie: "sight", breite: 40.7075, laenge: -73.9908, adresse: "", reise: reise.name))
         }
     }
 
@@ -99,7 +99,8 @@ enum BeispielDaten {
                                 _ note: String, _ wert: Double) -> Beitrag {
         let roh: [String: JSONWert] = ["n": .text(n), "c": .text(c), "la": .zahl(la), "lo": .zahl(lo), "trip": .text("New York"),
                                        "note": .text(note), "rating": .zahl(wert), "at": .zahl(jetzt - 86_400_000),
-                                       "photos": .liste([.text(BeispielNewYork.foto(foto))])]
+                                       "photos": .liste([.text(BeispielNewYork.foto(foto))]),
+                                       "cr": .liste(BeispielNewYork.nachweis[foto].map { [.text($0)] } ?? [])]
         return Beitrag(id: id, von: von, roh: .objekt(roh))
     }
 
@@ -109,7 +110,7 @@ enum BeispielDaten {
             beitrag("bsp_b1", b.hannah, "Brooklyn Bridge", "sight", 40.7061, -73.9969, "bruecke", "Früh am Morgen ist kaum jemand da.", 1),
             beitrag("bsp_b2", b.hannah, "High Line", "sight", 40.7480, -74.0048, "highline", "Vom Norden nach Süden laufen.", 1),
         ]
-        let jonas = [beitrag("bsp_b3", b.jonas, "Central Park", "park", 40.7712, -73.9742, "park", "Am besten mit dem Rad.", 2)]
+        let jonas = [beitrag("bsp_b3", b.jonas, "Manhattan Bridge", "aussicht", 40.7075, -73.9908, "skyline", "Zu Fuß rüber, kurz vor Sonnenuntergang.", 2)]
         EntdeckenModell.vorschau = [b.hannah: hannah, b.jonas: jonas]
         EntdeckenModell.shared.beispielFuellen()
     }

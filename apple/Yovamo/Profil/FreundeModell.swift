@@ -117,9 +117,9 @@ final class FreundeModell {
     func beziehung(_ uid: String) -> Freundeskreis.Beziehung { kreis.beziehung(uid) }
 
     /// Vorschau ohne Firebase (Bildvergleich): feste Freunde
-    func vorschau(ich: String, freunde: [String], anfragen: [String] = []) {
+    func vorschau(ich: String, freunde: [String], anfragen: [String] = [], mails: [String: String] = [:]) {
         uid = ich
-        kreis = Freundeskreis(zuMir: freunde.map { Folgen(von: $0, an: ich, stand: "ok") } + anfragen.map { Folgen(von: $0, an: ich, stand: "req") },
+        kreis = Freundeskreis(zuMir: freunde.map { Folgen(von: $0, an: ich, stand: "ok", vonMail: mails[$0] ?? "") } + anfragen.map { Folgen(von: $0, an: ich, stand: "req") },
                               vonMir: freunde.map { Folgen(von: ich, an: $0, stand: "ok") })
         bereit = true
     }

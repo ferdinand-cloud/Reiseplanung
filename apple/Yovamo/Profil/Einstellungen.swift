@@ -432,6 +432,9 @@ struct HilfeEinstellungen: View {
                     EinstellungsZeile(titel: "Was kann Yovamo?", symbol: "sparkles.rectangle.stack", unter: "Kurzer Rundgang mit einer Beispielreise")
                 }
                 .foregroundStyle(Farbe.text)
+            } footer: {
+                // Namensnennung nach CC BY-SA (Rundgang/BILDER.md)
+                Text("Fotos im Rundgang, verkleinert: [High Line](https://commons.wikimedia.org/wiki/File:Highline_02.jpg) von Wil Fyfordy, [Manhattan bei Sonnenuntergang](https://commons.wikimedia.org/wiki/File:Brooklyn_Bridge_and_Lower_Manhattan_at_sunset_from_the_Manhattan_Bridge,_New_York_City,_October_2024_%281%29.jpg) von NevinThompson, beide [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.de).")
             }
             Section {
                 // Web: s-fb „Hilfe und Feedback“ (fbFormHTML)
