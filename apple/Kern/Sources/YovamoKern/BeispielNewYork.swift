@@ -40,6 +40,7 @@ public enum BeispielNewYork {
                   "\#(t[2])":["bsp_p6","bsp_p7"],
                   "\#(t[5])":["bsp_p8"]},
          "times":{"bsp_p3":"10:00","bsp_s1":"13:00"},
+         "legMode":{"\#(t[1])|>bsp_p4":"walk","\#(t[1])|>bsp_p5":"bike"},
          "done":{"bsp_p1":true,"bsp_p2":true,"bsp_p3":true},
          "photos":{"bsp_p1":["bsp:bruecke","bsp:skyline"],"bsp_p2":["bsp:park","bsp:parkrand"]},
          "rateU":{"bsp_ich":{"bsp_p1":1},"bsp_hannah":{"bsp_p1":1,"bsp_p2":2}},

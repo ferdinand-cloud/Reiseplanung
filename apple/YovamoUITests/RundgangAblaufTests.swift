@@ -144,6 +144,6 @@ final class RundgangAblaufTests: XCTestCase {
 
     @MainActor func testProbenBeobachter() {
         proben([("beobachterstart", "Hannah"), ("beobachtertag", "High Line"), ("beobachterfoto", "Brooklyn Bridge"),
-                ("beobachtermitteilungen", "Gefällt mir"), ("beobachtermerken", "High Line")])
+                ("beobachtermitteilungen", "Gefällt mir"), ("beobachtermerken", "Für meine Reisen merken")])
     }
 }

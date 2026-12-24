@@ -95,8 +95,8 @@ struct RundgangProbe: View {
         switch ziel {
         case .planer, .flug: .planer
         case .unterkuenfte: .unterkuenfte
-        case .tagesplan, .etappe, .platzhalter, .beobachterTag, .beobachterMerken: .tag(heute)
-        case .ortFotos, .sichtbarkeit, .bewerten, .beobachterFoto: .tag(BeispielNewYork.gestern(heute))
+        case .tagesplan, .platzhalter, .beobachterTag, .beobachterMerken: .tag(heute)
+        case .etappe, .ortFotos, .sichtbarkeit, .bewerten, .beobachterFoto: .tag(BeispielNewYork.gestern(heute))
         default: nil
         }
     }
@@ -117,8 +117,9 @@ struct RundgangProbe: View {
         case .neueReise: NeueReiseBlatt(uid: ich)
         case .flug: FlugBlatt(reise: r, flug: r.fluege.first) { a in Task { await modell.aendern(a) } }
         case .etappe:
-            let s = r.echteStopps(heute)
-            if s.count > 1 { EtappenMenue(etappe: Etappe(von: s[0], nach: s[1], tag: heute, uhr: nil), reise: r) }
+            // gestern: mit Bahn und Bus, dort gibt es Verbindungen zu sehen
+            let t = BeispielNewYork.gestern(heute), s = r.echteStopps(t)
+            if s.count > 1 { EtappenMenue(etappe: Etappe(von: s[0], nach: s[1], tag: t, uhr: nil), reise: r) }
         case .platzhalter:
             if let p = r.orte["bsp_s1"] { PlatzhalterBlatt(reise: r, platzhalter: p, tag: heute) }
         case .ortFotos, .sichtbarkeit, .beobachterFoto: ort(r, "bsp_p1", BeispielNewYork.gestern(heute))
