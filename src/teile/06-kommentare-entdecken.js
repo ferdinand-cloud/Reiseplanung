@@ -432,14 +432,16 @@ function dcMerge(){
   if(sel) renderCard(); if(jp && !jp.view && !$("jPop").hidden && !(document.activeElement && /^(cmIn|nText)$/.test(document.activeElement.id))) renderJPop();
 }
 /* Öffentliche Empfehlungen laden: rund um die Reise über Geohash-Zellen (9 Abfragen), sonst die neuesten */
-var PUB = {items:[], key:"", busy:false, err:"", at:0}, PUBHIDE = null;
+/* PUB.lim: „Inspiration“ lädt die neuesten 100, kurz vor dem Ende des Feeds je 100 weitere (dcNachladen, Ferdinand 24.12.2026: 200+ Yovamo-Empfehlungen zum Durchscrollen) */
+var PUB = {items:[], key:"", busy:false, err:"", at:0, lim:100}, PUBHIDE = null;
 function pubHidden(){ if(!PUBHIDE){ try { PUBHIDE = JSON.parse(lsGet("rp-pubhide") || "{}") || {}; } catch(e){ PUBHIDE = {}; } } return PUBHIDE; }
 function pubCells(C){ var out = {}; [-1, 0, 1].forEach(function(dy){ [-1, 0, 1].forEach(function(dx){ out[geohash(C.la + dy*0.176, C.lo + dx*0.352, 4)] = 1; }); }); return Object.keys(out); }
 function pubLoad(force){
   if(!fbDb || !acct.user) return; var tg = dcTgt(), C = tg && !tg.wide && tg.C, here = !!C, key = here ? pubCells(C).join(",") : "neu";
+  if(!here) key = "neu:"+PUB.lim;
   if(force) lqOff("pub"); if(LQ.pub && LQ.pub.key===key) return;
   PUB.key = key; PUB.busy = true; PUB.err = ""; var me = acct.user.uid;
-  var qs = here ? pubCells(C).map(function(c){ return pubCol().where("gh", ">=", c).where("gh", "<", c+"~").limit(80); }) : [pubCol().orderBy("at", "desc").limit(100)];
+  var qs = here ? pubCells(C).map(function(c){ return pubCol().where("gh", ">=", c).where("gh", "<", c+"~").limit(80); }) : [pubCol().orderBy("at", "desc").limit(PUB.lim)];
   lqOn("pub", key, qs, function(res){
     if(PUB.key!==key) return; var seen = {}, out = [];
     res.forEach(function(q){ q.docs.forEach(function(d){ var v = d.data(); if(!v || !v.by || v.by===me || seen[d.id]) return; seen[d.id] = 1;
@@ -631,8 +633,8 @@ function dcCatMenu(){
 function dcList(allCats){
   var tg = dcTgt(), hid = pubHidden(), list = dcSrc==="abos" ? ABP.items.filter(function(r){ return !hid[r.pid] && !isFriendU(r.by) && !isBlocked(r.by); }) : DC.items.filter(dcShowFriend);
   if(dcSrc==="all") PUB.items.forEach(function(r){ if(!hid[r.pid] && dcShowFriend(r) && !list.some(function(x){ return x.key===r.key; })) list.push(r); });
-  // lokale Beispiele nur, solange keine Demo-Konten (pub.demo) geladen sind – sonst stünde dasselbe doppelt da
-  if(dcDemoOn() && !PUB.items.concat(ABP.items).some(function(r){ return r.demo; })) dcDemo().forEach(function(r){ DC.byKey[r.key] = r; if(dcSrc==="all" || (dcSrc==="friends" && !r.pub)) list.push(r); });
+  // lokale Beispiele nur, solange keine Demo-Konten (pub.demo) oder offiziellen Yovamo-Empfehlungen (pub.off) geladen sind – sonst stünde dasselbe doppelt da
+  if(dcDemoOn() && !PUB.items.concat(ABP.items).some(function(r){ return r.demo || r.off; })) dcDemo().forEach(function(r){ DC.byKey[r.key] = r; if(dcSrc==="all" || (dcSrc==="friends" && !r.pub)) list.push(r); });
   if(tg && tg.z) list = list.filter(function(r){ return r.la && zielHas(tg.t, {la:+r.la, lo:+r.lo}); });
   else if(tg && tg.C) list = list.filter(function(r){ return r.la && dist(tg.C, r) < 40000; });
   if(!allCats) list = list.filter(function(r){ return dcCatOk(r.c); });
@@ -675,13 +677,13 @@ function dcInfoHTML(r){
      eine Zeile Bewertung · Art · Adresse, Zitat, Person klein darunter (mit „Beispielkonto“ als Text), Foto-Nachweis leise. Keine Flächen hinter Text. */
   var tg = dcTgt(), A = dcAvg(r), RR = RATES.filter(function(x){ return x[0]===r.rating; })[0], dd = tg && tg.C && r.la ? dist(tg.C, r) : null;
   var sub = [CATNAME[r.c], r.addr, dd!=null && dd > 2000 && !tg.z ? fmtDist(dd)+" vom Reiseziel" : ""].filter(Boolean).join(" · ");
-  var wer = [r.pub ? "öffentlich" : "Freund", r.demo ? "" : r.trip, r.at ? new Date(r.at).toLocaleDateString("de-DE", {month:"short", year:"numeric"}) : ""].filter(Boolean).join(" · ");
+  var wer = r.off ? [r.trip].filter(Boolean).join("") : [r.pub ? "öffentlich" : "Freund", r.demo ? "" : r.trip, r.at ? new Date(r.at).toLocaleDateString("de-DE", {month:"short", year:"numeric"}) : ""].filter(Boolean).join(" · ");
   return "<div class=\"dc-name\"><b>"+esc(r.n)+"</b></div>"+
     "<div class=\"dc-l2\">"+(A ? "<button type=\"button\" class=\"dc-avg\" data-act=\"dcrate\" data-k=\""+esc(r.key)+"\" aria-label=\"Bewertung "+A.R[1]+(A.n > 1 ? ", "+A.n+" Bewertungen" : "")+"\"><i>"+A.R[1]+"</i>"+(A.n > 1 ? "<small>("+A.n+")</small>" : "")+"</button>" : RR ? "<i class=\"dc-rt\">"+RR[1]+"</i>" : "")+
     (sub ? "<small class=\"dc-sub\">"+esc(sub)+"</small>" : "")+"</div>"+
     dcTxtHTML(r)+
     "<div class=\"dc-who\""+pfoA(r.by)+"><span class=\"dc-av\">"+esc(((r.fname||"?")[0]||"?").toUpperCase())+"</span><b>"+esc(atn(r.fname||"Freund"))+"</b><small>"+
-      (r.demo ? "<span class=\"dc-demo\">"+(r.pid ? "Beispielkonto" : "Beispiel – nur zum Ausprobieren")+"</span> · " : "")+esc(wer)+(r.hl ? " · <span class=\"dc-hl\" aria-label=\"Highlight\">★</span>" : "")+"</small></div>"+
+      (r.off ? "<span class=\"dc-demo dc-off\">Offiziell</span> · " : r.demo ? "<span class=\"dc-demo\">"+(r.pid ? "Beispielkonto" : "Beispiel – nur zum Ausprobieren")+"</span> · " : "")+esc(wer)+(r.hl ? " · <span class=\"dc-hl\" aria-label=\"Highlight\">★</span>" : "")+"</small></div>"+
     dcCrHTML(r);
 }
 // Urheber und Lizenz der Fotos (Demo-Konten mit Wikimedia-Fotos, Feld cr je Foto; CC BY/BY-SA verlangen die Nennung)
@@ -744,8 +746,12 @@ function dcFill(){
     else if(!near && ph.hasAttribute("data-on")){ ph.innerHTML = ""; ph.removeAttribute("data-on"); } });
   f.querySelectorAll(".dc-reel").forEach(function(el, i){ if(Math.abs(i - idx) <= 1) dcClampChk(el); });
   [idx, idx+1].forEach(function(i){ if(DCL[i]) spotLoad(DCL[i]); });
+  dcNachladen(idx);
   dcVidPlace(); dcVidSync();
 }
+// Inspiration: 5 Beiträge vor dem Ende die nächsten 100 öffentlichen nachladen (nur wenn die letzte Abfrage voll war)
+function dcNachladen(idx){ if(dcSrc!=="all" || PUB.busy || !LQ.pub || String(PUB.key).indexOf("neu:")!==0 || idx < DCL.length - 5 || PUB.items.length < PUB.lim - 5 || PUB.lim >= 1000) return;
+  PUB.lim += 100; pubLoad(); }
 function renderDc(){
   var el = $("dcView"); if(!el || (SWP.keep==="dcView" && el.firstChild)) return;
   var tg = dcTgt(), tc = tg ? tripColor(tg.id) : "var(--accent)";

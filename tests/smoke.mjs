@@ -3521,6 +3521,22 @@ await test("Entdecken: Demo-Konten mit „Beispielkonto“ und Foto-Nachweis, lo
   await rp(`PUB.items = []; lsSet("rp-dcdemo", "0"); DCSIG = ""; fbDb = null; dcScope = "here"; closeDcPage(); true`);
 });
 
+await test("Entdecken: offizielle Yovamo-Empfehlungen mit „Offiziell“, Profilkopf, Inspiration lädt ab 100 nach", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; FR.friends = []; dcSrc = "all"; dcScope = "all"; dcCat = {}; lsSet("rp-dccat", ""); lsSet("rp-dcdemo", "1");
+    PUB.items = []; for(var i = 0; i < 100; i++) PUB.items.push({by:"yovamo", pid:"yovamo_x"+i, key:"yovamo/x"+i, fname:"Yovamo", name:"Yovamo", n:"Ort "+i, c:"sight", la:48.85 + i/1000, lo:2.29, addr:"Paris", rating:2, hl:false, note:"Tipp "+i, photos:[], cr:["Foto: Anna · CC BY-SA 4.0"], trip:"Paris", off:1, pub:1, cm:[], at:Date.now() - i*1000});
+    PUB.items.forEach(function(r){ DC.byKey[r.key] = r; }); DC.at = Date.now(); window.__nach = 0; PUB.lim = 100; PUB.key = "neu:100"; PUB.busy = false; LQ.pub = {key:"neu:100", un:[]};
+    pubLoad = function(){ window.__nach++; }; openDcPage(); DCSIG = ""; renderDc(); true`); await page.waitForTimeout(400);
+  ok(await rp(`DCL.length===100 && DCL.every(function(r){ return !(r.demo && !r.pid); })`), "Lokale Beispiele erscheinen trotz offizieller Empfehlungen");
+  const inf = await page.locator("#dcView .dc-reel[data-k='yovamo/x0'] .dc-info").innerText();
+  ok(inf.includes("Offiziell · Paris") && inf.includes("Foto: Anna · CC BY-SA 4.0") && !inf.includes("Beispielkonto") && !inf.includes("öffentlich"), "Kennzeichen „Offiziell“ fehlt: "+inf);
+  await shot("entdecken-yovamo");
+  ok(await rp(`window.__nach = 0; dcNachladen(10); window.__nach===0 && PUB.lim===100`), "Lädt schon am Anfang nach");
+  ok(await rp(`dcNachladen(96); window.__nach===1 && PUB.lim===200`), "Lädt kurz vor dem Ende nicht nach");
+  ok(await rp(`PFO = {uid:"yovamo", prof:{name:"Yovamo", nameLower:"yovamo", creator:true, off:true}, items:[], busy:false}; var h = pfoHead(); PFO = null; /Offiziell/.test(h) && !/Creator|Beispielkonto/.test(h)`), "Profilkopf zeigt nicht „Offiziell“");
+  await rp(`delete LQ.pub; PUB.items = []; PUB.lim = 100; lsSet("rp-dcdemo", "0"); DCSIG = ""; fbDb = null; dcScope = "here"; closeDcPage(); true`);
+});
+
 await test("Entdecken: nach Kategorien filtern (Mehrfachauswahl, kombinierbar mit Reise/Inspiration)", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; FR.friends = [{uid:"u_anna", name:"anna"}]; lsSet("rp-dcdemo", "0"); dcCat = {}; lsSet("rp-dccat", "");

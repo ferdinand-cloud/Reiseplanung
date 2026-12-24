@@ -29,6 +29,9 @@ const [f] = await bucket.getFiles({ prefix: "pub/demo_hannah/" }); ok(f.length >
 ok((await db.doc("profiles/demo_mira").get()).data().demo === true && (await db.doc("usernames/mira.beispiel").get()).data().uid === "demo_mira", "Profil + Benutzername");
 ok((await db.doc("hls/demo_tom/items/demo_a").get()).data().ph.length >= 1, "Highlight");
 lauf("anlegen"); ok((await db.collection("pub").where("demo", "==", 1).get()).size === N, "zweimal anlegen = nichts doppelt");
+lauf("beitraege-entfernen");
+ok((await db.collection("pub").where("demo", "==", 1).get()).size === 0 && (await db.doc("profiles/demo_jonas").get()).exists && (await db.doc("hls/demo_tom/items/demo_a").get()).exists, "nur Beiträge entfernt, Konten bleiben");
+const [fb] = await bucket.getFiles({ prefix: "pub/demo_" }); ok(fb.length === 0, "Beitragsfotos weg");
 lauf("entfernen");
 ok((await db.collection("pub").where("demo", "==", 1).get()).size === 0 && !(await db.doc("profiles/demo_jonas").get()).exists && !(await db.doc("usernames/jonas.beispiel").get()).exists, "entfernt");
 const [f2] = await bucket.getFiles({ prefix: "pub/demo_" }); ok(f2.length === 0, "Storage leer");

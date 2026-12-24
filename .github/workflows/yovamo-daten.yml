@@ -1,0 +1,29 @@
+# Lage und Fotos für die offiziellen Yovamo-Empfehlungen (tools/yovamo) aus Wikipedia/Commons holen und in DIESEN Zweig legen.
+# Nur lesen bei Wikipedia, schreibt nichts in Firebase. Nur auf dem Arbeitszweig des Threads (Wikimedia drosselt die Cloud-Umgebung).
+name: Yovamo-Daten holen
+on:
+  push:
+    branches: ["claude/project-thread-y1udc7"]
+    paths: ["tools/yovamo/orte.mjs", "tools/yovamo/auswahl.json", "tools/yovamo/aufloesen.mjs", "tools/yovamo/uebersicht.mjs", ".github/workflows/yovamo-daten.yml"]
+permissions:
+  contents: write
+jobs:
+  holen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - run: node tools/yovamo/aufloesen.mjs
+      - name: Kontaktbogen zum Prüfen
+        working-directory: tools/yovamo
+        run: npm ci && node uebersicht.mjs
+      - name: Daten in den Zweig
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tools/yovamo/daten.json tools/yovamo/uebersicht.jpg
+          git diff --cached --quiet || git commit -m "Yovamo-Daten aus Wikipedia/Commons geholt"
+          git push
