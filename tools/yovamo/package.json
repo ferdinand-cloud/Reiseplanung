@@ -1,0 +1,11 @@
+{
+  "name": "reiseplan-yovamo-empfehlungen",
+  "private": true,
+  "description": "Offizielle Empfehlungen der App (Konto @yovamo) für Entdecken anlegen oder entfernen (Ferdinand 24.12.2026). Läuft nur als GitHub Action mit Freigabe, Test gegen den Emulator.",
+  "type": "module",
+  "engines": { "node": "22" },
+  "dependencies": {
+    "firebase-admin": "^14.5.1",
+    "sharp": "^0.34.4"
+  }
+}

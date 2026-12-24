@@ -5,7 +5,8 @@ import { writeFileSync, readFileSync, existsSync } from "node:fs";
 import { STAEDTE } from "./orte.mjs";
 const UA = { "User-Agent": "YovamoEmpfehlungen/1.0 (https://github.com/ferdinand-cloud/Reiseplanung)" };
 const WP = "https://en.wikipedia.org/w/api.php", CO = "https://commons.wikimedia.org/w/api.php";
-export const FREI = /^(CC0|CC BY(-SA)? [0-9.]+|CC BY(-SA)?|Public domain|PD.*|Attribution)$/i;
+// frei = Nutzung mit Namensnennung erlaubt, auch gewerblich (CC BY/BY-SA inkl. Länderfassungen, CC0, gemeinfrei, Free Art License, KOGL Typ 1); GFDL nicht (verlangt den ganzen Lizenztext)
+export const FREI = /^(CC0( 1\.0)?|CC BY(-SA)?( [0-9.]+( [a-z]{2,3})?)?|Public domain|PD.*|Attribution|FAL|Free Art License|KOGL Type 1)$/i;
 const warte = (ms) => new Promise((r) => setTimeout(r, ms));
 async function hole(u) {
   for (let k = 0; k < 6; k++) { await warte(k ? 8000 * k : 500); const r = await fetch(u, { headers: UA }); if (r.status === 429) continue; if (!r.ok) throw new Error(r.status + " " + u); return r.json(); }
@@ -19,7 +20,7 @@ const alle = STAEDTE.flatMap((s) => s.orte.map((o) => ({ s, o, key: s.k + "_" + 
 const out = [];
 for (let i = 0; i < alle.length; i += 20) {
   const teil = alle.slice(i, i + 20);
-  const q = new URLSearchParams({ action: "query", format: "json", formatversion: "2", redirects: "1", prop: "coordinates|pageimages", piprop: "name", pilicense: "free", titles: teil.map((x) => x.o[1]).join("|") });
+  const q = new URLSearchParams({ action: "query", format: "json", formatversion: "2", redirects: "1", prop: "coordinates|pageimages", colimit: "max", pilimit: "max", piprop: "name", pilicense: "free", titles: teil.map((x) => x.o[1]).join("|") });
   const d = await hole(WP + "?" + q);
   const umleit = {}; for (const r of [...(d.query.normalized || []), ...(d.query.redirects || [])]) umleit[r.from] = r.to;
   const seiten = {}; for (const p of d.query.pages) seiten[p.title] = p;
@@ -35,23 +36,43 @@ for (let i = 0; i < alle.length; i += 20) {
     out.push(z);
   }
 }
-// Lizenz, Urheber, Bildadresse je Foto (Commons), 40 je Abfrage
-for (let i = 0; i < out.length; i += 40) {
-  const teil = out.slice(i, i + 40).filter((z) => z.datei);
-  const q = new URLSearchParams({ action: "query", format: "json", formatversion: "2", redirects: "1", prop: "imageinfo", iiprop: "url|extmetadata|mime|size", iiurlwidth: "1280", titles: teil.map((z) => z.datei).join("|") });
-  const d = await hole(CO + "?" + q);
-  const umleit = {}; for (const r of [...(d.query.normalized || []), ...(d.query.redirects || [])]) umleit[r.from] = r.to;
-  const seiten = {}; for (const p of d.query.pages) seiten[p.title] = p;
-  for (const z of teil) {
-    let t = z.datei; while (umleit[t]) t = umleit[t];
-    const ii = seiten[t]?.imageinfo?.[0]; if (!ii) { z.fehler.push("Foto nicht auf Commons"); continue; }
-    const m = ii.extmetadata || {};
-    Object.assign(z, { datei: t, url: ii.thumburl || ii.url, mime: ii.mime, w: ii.width, h: ii.height,
-      lizenz: text(m.LicenseShortName?.value), autor: (text(m.Artist?.value) || text(m.Credit?.value)).slice(0, 80) || "unbekannt",
-      quelle: "https://commons.wikimedia.org/wiki/" + encodeURIComponent(t.replace(/ /g, "_")) });
-    if (!FREI.test(z.lizenz)) z.fehler.push("Lizenz " + z.lizenz);
-    if (!/^image\/(jpeg|png|webp)$/.test(z.mime)) z.fehler.push("Format " + z.mime);
+// Lizenz, Urheber, Bildadresse je Foto (Commons)
+async function infos(titel) {
+  const res = {};
+  for (let i = 0; i < titel.length; i += 10) {
+    const q = new URLSearchParams({ action: "query", format: "json", formatversion: "2", redirects: "1", prop: "imageinfo", iiprop: "url|extmetadata|mime|size", iiurlwidth: "1280", titles: titel.slice(i, i + 10).join("|") });
+    const d = await hole(CO + "?" + q);
+    const umleit = {}; for (const r of [...(d.query?.normalized || []), ...(d.query?.redirects || [])]) umleit[r.from] = r.to;
+    const seiten = {}; for (const p of d.query?.pages || []) seiten[p.title] = p;
+    for (const t0 of titel.slice(i, i + 10)) {
+      let t = t0; while (umleit[t]) t = umleit[t];
+      const ii = seiten[t]?.imageinfo?.[0]; if (!ii) { res[t0] = null; continue; }
+      const m = ii.extmetadata || {};
+      res[t0] = { datei: t, url: ii.thumburl || ii.url, mime: ii.mime, w: ii.width, h: ii.height,
+        lizenz: text(m.LicenseShortName?.value), autor: (text(m.Artist?.value) || text(m.Credit?.value)).slice(0, 80) || "unbekannt",
+        quelle: "https://commons.wikimedia.org/wiki/" + encodeURIComponent(t.replace(/ /g, "_")) };
+    }
   }
+  return res;
+}
+const NICHT = /logo|map|karte|plan|coat of arms|wappen|sign\b|diagram|\.svg$/i;
+const gut = (x) => x && FREI.test(x.lizenz) && /^image\/jpeg$/.test(x.mime) && Math.max(x.w, x.h) >= 1000 && !NICHT.test(x.datei);
+const I = await infos([...new Set(out.filter((z) => z.datei).map((z) => z.datei))]);
+for (const z of out) {
+  let x = z.datei ? I[z.datei] : null;
+  // Hauptbild ungeeignet (Logo, unfreie Lizenz, zu klein, nicht auf Commons): erstes passendes Foto aus der Commons-Suche
+  if (!gut(x) && !ERSATZ[z.key]) {
+    const q = new URLSearchParams({ action: "query", format: "json", list: "search", srnamespace: "6", srlimit: "15", srsearch: z.wiki + " filetype:bitmap" });
+    const titel = ((await hole(CO + "?" + q)).query?.search || []).map((s) => s.title).filter((t) => /\.jpe?g$/i.test(t) && !NICHT.test(t));
+    const kand = await infos(titel);
+    const y = titel.map((t) => kand[t]).find(gut);
+    if (y) { x = y; z.gesucht = 1; }
+  }
+  if (!x) { z.fehler.push(z.datei ? "Foto nicht auf Commons" : "kein Foto"); continue; }
+  z.fehler = z.fehler.filter((f) => f !== "kein Foto");
+  Object.assign(z, x);
+  if (!FREI.test(z.lizenz)) z.fehler.push("Lizenz " + z.lizenz);
+  if (!/^image\/jpeg$/.test(z.mime)) z.fehler.push("Format " + z.mime);
 }
 writeFileSync(ZIEL, "[\n" + out.map((z) => JSON.stringify(z)).join(",\n") + "\n]\n");
 const schlecht = out.filter((z) => z.fehler.length);
