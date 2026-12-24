@@ -4,7 +4,7 @@ name: Yovamo-Daten holen
 on:
   push:
     branches: ["claude/project-thread-y1udc7"]
-    paths: ["tools/yovamo/orte.mjs", "tools/yovamo/auswahl.json", "tools/yovamo/aufloesen.mjs", ".github/workflows/yovamo-daten.yml"]
+    paths: ["tools/yovamo/orte.mjs", "tools/yovamo/auswahl.json", "tools/yovamo/aufloesen.mjs", "tools/yovamo/uebersicht.mjs", ".github/workflows/yovamo-daten.yml"]
 permissions:
   contents: write
 jobs:
@@ -17,10 +17,13 @@ jobs:
         with:
           node-version: 22
       - run: node tools/yovamo/aufloesen.mjs
+      - name: Kontaktbogen zum Prüfen
+        working-directory: tools/yovamo
+        run: npm ci && node uebersicht.mjs
       - name: Daten in den Zweig
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add tools/yovamo/daten.json
+          git add tools/yovamo/daten.json tools/yovamo/uebersicht.jpg
           git diff --cached --quiet || git commit -m "Yovamo-Daten aus Wikipedia/Commons geholt"
           git push

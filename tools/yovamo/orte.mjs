@@ -95,7 +95,7 @@ export const STAEDTE = [
  { s: "Dubai", k: "dxb", orte: [
   ["burjkhalifa", "Burj Khalifa", "Burj Khalifa", "aussicht", 2, 25.1972, 55.2744, "Zum Sonnenuntergang ist es oben am schönsten, dafür früh reservieren."],
   ["fountain", "Dubai Fountain", "Dubai Fountain", "erlebnis", 6, 25.1955, 55.2753, "Abends tanzen die Fontänen zu Musik, die Vorführung ist kostenlos und wiederholt sich regelmäßig."],
-  ["alfahidi", "Al Fahidi Historical Neighbourhood", "Al Fahidi", "sight", 6, 25.2637, 55.3003, "Altes Viertel mit Windtürmen und kleinen Museen. Danach mit dem Abra-Boot über den Creek."],
+  ["creek", "Dubai Creek", "Dubai Creek", "erlebnis", 6, 25.2640, 55.3070, "Mit dem Abra-Boot für wenig Geld zwischen Bur Dubai und Deira übersetzen, danach in die Souks."],
   ["goldsouk", "Dubai Gold Souk", "Gold Souk", "shop", 3, 25.2697, 55.2970, "Schaufenster voller Gold, auch nur zum Schauen interessant. Liegt direkt neben dem Gewürzsouk."],
   ["frame", "Dubai Frame", "Dubai Frame", "aussicht", 3, 25.2355, 55.3003, "Riesiger Bilderrahmen mit Blick auf das alte und das neue Dubai, oben mit Glasboden."],
   ["future", "Museum of the Future", "Museum of the Future", "kultur", 6, 25.2192, 55.2817, "Das Gebäude allein ist schon ein Erlebnis. Tickets vorab mit Zeitfenster buchen."],
@@ -127,7 +127,7 @@ export const STAEDTE = [
  ]},
  { s: "Hongkong", k: "hkg", orte: [
   ["peak", "Victoria Peak", "Victoria Peak", "aussicht", 1, 22.2759, 114.1455, "Mit der Peak Tram hoch, zu Fuß über den Lugard Road Rundweg – der Blick über die Skyline ist der beste."],
-  ["starferry", "Star Ferry", "Star Ferry", "erlebnis", 2, 22.2935, 114.1688, "Für wenig Geld über den Victoria Harbour, abends mit der beleuchteten Skyline."],
+  ["starferry", "Tsim Sha Tsui Ferry Pier", "Star Ferry", "erlebnis", 2, 22.2935, 114.1688, "Für wenig Geld über den Victoria Harbour, abends mit der beleuchteten Skyline."],
   ["avenue", "Avenue of Stars, Hong Kong", "Avenue of Stars", "aussicht", 6, 22.2930, 114.1747, "Promenade in Tsim Sha Tsui mit Blick auf Hong Kong Island, abends mit Lichtershow."],
   ["templestreet", "Temple Street, Hong Kong", "Temple Street Night Market", "shop", 6, 22.3070, 114.1700, "Nachtmarkt mit Garküchen. Erst ab dem frühen Abend richtig lebendig."],
   ["bigbuddha", "Tian Tan Buddha", "Big Buddha", "sight", 1, 22.2540, 113.9049, "Mit der Seilbahn Ngong Ping 360 hinauf, bei klarer Sicht ein Erlebnis. Danach ins Kloster Po Lin."],
@@ -140,7 +140,7 @@ export const STAEDTE = [
   ["opera", "Sydney Opera House", "Sydney Opera House", "sight", 1, -33.8568, 151.2153, "Eine Führung oder ein Konzert lohnt sich. Der schönste Blick ist von Mrs Macquarie's Chair."],
   ["harbourbridge", "Sydney Harbour Bridge", "Harbour Bridge", "aussicht", 2, -33.8523, 151.2108, "Zu Fuß über den Gehweg ist kostenlos. Vom Pylon Lookout sieht man auf die Oper."],
   ["bondi", "Bondi Beach", "Bondi Beach", "erlebnis", 2, -33.8908, 151.2743, "Nur zwischen den Flaggen schwimmen. Morgens kommen die Surfer, später wird es voll."],
-  ["coogee", "Bondi to Coogee Walk", "Bondi to Coogee Walk", "park", 1, -33.9000, 151.2700, "Küstenweg über Klippen und Buchten, etwa sechs Kilometer. Unterwegs in Bronte baden."],
+  ["agnsw", "Art Gallery of New South Wales", "Art Gallery of NSW", "kultur", 6, -33.8688, 151.2173, "Eintritt in die Sammlung frei. Der neue Bau Sydney Modern blickt über die Woolloomooloo Bay."],
   ["botanic", "Royal Botanic Garden, Sydney", "Royal Botanic Garden", "park", 6, -33.8642, 151.2166, "Direkt am Hafen neben der Oper, Eintritt frei. Ideal für eine Pause."],
   ["rocks", "The Rocks, Sydney", "The Rocks", "park", 6, -33.8599, 151.2090, "Ältestes Viertel der Stadt mit Pubs und Wochenendmarkt."],
   ["manly", "Manly, New South Wales", "Manly", "erlebnis", 6, -33.7969, 151.2840, "Mit der Fähre ab Circular Quay hin – die Fahrt durch den Hafen ist schon die halbe Freude."],

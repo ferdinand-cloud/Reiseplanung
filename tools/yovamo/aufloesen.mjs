@@ -85,13 +85,16 @@ const I = await infos([...new Set(out.flatMap((z) => z.kand))]);
 for (const z of out) {
   const hand = ERSATZ[z.key];
   let x = hand ? I[hand] : z.kand.map((t) => I[t]).find(gut);
+  if (!x) z.abgelehnt = z.kand.map((t) => { const y = I[t]; return t + " → " + (y ? [y.lizenz, y.mime, Math.max(y.w, y.h)].join(" ") : "fehlt"); });
   // kein passendes Bild (Logo, unfreie Lizenz, zu klein, nicht auf Commons): erstes passendes Foto aus der Commons-Suche
   if (!x) {
-    const q = new URLSearchParams({ action: "query", format: "json", list: "search", srnamespace: "6", srlimit: "20", srsearch: z.wiki + " " + z.stadt });
-    const titel = ((await hole(CO + "?" + q)).query?.search || []).map((s) => s.title).filter((t) => /\.jpe?g$/i.test(t) && !NICHT.test(t));
-    const kand = await infos(titel);
-    x = titel.map((t) => kand[t]).find(gut);
-    if (x) z.gesucht = 1;
+    for (const such of [z.n + " " + z.stadt, z.wiki]) {
+      const q = new URLSearchParams({ action: "query", format: "json", list: "search", srnamespace: "6", srlimit: "20", srsearch: such + " filetype:bitmap" });
+      const titel = ((await hole(CO + "?" + q)).query?.search || []).map((s) => s.title).filter((t) => /\.jpe?g$/i.test(t) && !NICHT.test(t));
+      const kand = await infos(titel);
+      x = titel.map((t) => kand[t]).find(gut);
+      if (x) { z.gesucht = such; break; }
+    }
   }
   delete z.kand;
   if (!x) { z.fehler.push("kein Foto"); continue; }
