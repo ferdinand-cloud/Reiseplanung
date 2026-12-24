@@ -143,5 +143,10 @@ struct DemoBeitragTests {
         #expect(d.fotoNachweis == ["Foto: A · CC BY 2.0", "Foto: B · CC0"])
         let e = Beitrag(id: "x", von: "u", roh: JSONWert(beliebig: ["n": "Ort"]))
         #expect(!e.demo && e.fotoNachweis.isEmpty)
+        #expect(!e.offiziell)
+    }
+    @Test func offizielleEmpfehlung() {
+        let y = Beitrag(id: "par_louvre", von: "yovamo", roh: JSONWert(beliebig: ["off": NSNumber(value: 1), "trip": "Paris", "cr": ["Foto: A · CC BY-SA 4.0"]]))
+        #expect(y.offiziell && !y.demo && y.fotoNachweis == ["Foto: A · CC BY-SA 4.0"])
     }
 }

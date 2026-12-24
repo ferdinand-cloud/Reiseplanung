@@ -63,7 +63,8 @@ final class EntdeckenModell {
         try? await Task.sleep(for: .milliseconds(600))
     }
 
-    /// Öffentliche Empfehlungen: rund um die gewählte Reise über 9 Geohash-Zellen, sonst die neuesten 100 (`pubLoad`)
+    /// Öffentliche Empfehlungen: rund um die gewählte Reise über 9 Geohash-Zellen, sonst die neuesten 300 (`pubLoad`; Web lädt 100 und je 100 nach,
+    /// 24.12.2026: über 200 offizielle Yovamo-Empfehlungen sollen sich durchscrollen lassen)
     func gebiet(_ mitte: (Double, Double)?) {
         let zellen = mitte.map { EntdeckenListe.zellen($0.0, $0.1) } ?? []
         let k = zellen.isEmpty ? "neu" : zellen.joined(separator: ",")
@@ -74,7 +75,7 @@ final class EntdeckenModell {
         pubZellen = [:]
         oeffentlichBereit = false
         let col = Firestore.firestore().collection("pub")
-        let abfragen: [(String, Query)] = zellen.isEmpty ? [("neu", col.order(by: "at", descending: true).limit(to: 100))]
+        let abfragen: [(String, Query)] = zellen.isEmpty ? [("neu", col.order(by: "at", descending: true).limit(to: 300))]
             : zellen.map { ($0, col.whereField("gh", isGreaterThanOrEqualTo: $0).whereField("gh", isLessThan: $0 + "~").limit(to: 80)) }
         for (z, q) in abfragen {
             pubHorcher.append(q.addSnapshotListener { [weak self] s, f in
@@ -638,7 +639,8 @@ struct VorschlagKarte: View {
                     ProfilBild(uid: b.von, groesse: 22)
                     Text("@\(name.isEmpty ? "Freund" : name)").font(.system(size: 13.5, weight: .semibold)).fixedSize()
                     // „Beispielkonto“ als Text statt gelbem Schild
-                    Text(([b.demo ? "Beispielkonto" : "", v.oeffentlich ? "öffentlich" : "Freund", b.reise, Self.monat(b.um)].filter { !$0.isEmpty }
+                    // offizielle Yovamo-Empfehlung: „Offiziell · Stadt“ (Web dcInfoHTML)
+                    Text((b.offiziell ? ["Offiziell", b.reise].filter { !$0.isEmpty } : [b.demo ? "Beispielkonto" : "", v.oeffentlich ? "öffentlich" : "Freund", b.reise, Self.monat(b.um)].filter { !$0.isEmpty }
                           + (b.highlight ? ["★"] : [])).joined(separator: " · "))
                         .font(.system(size: 12.5)).opacity(0.85).lineLimit(1)
                 }

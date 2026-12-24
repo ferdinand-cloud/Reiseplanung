@@ -16,6 +16,8 @@ nonisolated struct Profil: Equatable, Sendable {
     var creator = false
     /// Beispielkonto ohne Anmeldung (`demo`, tools/demo-konten, 20.12.2026): Kopf zeigt „Beispielkonto“ statt „Creator“
     var demo = false
+    /// Offizielles Konto der App (`off`, uid yovamo, tools/yovamo, 24.12.2026): Kopf zeigt „Offiziell“
+    var offiziell = false
     var versteckt = false
     var geloescht = false
     var bio: String?
@@ -34,6 +36,7 @@ nonisolated struct Profil: Equatable, Sendable {
         bild = p.isEmpty ? nil : p
         creator = v["creator"] as? Bool == true
         demo = v["demo"] as? Bool == true
+        offiziell = v["off"] as? Bool == true
         versteckt = v["hide"] as? Bool == true
         geloescht = v["deleted"] as? Bool == true
         let b = (v["bio"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)

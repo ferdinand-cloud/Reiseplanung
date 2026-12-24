@@ -30,7 +30,7 @@ struct ProfilKopf: View {
                         .minimumScaleFactor(0.8)
                     // wie pfoHead: nur der Name; „@name“ nur, wenn er vom angezeigten Namen abweicht (sonst doppelt)
                     let anzeige = ProfilLader.shared.name(uid).lowercased()
-                    let zeile = [p.map { $0.nameKlein.isEmpty || $0.nameKlein == anzeige ? "" : "@\($0.nameKlein)" } ?? "", p?.demo == true ? "Beispielkonto" : p?.creator == true ? "Creator" : "", unterzeile ?? ""]
+                    let zeile = [p.map { $0.nameKlein.isEmpty || $0.nameKlein == anzeige ? "" : "@\($0.nameKlein)" } ?? "", p?.offiziell == true ? "Offiziell" : p?.demo == true ? "Beispielkonto" : p?.creator == true ? "Creator" : "", unterzeile ?? ""]
                         .filter { !$0.isEmpty }.joined(separator: " · ")
                     if !zeile.isEmpty {
                         Text(zeile).font(.system(size: 13.5)).foregroundStyle(Farbe.leise).lineLimit(1)

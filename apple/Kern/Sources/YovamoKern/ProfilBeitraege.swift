@@ -32,6 +32,8 @@ public struct Beitrag: Sendable, Equatable, Identifiable, Hashable {
     public var hatLage: Bool { breite != nil && laenge != nil }
     /// Beitrag eines Beispielkontos (`pub.demo`, tools/demo-konten)
     public var demo: Bool { (roh["demo"]?.zahl ?? 0) > 0 || (roh["demo"]?.istWahr ?? false) }
+    /// Offizielle Empfehlung der App (`pub.off`, Konto @yovamo, tools/yovamo, 24.12.2026): zeigt „Offiziell · Stadt“
+    public var offiziell: Bool { (roh["off"]?.zahl ?? 0) > 0 || (roh["off"]?.istWahr ?? false) }
     /// Urheber · Lizenz je Foto (`pub.cr`, nur Demo-Konten mit Wikimedia-Fotos), ohne Doppelte
     public var fotoNachweis: [String] { var g = Set<String>(); return (roh["cr"]?.textListe ?? []).filter { !$0.isEmpty && g.insert($0).inserted } }
 }
