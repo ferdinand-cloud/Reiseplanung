@@ -27,7 +27,7 @@ on:
         description: "Was soll passieren?"
         type: choice
         default: functions-hochladen
-        options: [functions-hochladen, regeln-veroeffentlichen, fotos-zaehlen, fotos-kopieren, fotos-aufraeumen, fotos-zurueckholen, bilder-zaehlen, bilder-kopieren, bilder-aufraeumen, bilder-zurueckholen, altlasten-pruefen, demo-pruefen, demo-anlegen, demo-entfernen, yovamo-pruefen, yovamo-anlegen, yovamo-entfernen, pruefkonto-pruefen, pruefkonto-anlegen, pruefkonto-entfernen]
+        options: [functions-hochladen, regeln-veroeffentlichen, fotos-zaehlen, fotos-kopieren, fotos-aufraeumen, fotos-zurueckholen, bilder-zaehlen, bilder-kopieren, bilder-aufraeumen, bilder-zurueckholen, altlasten-pruefen, demo-pruefen, demo-anlegen, demo-entfernen, demo-beitraege-entfernen, yovamo-pruefen, yovamo-anlegen, yovamo-entfernen, pruefkonto-pruefen, pruefkonto-anlegen, pruefkonto-entfernen]
 concurrency:
   group: firebase-functions
   cancel-in-progress: false

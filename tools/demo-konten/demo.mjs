@@ -1,5 +1,6 @@
 // Demo-Konten für Entdecken anlegen oder entfernen (Ferdinand 20.12.2026, Vorschlag „Demo-Konten für Entdecken“).
-// Aufruf: node demo.mjs anlegen | entfernen | pruefen   (pruefen = nur lesen, zeigt, was da ist)
+// Aufruf: node demo.mjs anlegen | entfernen | beitraege-entfernen | pruefen   (pruefen = nur lesen, zeigt, was da ist)
+// beitraege-entfernen (24.12.2026): nur die Entdecken-Beiträge (pub + Fotos) weg, Konten/Highlights bleiben (jonas.beispiel ist Freund des Apple-Prüfkontos)
 // Schreibt NUR unter den festen Demo-uids (demo_*) und deren Benutzernamen; bestehende Konten werden nie angefasst.
 // Ist ein Benutzername schon an jemand anderen vergeben, bricht das Skript vor dem ersten Schreiben ab.
 // Konten haben keine Anmeldung (kein Firebase-Auth-Konto): niemand kann sich als Demo-Person anmelden.
@@ -13,7 +14,7 @@ import { PERSONEN } from "./inhalte.mjs";
 
 const PROJ = process.env.PROJEKT || "reiseplan-849ef", BUCKET = process.env.BUCKET || PROJ + ".firebasestorage.app";
 const MODUS = process.argv[2];
-if (!["anlegen", "entfernen", "pruefen"].includes(MODUS)) { console.error("Aufruf: node demo.mjs anlegen|entfernen|pruefen"); process.exit(2); }
+if (!["anlegen", "entfernen", "beitraege-entfernen", "pruefen"].includes(MODUS)) { console.error("Aufruf: node demo.mjs anlegen|entfernen|beitraege-entfernen|pruefen"); process.exit(2); }
 initializeApp({ projectId: PROJ, storageBucket: BUCKET });
 const db = getFirestore(), bucket = getStorage().bucket(BUCKET);
 // FOTOS = anderer Bilderordner (nur der Emulator-Test)
@@ -99,5 +100,16 @@ async function entfernen() {
   }
 }
 
-await ({ anlegen, entfernen, pruefen }[MODUS])();
+async function beitraegeEntfernen() {
+  for (const p of PERSONEN) {
+    const pr = await db.doc(`profiles/${p.uid}`).get();
+    if (pr.exists && pr.data().demo !== true) throw new Error(`profiles/${p.uid} ist kein Demo-Profil – Abbruch.`);
+    const pubs = await db.collection("pub").where("by", "==", p.uid).get();
+    for (const d of pubs.docs) await d.ref.delete();
+    await bucket.deleteFiles({ prefix: `pub/${p.uid}/` });
+    console.log(`${p.uid}: ${pubs.size} Beiträge entfernt, Konto bleibt`);
+  }
+}
+
+await ({ anlegen, entfernen, "beitraege-entfernen": beitraegeEntfernen, pruefen }[MODUS])();
 await pruefen();
