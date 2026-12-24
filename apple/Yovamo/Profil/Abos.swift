@@ -124,7 +124,7 @@ final class AboModell {
     /// `subStep`: Zahl und Merker gemeinsam (Transaktion)
     nonisolated private static func zaehlen(creator u: String, ich me: String, plus: Bool) async -> Bool {
         guard !Beispielschutz.an else { return false }
-        await withCheckedContinuation { (fort: CheckedContinuation<Bool, Never>) in
+        return await withCheckedContinuation { (fort: CheckedContinuation<Bool, Never>) in
             let db = Firestore.firestore()   // im Rumpf dieselbe Datenbank, auch wenn inzwischen der Rundgang offen ist
             db.runTransaction({ (tx, fehler) -> Any? in
                 let s = db.collection("subs").document(u)
