@@ -62,6 +62,7 @@ export async function abraeumen(db, FV, me, mail, jetzt = Date.now()) {
 
   // 1) Push-Geräte und -Einstellungen
   await jede(db.collection(`push/${me}/subs`), (d) => d.ref.delete(), "push");
+  await jede(db.collection(`push/${me}/ios`), (d) => d.ref.delete(), "push");   // iPhone-Gerätekennungen (24.12.2026)
   await still(db.doc(`push/${me}`).delete(), "push");
 
   // 2) Freunde merken (für den Standort), bevor die Freundschaften gelöscht werden

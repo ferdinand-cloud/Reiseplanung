@@ -1,4 +1,4 @@
-// Regeln (15)+(17 akt): Push-Mitteilungen (push/{uid}, push/{uid}/subs) und srv/* gesperrt
+// Regeln (15)+(17 akt)+(27 ios): Push-Mitteilungen (push/{uid}, push/{uid}/subs) und srv/* gesperrt
 import { initializeTestEnvironment, assertSucceeds, assertFails } from "@firebase/rules-unit-testing";
 import fs from "fs";
 import { doc, setDoc, getDoc, deleteDoc, collection, getDocs } from "firebase/firestore";
@@ -31,6 +31,16 @@ await chk("subs: fremdes löschen (verboten)", o(["push/a/subs/d1", SUB]), () =>
 await chk("subs: http statt https (verboten)", o(), () => setDoc(doc(db("a"), "push/a/subs/d1"), {...SUB, ep:"http://x"}), false);
 await chk("subs: Zusatzfeld (verboten)", o(), () => setDoc(doc(db("a"), "push/a/subs/d1"), {...SUB, x:1}), false);
 await chk("subs: abgemeldet lesen (verboten)", o(["push/a/subs/d1", SUB]), () => getDoc(doc(env.unauthenticatedContext().firestore(), "push/a/subs/d1")), false);
+const TOK = "ab12".repeat(16), IOS = {env:"prod", at:1, v:"0.1.0 (1001)"};
+await chk("ios (27): eigene Gerätekennung anlegen", o(), () => setDoc(doc(db("a"), "push/a/ios/"+TOK), IOS), true);
+await chk("ios (27): Sandbox (Xcode)", o(), () => setDoc(doc(db("a"), "push/a/ios/"+TOK), {env:"dev", at:2}), true);
+await chk("ios (27): eigene lesen und löschen", o(["push/a/ios/"+TOK, IOS]), () => deleteDoc(doc(db("a"), "push/a/ios/"+TOK)), true);
+await chk("ios (27): fremde anlegen (verboten)", o(), () => setDoc(doc(db("b"), "push/a/ios/"+TOK), IOS), false);
+await chk("ios (27): fremde lesen (verboten)", o(["push/a/ios/"+TOK, IOS]), () => getDocs(collection(db("b"), "push/a/ios")), false);
+await chk("ios (27): keine Hex-Kennung (verboten)", o(), () => setDoc(doc(db("a"), "push/a/ios/XYZ"+TOK), IOS), false);
+await chk("ios (27): falsche Umgebung (verboten)", o(), () => setDoc(doc(db("a"), "push/a/ios/"+TOK), {env:"test", at:1}), false);
+await chk("ios (27): Zusatzfeld (verboten)", o(), () => setDoc(doc(db("a"), "push/a/ios/"+TOK), {...IOS, uid:"b"}), false);
+await chk("srv/apns lesen (verboten)", o(["srv/apns", {p8:"geheim"}]), () => getDoc(doc(db("a"), "srv/apns")), false);
 await chk("srv/vapid lesen (verboten)", o(["srv/vapid", {pub:"p", priv:"geheim"}]), () => getDoc(doc(db("a"), "srv/vapid")), false);
 await chk("srv/bremse schreiben (verboten)", o(), () => setDoc(doc(db("a"), "srv/bremse"), {push:true}), false);
 await chk("srv/rl_a schreiben (verboten)", o(), () => setDoc(doc(db("a"), "srv/rl_a"), {m:1, n:0}), false);

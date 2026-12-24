@@ -90,6 +90,15 @@ jobs:
       - name: VAPID-Schlüssel sicherstellen (einmalig, privater Teil nur in Firestore srv/)
         working-directory: functions
         run: node scripts/vapid-sicher.mjs
+      - name: Apple-Push-Schlüssel übernehmen (APNs, aus GitHub-Secrets nach srv/apns, nur wenn gesetzt)
+        working-directory: functions
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APNS_KEY_ID: ${{ secrets.APNS_KEY_ID }}
+          APNS_KEY_P8: ${{ secrets.APNS_KEY_P8 }}
+          APNS_KEY_ID_DEV: ${{ secrets.APNS_KEY_ID_DEV }}
+          APNS_KEY_P8_DEV: ${{ secrets.APNS_KEY_P8_DEV }}
+        run: node scripts/apns-sicher.mjs
       - name: Hochladen
         run: |
           npx --yes "$FIREBASE_TOOLS" functions:artifacts:setpolicy --project "$PROJEKT" --location "$REGION" --days 1 --force || echo "::warning::Aufräum-Regel nicht gesetzt"

@@ -1,6 +1,6 @@
 # Push-Mitteilungen der iPhone-App – Gestaltung
 
-Stand 13.12.2026 · Thread „Push-Mitteilungen der iPhone-App gestalten“ · nur Entwurf, nichts gebaut.
+Stand 13.12.2026 · Thread „Push-Mitteilungen der iPhone-App gestalten“. Grundversand gebaut 24.12.2026 (Texte, Stapel 5B, Herzen leise, Tipp öffnet Chat/Mitteilungen): `docs/PUSH-IPHONE.md`. Profilbild, Bild rechts, Knöpfe und aufgeklappte Ansichten folgen.
 Entwurfsbilder: Projektdateien `push-design-iphone/` (je Thema eine Übersicht und je Variante ein Bild, Quelle in `quelle/`).
 Gilt für die native App in `apple/`. Die Web-App bleibt bei ihrem Web-Push (dort sind Profilbild, Bilder und Knöpfe nicht möglich, siehe Projektdatei `push-mitteilungen/ios-regeln.md`).
 
