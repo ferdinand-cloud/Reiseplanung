@@ -34,7 +34,7 @@ import { faellig, erinnerung, reisende, beobachter, reiseAus, reiseNachricht, ma
 
 import { kommentarEmpf, kommentarText, artAus, reiseAenderung, reiseText, beobAnfrage, ankuendigung, tipp, artNachricht, FRISCH_MS, storyHerz, storyHerzText } from "./lib/mitteilung-logik.js";
 import { vergleiche } from "./lib/pub-vergleich.js";
-import { geraet as iosGeraet, jwt as apnsJwt, zugang as apnsZugang, anfrage as apnsAnfrage, entfernen as apnsEntfernen, HOST as APNS_HOST, JWT_ERNEUERN_S } from "./lib/apns-logik.js";
+import { geraet as iosGeraet, mitTon as apnsMitTon, jwt as apnsJwt, zugang as apnsZugang, anfrage as apnsAnfrage, entfernen as apnsEntfernen, HOST as APNS_HOST, JWT_ERNEUERN_S } from "./lib/apns-logik.js";
 import * as http2 from "node:http2";
 import { planen, freigabe, gleich } from "./lib/pub-schreiben.js";
 import { pruefen as kontoPruefen, abraeumen as kontoAbraeumen } from "./lib/konto-loeschen.js";
@@ -156,9 +156,10 @@ async function anIphones(uid, webJson) {
     const g = iosGeraet(d.id, d.data());
     const z = g && apnsZugang(cfg, g.env);
     if (!z) return;
-    let r = await apnsSchicken(g.env, g.token, z, a);
+    const at = apnsMitTon(a, g.ton); // Ton je Gerät (Einstellungen › Mitteilungen › Ton, Standard Esel)
+    let r = await apnsSchicken(g.env, g.token, z, at);
     // Verbindung eingeschlafen (Instanz war eingefroren): neu verbinden und einmal wiederholen
-    if (r.status === 0) { const s = APNS_SITZ.get(g.env); if (s) s.destroy(); APNS_SITZ.delete(g.env); r = await apnsSchicken(g.env, g.token, z, a); }
+    if (r.status === 0) { const s = APNS_SITZ.get(g.env); if (s) s.destroy(); APNS_SITZ.delete(g.env); r = await apnsSchicken(g.env, g.token, z, at); }
     if (r.status === 200) { n++; return; }
     if (apnsEntfernen(r.status, r.grund)) { await d.ref.delete().catch(() => {}); logger.info("iPhone abgemeldet", { status: r.status, grund: String(r.grund).slice(0, 80), env: g.env }); }
     else logger.warn("iPhone-Push fehlgeschlagen", { status: r.status, grund: String(r.grund).slice(0, 200), env: g.env });

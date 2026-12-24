@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { generateKeyPairSync, createVerify } from "node:crypto";
-import { geraet, jwt, schluessel, zugang, anfrage, zielVon, entfernen } from "../lib/apns-logik.js";
+import { geraet, jwt, schluessel, zugang, anfrage, zielVon, entfernen, mitTon } from "../lib/apns-logik.js";
 import { nachricht, inhalt } from "../lib/push-logik.js";
 import { artNachricht } from "../lib/mitteilung-logik.js";
 import { reiseNachricht } from "../lib/beobachter-logik.js";
@@ -12,8 +12,8 @@ const P8 = privateKey.export({ type: "pkcs8", format: "pem" });
 const TOKEN = "a1b2c3d4".repeat(8);
 
 test("geraet: nur Hex-Kennung mit Umgebung", () => {
-  assert.deepEqual(geraet(TOKEN, { env: "dev", at: 1 }), { token: TOKEN, env: "dev" });
-  assert.deepEqual(geraet(TOKEN, { env: "prod" }), { token: TOKEN, env: "prod" });
+  assert.deepEqual(geraet(TOKEN, { env: "dev", at: 1 }), { token: TOKEN, env: "dev", ton: "esel" });
+  assert.deepEqual(geraet(TOKEN, { env: "prod" }), { token: TOKEN, env: "prod", ton: "esel" });
   assert.equal(geraet(TOKEN, { env: "x" }), null);
   assert.equal(geraet("abc", { env: "prod" }), null);
   assert.equal(geraet(TOKEN.toUpperCase(), { env: "prod" }), null);
@@ -99,4 +99,19 @@ test("zielVon und entfernen", () => {
   assert.equal(entfernen(400, '{"reason":"BadDeviceToken"}'), true);
   assert.equal(entfernen(403, '{"reason":"InvalidProviderToken"}'), false);
   assert.equal(entfernen(429, ""), false);
+});
+
+test("Ton je Gerät: Standard Esel, std = iPhone-Ton, Herzen bleiben leise", () => {
+  const chat = { members: ["a", "b"], names: { a: "Lena" } };
+  const a = anfrage(nachricht(inhalt(chat, { from: "a", t: "Hallo" }, "c1"), BASIS));
+  const tok = "ab".repeat(32);
+  assert.equal(geraet(tok, { env: "prod" }).ton, "esel");
+  assert.equal(geraet(tok, { env: "prod", ton: "std" }).ton, "std");
+  assert.equal(geraet(tok, { env: "prod", ton: "../x" }).ton, "esel");
+  assert.equal(JSON.parse(mitTon(a, "esel").nutzlast).aps.sound, "esel.caf");
+  assert.equal(JSON.parse(mitTon(a, "std").nutzlast).aps.sound, "default");
+  assert.equal(JSON.parse(mitTon(a, "toString").nutzlast).aps.sound, "esel.caf");
+  assert.equal(JSON.parse(a.nutzlast).aps.sound, "default"); // Vorlage unverändert
+  const like = anfrage(artNachricht({ art: "like", zu: ["story", "s1"], title: "x", body: "y" }, BASIS));
+  assert.equal(JSON.parse(mitTon(like, "esel").nutzlast).aps.sound, undefined);
 });

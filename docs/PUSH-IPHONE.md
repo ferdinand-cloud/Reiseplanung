@@ -1,12 +1,19 @@
 # Push-Mitteilungen der iPhone-App (Apple, APNs)
 
-Stand 24.12.2026 · Thread „Push-Mitteilungen in der iPhone-App bauen“. Gestaltung: `docs/PUSH-DESIGN.md`.
+Stand 25.12.2026 · Thread „Push-Mitteilungen in der iPhone-App bauen“. Gestaltung: `docs/PUSH-DESIGN.md`.
 
 ## Aufbau
 - **Direkt über Apple (APNs, HTTP/2, Schlüssel-Anmeldung)**, ohne Firebase Cloud Messaging: keine weitere Bibliothek in der App, volle Kontrolle über Stapel, Dringlichkeit und spätere Erweiterungen (Profilbild, Bild, Knöpfe).
 - **App** (`apple/Yovamo/Profil/PushGeraet.swift`): nach erteilter Erlaubnis bei jedem Start `registerForRemoteNotifications`, Kennung nach `push/{uid}/ios/{kennung}` = `{env, at, v}` (Regeln (27)). `env` = `dev` im Debug-Bau (Xcode, Apple-Sandbox, `YovamoDebug.entitlements`), `prod` im Release-Bau (TestFlight/App Store). Abmelden löscht die Kennung vorher. Tipp: Chat → Chat, sonst Mitteilungen. App offen: Chat ohne iOS-Banner (eigener Hinweis oben), andere Arten mit Banner.
 - **Server** (`functions/index.js` › `anIphones`, Logik `functions/lib/apns-logik.js`): Jede Mitteilung, die als Web-Push geht (`pushChat` und alle Arten über `anGeraete`), geht mit derselben Nachricht auch an alle iPhones der Person. Gleiche Schalter (`push/{uid}.off.*`, „Nur Name“ `pv`, stumm, blockiert, App offen `akt`, Notbremse, Ratenbremse). Stapel (`thread-id`): je Chat, je Reise, sonst „sozial“. Herzen leise (`passive`, ohne Ton). Apple-Antwort 410 oder BadDeviceToken → Kennung gelöscht.
 - **Schlüssel** in `srv/apns` (nur der Server). Die Action „Firebase Functions“ (Aufgabe `functions-hochladen`) übernimmt ihn bei jedem Hochladen aus den GitHub-Secrets (`functions/scripts/apns-sicher.mjs`, prüft ihn vorher). Ohne Secrets bleibt alles wie bisher (nur Web-Push).
+
+## Eigener Ton (seit 25.12.2026)
+- iOS lässt in den iPhone-Einstellungen nur „Töne“ an/aus, keine Auswahl. Deshalb bringt die App ihre Töne selbst mit: `apple/Yovamo/Toene/esel.caf` im App-Bundle.
+- Apple-Vorgaben (Doku `UNNotificationSound`): Linear PCM, IMA4, µLaw oder aLaw in `aiff`, `wav` oder `caf`, **unter 30 s** (sonst Standardton), Datei im Haupt-Bundle oder `Library/Sounds`; Push: `aps.sound` = Dateiname. Fehlt die Datei (älterer App-Stand), spielt iOS den Standardton.
+- Esel „I-A“: 5 s aus Freesound 157763 „A donkey is braying in his enclosure, in south of France“ von **Felix Blume**, Lizenz **CC0** (frei, auch kommerziell, keine Namensnennung nötig; Kopie auf Wikimedia Commons). Geschnitten 3,5–8,5 s, Hochpass 90 Hz, Ein-/Ausblenden, Lautheit −14 LUFS, Mono 44,1 kHz 16 bit (`ffmpeg … -c:a pcm_s16be esel.caf`).
+- Auswahl: Einstellungen › Mitteilungen › **Ton** (`Profil/MitteilungsTon.swift`), Standard Esel. Gespeichert je Gerät in `push/{uid}/ios/{kennung}.ton` (Regeln (28)); der Server (`lib/apns-logik.js` › `TOENE`, `mitTon`) setzt `aps.sound`. Herzen bleiben ohne Ton.
+- Neuer Ton: Datei nach `apple/Yovamo/Toene/`, Eintrag in `MitteilungsTon`, `TOENE` und Regeln (28).
 
 ## Einmalig einrichten (Ferdinand)
 1. developer.apple.com › Certificates, Identifiers & Profiles › **Keys** › + · Name „Yovamo Push“ · **Apple Push Notifications service (APNs)** anhaken › Configure: Umgebung **Sandbox & Production** (falls angeboten; sonst Production und einen zweiten Schlüssel für Sandbox, siehe unten) · Key Restriction **Team Scoped (All Topics)** · Save › Continue › Register.

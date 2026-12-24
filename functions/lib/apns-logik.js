@@ -3,7 +3,8 @@
    connection to APNs“, „Sending notification requests to APNs“, „Generating a remote notification“, „Handling notification
    responses from APNs“.
    Datenmodell:
-   - push/{uid}/ios/{token} = {env: "dev"|"prod", at, v?}  (Gerätekennung der iPhone-App, Dokument-ID = Kennung in Hex)
+   - push/{uid}/ios/{token} = {env: "dev"|"prod", at, v?, ton?}  (Gerätekennung der iPhone-App, Dokument-ID = Kennung in Hex;
+     ton = gewählter Mitteilungston, fehlt = Esel „I-A“ als Standard, Ferdinand 24.12.2026; Regeln (28))
    - srv/apns = {team, kid, p8, kidDev?, p8Dev?, bundle?}    (nur der Server; schreibt die Action aus GitHub-Secrets)
    Die Nutzlast entsteht aus derselben Web-Push-Nachricht (nachricht/artNachricht/reiseNachricht …), damit Web und iPhone
    dasselbe sagen (docs/PUSH-DESIGN.md). */
@@ -14,12 +15,28 @@ export const HOST = { prod: "api.push.apple.com", dev: "api.sandbox.push.apple.c
 export const MAX_NUTZLAST = 4096;           // Apple: höchstens 4 KB für normale Mitteilungen
 export const JWT_ERNEUERN_S = 40 * 60;      // Apple: frühestens nach 20, spätestens nach 60 Minuten neu
 
-/** Gerätekennung aus Firestore prüfen → {token, env} oder null */
+/** Mitteilungstöne der iPhone-App: Kennung → Dateiname im App-Bundle (apple/Yovamo/Toene/, Apple: caf/aiff/wav, < 30 s).
+    „std“ = iPhone-Standardton. Unbekannt oder fehlend = Esel (Standard seit 24.12.2026, Ferdinand). Fehlt die Datei auf einem
+    älteren App-Stand, spielt iOS den Standardton. Neue Töne: hier, in der App (MitteilungsTon) und in den Regeln (28) ergänzen. */
+export const TOENE = { esel: "esel.caf", std: "default" };
+export const TON_STANDARD = "esel";
+export function tonVon(d) { const t = d && d.ton; return typeof t === "string" && Object.hasOwn(TOENE, t) ? t : TON_STANDARD; }
+
+/** Gerätekennung aus Firestore prüfen → {token, env, ton} oder null */
 export function geraet(id, d) {
   if (typeof id !== "string" || !/^[0-9a-f]{64,200}$/.test(id)) return null;
   const env = d && d.env === "dev" ? "dev" : d && d.env === "prod" ? "prod" : "";
   if (!env) return null;
-  return { token: id, env };
+  return { token: id, env, ton: tonVon(d) };
+}
+
+/** Anfrage (aus anfrage()) mit dem Ton des Geräts. Leise Mitteilungen (Herzen) bleiben ohne Ton. */
+export function mitTon(a, ton) {
+  if (!a) return a;
+  const n = JSON.parse(a.nutzlast);
+  if (!n.aps || !n.aps.sound) return a;
+  n.aps.sound = TOENE[Object.hasOwn(TOENE, ton) ? ton : TON_STANDARD];
+  return Object.assign({}, a, { nutzlast: JSON.stringify(n) });
 }
 
 function b64url(b) { return Buffer.from(b).toString("base64").replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_"); }
