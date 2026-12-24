@@ -107,6 +107,7 @@ Wer welchen Ordner baut: `ZUSTAENDIGKEIT.md`.
 ## Regeln für diese App
 
 - **Schreiben** von Reisen nur nach docs/DATENMODELL.md „Reise schreiben ohne eigenen Filter“ (nur `priv/data`, Server-Filter pubSchreiben ist seit 13.12.2026 live).
+- **Beispielreise im Rundgang speichert nichts** (Ferdinand 24.12.2026): Jede neue Schreibfunktion beginnt mit `try Beispielschutz.pruefen()` bzw. `guard !Beispielschutz.an else { … }`; `BeispielschutzTests` sucht im Quelltext nach Schreibwegen ohne diese Zeile. `Firestore` und `Storage` sind in der App eigene Namen (`Rundgang/Beispielschutz.swift`), die im Beispiel eine leere Datenbank ohne Netz liefern. Wer den Typ braucht, schreibt `FirebaseFirestore.Firestore`. Modelle mit Kontodaten haben zwei Fassungen (`shared` liefert im Rundgang die fürs Beispiel).
 - Reise-JSON: unbekannte Schlüssel nie weglassen (siehe DATENMODELL.md).
 - Bilder nie per `downloadURL`, sondern `Reference.data` (Regeln).
 - **App Check:** Wird es erzwungen, braucht die iPhone-App App Attest (bezahltes Konto) oder einen Debug-Token aus der Konsole – vorher prüfen, sonst ist die App ausgesperrt.

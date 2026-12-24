@@ -29,7 +29,20 @@ struct Wurzel: View {
     @Environment(KontoModell.self) private var konto
     @State private var bedingungen = NutzungsbedingungenModell()
 
+    @State private var rundgang = RundgangModell.shared
+
     var body: some View {
+        ZStack {
+            // Beispielreise im Rundgang: die App ist so lange abgebaut (Rundgang/RundgangModell.swift)
+            if !rundgang.appWeg { app }
+            if rundgang.offen { RundgangWurzel().zIndex(1) }
+        }
+        .tint(Farbe.akzent)
+        .erscheinungsbild()   // Fotos/Profil-Thread: Auto/Hell/Dunkel aus Einstellungen › App und Karte (Web rp-theme)
+        .task { konto.beobachten() }
+    }
+
+    @ViewBuilder private var app: some View {
         Group {
             if !FirebaseStart.bereit {
                 OhneKonfiguration()
@@ -54,9 +67,6 @@ struct Wurzel: View {
                     }
             }
         }
-        .tint(Farbe.akzent)
-        .erscheinungsbild()   // Fotos/Profil-Thread: Auto/Hell/Dunkel aus Einstellungen › App und Karte (Web rp-theme)
-        .task { konto.beobachten() }
     }
 }
 

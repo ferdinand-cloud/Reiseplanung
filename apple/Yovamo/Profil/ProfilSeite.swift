@@ -101,6 +101,12 @@ struct ProfilSeite: View {
                     .profilReiseMerken(kopf.id)   // Haupt-Thread: LetzteLage
             }
             .profilReiseMerken(nil)
+            // Rundgang aus Hilfe und Info gestartet: danach wieder genau dort
+            .onChange(of: RundgangModell.shared.danach, initial: true) { _, d in
+                guard d == .hilfe else { return }
+                RundgangModell.shared.danach = nil
+                pfad = NavigationPath([EinstellungenZiel(), EinstellungenZiel(seite: .hilfe)])
+            }
             .profilReiseWiederholen(pfad: $pfad, reisen: reisen.reisen)
             // Hinweis einer neuen Mitteilung angetippt (Haupt-Thread, Web frToast „Ansehen“): Mitteilungen öffnen
             .onChange(of: MitteilungenModell.shared.oeffnen) { pfad = NavigationPath([MitteilungenZiel()]) }

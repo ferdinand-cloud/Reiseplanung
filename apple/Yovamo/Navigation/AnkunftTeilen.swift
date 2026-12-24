@@ -10,7 +10,10 @@ import YovamoKern
 @MainActor
 @Observable
 final class AnkunftTeilen {
-    static let shared = AnkunftTeilen()
+    /// eigene Fassung für die Beispielreise im Rundgang, damit sich ihre Daten nie mit dem Konto mischen (Beispielschutz)
+    static var shared: AnkunftTeilen { Beispielschutz.an ? beispiel : echt }
+    private static let echt = AnkunftTeilen()
+    private static let beispiel = AnkunftTeilen()
     private init() {}
 
     private struct Eintrag { let ref: DocumentReference; var at: Double; var w: Date; var st: String }
@@ -82,6 +85,7 @@ final class AnkunftTeilen {
     }
 
     private func schreiben(_ cid: String, _ st: String, ziel: String, art: Navigation.Art, eta: Double) {
+        guard !Beispielschutz.an else { return }
         guard var e = an[cid] else { return }
         let d = daten(st, ziel: ziel, art: art, eta: eta)
         e.at = d["at"] as? Double ?? eta; e.w = Date(); e.st = st

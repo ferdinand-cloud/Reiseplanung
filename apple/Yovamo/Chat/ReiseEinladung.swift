@@ -18,6 +18,7 @@ enum ReiseEinladung {
     }
 
     static func annehmen(_ id: String, beobachter: Bool) async throws {
+        try Beispielschutz.pruefen()
         guard let uid = Auth.auth().currentUser?.uid, !mail.isEmpty else { throw NSError(domain: "Einladung", code: 1) }
         var u: [String: Any] = ["members": FieldValue.arrayUnion([uid]), "invites": FieldValue.arrayRemove([mail]),
                                 "memberEmails.\(uid)": mail]
@@ -29,6 +30,7 @@ enum ReiseEinladung {
     }
 
     static func ablehnen(_ id: String, beobachter: Bool) async throws {
+        try Beispielschutz.pruefen()
         guard !mail.isEmpty else { throw NSError(domain: "Einladung", code: 1) }
         var u: [String: Any] = ["invites": FieldValue.arrayRemove([mail])]
         if beobachter { u["viewInvites"] = FieldValue.arrayRemove([mail]) }

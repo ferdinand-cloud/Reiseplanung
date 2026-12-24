@@ -6,6 +6,7 @@ import YovamoKern
 
 /// Eigene uid; in Vorschau und Xcode-Canvas (ohne Firebase) fest „u_me“
 func eigeneUid() -> String {
+    if Beispielschutz.an { return BeispielNewYork.ich }
     guard FirebaseStart.an else { return "u_me" }
     return Auth.auth().currentUser?.uid ?? ""
 }

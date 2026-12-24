@@ -536,6 +536,7 @@ struct StoryErstellen: View {
     nonisolated static func posten(ich: String, name: String, jpeg: Data, vorschau: String, text: String, stufe: String,
                                    markiert: [String], stunden: Int, ort: [String: Any]? = nil, reise: String = "", an: [String]? = nil,
                                    extra: [String: Any] = [:]) async -> String? {
+        if Beispielschutz.an { return Beispielschutz.text }
         let db = Firestore.firestore()
         let ref = db.collection("stories").document(ich).collection("items").document()
         let jetzt = Date().timeIntervalSince1970 * 1000

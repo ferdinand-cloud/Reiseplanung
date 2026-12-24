@@ -46,6 +46,7 @@ nonisolated struct LetzteLage: Codable, Equatable, Sendable {
 
     /// Teil der Lage ändern (Reiter von den Hauptseiten, der Rest von der Karte) und Zeit setzen
     static func merken(_ aendern: (inout LetzteLage) -> Void) {
+        guard !Beispielschutz.an else { return }   // Beispielreise im Rundgang: die eigene Lage bleibt
         var l = (UserDefaults.standard.data(forKey: schluessel)).flatMap { try? JSONDecoder().decode(LetzteLage.self, from: $0) }
             ?? LetzteLage(at: 0)
         aendern(&l)
@@ -63,7 +64,7 @@ private struct ProfilReiseWiederholen: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onChange(of: reisen.isEmpty, initial: true) { _, leer in
-                guard !leer, !Self.wiederholt else { return }
+                guard !leer, !Self.wiederholt, !Beispielschutz.an else { return }
                 Self.wiederholt = true
                 guard let l = LetzteLage.beimStart, l.reiter == "profil", let id = l.profilReise,
                       let k = reisen.first(where: { $0.id == id }), pfad.isEmpty else { return }

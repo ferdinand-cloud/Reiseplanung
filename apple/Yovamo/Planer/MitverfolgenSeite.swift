@@ -8,11 +8,12 @@ import YovamoKern
 /// Nur der Besitzer schaltet den Link (Regeln: vlinks anlegen/löschen und trips.vlink nur der Besitzer).
 /// Wer den Link öffnet, fragt an (`vreqs/{reise}_{person}`); erst das Annehmen macht die Person zum Beobachter.
 enum MitverfolgenLink {
-    private static var db: Firestore { Firestore.firestore() }
+    private static var db: FirebaseFirestore.Firestore { Firestore.firestore() }
 
     /// Link an/aus bzw. neu (an mit altem Schlüssel = neuer Link, der alte gilt nicht mehr). Gibt den neuen Schlüssel zurück.
     @discardableResult
     static func setzen(reise: String, name: String, an: Bool, alt: String, ich: String) async throws -> String {
+        try Beispielschutz.pruefen()
         if !alt.isEmpty { try? await db.collection("vlinks").document(alt).delete() }
         let k = an ? Mitverfolgen.schluessel() : ""
         if an {
@@ -26,6 +27,7 @@ enum MitverfolgenLink {
 
     /// Annehmen: Person wird Mitglied und Beobachter (wie `vlAnswer`), danach Anfrage löschen
     static func annehmen(_ a: MitverfolgenAnfrage) async throws {
+        try Beispielschutz.pruefen()
         var u: [String: Any] = ["members": FieldValue.arrayUnion([a.von]), "viewers": FieldValue.arrayUnion([a.von])]
         if !a.email.isEmpty { u["memberEmails.\(a.von)"] = a.email }
         try await db.collection("trips").document(a.reise).updateData(u)
@@ -33,6 +35,7 @@ enum MitverfolgenLink {
     }
 
     static func ablehnen(_ a: MitverfolgenAnfrage) async throws {
+        try Beispielschutz.pruefen()
         try await db.collection("vreqs").document(a.id).delete()
     }
 }
@@ -40,7 +43,10 @@ enum MitverfolgenLink {
 /// Offene Anfragen an meine Reisen (`vreqs` mit owner = ich), live
 @Observable
 final class MitverfolgenAnfragen {
-    static let shared = MitverfolgenAnfragen()
+    /// eigene Fassung für die Beispielreise im Rundgang, damit sich ihre Daten nie mit dem Konto mischen (Beispielschutz)
+    static var shared: MitverfolgenAnfragen { Beispielschutz.an ? beispiel : echt }
+    private static let echt = MitverfolgenAnfragen()
+    private static let beispiel = MitverfolgenAnfragen()
     private(set) var liste: [MitverfolgenAnfrage] = []
     @ObservationIgnored nonisolated(unsafe) private var horcher: ListenerRegistration?
     @ObservationIgnored private var uid = ""

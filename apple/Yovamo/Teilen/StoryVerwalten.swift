@@ -9,11 +9,12 @@ import YovamoKern
 // Gesehen-Liste der eigenen Story (`stViews`), Zu Highlight (`stHlPanel`/`stHlAdd`/`stHlNew`), Löschen (`stDel`).
 
 enum StoryVerwalten {
-    private static var db: Firestore { Firestore.firestore() }
+    private static var db: FirebaseFirestore.Firestore { Firestore.firestore() }
     private static func items(_ u: String) -> CollectionReference { db.collection("stories").document(u).collection("items") }
 
     /// gesehen (einmal je Story) bzw. Herz an/aus; nur fremde Stories (Regel: vid != owner)
     static func gesehen(besitzer: String, sid: String, ich: String, herz: Bool? = nil) {
+        guard !Beispielschutz.an else { return }
         guard !ich.isEmpty, besitzer != ich, !sid.isEmpty else { return }
         var d: [String: Any] = ["at": Int64(Date().timeIntervalSince1970 * 1000), "name": ProfilLader.shared.profil(ich)?.name ?? ""]
         if let herz { d["lk"] = herz; herzen[sid] = herz }
@@ -64,6 +65,7 @@ enum StoryVerwalten {
 
     /// eigene Story löschen: Dokument, großes Bild (Firestore img/0 bzw. Storage), Verzeichnis, Highlights, Markierungen
     static func loeschen(ich: String, sid: String, reisen: [ReiseKopf]) async {
+        guard !Beispielschutz.an else { return }
         let ref = items(ich).document(sid)
         let tg = ((try? await ref.getDocument())?.data()?["tg"] as? [String]) ?? []
         try? await ref.collection("img").document("0").delete()

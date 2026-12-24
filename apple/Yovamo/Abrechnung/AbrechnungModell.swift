@@ -29,6 +29,12 @@ final class AbrechnungModell {
         stoppen()
         self.reise = reise
         self.ich = ich
+        if Beispielschutz.an {   // Rundgang: Beispielausgaben, Änderungen nur im Speicher (`lokal`)
+            eintraege = BeispielNewYork.ausgaben(jetzt: Date().timeIntervalSince1970 * 1000)
+            konfig = BeispielNewYork.abrechnung
+            geladen = true
+            return
+        }
         guard FirebaseStart.an, !reise.isEmpty else { geladen = true; return }
         horcher = Firestore.firestore().collection("trips").document(reise).collection("kosten")
             .addSnapshotListener { [weak self] q, f in

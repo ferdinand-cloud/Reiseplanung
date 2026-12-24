@@ -24,6 +24,7 @@ enum KontoLoeschenDienst {
     }
 
     static func loeschen(passwort: String) async throws {
+        try Beispielschutz.pruefen()
         guard let u = Auth.auth().currentUser, let mail = u.email else { throw Fehler.server("nicht angemeldet") }
         do {
             _ = try await u.reauthenticate(with: EmailAuthProvider.credential(withEmail: mail, password: passwort))

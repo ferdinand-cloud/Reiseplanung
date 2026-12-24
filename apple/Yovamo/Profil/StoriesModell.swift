@@ -58,7 +58,10 @@ nonisolated struct StoryEintrag: Identifiable, Hashable {
 @MainActor
 @Observable
 final class StoriesModell {
-    static let shared = StoriesModell()
+    /// eigene Fassung für die Beispielreise im Rundgang, damit sich ihre Daten nie mit dem Konto mischen (Beispielschutz)
+    static var shared: StoriesModell { Beispielschutz.an ? beispiel : echt }
+    private static let echt = StoriesModell()
+    private static let beispiel = StoriesModell()
 
     private(set) var eigene: [StoryEintrag] = []
     private(set) var je: [String: [StoryEintrag]] = [:]

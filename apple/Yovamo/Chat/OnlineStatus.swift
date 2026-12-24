@@ -19,7 +19,7 @@ final class Online {
     @ObservationIgnored private var takt: Task<Void, Never>?
     @ObservationIgnored private var uhr: Task<Void, Never>?
     @ObservationIgnored private var horcher: [String: ListenerRegistration] = [:]
-    private var db: Firestore { Firestore.firestore() }
+    private var db: FirebaseFirestore.Firestore { Firestore.firestore() }
 
     /// App sichtbar/unsichtbar; an = eigener Schalter pv.on
     func sichtbar(_ ja: Bool, uid: String, an: Bool) {
@@ -53,6 +53,7 @@ final class Online {
     }
 
     private func schreiben(_ v: Bool) {
+        guard !Beispielschutz.an else { return }
         guard !ich.isEmpty else { return }
         db.collection("pres").document(ich).setData(["t": ChatLogik.jetztMs(), "v": v])
     }
@@ -105,6 +106,7 @@ struct ChatPrivatsphaere: View {
     }
 
     private func setzen(_ k: String, _ v: Bool) {
+        guard !Beispielschutz.an else { return }
         Firestore.firestore().collection("profiles").document(uid).setData(["pv": [k: v]], merge: true) { f in
             guard f != nil else { return }
             MainActor.assumeIsolated { fehler = "Ändern fehlgeschlagen" }

@@ -27,6 +27,7 @@ enum Vorschau {
             grundVorschau,
             planerVorschau,
             profilVorschau,
+            rundgangVorschau,
             standortStartVorschau,
             teilenVorschau,
         ]

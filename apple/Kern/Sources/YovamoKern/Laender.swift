@@ -12,6 +12,16 @@ public struct LaenderKarte: Sendable {
 
     let laender: [Land]
 
+    /// Äußere Ränder aller Länder als Punkte auf der Einheitskugel (x rechts, y oben, z zum Betrachter; Länge 0 vorn),
+    /// für den gezeichneten Globus im Rundgang
+    public func kugel() -> [[SIMD3<Double>]] {
+        laender.flatMap(\.polygone).compactMap(\.first).map { ring in ring.map { Self.kugelPunkt(breite: $0.y, laenge: $0.x) } }
+    }
+    public static func kugelPunkt(breite: Double, laenge: Double) -> SIMD3<Double> {
+        let b = breite * .pi / 180, l = laenge * .pi / 180
+        return SIMD3(cos(b) * sin(l), sin(b), cos(b) * cos(l))
+    }
+
     public init(geojson: Data) throws {
         let j = try JSONSerialization.jsonObject(with: geojson) as? [String: Any] ?? [:]
         var l: [Land] = []

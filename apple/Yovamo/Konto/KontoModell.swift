@@ -43,6 +43,7 @@ final class KontoModell {
     }
 
     func abmelden() {
+        guard !Beispielschutz.an else { return }   // Beispielreise (Rundgang): das echte Konto bleibt angemeldet
         MitteilungenModell.shared.stoppen()
         try? Auth.auth().signOut()
     }

@@ -84,6 +84,7 @@ enum FotoHochladen {
     /// Datei + Foto-Dokument (außerhalb des MainActor: Storage-Typen sind nicht Sendable)
     nonisolated static func hochladen(reise: String, foto: String, jpeg: Data, ort: String, ich: String, privat: Bool,
                                       teilenMit: [String] = []) async throws {
+        try Beispielschutz.pruefen()
         let m = StorageMetadata()
         m.contentType = "image/jpeg"
         _ = try await Storage.storage().reference(withPath: "trips/\(reise)/fotos/\(foto)").putDataAsync(jpeg, metadata: m)

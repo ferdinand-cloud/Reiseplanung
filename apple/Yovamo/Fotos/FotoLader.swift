@@ -82,6 +82,13 @@ final class FotoLader {
             case let .reise(_, foto) where foto.hasPrefix("mo:"):
                 guard let b = UIImage(named: "titel-" + String(foto.dropFirst(3))) else { return nil }
                 return b.preparingForDisplay() ?? b
+            // Beispielreise im Rundgang: Foto aus dem App-Paket
+            case let .daten(text) where text.hasPrefix("bsp:"):
+                guard let b = UIImage(named: "beispiel-" + String(text.dropFirst(4))) else { return nil }
+                return b.preparingForDisplay() ?? b
+            case let .reise(_, foto) where foto.hasPrefix("bsp:"):
+                guard let b = UIImage(named: "beispiel-" + String(foto.dropFirst(4))) else { return nil }
+                return b.preparingForDisplay() ?? b
             case let .reise(_, foto) where foto.hasPrefix("st:"):
                 daten = await Self.ausSpeicher(String(foto.dropFirst(3)), ordner: ordner, netz: netz)
             case let .reise(reise, foto): daten = await Self.daten(reise: reise, foto: foto, ordner: ordner, netz: netz)

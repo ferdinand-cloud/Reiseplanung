@@ -270,6 +270,11 @@ final class GespraechModell {
         guard !t.isEmpty, !ich.isEmpty else { return false }
         let at = ChatLogik.jetztMs()
         tippenAt = 0
+        // Beispielreise (Rundgang): Nachricht nur auf dem iPhone zeigen
+        if Beispielschutz.an {
+            nachrichten.append(ChatNachricht(id: "bsp_\(at)", felder: ChatSenden.textNachricht(von: ich, text: t, at: at, antwortAuf: antwortAuf)))
+            return true
+        }
         let b = Firestore.firestore().batch()
         b.setData(ChatSenden.chatFelder(cid: cid, ich: ich, meinName: meinName, partner: partner, partnerName: partnerName,
                                         at: at, letzteText: t), forDocument: chatRef, merge: true)
@@ -370,6 +375,7 @@ extension GespraechModell {
     func sendenRoh(_ nachricht: [String: Any], letzteText: String, ort: String = "", ich: String, meinName: String,
                    partner: String, partnerName: String) async -> Bool {
         guard !ich.isEmpty else { return false }
+        if Beispielschutz.an { setzeText(Beispielschutz.text); return false }
         let at = (nachricht["at"] as? Int64) ?? ChatLogik.jetztMs()
         var m = nachricht
         m["at"] = at

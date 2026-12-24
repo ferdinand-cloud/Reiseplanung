@@ -11,7 +11,10 @@ import YovamoKern
 
 @Observable
 final class MitteilungenModell {
-    static let shared = MitteilungenModell()
+    /// eigene Fassung für die Beispielreise im Rundgang, damit sich ihre Daten nie mit dem Konto mischen (Beispielschutz)
+    static var shared: MitteilungenModell { Beispielschutz.an ? beispiel : echt }
+    private static let echt = MitteilungenModell()
+    private static let beispiel = MitteilungenModell()
 
     private(set) var liste = MitteilungenListe()
     /// Zahl an der Glocke

@@ -12,9 +12,11 @@ enum ReiseSpeicher {
 
     /// `basis` = Stand, den die Seite gezeigt hat; `lokal` = Stand mit der Änderung. Liefert den gespeicherten Stand.
     nonisolated static func speichern(id: String, basis: JSONWert, lokal: JSONWert, heute: String, minutenOst: Int) async throws -> JSONWert {
+        try Beispielschutz.pruefen()
         let text: String = try await withCheckedThrowingContinuation { (fort: CheckedContinuation<String, Error>) in
-            Firestore.firestore().runTransaction({ (tx, fehler) -> Any? in
-                let ref = Firestore.firestore().collection("trips").document(id)
+            let db = Firestore.firestore()   // im Rumpf dieselbe Datenbank, auch wenn inzwischen der Rundgang offen ist
+            db.runTransaction({ (tx, fehler) -> Any? in
+                let ref = db.collection("trips").document(id)
                 let privRef = ref.collection("priv").document("data")
                 do {
                     let reise = try tx.getDocument(ref)
@@ -60,6 +62,7 @@ enum ReiseSpeicher {
     /// Neue Reise (Vertrag Punkt 2): erst `trips/{id}` mit Kurzfassung und Personen, dann `priv/data` mit größerem `updatedAt`.
     /// Den öffentlichen Teil schreibt danach der Server.
     nonisolated static func anlegen(_ roh: JSONWert, uid: String, mail: String, heute: String, minutenOst: Int) async throws -> String {
+        try Beispielschutz.pruefen()
         guard let id = roh["id"]?.text, !id.isEmpty, !uid.isEmpty else { throw ReiseSchreibFehler.unbekannt }
         let ref = Firestore.firestore().collection("trips").document(id)
         let jetzt = Int64(Date().timeIntervalSince1970 * 1000)
@@ -94,13 +97,11 @@ extension ReiseModell {
     }
 
     private func aendernJetzt(_ a: ReiseAenderung) async -> String? {
-        #if DEBUG
         if vorschau, let r = reise {
             if let f = ReiseBearbeiten.fehler(a, in: r.roh) { return f }
             zeigen(a.anwenden(auf: r.roh))
             return nil
         }
-        #endif
         guard ReiseSpeicher.freigegeben, darfSchreiben, let r = reise else { return "Ändern geht vorerst in der Web-App." }
         let basis = r.roh
         if let f = ReiseBearbeiten.fehler(a, in: basis) { return f }

@@ -63,9 +63,7 @@ struct ReiseAnsicht: View {
         }
         // Kein Stoppen beim Verdecken (Planer/Tagesplan lesen dieselbe Reise live); die Horcher enden mit der Seite
         .task(id: kopf.id) {
-            #if DEBUG
-            if let vorschau { modell.vorschauStarten(vorschau, ich: uid); return }
-            #endif
+            if let vorschau { modell.vorschauStarten(vorschau, ich: uid, kopf: kopf); return }
             modell.starten(id: kopf.id, uid: uid, beobachter: beobachter)
         }
     }

@@ -9,7 +9,10 @@ import YovamoKern
 @MainActor
 @Observable
 final class FreundeModell {
-    static let shared = FreundeModell()
+    /// eigene Fassung für die Beispielreise im Rundgang, damit sich ihre Daten nie mit dem Konto mischen (Beispielschutz)
+    static var shared: FreundeModell { Beispielschutz.an ? beispiel : echt }
+    private static let echt = FreundeModell()
+    private static let beispiel = FreundeModell()
 
     private(set) var kreis = Freundeskreis()
     /// Zeitpunkt der Freundschaft je Freund (`at` seines Dokuments an mich, wie Web `FR.friends[].at`) – für „Neue Freunde“ im Neuen Chat (19.12.2026)
@@ -66,6 +69,7 @@ final class FreundeModell {
     /// Anfrage senden (bzw. annehmen, wenn die andere Person schon angefragt hat)
     @discardableResult
     func anfragen(_ u: String) async -> String? {
+        if Beispielschutz.an { return Beispielschutz.text }
         guard let me = uid, u != me else { return nil }
         if kreis.anMich.contains(u) { return await annehmen(u) }
         do { try await folgenRef(me, u).setData(["from": me, "to": u, "at": jetzt, "st": "req"]); return nil }
@@ -75,6 +79,7 @@ final class FreundeModell {
     /// Annehmen: Anfrage der anderen Person auf „ok“ und eigenes Dokument „ok“ – ab dann seid ihr Freunde
     @discardableResult
     func annehmen(_ u: String) async -> String? {
+        if Beispielschutz.an { return Beispielschutz.text }
         guard let me = uid else { return nil }
         let b = Firestore.firestore().batch()
         if rein?.contains(where: { $0.von == u && $0.stand == "req" }) == true { b.updateData(["st": "ok"], forDocument: folgenRef(u, me)) }
@@ -86,6 +91,7 @@ final class FreundeModell {
     /// Ablehnen: Anfrage der anderen Person löschen (sie erfährt davon nichts)
     @discardableResult
     func ablehnen(_ u: String) async -> String? {
+        if Beispielschutz.an { return Beispielschutz.text }
         guard let me = uid else { return nil }
         do { try await folgenRef(u, me).delete(); return nil } catch { return "Ablehnen fehlgeschlagen." }
     }
@@ -93,6 +99,7 @@ final class FreundeModell {
     /// Eigene Anfrage zurückziehen
     @discardableResult
     func zurueckziehen(_ u: String) async -> String? {
+        if Beispielschutz.an { return Beispielschutz.text }
         guard let me = uid else { return nil }
         do { try await folgenRef(me, u).delete(); return nil } catch { return "Zurückziehen fehlgeschlagen." }
     }
@@ -100,6 +107,7 @@ final class FreundeModell {
     /// Freundschaft beenden: beide Dokumente löschen (sonst bliebe eine Anfrage übrig)
     @discardableResult
     func beenden(_ u: String) async -> String? {
+        if Beispielschutz.an { return Beispielschutz.text }
         guard let me = uid else { return nil }
         let b = Firestore.firestore().batch()
         b.deleteDocument(folgenRef(me, u)); b.deleteDocument(folgenRef(u, me))
@@ -109,9 +117,9 @@ final class FreundeModell {
     func beziehung(_ uid: String) -> Freundeskreis.Beziehung { kreis.beziehung(uid) }
 
     /// Vorschau ohne Firebase (Bildvergleich): feste Freunde
-    func vorschau(ich: String, freunde: [String], anfragen: [String] = []) {
+    func vorschau(ich: String, freunde: [String], anfragen: [String] = [], mails: [String: String] = [:]) {
         uid = ich
-        kreis = Freundeskreis(zuMir: freunde.map { Folgen(von: $0, an: ich, stand: "ok") } + anfragen.map { Folgen(von: $0, an: ich, stand: "req") },
+        kreis = Freundeskreis(zuMir: freunde.map { Folgen(von: $0, an: ich, stand: "ok", vonMail: mails[$0] ?? "") } + anfragen.map { Folgen(von: $0, an: ich, stand: "req") },
                               vonMir: freunde.map { Folgen(von: ich, an: $0, stand: "ok") })
         bereit = true
     }

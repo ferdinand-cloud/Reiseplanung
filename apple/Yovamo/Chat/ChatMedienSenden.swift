@@ -119,6 +119,7 @@ extension GespraechModell {
     /// Hochladen/Löschen außerhalb des MainActor (Storage-Referenzen und Metadaten sind nicht Sendable, Swift 6)
     nonisolated private static func hochladen(_ pfad: String, _ daten: Data, typ: String, ich: String,
                                               fortschritt: (@Sendable (Double) -> Void)? = nil) async throws {
+        try Beispielschutz.pruefen()
         let m = StorageMetadata()
         m.contentType = typ
         m.customMetadata = ["by": ich]
@@ -128,6 +129,7 @@ extension GespraechModell {
     }
 
     nonisolated private static func loeschen(_ pfad: String) async {
+        guard !Beispielschutz.an else { return }
         try? await Storage.storage().reference(withPath: pfad).delete()
     }
 
@@ -171,6 +173,7 @@ extension GespraechModell {
     }
 
     private func hochladenUndSchreiben(_ a: Ausstehend) async {
+        guard !Beispielschutz.an else { return }
         let cid = self.cid, ich = a.ziel.ich
         let beginn = Date()
         let groessen = a.fotos.map(\.jpeg.count)
@@ -239,6 +242,7 @@ extension GespraechModell {
 
     /// PDF senden (`cxDocSend`): erst Datei nach chats/{cid}/docs/{id} (by = uid), dann Nachricht `doc`
     func dokumentSenden(daten: Data, name: String, ich: String, meinName: String, partner: String, partnerName: String) async -> Bool {
+        if Beispielschutz.an { setzeText(Beispielschutz.text); return false }
         guard !ich.isEmpty else { return false }
         if let f = ChatTeilen.dokumentFehler(name: name, typ: "application/pdf", groesse: daten.count) { setzeText(f); return false }
         let at = ChatLogik.jetztMs()
@@ -266,6 +270,7 @@ extension GespraechModell {
     /// Sprachnachricht senden (AAC-Datei aus der Aufnahme)
     func spracheSenden(datei: URL, dauer: Double, welle: String, antwortAuf: ChatNachricht?, ich: String,
                        meinName: String, partner: String, partnerName: String) async -> Bool {
+        if Beispielschutz.an { setzeText(Beispielschutz.text); return false }
         guard !ich.isEmpty, let daten = try? Data(contentsOf: datei), !daten.isEmpty else { return false }
         guard daten.count < 6_000_000 else { setzeText("Die Sprachnachricht ist zu groß"); return false }
         let msgs = Firestore.firestore().collection("chats").document(cid).collection("msgs")
@@ -379,6 +384,7 @@ extension ChatModell {
     /// (Storage-Regeln: Dateien gehören je Chat, by = eigene uid), dann Nachricht `{t, fwd, al}` wie beim Senden.
     /// `nur`: einzelne Fotos des Albums (Fotoansicht leitet nur das gezeigte Foto weiter, wie WhatsApp)
     func fotosWeiterleiten(_ m: ChatNachricht, aus quelle: String, an u: String, nur: [AlbumBild]? = nil) async throws {
+        try Beispielschutz.pruefen()
         let bilder = nur ?? m.album
         guard !ich.isEmpty, !bilder.isEmpty else { throw NSError(domain: "Chat", code: 2) }
         let ziel = ChatKennung.zweier(ich, u)
@@ -415,6 +421,7 @@ extension ChatModell {
     }
 
     nonisolated private static func hochladen(_ pfad: String, _ daten: Data, ich: String) async throws {
+        try Beispielschutz.pruefen()
         let meta = StorageMetadata()
         meta.contentType = "image/jpeg"
         meta.customMetadata = ["by": ich]

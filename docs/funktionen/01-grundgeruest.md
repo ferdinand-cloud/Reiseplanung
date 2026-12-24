@@ -41,6 +41,25 @@ Kopf „Konto erstellen“, × rechts (`suclose`). Eine Insel mit vier Feldern: 
 ### 1.5 „E-Mail bestätigen“ (Anmeldefenster, Konto unbestätigt)
 Titel, Text „Wir haben dir einen Bestätigungslink an **mail** geschickt …“, Hinweis Spam. Knöpfe: „Ich habe bestätigt“ (`vcheck`, prüft neu), „E-Mail erneut senden“ (`vresend`, bei zu vielen: „Gerade erst gesendet – bitte ein paar Minuten warten.“), „Abmelden“ (`vout`, meldet erst Push ab). · Web `09-profil.js` renderGate · C · iPhone ✅ `EmailBestaetigenAnsicht` (prüft alle 5 s, solange die App vorne ist; Push-Abmelden erst mit Apple-Konto)
 
+### 1.6 Rundgang „Was kann Yovamo?“ (nur iPhone, Ferdinand 24.12.2026)
+Skript freigegeben 24.12.2026 („ja, aber nur iphone App“); die Web-App behält ihre App-Demo. Texte, Reihenfolge, Wege: `Kern/…/Rundgang.swift`, Oberfläche `Yovamo/Rundgang/`.
+
+**Herkunft:** Anmeldefenster › „Was ist Yovamo?“ (unter „Konto erstellen“) · einmal von selbst nach der ersten Anmeldung (Konto höchstens 7 Tage alt, je Konto einmal, nicht wenn der Rundgang schon lief) · Profil › Einstellungen › Hilfe und Info › „Was kann Yovamo?“.
+**Aufbau:** Balken je Kapitel, Kapitelname und „Überspringen“ oben; darunter Bild, Titel, Text, „Mehr dazu“/„Weiter“, unten „Selbst ausprobieren“.
+
+| Element / Geste | Ort · Symbol | Wirkung | Web | iPhone |
+| --- | --- | --- | --- | --- |
+| Willkommen | erste Karte | gezeichneter Globus dreht langsam; „Zeig mir, wie es geht“ weiter, „Später“ schließt | ➖ | ✅ `RundgangKarten`, `RundgangGlobus` |
+| „Was hast du als Nächstes vor?“ | zweite Karte | „Eine Reise planen“, „Ich bin gerade unterwegs“, „Ich verfolge eine Reise“, „Alles zeigen“: bestimmt die Reihenfolge; ohne Antwort geht es nicht weiter. Wer nur eingeladen ist (beobachtet, keine eigene Reise), bekommt direkt den Weg „Mitverfolgen“ mit Name und Ziel | ➖ | ✅ `Rundgang.Weg` |
+| Tipp rechts / links (30 %), Wischen ← → | Karte | nächste / vorige Karte; nichts läuft von selbst weiter | ➖ | ✅ |
+| Wischen ↓ | Karte | folgt dem Finger und schließt, sonst Zurückfedern | ➖ | ✅ |
+| Mehr dazu | erste Karte eines Kapitels | zeigt auch die übrigen Karten des Kapitels (Kurzfassung: je Kapitel eine) | ➖ | ✅ |
+| Selbst ausprobieren | Hauptaktion unten | öffnet die echte Seite mit der Beispielreise „New York und Boston“; oben Band „Beispielreise · nichts wird gespeichert“ mit „Zum Rundgang“. Schließen eines Bereichs von unten führt ebenfalls auf dieselbe Karte zurück. Bei echter Einladung öffnet sich die echte Reise | ➖ | ✅ `RundgangProbe` |
+| Schlusskarte | letzte Karte | „Erste Reise anlegen“ (abgemeldet: „Konto erstellen“), „Beispielreise weiter ansehen“ (nur ohne eigene Reise; Karte, Reise, Entdecken, Chats, Band „Beenden“), „Fertig“ | ➖ | ✅ `RundgangFrei` |
+
+**Speichern:** Nur auf dem Gerät: Stand (`rp-rundgang`), gesehen (`rp-rundgang-gesehen`), gefragt (`rp-rundgang-gefragt-{uid}`). Die Beispielreise schreibt nichts (`Rundgang/Beispielschutz.swift`, Test `BeispielschutzTests`).
+**Zurück:** Überspringen, Wischen ↓ und „Fertig“ führen dorthin, wo man herkam (Anmeldefenster, Karte, Hilfe und Info). Erneut geöffnet geht es an derselben Karte weiter, nach dem Ende von vorn.
+
 ### 1.6 Nutzungsbedingungen nachträglich
 Web: Zustimmung beim Konto erstellen. iPhone: ✅ zusätzlich `NutzungsbedingungenAnsicht` als Vollbild, wenn `tos` fehlt/alt (`Konto/Nutzungsbedingungen.swift`) – Web hat dafür keine eigene Seite (⚠️ Abweichung zugunsten Store-Pflicht).
 

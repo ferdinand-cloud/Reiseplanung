@@ -271,7 +271,6 @@ struct KarteSeite: View {
     }
 
     /// Laufende Reise: heute; sonst alle Tage
-    #if DEBUG
     /// Vorschau: zehn Stopps am Tag (je ein Ort leicht versetzt vom ersten Stopp)
     static func vieleStopps(_ r: Reise, tag: String?) -> Reise {
         guard let t = tag, case .objekt(var o) = r.roh, let erster = r.stopps(t).first(where: { $0.hatLage }),
@@ -299,7 +298,6 @@ struct KarteSeite: View {
         o["done"] = .objekt(dn)
         return Reise(id: r.id, roh: .objekt(o))
     }
-    #endif
 
     static func startTag(_ k: ReiseKopf) -> String? {
         let heute = heuteSchluessel()
@@ -554,7 +552,7 @@ struct KarteSeite: View {
         typealias K = KartenInhalt.Koord
         var m: [KartenMarke] = []
         // Reisen/Ziele weit draußen und am Globus: Fotokreise als Kartenbilder (KartenPunkteEbene, Web farDraw)
-        if vorschau == nil {
+        if vorschau == nil || Beispielschutz.an {   // Rundgang zeigt die Beispiel-Freunde
             let l = personen
             for g in l.gruppen {
                 let k = Self.freundKennung(g), n = l.extra[k]?.count ?? 0
@@ -1158,7 +1156,7 @@ struct KarteSeite: View {
             guard auswahl == o.id, let y = BlattOben.shared.y else { return }
             steuerung.ortZeigen(k, zoom: 16, blattY: y)
             // Vorschau/Oberflächentest: Lage des Punkts nach dem Flug ablesbar machen (y Punkt · Oberkante Ortskarte · Zoom)
-            if vorschau != nil {
+            if vorschau != nil, !Beispielschutz.an {
                 try? await Task.sleep(for: .seconds(1.8))
                 if let l = steuerung.lageAufBild(k) {
                     ortLageTest = String(format: "%.0f;%.0f;%.2f", l.punkt.y, BlattOben.shared.y ?? -1, l.zoom)
@@ -1497,7 +1495,7 @@ private struct KartenBlaetterInnen: ViewModifier {
                 NavigationStack { ReiseRueckblickSeite(reise: r, beobachter: seite.istBeobachter) }
             }
         case .ebenen:
-            KartenEbenenBlatt(reise: seite.reiseModell.reise, tag: seite.aktuellerTag, freunde: seite.vorschau == nil,
+            KartenEbenenBlatt(reise: seite.reiseModell.reise, tag: seite.aktuellerTag, freunde: seite.vorschau == nil || Beispielschutz.an,
                               zeigen: { o in seite.zeigen(o) }, steuerung: seite.steuerung, tagesroute: { seite.allesZeigen() },
                               bezirkeLaden: { seite.bezirkeLaden(immer: true) })
         case .erlebt:
@@ -1514,7 +1512,8 @@ private struct KartenBlaetterInnen: ViewModifier {
 private struct KartenStart: ViewModifier {
     let seite: KarteSeite
     func body(content: Content) -> some View {
-        if seite.vorschau == nil {
+        // Rundgang: „start“ = echte Startseite mit der Beispielreise (Tageskapsel bzw. Beobachter-Karte), „freunde“ = nur Freunde
+        if seite.vorschau == nil || (Beispielschutz.an && seite.vorschauStart == "start") {
             content
                 .startseite(uid: seite.uid, reisen: seite.reisen, gewaehlteId: seite.gewaehlteIdBindung, tag: seite.tagBindung,
                             welt: seite.weltBindung, auswahl: seite.auswahlBindung,
@@ -1522,6 +1521,8 @@ private struct KartenStart: ViewModifier {
                 .freundeAufKarte(uid: seite.uid, reisen: seite.reisen.reisen,
                                  reiseOeffnen: { id in seite.gewaehlteIdBindung.wrappedValue = id; seite.weltBindung.wrappedValue = false }) { c, genau in seite.fliegen(c, genau: genau) }
                 .mitreisendeStandort(uid: seite.uid, reisen: seite.reisen.reisen, aktuell: seite.aktuellerKopf?.id)
+        } else if Beispielschutz.an {
+            content.freundeAufKarte(uid: seite.uid, reisen: seite.reisen.reisen) { c, genau in seite.fliegen(c, genau: genau) }
         } else {
             content
         }
@@ -1790,13 +1791,12 @@ extension KarteSeite {
                 modusReise = k.id
                 unterwegs = k.status(heute: heuteSchluessel()) == .vorbei && !beobachter
             }
-            #if DEBUG
             if let vorschau {
                 tag = Self.startTag(k) ?? vorschau.tage.first?.schluessel
                 // Bildvergleich „Kompakter Plan bei vielen Stopps“ (LUECKEN): zehn Stopps am gezeigten Tag
                 modell.vorschauStarten(vorschauStart == "kompakt-viele" ? Self.vieleStopps(vorschau, tag: tag)
-                                       : vorschauStart == "erledigt" ? Self.ersteErledigt(Self.vieleStopps(vorschau, tag: tag), tag: tag) : vorschau, ich: uid)
-                orteZeigen = vorschauStart == "orte"
+                                       : vorschauStart == "erledigt" ? Self.ersteErledigt(Self.vieleStopps(vorschau, tag: tag), tag: tag) : vorschau, ich: uid, kopf: k)
+                if Vorschau.name != nil { orteZeigen = vorschauStart == "orte" }
                 try? await Task.sleep(for: .milliseconds(600))
                 switch vorschauStart {
                 case "reise-menue": blatt = .reiseMenue
@@ -1813,6 +1813,13 @@ extension KarteSeite {
                         else { WegpunkteWahl.shared.etappe = .init(tag: t, von: w.von, nach: w.nach, art: w.art) }
                     }
                 case "welt": welt = true
+                case "freunde":
+                    allesZeigen()
+                    if Beispielschutz.an {
+                        try? await Task.sleep(for: .milliseconds(900))   // erst die Karte mit den Profilbildern, dann die Liste
+                        let f = FreundeStandort.shared
+                        f.offen = FreundeStandort.Offen(hier: f.liste.map(\.uid))
+                    }
                 // Bildvergleich Darstellung (Ferdinand 18.12.2026): weit draußen Fotokreis je Ziel, Stadt-Stufe mit Sammelkreisen, alle Tage
                 case "weit":
                     try? await Task.sleep(for: .milliseconds(400))
@@ -1829,7 +1836,9 @@ extension KarteSeite {
                 case "unterwegs": unterwegs = true
                 case "unterwegs-plan": unterwegs = true; planOffen = true
                 // Ortskarte des ersten Stopps (Bildvergleich mit Web 06-ortskarte) bzw. Ortskarte eines Cafés (Web 16-ortskarte-poi)
-                case "ort": if let t = tag, let o = vorschau.stopps(t).first(where: { $0.hatLage }) { auswahl = o.id }
+                case "ort":
+                    // im Rundgang der nächste offene Stopp („Hinführen lassen“)
+                    if let t = tag, let o = vorschau.stopps(t).first(where: { $0.hatLage && !(Beispielschutz.an && vorschau.erledigt($0.id)) }) { auswahl = o.id }
                 case "treffer":
                     if let o = vorschau.stopps(tag ?? "").first(where: { $0.hatLage }), let la = o.breite, let lo = o.laenge {
                         suchZiel = OrtTreffer(id: "vorschau|cafe", name: "Café A Brasileira", adresse: "Rua Garrett 120",
@@ -1839,7 +1848,6 @@ extension KarteSeite {
                 }
                 return
             }
-            #endif
             modell.starten(id: k.id, uid: uid, beobachter: k.istBeobachter(uid))
             if let w = wartenderTag { tag = w; wartenderTag = nil } else { tag = Self.startTag(k) }
     }
