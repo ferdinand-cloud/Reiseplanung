@@ -8,7 +8,7 @@ public enum BeispielNewYork {
     public static let ich = "bsp_ich", hannah = "bsp_hannah", jonas = "bsp_jonas", mira = "bsp_mira"
     public static let namen: [(id: String, name: String)] = [(ich, "Du"), (hannah, "Hannah"), (jonas, "Jonas"), (mira, "Mira")]
     /// Fotos aus dem App-Paket: `bsp:<name>` → Bild `beispiel-<name>` (FotoLader); Quellen in `Yovamo/Rundgang/BILDER.md`
-    public static let fotos = ["bruecke", "park", "highline", "skyline", "platz"]
+    public static let fotos = ["bruecke", "park", "highline", "skyline", "parkrand"]
     public static func foto(_ n: String) -> String { "bsp:" + n }
 
     /// Tag, der schon vorbei ist (Rückblick, Bewerten)
@@ -39,7 +39,7 @@ public enum BeispielNewYork {
                   "\#(t[5])":["bsp_p8"]},
          "times":{"bsp_p3":"10:00","bsp_s1":"13:00"},
          "done":{"bsp_p1":true,"bsp_p2":true,"bsp_p3":true},
-         "photos":{"bsp_p1":["bsp:bruecke","bsp:skyline"],"bsp_p2":["bsp:park"],"bsp_p3":["bsp:platz"]},
+         "photos":{"bsp_p1":["bsp:bruecke","bsp:skyline"],"bsp_p2":["bsp:park","bsp:parkrand"]},
          "rateU":{"bsp_ich":{"bsp_p1":1},"bsp_hannah":{"bsp_p1":1,"bsp_p2":2}},
          "journal":{"\#(t[0])":{"text":"Zu Fuß über die Brücke, danach mit einem Kaffee in den Park.","hl":"Brooklyn Bridge"}}}
         """#

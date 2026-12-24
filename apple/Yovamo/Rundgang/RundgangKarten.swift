@@ -53,7 +53,7 @@ struct RundgangKarten: View {
     private func schritt(_ d: Int) {
         // Auswahl braucht eine Antwort, das Ende eine Entscheidung: dort führt ein Tipp nicht weiter
         if d > 0, karte.id == Rundgang.wahl, m.stand.weg == nil { return }
-        bewegen(d > 0) { if d > 0 { m.weiter() } else { m.stand.zurueck() } }
+        bewegen(d > 0) { if d > 0 { m.weiter() } else { _ = m.stand.zurueck() } }
     }
 
     private func wischen(hoehe: CGFloat) -> some Gesture {
