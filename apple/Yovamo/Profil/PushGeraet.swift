@@ -11,6 +11,7 @@ import FirebaseFirestore
 //   oder Production (TestFlight/App Store) – der Server schickt an den passenden Apple-Dienst.
 // - Abmelden löscht die Kennung, bevor die Anmeldung endet (sonst kämen Mitteilungen des alten Kontos aufs Gerät).
 // - Antippen: Chat-Mitteilung öffnet den Chat (wie der Hinweis in der App), alles andere die Mitteilungen im Profil.
+// - Ton: Einstellungen › Mitteilungen › Ton (MitteilungsTon, Standard Esel „I-A“), Feld ton am Gerät (Regeln (28)).
 // - App im Vordergrund: Chat-Nachrichten zeigt der eigene Hinweis oben (ChatHinweis), deshalb dort kein System-Banner.
 
 @Observable
@@ -70,7 +71,19 @@ final class PushGeraet {
         db.collection("push").document(uid).collection("ios").document(k)
             .setData(["env": Self.umgebung, "at": jetzt, "v": String(v.prefix(40))]) { [weak self] f in
                 if f != nil { Task { @MainActor in self?.gespeichert = nil } }
+                else { Task { @MainActor in self?.tonSpeichern() } }
             }
+    }
+
+    /// Einstellungen › Mitteilungen › Ton geändert: sofort am Gerät ablegen (Server liest push/{uid}/ios/{kennung}.ton)
+    func tonGeaendert() { tonSpeichern() }
+
+    /// Ton getrennt von der Kennung schreiben: wäre das Feld noch nicht erlaubt (Regeln (28) nicht veröffentlicht),
+    /// bleibt die Kennung trotzdem gültig und Mitteilungen kommen mit dem Standard (Esel).
+    private func tonSpeichern() {
+        guard FirebaseStart.an, let uid, let k = kennung, Auth.auth().currentUser?.uid == uid else { return }
+        Firestore.firestore().collection("push").document(uid).collection("ios").document(k)
+            .updateData(["ton": MitteilungsTon.gewaehlt.rawValue])
     }
 
     /// Vor dem Abmelden: Kennung dieses Geräts entfernen, danach `fertig` (höchstens 2 s warten)
