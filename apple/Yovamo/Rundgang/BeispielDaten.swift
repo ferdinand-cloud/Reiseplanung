@@ -26,7 +26,7 @@ enum BeispielDaten {
             var p = Profil(); p.name = n; p.nameKlein = n.lowercased(); p.freunde = 3
             ProfilLader.shared.vorschau(u, p)
         }
-        let freunde = [b.hannah, b.jonas, b.mira]
+        let freunde = [b.hannah, b.jonas, b.mira, b.ben]
         FreundeModell.shared.vorschau(ich: ich, freunde: freunde)
         AnkuendigenModell.shared.vorschau(ich: ich, eigene: [], eingang: [], tipps: [],
                                           gruppen: [Freundesgruppe(id: "bsp_g", name: "Familie", mitglieder: [b.mira])])
@@ -34,7 +34,7 @@ enum BeispielDaten {
         chat()
         entdecken()
         TeilenVorschau.reisen = [b.reiseId: reise.roh]
-        if let bild = UIImage(named: "beispiel-skyline") {
+        if let bild = UIImage(named: "beispiel-skyline") ?? UIImage(named: "beispiel-bruecke") {
             TeilenVorschau.story = (bild, "Was für ein Blick!",
                                     StoryOrt(name: "Top of the Rock", kategorie: "sight", breite: 40.7593, laenge: -73.9794, adresse: "", reise: reise.name))
         }
@@ -61,6 +61,7 @@ enum BeispielDaten {
             FreundPosition(uid: b.hannah, breite: 40.7484, laenge: -73.9967, genauigkeit: .genau, stadt: "New York, Chelsea", um: j - 4 * 60_000, ablauf: j + 86_400_000),
             FreundPosition(uid: b.jonas, breite: 40.7359, laenge: -73.9911, genauigkeit: .genau, stadt: "New York, Union Square", um: j - 9 * 60_000, ablauf: j + 86_400_000),
         ]
+        FreundeStandort.shared.offen = nil
         FreundeStandort.shared.vorschau(uid: ich, einstellung: e, liste: liste, ich: nil)
     }
 

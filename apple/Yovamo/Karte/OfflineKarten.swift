@@ -313,6 +313,7 @@ struct OfflineKarteAbschnitt: View {
             .tint(Farbe.akzent)
             .disabled(!an && g == nil)
             .accessibilityIdentifier("offlineSchalter")
+            .id("offlineSchalter")   // Sprungziel des Rundgangs
             if laeuft {
                 HStack(spacing: 12) {
                     ProgressView(value: Double(s?.fertig ?? 0), total: Double(max(s?.gesamt ?? 1, 1)))

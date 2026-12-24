@@ -119,6 +119,11 @@ final class RundgangAblaufTests: XCTestCase {
             XCTAssertTrue(e.waitForExistence(timeout: 12), "\(p.ziel): „\(p.sichtbar)“ fehlt")
             sleep(p.ziel.hasPrefix("karte") || p.ziel == "heute" || p.ziel == "ortskarte" ? 4 : 2)
             bild("probe-" + p.ziel)
+            if p.ziel == "sichtbarkeit" {   // Auswahl Privat, Reise, Freunde, Alle für die Karte im Rundgang
+                app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Sichtbarkeit'")).firstMatch.tap()
+                sleep(1)
+                bild("probe-sichtbarkeit-menue")
+            }
         }
     }
 
@@ -128,7 +133,7 @@ final class RundgangAblaufTests: XCTestCase {
     }
 
     @MainActor func testProbenUnterwegs() {
-        proben([("heute", "Als Nächstes"), ("ortskarte", "Washington Square Park"), ("ortfotos", "Brooklyn Bridge"), ("offline", "Offline"),
+        proben([("heute", "Als Nächstes"), ("ortskarte", "High Line"), ("ortfotos", "Brooklyn Bridge"), ("offline", "Offline verfügbar"),
                 ("einladen", "Einladen"), ("reisechat", "Joe"), ("abrechnung", "Unterkunft New York"), ("freundekarte", "New York")])
     }
 
@@ -139,6 +144,6 @@ final class RundgangAblaufTests: XCTestCase {
 
     @MainActor func testProbenBeobachter() {
         proben([("beobachterstart", "Hannah"), ("beobachtertag", "High Line"), ("beobachterfoto", "Brooklyn Bridge"),
-                ("beobachtermitteilungen", "Fotos"), ("beobachtermerken", "High Line")])
+                ("beobachtermitteilungen", "Gefällt mir"), ("beobachtermerken", "High Line")])
     }
 }

@@ -1813,7 +1813,13 @@ extension KarteSeite {
                         else { WegpunkteWahl.shared.etappe = .init(tag: t, von: w.von, nach: w.nach, art: w.art) }
                     }
                 case "welt": welt = true
-                case "freunde": allesZeigen()
+                case "freunde":
+                    allesZeigen()
+                    if Beispielschutz.an {
+                        try? await Task.sleep(for: .milliseconds(900))   // erst die Karte mit den Profilbildern, dann die Liste
+                        let f = FreundeStandort.shared
+                        f.offen = FreundeStandort.Offen(hier: f.liste.map(\.uid))
+                    }
                 // Bildvergleich Darstellung (Ferdinand 18.12.2026): weit draußen Fotokreis je Ziel, Stadt-Stufe mit Sammelkreisen, alle Tage
                 case "weit":
                     try? await Task.sleep(for: .milliseconds(400))
@@ -1830,7 +1836,9 @@ extension KarteSeite {
                 case "unterwegs": unterwegs = true
                 case "unterwegs-plan": unterwegs = true; planOffen = true
                 // Ortskarte des ersten Stopps (Bildvergleich mit Web 06-ortskarte) bzw. Ortskarte eines Cafés (Web 16-ortskarte-poi)
-                case "ort": if let t = tag, let o = vorschau.stopps(t).first(where: { $0.hatLage }) { auswahl = o.id }
+                case "ort":
+                    // im Rundgang der nächste offene Stopp („Hinführen lassen“)
+                    if let t = tag, let o = vorschau.stopps(t).first(where: { $0.hatLage && !(Beispielschutz.an && vorschau.erledigt($0.id)) }) { auswahl = o.id }
                 case "treffer":
                     if let o = vorschau.stopps(tag ?? "").first(where: { $0.hatLage }), let la = o.breite, let lo = o.laenge {
                         suchZiel = OrtTreffer(id: "vorschau|cafe", name: "Café A Brasileira", adresse: "Rua Garrett 120",

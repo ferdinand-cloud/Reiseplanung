@@ -6,7 +6,9 @@ import Foundation
 public enum BeispielNewYork {
     public static let reiseId = "bsp_ny"
     public static let ich = "bsp_ich", hannah = "bsp_hannah", jonas = "bsp_jonas", mira = "bsp_mira"
-    public static let namen: [(id: String, name: String)] = [(ich, "Du"), (hannah, "Hannah"), (jonas, "Jonas"), (mira, "Mira")]
+    /// Freund, der noch nicht mitreist (für „Einladen“)
+    public static let ben = "bsp_ben"
+    public static let namen: [(id: String, name: String)] = [(ich, "Du"), (hannah, "Hannah"), (jonas, "Jonas"), (mira, "Mira"), (ben, "Ben")]
     /// Fotos aus dem App-Paket: `bsp:<name>` → Bild `beispiel-<name>` (FotoLader); Quellen in `Yovamo/Rundgang/BILDER.md`
     public static let fotos = ["bruecke", "park", "highline", "skyline", "parkrand"]
     public static func foto(_ n: String) -> String { "bsp:" + n }
@@ -23,7 +25,7 @@ public enum BeispielNewYork {
         let t = (-1...6).map { Datum.plus(heute, $0) }   // t[0] = Tag 1 … t[6] = Tag 7
         return #"""
         {"id":"bsp_ny","name":"New York und Boston","start":"\#(t[0])","end":"\#(t[6])",
-         "cover":{"ph":"mo:newyork"},
+         "cover":{"mo":"newyork"},
          "lists":[{"id":"l_main","n":"Gemerkt"}],
          "orte":[{"id":"o_ny","n":"New York","la":40.7128,"lo":-74.006,"from":"\#(t[0])","to":"\#(t[4])"},
                  {"id":"o_bo","n":"Boston","la":42.3601,"lo":-71.0589,"from":"\#(t[4])","to":"\#(t[6])"}],

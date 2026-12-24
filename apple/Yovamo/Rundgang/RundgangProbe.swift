@@ -69,6 +69,16 @@ struct RundgangProbe: View {
         case .freunde: NavigationStack { FreundeSeite(uid: ich) }
         case .story: NavigationStack { StoryErstellen(ich: ich) }
         case .rueckblick: NavigationStack { TagesRueckblickSeite(reise: reise, tag: BeispielNewYork.gestern(heute)) }
+        case .offline:
+            NavigationStack {
+                ScrollViewReader { sprung in
+                    ReiseEinstellungen(kopf: kopf, reise: modell.reise ?? reise, personen: modell.personen, beobachter: false)
+                        .task {
+                            try? await Task.sleep(for: .milliseconds(700))
+                            withAnimation(Bewegung.ruhig) { sprung.scrollTo("offlineSchalter", anchor: .center) }
+                        }
+                }
+            }
         case .beobachterMitteilungen: NavigationStack { MitteilungenEinstellungen() }
         default:
             NavigationStack(path: $pfad) { ReiseAnsicht(kopf: kopf, uid: ich, vorschau: reise) }
@@ -87,7 +97,6 @@ struct RundgangProbe: View {
         case .unterkuenfte: .unterkuenfte
         case .tagesplan, .etappe, .platzhalter, .beobachterTag, .beobachterMerken: .tag(heute)
         case .ortFotos, .sichtbarkeit, .bewerten, .beobachterFoto: .tag(BeispielNewYork.gestern(heute))
-        case .offline: .einstellungen
         default: nil
         }
     }
