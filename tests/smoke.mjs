@@ -11987,6 +11987,36 @@ await test("Messenger-Prüfung (25.12.2026): Chat-Fläche rutscht nie seitlich (
   ok(await links()==="0,0", "Chat bleibt seitlich verschoben: "+await links());
 });
 
+await test("Messenger-Prüfung (25.12.2026): Doppeltipp auf Ort/Foto im Plus schickt nur einmal und nur in den offenen Chat, Kontaktsuche sucht beim zweiten Öffnen wieder, gelöschte Freundesgruppe leert die Übersicht nicht", async () => {
+  await seed();
+  await rp(`FR.friends = [{uid:"u_anna", email:"a@x.de", name:"anna"}];
+    CH.byId.c1 = {id:"c1", members:["u_me","u_anna"], names:{u_anna:"anna"}, last:{t:"Hi", from:"u_anna", at:1}}; CH.byId.c2 = {id:"c2", members:["u_me","u_ben"], names:{u_ben:"ben"}, last:{t:"Hi", from:"u_ben", at:2}}; CH.list = [CH.byId.c1, CH.byId.c2];
+    window.__sent = []; window.__cc0 = chCommit; chCommit = function(cid, m){ window.__sent.push(cid); return Promise.resolve(); };
+    window.__pf0 = chPlaceFrom; chPlaceFrom = function(){ return new Promise(function(r){ setTimeout(function(){ r({n:"Belém", c:"sight", la:1, lo:2}); }, 200); }); };
+    window.__cq = 0; window.__cq0 = cxCtQuery; cxCtQuery = function(){ window.__cq++; return Promise.resolve([{uid:"u_zoe", name:"zoe_reist"}]); };
+    openChPage("c1"); true`);
+  await page.waitForTimeout(700);
+  const tipp = `(function(){ var b = document.createElement("button"); b.setAttribute("data-cp", "sendpl"); b.setAttribute("data-trip", "t_test"); b.setAttribute("data-pid", "p1"); $("cpBody").appendChild(b); b.click(); b.click(); return true; })()`;
+  await rp(`cxOpen(); true`); await page.waitForTimeout(150);
+  await rp(tipp); await page.waitForTimeout(500);
+  ok(await rp(`window.__sent.join()`)==="c1", "Doppeltipp schickt den Ort mehrfach: "+await rp(`window.__sent.join()`));
+  // Chat gewechselt, während das Vorschaubild noch lädt: nicht in den anderen Chat schicken
+  await rp(`window.__sent = []; cxOpen(); true`); await page.waitForTimeout(150);
+  await rp(tipp); await rp(`cxClose(true); openChPage("c2"); true`); await page.waitForTimeout(500);
+  ok(await rp(`window.__sent.indexOf("c2")`)===-1, "Ort landet im falschen Chat");
+  // Kontaktsuche: gleiches Wort nach erneutem Öffnen
+  for(const n of [1, 2]){
+    await rp(`cxOpen(); true`); await page.waitForTimeout(150);
+    await rp(`document.querySelector("#cpOpts [data-cp=contact]").click(); true`); await page.waitForTimeout(300);
+    await rp(`$("cpCq").value = "zo"; $("cpCq").dispatchEvent(new Event("input", {bubbles:true})); true`); await page.waitForTimeout(500);
+    ok(await rp(`!!document.querySelector("#cpCl [data-u=u_zoe]")`), n+". Kontaktsuche findet niemanden: "+await rp(`$("cpCl").textContent`));
+    await rp(`cxClose(true); true`); await page.waitForTimeout(100);
+  }
+  // Filter auf eine Freundesgruppe, die es nicht mehr gibt
+  ok(await rp(`CHFL = "g:weg"; var on = chFiltOn(); on===false && CHFL===""`), "Filter auf gelöschte Gruppe bleibt aktiv");
+  await rp(`chCommit = window.__cc0; chPlaceFrom = window.__pf0; cxCtQuery = window.__cq0; closeChPage(); true`);
+});
+
 await test("Messenger-Prüfung (25.12.2026): Senden sperrt bei schlechtem Netz nicht; Fotos und Sprachnachricht bleiben bei Fehler mit rotem ! stehen und gehen erneut raus, Zeitstempel erst beim Schreiben", async () => {
   await seed();
   await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-600000}]; ${CHMOCK} openChPage("u1_u_me"); true`);

@@ -18695,19 +18695,22 @@ function cxPhotoObj(tid, ph){ var t = S.trips[tid], pid = "", ps = (t && t.photo
   var p = pid && t.places[pid]; if(!p) return Promise.resolve(null);
   var o = {ph:ph, pid:pid, gid:gidFor(tid), n:p.n, c:p.c, trip:t.name||""};
   return recThumb(ph).then(function(th){ if(th) o.th = th; return o; }, function(){ return o; }); }
+// Vorschaubild lädt noch: ein zweiter Tipp schickt nicht noch einmal, und nach einem Chatwechsel geht nichts in den falschen Chat (Nachtprüfung 25.12.2026)
+function cxSendOnce(pr, none){ if(!chOpen || CX.snd===chOpen) return; var cid = CX.snd = chOpen, end = function(){ if(CX.snd===cid) CX.snd = ""; };
+  pr.then(function(o){ end(); if(chOpen!==cid) return; if(!o){ toast(none, false); return; } cxClose(); cxSendObj(o); }, function(){ end(); if(chOpen===cid) toast(none, false); }); }
 function cxClick(e){ var t = e.target.closest && e.target.closest("[data-cp]"); if(!t) return; var a = t.getAttribute("data-cp");
   if(a==="x"){ cxClose(); return; }
   if(a==="tab-ph" || a==="tab-pl"){ var k = a.slice(4); if(k!==CX.tab){ CX.tab = k; cxFill(); } return; }
   if(a==="cam" && chNurText()){ chTxtHinweis(); return; }   // Speicherkonzept 17.12.2026 (08k): Kamera-Fotos nur in der App
-  if(a==="sendph"){ cxPhotoObj(t.getAttribute("data-trip"), t.getAttribute("data-ph")).then(function(o){ if(!o){ toast("Foto nicht gefunden", false); return; } cxClose(); cxSendObj(o); }); return; }
-  if(a==="sendpl"){ var tid = t.getAttribute("data-trip"), pid = t.getAttribute("data-pid"); chPlaceFrom(tid, pid).then(function(o){ if(!o){ toast("Ort nicht gefunden", false); return; } cxClose(); cxSendObj(o); }); return; }
+  if(a==="sendph"){ cxSendOnce(cxPhotoObj(t.getAttribute("data-trip"), t.getAttribute("data-ph")), "Foto nicht gefunden"); return; }
+  if(a==="sendpl"){ var tid = t.getAttribute("data-trip"), pid = t.getAttribute("data-pid"); cxSendOnce(chPlaceFrom(tid, pid), "Ort nicht gefunden"); return; }
   if(a==="ph" || a==="pl"){ cxSet(2, {tab:a}); return; }
   if(a==="cam"){ $("cpCam").click(); return; }
   if(a==="poll"){ var rc = CH.byId[chOpen] && CH.byId[chOpen].trip; cxClose(); if(rc) rcSlotPollAsk(); else chPollNew(); return; }
   if(a==="live"){ cxClose(true); cxLive(); return; }
   if(a==="trip"){ cxSet(2, {tab:"tr"}); return; }
   if(a==="sendtr"){ cxTripAsk(t.getAttribute("data-trip")); return; }
-  if(a==="contact"){ CX.cq = ""; CX.cres = []; cxSet(2, {tab:"ct"}); return; }
+  if(a==="contact"){ CX.cq = ""; CX.cres = []; CX.cqd = ""; CX.cbusy = false; cxSet(2, {tab:"ct"}); return; }
   if(a==="sendct"){ cxCtSend(t.getAttribute("data-u"), t.getAttribute("data-n")); return; }
   if(a==="doc"){ $("cpDoc").click(); return; } }
 /* ---------- Reise teilen (Ferdinand 09.12.2026): alle Reisen, in denen ich mitreise; beim Teilen wählen: nur ansehen · als Beobachter · als Mitreisende einladen.
@@ -19420,7 +19423,7 @@ function ncJump(c, l){ var hs = [].slice.call(c.querySelectorAll(".nc-lbl[data-n
     if(a==="x") ncCloseAll(); else if(a==="go") ncGo(b.getAttribute("data-uid")); else if(a==="chat"){ var cid = b.getAttribute("data-cid"); ncCloseAll(); openChPage(cid); }
     else if(a==="grp") ncGrp(); else if(a==="pick") ncPick(b.getAttribute("data-uid")); else if(a==="back2") ncPop("ncPop2"); else if(a==="back3"){ var i = $("grpN"); if(i) NC.n = i.value; ncPop("ncPop3"); }
     else if(a==="weiter") ncWeiter(); else if(a==="mk") ncMake();
-    else if(a==="fg"){ var g = ncGroups().filter(function(x){ return x.g.id===b.getAttribute("data-g"); })[0]; if(g){ var all = g.u.every(function(u){ return NC.sel[u]; }); g.u.forEach(function(u){ if(all) delete NC.sel[u]; else NC.sel[u] = 1; }); ncUpd2(); } } });
+    else if(a==="fg"){ var g = ncGroups().filter(function(x){ return x.g.id===b.getAttribute("data-g"); })[0]; if(g){ var all = g.u.every(function(u){ return NC.sel[u]; }); var voll = false; g.u.forEach(function(u){ if(all) delete NC.sel[u]; else if(!NC.sel[u]){ if(Object.keys(NC.sel).length >= CHGMAX - 1) voll = true; else NC.sel[u] = 1; } }); if(voll) toast("Höchstens "+(CHGMAX - 1)+" Mitglieder", false); ncUpd2(); } } });
   // Tippen ins Suchfeld zeichnet nur die Treffer neu (Feld behält Fokus und Tastatur)
   document.addEventListener("input", function(e){ var t = e.target; if(!NC || !t || (t.id!=="ncQ" && t.id!=="ncQ2")) return;
     if(t.id==="ncQ"){ NC.q = t.value; var r = $("ncRes"); kbHold(t, function(){ r.innerHTML = ncRes1(); }); var c = r.closest(".nc-card"); c.scrollTop = 0; ncIdxSync($("ncPop")); }
@@ -19461,7 +19464,8 @@ function chFlName(){ if(CHFL==="fav") return "Favoriten"; var g = chFlGroup(); r
 function chCapOk(c, k){ return k==="unr" ? chUnread(c) : k==="grp" ? !!c.grp && !c.trip : k==="trip" ? !!c.trip : true; }
 function chListOk(c, l){ if(!l) return true; if(l==="fav") return chFav(c);
   var g = l.indexOf("g:")===0 ? fgGet(l.slice(2)) : null; if(!g || c.grp) return false; return fgMem(g).indexOf(chOther(c)) > -1; }
-function chFiltOn(){ return CHFC!=="alle" || !!CHFL; }
+function chFiltOn(){ if(CHFL.indexOf("g:")===0 && !chFlGroup()) CHFL = "";   // Gruppe inzwischen gelöscht: sonst leere Übersicht ohne sichtbaren Filter
+  return CHFC!=="alle" || !!CHFL; }
 function chFiltList(){ return CH.list.filter(function(c){ return !chDelHid(c) && chCapOk(c, CHFC) && chListOk(c, CHFL); })
   .sort(function(a, b){ return ((b.last||{}).at || b.at || 0) - ((a.last||{}).at || a.at || 0); }); }
 // Filter zurücksetzen (Reiter „Chats“ erneut antippen, Seite neu öffnen)
