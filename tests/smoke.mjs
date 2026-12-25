@@ -148,8 +148,12 @@ function ok(cond, msg){ if(!cond) throw new Error(msg); }
 /* Planer: am Griff ziehen bis über das Ziel – Ziel wird je Schritt neu gemessen (Rand scrollt mit) */
 async function plDrag(from, to){
   await page.locator(from).first().evaluate(e => e.scrollIntoView({block:"center"})); await page.waitForTimeout(80);
+  // erst greifen, wenn der Griff stillsteht und oben liegt: unter Last klappte „Gemerkt“ noch auf, der Druck traf den Griff nicht (CI 24.12.2026: „Gemerkter Ort nicht auf den Tag gezogen“)
+  await page.waitForFunction(sel => { const e = document.querySelector(sel); if(!e) return false; const b = e.getBoundingClientRect(), k = Math.round(b.top)+"/"+Math.round(b.left), h = document.elementFromPoint(b.left + b.width/2, b.top + b.height/2);
+    const still = window.__pdk===k; window.__pdk = k; return still && !!h && e.contains(h) && !document.getElementById("plView").getAnimations({subtree:true}).some(a => a.playState==="running"); }, from, {timeout:4000, polling:60}).catch(() => {});
   const g = await page.locator(from).first().boundingBox(); let x = g.x + g.width/2, y = g.y + g.height/2;
   await page.mouse.move(x, y); await page.mouse.down();
+  ok(await page.evaluate(() => window.__rp("!!SDRAG")), "Ziehen beginnt nicht am Griff: "+from);
   for(let i = 0; i < 60; i++){
     const d = await page.locator(to).boundingBox(), ty = d.y + d.height/2;
     if(Math.abs(ty - y) < 6) break; y += Math.max(-25, Math.min(25, ty - y)); await page.mouse.move(x, y); await page.waitForTimeout(30);
@@ -9745,7 +9749,7 @@ await test("Planer: eigene Seite „Reiseablauf zum Aufklappen“ (Reisefaden) �
   // der letzte Tag lässt sich über eine Meldung unten („… verschoben · Rückgängig“) hinaus hochscrollen (Volllauf v1075: Ziel-Tag lag unter der Meldung)
   ok(await rp(`(function(){ var pv = $("plView"), d = [].slice.call(pv.querySelectorAll(".pl-day")).pop(), s0 = pv.scrollTop; pv.scrollTop = 1e6; var ok = innerHeight - d.getBoundingClientRect().bottom >= 84; pv.scrollTop = s0; return ok; })()`), "Unter dem letzten Tag fehlt Luft für die Meldung");
   await plDrag(`#plView .pl-st.wish[data-id=wB] .pl-sg`, `#plView .pl-dw[data-day="${kb}"] .pl-day`);
-  ok(await rp(`dayOf("wB")`)===kb && (await page.locator(gmb).count())===0, "Gemerkter Ort nicht auf den Tag gezogen");
+  ok(await rp(`dayOf("wB")`)===kb && (await page.locator(gmb).count())===0, "Gemerkter Ort nicht auf den Tag gezogen: "+await rp(`JSON.stringify({day:dayOf("wB"), kb:"${kb}", row:!!document.querySelector("#plView .pl-st.wish[data-id=wB]"), drag:!!document.querySelector("#plView .pl-drag, .pl-ghost, .dragging"), sc:$("plView").scrollTop})`)+" gmb "+(await page.locator(gmb).count()));
   // „Tag auf der Karte planen“: Planer zu, Tag offen
   await page.locator(`#plView [data-act=plday][data-day="${k}"]`).evaluate(e => e.scrollIntoView({block:"center"})); await page.waitForTimeout(150); // sonst liegt der Knopf unter dem festen Kopf (wackelte unter Last)
   await click(`#plView [data-act=plday][data-day="${k}"]`); await page.waitForTimeout(250);
