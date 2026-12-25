@@ -29,8 +29,17 @@ final class TastaturFolger {
     private var restRuhig: CGFloat = 0
     /// Abstand zum Ende, zuletzt gemeldet (für den Fall ohne gefundene UIScrollView)
     private var restJetzt: CGFloat = 0
-    /// beim Öffnen der Tastatur unten gewesen → nach der Bewegung sicher ans Ende
-    private var unten: Date?
+    /// Abstand zum Ende laut UIScrollView, zuletzt in Ruhe gemessen (SwiftUI-Ränder weichen davon ab: GitHub iOS 26 meldete
+    /// 201 pt Rest, während die letzte Nachricht direkt über dem Feld stand)
+    private var restUIKitRuhig: CGFloat = 0
+    /// erste ruhige Messung: Schrumpfen der Fläche gilt erst danach als Tastatur (beim Aufbau des Chats springen die Ränder)
+    private var ruhigSeit: Date?
+    /// Tastatur zuletzt aufgegangen (Meldung von iOS ODER schrumpfende Fläche – iOS 26 schickte beim zweiten Öffnen kein
+    /// keyboardWillShow, GitHub-Protokoll 25.12.2026)
+    private var offenSeit: Date?
+    /// Verlauf stand beim letzten Öffnen unten und der Finger hat ihn seitdem nicht weggezogen: beim nächsten Öffnen wieder
+    /// ans Ende, auch wenn das Schließen die Stelle ein Stück verschoben hat
+    private var bleibtUnten = false
     private var nachpruefen: Task<Void, Never>?
     /// bis hierhin unten festhalten: war der Verlauf beim Öffnen der Tastatur unten und wächst danach der Inhalt (Bild lädt
     /// nach, Höhe ändert sich), bleibt das Ende über dem Feld (Koordinator 25.12.2026, Punkt 1)
@@ -40,44 +49,74 @@ final class TastaturFolger {
     var ansEnde: (() -> Void)?
 
     init() {
-        TastaturTakt.shared.beimOeffnen.append { [weak self] in self?.tastaturKommt() }
+        TastaturTakt.shared.beimOeffnen.append { [weak self] in self?.meldungKommt() }
         TastaturTakt.shared.nachOeffnen.append { [weak self] in self?.tastaturDa() }
         TastaturTakt.shared.beimSchliessen.append { [weak self] in self?.tastaturGeht() }
     }
+
+    private func restUIKit(_ sv: UIScrollView) -> CGFloat { NachUntenGleiter.ende(sv) - sv.contentOffset.y }
 
     /// Geometrie des Verlaufs hat sich geändert (onScrollGeometryChange)
     func geaendert(_ alt: VerlaufUnten, _ neu: VerlaufUnten, sv: UIScrollView?, aktiv: Bool) {
         if let sv { svGemeldet = sv }
         self.aktiv = aktiv
         restJetzt = neu.rest
+        let flaeche = sv ?? self.sv
+        if let f = flaeche, f.isTracking, restUIKit(f) > ChatTastaturAnker.nahAmEnde { bleibtUnten = false }
         let kleiner = alt.sichtbar - neu.sichtbar
         if abs(kleiner) < 0.5 {
             restRuhig = neu.rest
+            if let f = flaeche { restUIKitRuhig = restUIKit(f); if ruhigSeit == nil { ruhigSeit = Date() } }
             festhalten(alt, neu)
             return
         }
-        guard aktiv, let sv = sv ?? self.sv, !sv.isTracking, kleiner > 0, alt.sichtbar > 0 else {
+        // Fläche wächst deutlich: Tastatur geht zu (auch ohne keyboardWillHide)
+        if kleiner <= -ChatTastaturAnker.tastaturAb { offenSeit = nil; festBis = nil; nachpruefen?.cancel() }
+        guard aktiv, let sv = flaeche, !sv.isTracking, kleiner > 0, alt.sichtbar > 0 else {
             TastaturProtokoll.neu("g \(Int(alt.sichtbar))→\(Int(neu.sichtbar)) rest \(Int(alt.rest))→\(Int(neu.rest)) übersprungen")
             return
         }
         let y = sv.contentOffset.y, ende = NachUntenGleiter.ende(sv)
         let z = ChatTastaturAnker.ziel(y: y, ende: ende, restVorher: alt.rest, zuwachs: kleiner)
-        TastaturProtokoll.neu("g \(Int(alt.sichtbar))→\(Int(neu.sichtbar)) rest \(Int(alt.rest))→\(Int(neu.rest)) y \(Int(y)) ende \(Int(ende)) z \(z.map { String(Int($0)) } ?? "-")")
-        guard let z else { return }
-        gleiten(sv, nach: z, dauer: TastaturTakt.shared.dauer)
+        TastaturProtokoll.neu("g \(Int(alt.sichtbar))→\(Int(neu.sichtbar)) rest \(Int(alt.rest))→\(Int(neu.rest)) y \(Int(y)) ende \(Int(ende)) z \(z.map { String(Int($0)) } ?? "-") uk \(Int(restUIKitRuhig))")
+        // Fläche schrumpft um Tastaturhöhe: als Öffnen werten, falls iOS keine Meldung schickt
+        if kleiner >= ChatTastaturAnker.tastaturAb, neu.sichtbar > 0, let r = ruhigSeit, Date().timeIntervalSince(r) > 0.8 {
+            kommt("g", rest: restUIKitRuhig)
+        }
+        if let z { gleiten(sv, nach: z, dauer: TastaturTakt.shared.dauer) }
     }
 
-    private func tastaturKommt() {
+    /// keyboardWillShow: Abstand jetzt direkt an der UIScrollView messen, die Tastatur hat den Verlauf noch nicht verändert
+    private func meldungKommt() {
+        let jetzt = sv.map(restUIKit) ?? restRuhig
+        kommt("k", rest: min(jetzt, restUIKitRuhig))
+    }
+
+    /// Tastatur geht auf (einmal je Öffnen, egal ob über die Meldung oder die Geometrie erkannt): stand der Verlauf unten,
+    /// nach der Tastaturbewegung und kurz danach noch einmal ans Ende
+    private func kommt(_ quelle: String, rest: CGFloat) {
+        if let t = offenSeit, Date().timeIntervalSince(t) < 1.5 { return }
+        offenSeit = Date()
         nachpruefen?.cancel()
-        // Abstand zum Ende direkt an der UIScrollView messen: jetzt hat die Tastatur den Verlauf noch nicht verändert
-        let rest = sv.map { NachUntenGleiter.ende($0) - $0.contentOffset.y } ?? restRuhig
-        unten = aktiv && min(rest, restRuhig) <= ChatTastaturAnker.nahAmEnde ? Date() : nil
-        TastaturProtokoll.neu("k rest \(Int(rest)) ruhig \(Int(restRuhig)) unten \(unten != nil)")
+        let unten = aktiv && (rest <= ChatTastaturAnker.nahAmEnde || bleibtUnten)
+        TastaturProtokoll.neu("\(quelle)k rest \(Int(rest)) ruhig \(Int(restRuhig)) bleibt \(bleibtUnten) unten \(unten)")
+        guard unten else { bleibtUnten = false; return }
+        bleibtUnten = true
+        festBis = Date().addingTimeInterval(3.5)
+        let erst = Int(TastaturTakt.shared.dauer * 1000) + 60
+        nachpruefen = Task { @MainActor [weak self] in
+            // nach der Tastaturbewegung, 0,35 s und 0,8 s danach (SwiftUI setzt seine Stelle teils später)
+            for (i, warten) in [erst, 350, 450].enumerated() {
+                try? await Task.sleep(for: .milliseconds(warten))
+                guard !Task.isCancelled, let self else { return }
+                self.ansEndeFalls("d\(i)")
+            }
+        }
     }
 
     private func tastaturGeht() {
         nachpruefen?.cancel()
-        unten = nil
+        offenSeit = nil
         festBis = nil
     }
 
@@ -91,21 +130,10 @@ final class TastaturFolger {
         ansEnde?()
     }
 
-    /// Tastatur steht: stand der Verlauf vorher unten, jetzt und kurz danach (SwiftUI setzt seine Stelle teils später)
-    /// noch einmal ans Ende
+    /// keyboardDidShow: Tastatur steht – stand der Verlauf beim Öffnen unten, gleich noch einmal prüfen
     private func tastaturDa() {
-        guard let t = unten, Date().timeIntervalSince(t) < 2 else { return }
-        unten = nil
-        festBis = Date().addingTimeInterval(3)
-        nachpruefen?.cancel()
-        nachpruefen = Task { @MainActor [weak self] in
-            // sofort, nach 0,35 s und nach 0,8 s
-            for (i, warten) in [0, 350, 450].enumerated() {
-                if warten > 0 { try? await Task.sleep(for: .milliseconds(warten)) }
-                guard !Task.isCancelled, let self else { return }
-                self.ansEndeFalls("d\(i)")
-            }
-        }
+        guard let t = offenSeit, Date().timeIntervalSince(t) < 2, bleibtUnten else { return }
+        ansEndeFalls("ds")
     }
 
     private func ansEndeFalls(_ wann: String) {
