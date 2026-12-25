@@ -44,8 +44,8 @@ final class TastaturFolger {
     /// bis hierhin unten festhalten: war der Verlauf beim Öffnen der Tastatur unten und wächst danach der Inhalt (Bild lädt
     /// nach, Höhe ändert sich), bleibt das Ende über dem Feld (Koordinator 25.12.2026, Punkt 1)
     private var festBis: Date?
-    /// ans Ende über SwiftUI (`ScrollPosition.scrollTo(edge: .bottom)`): eine nur über UIKit gesetzte Stelle kann SwiftUI beim
-    /// nächsten Layout durch seine eigene ersetzen (GitHub iOS 26: zweites Öffnen der Tastatur blieb stehen)
+    /// ans Ende über SwiftUI (`ScrollPosition.scrollTo(edge: .bottom)`), nur wenn die UIScrollView nicht gefunden ist –
+    /// SwiftUI merkt sich „ganz unten“ und setzt es beim nächsten Öffnen mit doppeltem Tastaturrand neu (iOS 26.2)
     var ansEnde: (() -> Void)?
 
     init() {
@@ -127,7 +127,7 @@ final class TastaturFolger {
         if let sv, sv.isTracking || sv.isDecelerating { festBis = nil; return }
         guard alt.rest <= 2, neu.rest > 2 else { return }
         TastaturProtokoll.neu("f rest \(Int(alt.rest))→\(Int(neu.rest))")
-        ansEnde?()
+        if let sv { gleiten(sv, nach: NachUntenGleiter.ende(sv), dauer: 0.2) } else { ansEnde?() }
     }
 
     /// keyboardDidShow: Tastatur steht – stand der Verlauf beim Öffnen unten, gleich noch einmal prüfen
@@ -144,11 +144,14 @@ final class TastaturFolger {
             if restJetzt > 2 { ansEnde?() }
             return
         }
-        guard !sv.isTracking else { return }
+        guard !sv.isTracking, !sv.isDecelerating else { return }
         let ende = NachUntenGleiter.ende(sv), y = sv.contentOffset.y
         TastaturProtokoll.neu("\(wann) y \(Int(y)) ende \(Int(ende))")
-        guard ende - y > 2 else { return }
-        if let ansEnde { ansEnde() } else { gleiten(sv, nach: ende, dauer: 0.2) }
+        // auch ZURÜCK, wenn der Verlauf über das Ende hinaus steht: SwiftUI setzt eine gemerkte Stelle „ganz unten“
+        // (`scrollTo(edge: .bottom)`, z. B. vom letzten Öffnen oder Senden) beim nächsten Öffnen selbst neu und rechnet
+        // dabei den Tastaturrand doppelt (iOS 26.2: y 10409 bei Ende 10034). Darum über die UIScrollView, nicht über SwiftUI.
+        guard abs(ende - y) > 2 else { return }
+        gleiten(sv, nach: ende, dauer: 0.2)
     }
 
     private func gleiten(_ sv: UIScrollView, nach z: CGFloat, dauer: Double) {
