@@ -77,7 +77,7 @@ final class TastaturFolger {
             return
         }
         let y = sv.contentOffset.y, ende = NachUntenGleiter.ende(sv)
-        let z = ChatTastaturAnker.ziel(y: y, ende: ende, restVorher: alt.rest, zuwachs: kleiner)
+        let z = ChatTastaturAnker.ziel(y: y, ende: ende, restVorher: bleibtUnten && offenSeit != nil ? 0 : restUIKitRuhig, zuwachs: kleiner)
         TastaturProtokoll.neu("g \(Int(alt.sichtbar))→\(Int(neu.sichtbar)) rest \(Int(alt.rest))→\(Int(neu.rest)) y \(Int(y)) ende \(Int(ende)) z \(z.map { String(Int($0)) } ?? "-") uk \(Int(restUIKitRuhig))")
         // Fläche schrumpft um Tastaturhöhe: als Öffnen werten, falls iOS keine Meldung schickt
         if kleiner >= ChatTastaturAnker.tastaturAb, neu.sichtbar > 0, let r = ruhigSeit, Date().timeIntervalSince(r) > 0.8 {
