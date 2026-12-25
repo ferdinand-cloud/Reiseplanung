@@ -17746,7 +17746,7 @@ function rdLesezeit(at, u, h, r){ var t = rdZeit(at, h), k = function(x){ if(x >
   for(var i = 0; i < chMsgs.length; i++){ var m = chMsgs[i]; if(m && m.from===u && !m.sys && (m.at || 0) > at){ k(m.at); break; } }
   if(r > 0) k(r); return t; }
 function rdShare(cid, at, neu){ var me = acct.user && acct.user.uid; if(!me || !fbDb) return;
-  var ref = fbDb.collection("chats").doc(cid).collection("rd").doc(me), nurR = function(){ rdTry(function(){ return ref.set({r:at}); }); };
+  var ref = fbDb.collection("chats").doc(cid).collection("rd").doc(me), nurR = function(){ rdTry(function(){ return ref.set({r:at}, {merge:true}); }); };   // merge: ohne Netz lässt sich h nicht holen, die bisherigen Lesezeiten dürfen dabei nicht verloren gehen (25.12.2026)
   if(RDH_NO || typeof ref.get!=="function"){ nurR(); return; }
   var go = function(){ if(neu) RDH[cid] = rdZeiten(RDH[cid], at, RDH_MAX);
     rdTry(function(){ return ref.set({r:at, h:RDH[cid]}).catch(function(e){ if(e && e.code==="permission-denied"){ RDH_NO = true; return ref.set({r:at}); } }); });
