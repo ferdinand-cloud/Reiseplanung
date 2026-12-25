@@ -13246,14 +13246,14 @@ await test("Chat-Design je Chat (Entwurf A): Chat-Info › Chat-Design, Hintergr
   await page.tap("#chInfo [data-act=chlooktg][data-f=big]"); await page.waitForTimeout(150);
   const P = JSON.parse(await rp(`var pv = document.querySelector("#chInfo .chl-pv"), me = pv.querySelector(".ch-msg.me .ch-bub"); JSON.stringify({pv:getComputedStyle(pv).backgroundColor, me:getComputedStyle(me).backgroundColor, fs:getComputedStyle(me).fontSize,
     on:[].map.call(document.querySelectorAll("#chInfo .chl-s.on"), function(x){ return x.getAttribute("data-k"); }), w:__lkw[__lkw.length-1], v:$("chView").className})`));
-  ok(P.pv==="rgb(230, 238, 247)" && P.me==="rgb(111, 165, 138)" && P.fs==="17.5px", "Vorschau zeigt die Wahl nicht: "+JSON.stringify(P));
+  ok(P.pv==="rgb(230, 238, 247)" && P.me==="rgb(85, 127, 106)" && P.fs==="17.5px", "Vorschau zeigt die Wahl nicht: "+JSON.stringify(P));
   ok(P.on.join()==="meer,wald", "Gewählte Kreise falsch markiert: "+JSON.stringify(P.on));
   ok(P.w && P.w["look.u_me"] && P.w["look.u_me"].bg==="meer" && P.w["look.u_me"].me==="wald" && P.w["look.u_me"].pat===true && P.w["look.u_me"].big===true, "Nicht je Person im Chat gespeichert: "+JSON.stringify(P.w));
   ok(/chlk-bg/.test(P.v) && /chlk-me/.test(P.v) && /chlk-pat/.test(P.v) && /chlk-big/.test(P.v), "Offener Chat übernimmt das Design nicht: "+P.v);
   if(process.env.SHOTS) await page.screenshot({path:process.env.SHOTS+"/chat-design-seite.png"});
   await rp(`chiClose(true); true`); await page.waitForTimeout(200);
   const C = JSON.parse(await rp(`var b = document.querySelector("#chMsgs .ch-msg.me .ch-bub"); JSON.stringify({bg:getComputedStyle($("chView")).backgroundColor, me:b && getComputedStyle(b).backgroundColor})`));
-  ok(C.bg==="rgb(230, 238, 247)" && C.me==="rgb(111, 165, 138)", "Chat zeigt Hintergrund/Blasenfarbe nicht: "+JSON.stringify(C));
+  ok(C.bg==="rgb(230, 238, 247)" && C.me==="rgb(85, 127, 106)", "Chat zeigt Hintergrund/Blasenfarbe nicht: "+JSON.stringify(C));
   if(process.env.SHOTS) await page.screenshot({path:process.env.SHOTS+"/chat-design-chat.png"});
   // Lesbarkeit auf Foto-Hintergrund: Eingabe/Plus/Mikrofon und kleine Texte hinterlegt (Ferdinand 08.12.)
   const F = JSON.parse(await rp(`var c = document.createElement("canvas"); c.width = 300; c.height = 600; var g = c.getContext("2d"), gr = g.createLinearGradient(0, 0, 300, 600); gr.addColorStop(0, "#3b6fa8"); gr.addColorStop(.5, "#e0b46a"); gr.addColorStop(1, "#2d4a30"); g.fillStyle = gr; g.fillRect(0, 0, 300, 600);
@@ -20744,6 +20744,11 @@ await test("Kontrast Dunkelmodus: Schrift auf Akzent (eigene Chat-Blase, Haken, 
   await shot("kontrast-dunkel-chat");
   await page.emulateMedia({colorScheme:"light"}); await page.waitForTimeout(200);
   ok(await rp(`getComputedStyle(document.querySelector("#chMsgs .ch-msg.me .ch-bub")).color`)==="rgb(255, 255, 255)", "Eigene Chat-Blase hell nicht mehr weiß");
+  // eigene Blasenfarben aus dem Chat-Design: weiße Schrift auf jeder Farbe mindestens 4,5:1 (Ferdinand 25.12.2026, „Dunklerer Ton“)
+  const schwach = await rp(`CHLME.filter(function(f){ return f.c; }).map(function(f){ var v = parseInt(f.c.slice(1), 16);
+    function k(s){ var c = ((v >> s) & 255) / 255; return c <= .03928 ? c/12.92 : Math.pow((c+.055)/1.055, 2.4); }
+    return [f.n, 1.05 / (.2126*k(16) + .7152*k(8) + .0722*k(0) + .05)]; }).filter(function(x){ return x[1] < 4.5; })`);
+  ok(!schwach.length, "Blasenfarbe trägt weiße Schrift nicht: "+JSON.stringify(schwach));
   // hell trägt der Akzent selbst mit reinem Weiß nur 4,6:1 – Uhrzeit und Häkchen (Nebenangaben, Symbole) mindestens 3:1
   ab = await aufBlase(); ok(ab.zeit >= 3.3 && ab.haken >= 3.3 && ab.gelesen >= 3.2, "Uhrzeit/Häkchen in der eigenen Blase hell zu schwach: "+JSON.stringify(ab));
   await page.emulateMedia({colorScheme:"dark"}); await rp(`closeChPage(); accGo("s-app"); openSettings(); true`); await page.waitForTimeout(700);

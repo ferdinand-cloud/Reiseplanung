@@ -17682,9 +17682,9 @@ Object.assign(IC, { brush:"<path d=\"M16.5 3.5 9 11l1.8 1.8 7.5-7.5a1.3 1.3 0 0 
 var CHLBG = [{k:"", n:"Standard"}, {k:"meer", n:"Meer", c:"#E6EEF7"}, {k:"himmel", n:"Himmel", c:"#E1F0F6"}, {k:"minze", n:"Minze", c:"#E0F1EC"}, {k:"wald", n:"Wald", c:"#E5F0E8"}, {k:"zitrone", n:"Zitrone", c:"#F5F1DA"},
   {k:"sand", n:"Sand", c:"#F3ECE2"}, {k:"pfirsich", n:"Pfirsich", c:"#F8E6DB"}, {k:"rose", n:"Rosé", c:"#F6E3E4"}, {k:"abend", n:"Abend", c:"#F2E6EE"}, {k:"lavendel", n:"Lavendel", c:"#EAE6F5"}, {k:"stein", n:"Stein", c:"#ECEBE8"},
   {k:"nacht", n:"Nacht", c:"#2B2F38", dk:1}, {k:"schiefer", n:"Schiefer", c:"#34404F", dk:1}, {k:"tanne", n:"Tanne", c:"#25332D", dk:1}, {k:"foto", n:"Eigenes Foto"}];
-var CHLME = [{k:"", n:"Blau", c:""}, {k:"meer", n:"Taubenblau", c:"#5B8BD0"}, {k:"indigo", n:"Indigo", c:"#6672C1"}, {k:"petrol", n:"Petrol", c:"#3F8E92"}, {k:"wald", n:"Salbei", c:"#6FA58A"}, {k:"oliv", n:"Oliv", c:"#7F8B4E"},
-  {k:"senf", n:"Senf", c:"#BE9440"}, {k:"sand", n:"Terrakotta", c:"#C98A5E"}, {k:"koralle", n:"Koralle", c:"#D0705F"}, {k:"rose", n:"Rosé", c:"#C9799A"}, {k:"abend", n:"Flieder", c:"#A97BB5"}, {k:"pflaume", n:"Pflaume", c:"#86557F"},
-  {k:"grau", n:"Grau", c:"#7C8088"}, {k:"graphit", n:"Graphit", c:"#3A3B40"}];
+var CHLME = [{k:"", n:"Blau", c:""}, {k:"meer", n:"Taubenblau", c:"#4E78B3"}, {k:"indigo", n:"Indigo", c:"#6470BE"}, {k:"petrol", n:"Petrol", c:"#398185"}, {k:"wald", n:"Salbei", c:"#557F6A"}, {k:"oliv", n:"Oliv", c:"#707B45"},
+  {k:"senf", n:"Senf", c:"#917131"}, {k:"sand", n:"Terrakotta", c:"#9C6B49"}, {k:"koralle", n:"Koralle", c:"#B15F51"}, {k:"rose", n:"Rosé", c:"#A4637E"}, {k:"abend", n:"Flieder", c:"#8F6899"}, {k:"pflaume", n:"Pflaume", c:"#86557F"},
+  {k:"grau", n:"Grau", c:"#73767E"}, {k:"graphit", n:"Graphit", c:"#3A3B40"}];
 function chLkLoc(){ try { return JSON.parse(lsGet("rp-chlook") || "{}") || {}; } catch(e){ return {}; } }
 function chLook(cid){ var c = CH.byId[cid] || {id:cid}, d = cfgGet(c, "look") || cfgOld(c, "look"), l = chLkLoc()[cid]; var o = d || l || {};
   return {bg:o.bg || "", me:o.me || "", pat:!!o.pat, big:!!o.big}; }
