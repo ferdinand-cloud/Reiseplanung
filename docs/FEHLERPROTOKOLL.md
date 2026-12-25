@@ -1902,3 +1902,15 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 ## 25.12.2026 – Chat (iPhone), Nachtprüfung Teil 4
 - Nach einem Lesefehler von Firestore standen Chat-Liste, Stumm/Archiv und Lesestellen, bis man die Chat-Seite neu öffnete; dabei war die Liste kurz leer. Jetzt neue Anmeldung mit wachsendem Abstand (`ChatModell.neuVerbinden`), die Liste bleibt stehen. Nicht am Gerät nachgestellt.
 - Lesezeiten: ohne Netz überschrieb das Lesen die eigene Liste (`setData` ohne `merge`), wie im Web (dort im Test nachgestellt).
+
+- Schnellantwort im Banner (v1233): Die Lesezeit der beantworteten Nachricht fehlte, weil der Chat erst nach dem Senden als gelesen galt. Jetzt vorher.
+- Suche im Chat (v1233): Ein Treffer in einer Blase mit Foto oder Zitat ersetzte den ganzen Inhalt durch den Text, Foto, Zitat und Uhrzeit verschwanden bis zum nächsten Treffer. Kam eine neue Nachricht, war die Markierung weg. Jetzt markiert `chsMark` nur das Wort. Test: „Suche im Chat lässt Foto … stehen“.
+- Suche im Chat (v1234): Die Suchen-Taste und der Kalender sprangen im langen Verlauf nicht zum Treffer, der Chat blieb am Ende stehen (Schließen der Tastatur setzte die Lage danach neu). Jetzt erst Tastatur zu, dann springen (`chsBlur`).
+
+## 25.12.2026 – Chat (Web), Nachtprüfung Teil 9 (v1235, v1236), mit zwei Sitzungen gegen Firestore-Emulator und echte Regeln nachgestellt
+- Nachricht aus dem Funkloch trug die Uhrzeit vom Tippen. Hatte die andere Person inzwischen gelesen, kam sie dort ohne Zähler an und zeigte sofort blaue Haken, obwohl niemand sie gesehen hatte; die Übersicht sprang auf einen älteren Stand zurück. Jetzt setzt `chSpaet` nach später Bestätigung (ab 8 s) den Zeitpunkt des Rausgehens. Rest: Wird die App im Funkloch beendet, bleibt die alte Uhrzeit.
+- Fotos aus dem Chat weiterleiten, teilen, kopieren, in die Story oder als Profilbild (v1236): scheiterte mit „atob …“ bzw. „Foto nicht verfügbar“, sobald das Foto aus Storage geladen war (alle Fotos anderer und eigene nach einem Neustart). Ursache: `d2blob` erwartet data:, `spLoad` liefert blob:. Jetzt `chAlDaten`. Seit der Umstellung der Chat-Fotos auf Storage.
+- Aus der offenen Gruppe entfernt oder die Person selbst blockiert (v1236): Eingabe blieb stehen, Senden endete mit „keine Berechtigung“. Jetzt steht der Grund statt der Eingabe (`chRausUpd`, `chBlkUpd`), wie am iPhone; nach Wiederaufnahme lädt der Verlauf von selbst.
+- Hinweis bei neuer Nachricht (v1237): Bei Fotos stand „Foto · Foto“ bzw. „Foto · 3 Fotos“; Kontakt, PDF, Reise und Tag trugen dort und in der Übersicht die Ortsnadel. Jetzt `chLastIc` mit passendem Symbol.
+- PDF (v1237): Wer ein großes PDF schloss und ein zweites öffnete, sah nach dem späten Laden das erste und teilte das falsche Dokument. Jetzt wird ein spätes Ergebnis verworfen.
+- Gelöschtes Konto (v1238): Im Kopf stand unter „Gelöschter Nutzer“ weiter „online“ bzw. „zuletzt online …“, in der Übersicht der grüne Punkt (der Eintrag in `pres` überlebt das Löschen). Jetzt ausgeblendet (`chGone`).

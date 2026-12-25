@@ -1879,7 +1879,9 @@ await test("Chat-Hinweis: Glas-Banner mit Bild und Name, ziehen = Schnellantwort
   ok((await page.locator("#chBan .cbn-tx").innerText()).includes("High Line") && (await page.inputValue("#cbnIn"))==="Gern, 9 Uhr?", "Schnellantwort wurde von der neuen Nachricht überschrieben");
   const b1 = await page.locator("#chBan").boundingBox(), b2 = await page.locator("#chBan2").boundingBox();
   ok(b2.y < b1.y && b2.y + b2.height <= b1.y + 1, "Neuer Banner nicht über der Schnellantwort / Schnellantwort nicht nach unten gerutscht");
+  await rp(`window.__folge = []; window.__cmr = chMarkRead; window.__ccm = chCommit; chMarkRead = function(c){ __folge.push("gelesen"); return __cmr(c); }; chCommit = function(c, m){ __folge.push("senden"); return __ccm(c, m); }; true`);
   await page.press("#cbnIn", "Enter"); await page.waitForTimeout(350);
+  ok(await rp(`var f = __folge.join(); chMarkRead = __cmr; chCommit = __ccm; f==="gelesen,senden"`), "Schnellantwort muss den Chat vor dem Senden als gelesen melden (sonst fehlt die Lesezeit)");
   ok(await rp(`window.__chdoc && window.__chdoc.last.t==="Gern, 9 Uhr?" && window.__chid==="c1" && CBN.cid2==="c3"`), "Antwort ging nicht an den ursprünglichen Chat");
   ok(await visible("#chBan2"), "Neuer Banner verschwindet mit dem Senden der Antwort");
   ok(!(await visible("#toast")) || !(await page.locator("#toast").innerText()).includes("Gesendet"), "Nach der Schnellantwort erscheint „Gesendet“");
@@ -12151,6 +12153,66 @@ await test("Messenger-Prüfung (25.12.2026): unterbrochene Aufnahme (Anruf, App 
   await page.tap("#chVRec [data-act=vrdel]"); await page.waitForTimeout(200);
   ok(await rp(`!VR && __sent.length===1`), "Verworfene Aufnahme gesendet");
   await rp(`window.MediaRecorder = __mr; navigator.mediaDevices.getUserMedia = __gum; closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
+});
+await test("Messenger-Prüfung (25.12.2026): Suche im Chat lässt Foto, Zitat und Uhrzeit der Blase stehen, Treffer bleibt bei neuer Nachricht markiert", async () => {
+  await seed(); const TH = "data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==";
+  await rp(`window.__M = [{id:"m1", from:"u1", t:"Am Strand heute", at:Date.now()-600000, al:[{id:"a1", th:"${TH}", w:40, h:30}], re:{id:"m0", from:"u_me", t:"Strand?"}}, {id:"m2", from:"u_me", t:"Schön", at:Date.now()-500000}]; ${CHMOCK} openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && document.querySelectorAll("#chMsgs .ch-msg").length===2`), null, {timeout:4000});
+  await rp(`window.__vor = document.querySelector('#chMsgs [data-mid="m1"] .ch-bub').innerHTML; chsStart(); chsSet("strand"); chsGo(0); true`);
+  const da = `(function(){ var e = document.querySelector('#chMsgs [data-mid="m1"]'), k = e.querySelectorAll("mark"); return e.classList.contains("chs-cur") && k.length===1 && k[0].textContent==="Strand" && !k[0].closest(".ch-rq") && !!e.querySelector(".ch-al img, .ch-al [data-act]") && !!e.querySelector(".ch-rq") && e.querySelector(".ch-bub").textContent===(function(){ var d = document.createElement("div"); d.innerHTML = __vor; return d.textContent; })(); })()`;
+  ok(await rp(da), "Markieren verändert die Blase: "+await rp(`document.querySelector('#chMsgs [data-mid="m1"]').innerHTML.slice(0, 600)`));
+  await rp(`renderChMsgs(); true`); ok(await rp(da), "Markierung nach neuer Nachricht weg");
+  await rp(`chsMarkOff(); true`); ok(await rp(`!document.querySelector("#chMsgs mark, #chMsgs .chs-cur") && document.querySelector('#chMsgs [data-mid="m1"] .ch-bub').innerHTML===__vor`), "Blase nach der Suche nicht wie vorher");
+  await rp(`chsEnd(); closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
+  // Suchen-Taste springt auch in einem langen Verlauf wirklich zum Treffer (Schließen der Tastatur hob den Sprung auf)
+  await rp(`window.__M = []; for(var i = 0; i < 60; i++) __M.push({id:"n"+i, from:i%2 ? "u1" : "u_me", t:i===20 ? "Hafenrundfahrt" : "Nachricht "+i, at:Date.now()-(60-i)*60000}); ${CHMOCK} openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && document.querySelectorAll("#chMsgs .ch-msg").length===60`), null, {timeout:4000}); await page.waitForTimeout(600);
+  await rp(`chsStart(); true`); await page.waitForTimeout(700); await page.type("#chsIn", "hafen"); await page.keyboard.press("Enter");
+  await page.waitForFunction(() => { const r = document.querySelector('#chMsgs [data-mid="n20"]').getBoundingClientRect(); return r.top > 80 && r.bottom < innerHeight - 80; }, null, {timeout:4000}).catch(() => {});
+  await page.waitForTimeout(600);
+  ok(await page.evaluate(() => { const r = document.querySelector('#chMsgs [data-mid="n20"]').getBoundingClientRect(); return r.top > 80 && r.bottom < innerHeight - 80; }), "Suchen-Taste springt nicht zum Treffer");
+  await rp(`chsEnd(); closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
+});
+await test("Messenger-Prüfung (25.12.2026): Nachricht aus dem Funkloch zählt ab dem Rausgehen (sonst bei der anderen Person sofort gelesen), Reihenfolge bleibt", async () => {
+  await seed();
+  const r = JSON.parse(await rp(`(function(){ var db0 = fbDb, L = []; fbDb = {batch:function(){ return {update:function(r, d){ L.push([r, d.at]); }, set:function(r, d, o){ L.push([r, d.at, d.last.at, d.last.t, !!o.merge]); }, commit:function(){ return Promise.resolve(); }}; }};
+    var t = Date.now(); chSpaet("c", "frisch", {from:"u_me", t:"frisch", at:t - 300}); chSpaet("c", "m1", {from:"u_me", t:"eins", at:t - 60000}); chSpaet("c", "m2", {from:"u_me", t:"zwei", at:t - 50000}); fbDb = db0; return JSON.stringify({t:t, L:L}); })()`));
+  ok(r.L.length===4 && r.L[0][0]==="m1" && r.L[2][0]==="m2" && r.L[0][1] >= r.t && r.L[2][1] > r.L[0][1] && r.L[3][1]===r.L[2][1] && r.L[3][2]===r.L[2][1] && r.L[3][3]==="zwei" && r.L[3][4], "Zeitpunkt nach Funkloch falsch: "+JSON.stringify(r));
+});
+await test("Messenger-Prüfung (25.12.2026): angesehenes Foto (blob:) lässt sich weiterleiten und als Datei teilen; aus der Gruppe entfernt oder selbst blockiert = Eingabe weg mit Grund", async () => {
+  await seed();
+  const TH = "data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==";
+  await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-600000, al:[{id:"f1", th:"${TH}", w:10, h:10, st:1}]}]; ${CHMOCK} openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && document.querySelectorAll("#chMsgs .ch-msg").length===1`), null, {timeout:4000});
+  await rp(`window.__e = ""; CHALF["ca:u1_u_me:f1"] = URL.createObjectURL(d2blob("${TH}")); __sent.length = 0; chFvDatei({key:"ca:u1_u_me:f1", it:{th:""}}).then(function(f){ window.__fs = f.size; return chFwdMany("u2", {cid:"u1_u_me", ids:["m1"]}); }).then(function(){ __e = "ok"; }, function(e){ __e = "Fehler: "+e.message; }); true`);
+  await page.waitForFunction(() => window.__rp(`!!__e`), null, {timeout:5000});
+  ok(await rp(`__e==="ok" && __fs===atob("${TH}".split(",")[1]).length && __sent.length===1 && __sent[0].fwd && __sent[0].al.length===1`), "Weiterleiten eines geladenen Fotos: "+await rp(`__e+" "+JSON.stringify(__sent)`));
+  const comp = () => rp(`getComputedStyle(document.querySelector("#chView .ch-conv .ch-comp")).display!=="none"`), grund = () => rp(`getComputedStyle(document.querySelector("#chView .ch-conv"), "::after").content`);
+  ok(await comp(), "Eingabe fehlt von Anfang an");
+  await rp(`BLK.by.u1 = 1; chBlkUpd(); true`); ok(!(await comp()) && /blockiert/.test(await grund()), "Blockierte Person: Eingabe bleibt");
+  await rp(`BLK.by = {}; chBlkUpd(); true`); ok(await comp(), "Eingabe nach dem Freigeben weg");
+  await rp(`window.__c = CH.byId.u1_u_me; delete CH.byId.u1_u_me; CHRAUS.u1_u_me = 1; chRausUpd(); true`); ok(!(await comp()) && /nicht mehr in dieser Gruppe/.test(await grund()), "Entfernt: Eingabe bleibt");
+  await rp(`CH.byId.u1_u_me = __c; delete CHRAUS.u1_u_me; chRausUpd(); true`); ok(await comp(), "Eingabe nach Wiederaufnahme weg");
+  await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; CHALF = {}; true`);
+});
+await test("Messenger-Prüfung (25.12.2026): Symbol und Text der letzten Nachricht passen (kein „Foto · Foto“, Kontakt/PDF/Reise ohne Ortsnadel); spät geladenes PDF ersetzt nicht das inzwischen geöffnete", async () => {
+  await seed();
+  const T = JSON.parse(await rp(`JSON.stringify([["Foto",true],["3 Fotos",true],["Louvre",true],["Kontakt · Bert",false],["PDF · Ticket.pdf",false],["Reise · Rom",false],["Louvre",false]].map(function(x){ var d = document.createElement("div"); d.innerHTML = cbnText({}, {t:"", place:x[0], ph:x[1]}); return [d.textContent, d.querySelector("svg").innerHTML===(function(){ var e = document.createElement("div"); e.innerHTML = ic("pin"); return e.firstChild.innerHTML; })()]; }))`));
+  ok(T.map(x => x[0]).join("|")==="Foto|3 Fotos|Foto · Louvre|Kontakt · Bert|PDF · Ticket.pdf|Reise · Rom|Louvre" && T.map(x => +x[1]).join("")==="0000001", "Hinweis falsch: "+JSON.stringify(T));
+  await rp(`window.__M = []; ${CHMOCK} openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me"`), null, {timeout:4000});
+  await rp(`window.__dl = chDocLoad; window.__pg = cxPdfPages; window.__lib = cxPdfLib; window.__r = {}; window.__gez = []; chDocLoad = function(c, d){ return new Promise(function(res){ __r[d.id] = function(){ res(new Blob([d.id])); }; }); };
+    cxPdfLib = function(){ return Promise.resolve({getDocument:function(o){ return {promise:Promise.resolve(String.fromCharCode.apply(null, o.data))}; }}); }; cxPdfPages = function(p){ __gez.push(p); };
+    CHDOC = {a:{id:"alt", n:"Alt.pdf"}, b:{id:"neu", n:"Neu.pdf"}}; chDocOpen("a"); chDocOpen("b"); __r.neu(); true`);
+  await page.waitForFunction(() => window.__rp(`__gez.length===1`), null, {timeout:4000}); await rp(`__r.alt(); true`); await page.waitForTimeout(150);
+  ok(await rp(`CXPDF.blob.text().then(function(t){ return t==="neu" && __gez.join()==="neu" && CXPDF.n==="Neu.pdf"; })`), "Falsches PDF offen: "+await rp(`__gez.join()`));
+  await rp(`chDocLoad = __dl; cxPdfPages = __pg; cxPdfLib = __lib; CHDOC = {}; closeCatPop(); closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
+});
+await test("Messenger-Prüfung (25.12.2026): gelöschtes Konto zeigt keinen Online-Status mehr", async () => {
+  await seed();
+  const r = JSON.parse(await rp(`(function(){ var a = PRS.u, b = PRS.d, x = {d:{t:Date.now(), v:true}}; PRS.u = "u1"; PRS.d = x.d; PRL.u1 = x; var p0 = CHPROF.u1, v = [/online/.test(presHeadHTML("u1")), presOnline("u1")];
+    CHPROF.u1 = {name:"Gelöschter Nutzer", deleted:true}; var n = [presHeadHTML("u1"), presDotHTML("u1")]; if(p0) CHPROF.u1 = p0; else delete CHPROF.u1; PRS.u = a; PRS.d = b; delete PRL.u1; return JSON.stringify({v:v, n:n}); })()`));
+  ok(r.v[0] && r.v[1] && r.n.join("")==="", "Online-Status bei gelöschtem Konto: "+JSON.stringify(r));
 });
 await test("Messenger-Prüfung (25.12.2026): keine Lücke im Verlauf, Sprung zu älterer Nachricht lädt nach, Geleertes und Gelöschtes nicht auffindbar, Fixierung bleibt für andere", async () => {
   await seed();

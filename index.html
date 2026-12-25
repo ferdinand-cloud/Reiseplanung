@@ -777,6 +777,10 @@ small.fl-off{display:block}
 .ag-out .ag-row b{color:var(--del)}
 .btn.ag-kill{margin-top:22px;padding:11px 12px}
 .ch-conv.gone .ch-comp,.ch-conv.gone .ch-draft,.ch-conv.gone .ch-pick{display:none !important}
+.ch-conv.raus .ch-comp,.ch-conv.raus .ch-draft,.ch-conv.raus .ch-pick,.ch-conv.raus .ch-rebar{display:none !important}
+.ch-conv.blk:not(.gone) .ch-comp,.ch-conv.blk .ch-draft,.ch-conv.blk .ch-pick,.ch-conv.blk .ch-rebar{display:none !important}
+.ch-conv.blk:not(.gone)::after{content:"Du hast diese Person blockiert.";display:block;text-align:center;padding:12px 16px calc(12px + var(--sab));font-size:13px;color:var(--muted)}
+.ch-conv.raus::after{content:"Du bist nicht mehr in dieser Gruppe.";display:block;text-align:center;padding:12px 16px calc(12px + var(--sab));font-size:13px;color:var(--muted)}
 .ch-conv.gone::after{content:"Dieses Konto wurde gelöscht.";display:block;text-align:center;padding:12px 16px calc(12px + var(--sab));font-size:13px;color:var(--muted)}
 .btn.ag-kill svg{width:16px;height:16px}
 .ad-card{text-align:left}
@@ -2199,7 +2203,7 @@ body.chkb .top{transform:translateY(var(--chtop,0px))}
 .ch-typ .ch-bub i{width:7px;height:7px;border-radius:50%;background:var(--muted);opacity:.35;animation:chTyp 1.2s infinite ease-in-out}
 .ch-typ .ch-bub i:nth-child(2){animation-delay:.15s}.ch-typ .ch-bub i:nth-child(3){animation-delay:.3s}
 @keyframes chTyp{0%,60%,100%{opacity:.35;transform:translateY(0)}30%{opacity:.9;transform:translateY(-3px)}}
-.ch-typn{font-size:11px;color:var(--muted);padding:0 6px 2px}
+.ch-typn{font-size:11.5px;color:var(--muted);padding:0 12px 2px}
 @media (prefers-reduced-motion:reduce){.ch-typ .ch-bub i{animation:none;opacity:.6}}
 /* Antworten: Nachricht zur Mitte ziehen (eigene nach links, fremde nach rechts) → Zitatleiste über der Eingabe */
 .ch-msgs{overflow-x:hidden;touch-action:pan-y}
@@ -15465,10 +15469,17 @@ function chWatch(neu){
     chSeen();
     rdMigrate(); rdDeliver(); rdMembersChanged(); chGrpAdmFix(); cfgMigrate();
     chBadge(); if(chPage && !chOpen) renderCh(); setTimeout(rcSyncAll, 0);
-    if(chPage && chOpen) chMetaUpd();
+    qs.docChanges().forEach(function(ch){ if(ch.type==="removed") CHRAUS[ch.doc.id] = 1; else if(CHRAUS[ch.doc.id]){ delete CHRAUS[ch.doc.id]; chErrNeu(ch.doc.id); } });
+    if(chPage && chOpen){ chMetaUpd(); chRausUpd(); }
   }, function(){ CH.got = true; chUn = null; chBadge(); fbNeu("chats", function(){ if(!chUn) chWatch(true); }); }));
 }
 var chUn = null, chUnReg = false, CHTOAST = {};
+/* Aus der offenen Gruppe entfernt: Verlauf bleibt stehen, statt der Eingabe steht der Grund (wie iPhone); vorher tippte man weiter und bekam
+   erst beim Senden „keine Berechtigung“ (25.12.2026) */
+var CHRAUS = {};
+function chBlkUpd(){ var cv = document.querySelector("#chView .ch-conv"), c = chOpen && CH.byId[chOpen]; if(cv) cv.classList.toggle("blk", !!(c && !c.grp && isBlocked(chOther(c)))); }   // selbst blockiert: Schreiben gesperrt, mit Grund (wie iPhone)
+function chRausUpd(){ var cv = document.querySelector("#chView .ch-conv"), on = !!(chOpen && !chNewOn && CHRAUS[chOpen] && !CH.byId[chOpen]); if(!cv || cv.classList.contains("raus")===on) return;
+  cv.classList.toggle("raus", on); if(on){ if(VR) vrStop(false); var i = $("chIn"); if(i && document.activeElement===i) i.blur(); chiClose(true); } }
 /* Ziehen zum Aktualisieren (Chat-Liste und Gespräch) */
 function chRefresh(){
   return new Promise(function(res){
@@ -15484,7 +15495,7 @@ function chRefresh(){
   });
 }
 // Herunterziehen zum Aktualisieren: gemeinsamer Kreisel ptrAdd (26-effekte.js, BEWEGUNG.md Block 6 Nr. 6)
-function chStopAll(){ if(chMsgUnsub){ chMsgUnsub(); chMsgUnsub = null; } CH = {list:[], byId:{}, got:false}; CHMC = {}; CHPRE = {}; chPendId = null; chOpen = null; CHOLD = {}; CHFAIL = {}; CHPEND = {}; chBadge(); }
+function chStopAll(){ if(chMsgUnsub){ chMsgUnsub(); chMsgUnsub = null; } CH = {list:[], byId:{}, got:false}; CHMC = {}; CHPRE = {}; chPendId = null; chOpen = null; CHOLD = {}; CHFAIL = {}; CHPEND = {}; CHRAUS = {}; chBadge(); }
 function openChPage(cid, after, force){
   if(cid) pushClear(cid);
   // Chat mit unbekanntem Verlauf: erst laden, dann öffnen (kein leerer Chat, der sich danach füllt)
@@ -15867,6 +15878,7 @@ function renderChMsgs(stick){
   else if(anc){ var a = box.querySelector(".ch-msg[data-mid=\""+anc+"\"]"); if(a) box.scrollTop += a.getBoundingClientRect().top - box.getBoundingClientRect().top - off; }
   if(keep) chJmpTop = box.scrollTop;
   if(CHSEL) chSelAlign(box);
+  if(CHS) chsMark();   // neue Nachricht während der Suche: gewählter Treffer bleibt markiert
   fillPhotos(box); vpUi(); chTypUpd(); chDnQ();
 }
 function chPickHTML(){
@@ -15885,7 +15897,7 @@ function chListHead(){ var me = acct.user && acct.user.uid;
       "<button type=\"button\" class=\"ch-sx\" data-act=\"chlsx\" aria-label=\"Suche beenden\"><svg viewBox=\"0 0 20 20\" aria-hidden=\"true\"><circle cx=\"10\" cy=\"10\" r=\"8\" fill=\"currentColor\"/><path d=\"M7 7l6 6M13 7l-6 6\" stroke=\"var(--clrx-fg,#fff)\" stroke-width=\"1.8\" stroke-linecap=\"round\"/></svg></button></div>" : "")+"</div>"; }
 function chListRow(c, i, pv0){ var me = acct.user && acct.user.uid, u = chOther(c), L = c.last || {}, un = chUnread(c);
   var pre = L.from===me ? "Du: " : c.grp && L.from && (L.t || L.place) ? chName(L.from)+": " : "";
-  var pv = pv0 != null ? pv0 : (L.t ? esc(L.t) : L.place ? ic(L.ph ? "camera" : "pin", "ii")+esc(L.place) : "");
+  var pv = pv0 != null ? pv0 : (L.t ? esc(L.t) : L.place ? chLastIc(L)+esc(L.place) : "");
   // Entwurf wie WhatsApp: statt der letzten Nachricht „Entwurf: …“
   var dr = pv0 == null && chDrGet(c.id); if(dr && dr.t && dr.t.trim()){ pre = ""; pv = "<span class=\"ch-drl\">Entwurf:</span> "+esc(dr.t.replace(/\s+/g, " ").trim().slice(0, 140)); }
   return "<button type=\"button\" class=\"ls-row"+(un?" un":"")+"\" style=\"--i:"+Math.min(i, 10)+"\" data-flip=\"ch:"+esc(c.id)+"\" data-act=\"chopen\" data-v=\""+esc(c.id)+"\">"+(c.grp ? chGrpAv(c, "ch-av") : "<span class=\"ch-avw\">"+chAv(u, "ch-av")+presDotHTML(u)+"</span>")+
@@ -15972,7 +15984,7 @@ function renderCh0(full){
   }
   if(chNewOn) renderChNew();
   renderChMsgs(full ? true : undefined); renderChDraft(); renderChRe(); chCompUpd(); renderChPin();
-  var cvg = el.querySelector(".ch-conv"); if(cvg){ cvg.classList.toggle("gone", chGone(u)); cvg.classList.toggle("sel", !!CHSEL); } chSelBar(); chLookApply();
+  var cvg = el.querySelector(".ch-conv"); if(cvg){ cvg.classList.toggle("gone", chGone(u)); chRausUpd(); chBlkUpd(); cvg.classList.toggle("sel", !!CHSEL); } chSelBar(); chLookApply();
   var pk = $("chPick"); if(pk){ pk.hidden = !chPickOn; if(chPickOn) $("chPickRes").innerHTML = chPickHTML(); }
 }
 // Senden = Papierflieger (Ferdinand 07.12.2026, wie Schnellantwort und Story-Antwort), leicht nach links unten gerückt, damit er im Kreis mittig wirkt
@@ -16185,6 +16197,9 @@ function chAlHTML(m, extra){ if(chNurText() && !m.pend) return chAlTxtHTML(m, ex
     return "<button type=\"button\" class=\"ch-alc\" data-act=\"chalv\" data-k=\""+k+"\" data-i=\""+i+"\" aria-label=\"Foto "+(i+1)+" von "+n+" ansehen\""+(n===1 && it.w && it.h ? " style=\"aspect-ratio:"+Math.max(0.6, Math.min(1.8, it.w/it.h)).toFixed(3)+"\"" : "")+"><img src=\""+src+"\" alt=\"\">"+(i===3 && n > 4 ? "<b>+"+(n-4)+"</b>" : "")+"</button>"; }).join("")+(extra || "")+
     (m.pend ? "<span class=\"ch-up\" aria-label=\"Wird gesendet\"><i></i></span>" : "")+"</div>"; }
 function chAlView(mid, i){ var m = chMsgById(mid); if(!m || !m.al) return; chFvOpen(mid, i); }   // Fotoansicht wie WhatsApp (08l, 18.12.2026)
+/* Foto als data:-Adresse zum Weiterleiten, Teilen, Sichern … Aus Storage geladene Fotos liegen als blob:-Adresse vor, damit scheiterte das alles
+   mit „atob …“, sobald man das Foto einmal angesehen hatte oder es nicht selbst geschickt hatte (seit 13.12., behoben 25.12.2026) */
+function chAlDaten(key){ return chAlGet(key).then(function(u){ return u && u.slice(0, 5)==="blob:" ? fetch(u).then(function(r){ return r.blob(); }).then(blob2d) : u; }); }
 function chAlGet(key){ if(CHALF[key]) return Promise.resolve(CHALF[key]); if(!fbDb) return Promise.resolve(null); var p = key.split(":");
   if(CHALST[key]) return spLoad("chats/"+p[1]+"/img/"+p[2]).then(function(u){ CHALF[key] = u; return u; }, function(){ return null; });
   return fbDb.collection("chats").doc(p[1]).collection("msgs").doc(p[2]).get().then(function(d){ var v = d.exists && d.data(); if(!v || typeof v.img!=="string") return null; CHALF[key] = v.img; return v.img; }, function(){ return null; }); }
@@ -16714,7 +16729,15 @@ function chSend(){
 function chCommit(cid, msg){ if(!fbDb) return Promise.reject({code:"unavailable"}); var me = msg.from, pl = msg.photo || msg.day || msg.place || msg.trip || msg.ct || msg.doc || null, isPh = !!msg.photo, read = {}, typ = {}; read[me] = msg.at; typ[me] = 0;
   var cref = fbDb.collection("chats").doc(cid), b = fbDb.batch();
   b.set(cref, chDocSet(cid, {at:msg.at, last:{t:(msg.t||"").slice(0, 140), from:me, at:msg.at, place:pl ? chLastPl(pl) : "", ph:isPh}, typ:typ}), {merge:true});
-  b.set(cref.collection("msgs").doc(), msg); return b.commit(); }
+  var mref = cref.collection("msgs").doc(); b.set(mref, msg);
+  return b.commit().then(function(r){ chSpaet(cref, mref, msg); return r; }); }
+/* Funkloch: Die Nachricht geht erst raus, wenn wieder Netz da ist, trug aber die Uhrzeit vom Tippen. Hatte die andere Person inzwischen
+   gelesen, galt sie dort sofort als gelesen (kein Zähler, blaue Haken, obwohl niemand sie gesehen hat), und die Übersicht zeigte einen alten Stand.
+   Kam die Bestätigung spät, zählt darum der Zeitpunkt des Rausgehens; mehrere behalten ihre Reihenfolge (25.12.2026, iPhone ebenso) */
+var CHSPAET = 0;
+function chSpaet(cref, mref, msg){ if(Date.now() - msg.at < 8000 || !fbDb) return;
+  var at = CHSPAET = Math.max(Date.now(), CHSPAET + 1), b = fbDb.batch();
+  try { b.update(mref, {at:at}); b.set(cref, {at:at, last:{t:(msg.t||"").slice(0, 140), from:msg.from, at:at}}, {merge:true}); var p = b.commit(); if(p && p.catch) p.catch(function(){}); } catch(e){} }
 /* Nicht gesendet (R5-2, wie iMessage): Blase bleibt blasser stehen, rotes ! daneben; Antippen sendet erneut. Nur für diese Sitzung. */
 var CHFAIL = {};
 // x = Anhang fürs erneute Senden: {al:[Fotos]} bzw. {vo:{bl}}
@@ -17260,6 +17283,8 @@ function chShowPl(chpl){ if(!chpl) return; var chm = chMatch(chpl); closeChPage(
         if(P(chm.pid)){ var chdk = dayOf(chm.pid); if(chdk) cur = chdk; tab = chdk ? "day" : "wish"; renderAll(); select(chm.pid); revealPoint(P(chm.pid), 16, true); } }
       else { poiSel = {n:chpl.n, cls:"", sub:"", c:chpl.c || "sight", la:chpl.la, lo:chpl.lo, addr:chpl.addr || ""}; sel = null; select("poi"); renderCard(); revealPoint({la:chpl.la, lo:chpl.lo}, 16, true); } }
 // Kurztext für die Chat-Liste (last.place)
+// Symbol zur letzten Nachricht ohne Text (Übersicht, Hinweis): vorher stand bei Kontakt, PDF, Reise und Sprachnachricht die Ortsnadel (25.12.2026)
+function chLastIc(L){ var p = L.place || ""; return L.ph ? ic("camera", "ii") : /^PDF · /.test(p) ? cxIc("doc").replace("<svg", "<svg class=\"ii\"") : ic(/^Sprachnachricht/.test(p) ? "voice" : /^Kontakt · /.test(p) ? "user" : /^Reise · /.test(p) ? "trip" : /^(Tag|Gruppe) .*· /.test(p) ? "cal" : "pin", "ii"); }
 function chLastPl(pl){ return pl && pl.role && pl.id ? "Reise · "+pl.n : pl && pl.u && !pl.id ? "Kontakt · "+pl.n : pl && pl.sz && pl.id ? "PDF · "+pl.n : chIsPhoto(pl) ? "Foto · "+pl.n : chIsDay(pl) ? (pl.gn ? "Gruppe · "+pl.gn : "Tag "+pl.dn+" · "+pl.dt) : pl.n; }
 /* ---------- Tag im Chat teilen: Tagesplan als Karte (day = {dn, dt, trip, km, st:[Stopps]}); Empfänger übernimmt ihn auf einen eigenen Tag ---------- */
 function chIsDay(o){ return !!(o && o.st && o.st.length); }
@@ -17475,10 +17500,21 @@ function chsStart(){ if(!chOpen) return; chiClose(true); CHS = {q:"", hits:[], i
   hd.innerHTML = "<label class=\"chs-f\">"+ic("search")+"<input type=\"text\" id=\"chsIn\" class=\"chs-in\" placeholder=\"Suchen\" aria-label=\"Im Chat suchen\" autocomplete=\"off\" autocorrect=\"off\" spellcheck=\"false\" enterkeyhint=\"search\"></label><button type=\"button\" class=\"chs-x\" data-act=\"chsx\" aria-label=\"Suche beenden\">"+ic("close")+"</button>";
   var cv = document.querySelector("#chView .ch-conv"); if(cv) cv.classList.add("chs-on");
   chsBar(); var i = $("chsIn"); if(i){ i.addEventListener("input", function(){ chsSet(i.value); });
-    i.addEventListener("keydown", function(e){ if(e.key==="Enter"){ e.preventDefault(); if(CHS && CHS.hits.length) chsGo(0); i.blur(); } });
+    i.addEventListener("keydown", function(e){ if(e.key==="Enter"){ e.preventDefault(); chsBlur(i); if(CHS && CHS.hits.length) chsGo(0); } });
     try { i.focus({preventScroll:true}); } catch(e){ i.focus(); } } }
+/* Tastatur schließen, BEVOR der Verlauf springt: chVV setzt beim Schließen die Endlage und hob den Sprung sonst wieder auf – die Suchen-Taste
+   blieb am Ende des Chats stehen (25.12.2026, wie beim Zitat) */
+function chsBlur(i){ if(!i) return; try { i.blur(); } catch(x){} if(typeof chVV==="function") chVV(); }
 function chsSet(v){ if(!CHS) return; CHS.q = v; var q = norm(v.trim()); CHS.hits = q ? chiMsgs().filter(function(m){ return norm(chsText(m)).indexOf(q) > -1; }).reverse() : []; CHS.i = -1; chsMarkOff(); chsBar(); }
-function chsMarkOff(){ document.querySelectorAll("#chMsgs .ch-msg.chs-cur").forEach(function(e){ e.classList.remove("chs-cur"); var b = e.querySelector(".ch-bub"); if(b && b.__t != null){ b.innerHTML = b.__t; b.__t = null; } }); }
+function chsMarkOff(){ var box = $("chMsgs"); if(!box) return; box.querySelectorAll(".ch-msg.chs-cur").forEach(function(e){ e.classList.remove("chs-cur"); });
+  box.querySelectorAll("mark.ch-hl").forEach(function(k){ var p = k.parentNode; while(k.firstChild) p.insertBefore(k.firstChild, k); p.removeChild(k); p.normalize(); }); }
+/* Treffer zeigen: Rahmen um die Blase, Suchwort markieren – nur im Text, Foto, Zitat und Uhrzeit bleiben unberührt (vorher wurde der ganze
+   Inhalt der Blase durch den Text ersetzt, seit alles in einer Blase steht verschwand dabei das Foto; 25.12.2026) */
+function chsMark(){ var m = CHS && CHS.hits[CHS.i], q = CHS ? norm(CHS.q.trim()) : "", e = m && document.querySelector("#chMsgs .ch-msg[data-mid=\""+m.id+"\"]"); if(!e) return;
+  e.classList.add("chs-cur"); if(!q) return;
+  var w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), L = [], n; while((n = w.nextNode())) if(!n.parentNode.closest(".ch-rq,small,.ch-bt,svg")) L.push(n);
+  L.forEach(function(x){ var i = norm(x.data).indexOf(q); if(i < 0 || i + q.length > x.data.length) return;
+    var t = x.splitText(i); t.splitText(q.length); var k = document.createElement("mark"); k.className = "ch-hl"; t.parentNode.replaceChild(k, t); k.appendChild(t); }); }
 // Leiste unten: ↑ älter · ↓ neuer in einer Kapsel, Mitte leise „2 von 5“, rechts Kalender (verstecktes Datumsfeld)
 function chsBar(){ var cv = document.querySelector("#chView .ch-conv"), bar = $("chsBar"); if(!CHS || !cv) return;
   if(!bar){ bar = document.createElement("div"); bar.id = "chsBar"; bar.className = "chs-bar";
@@ -17491,8 +17527,7 @@ function chsBar(){ var cv = document.querySelector("#chView .ch-conv"), bar = $(
   bs[0].disabled = !n || i >= n-1; bs[1].disabled = i <= 0;
   bar.querySelector(".chs-n").textContent = !q ? "" : !n ? "Keine Treffer" : i < 0 ? n+" Treffer" : (i+1)+" von "+n; }
 function chsGo(i){ if(!CHS || !CHS.hits[i]) return; CHS.i = i;
-  var m = CHS.hits[i]; chsMarkOff(); chReJump(m.id); var e = document.querySelector("#chMsgs .ch-msg[data-mid=\""+m.id+"\"]");
-  if(e){ e.classList.add("chs-cur"); var b = e.querySelector(".ch-bub"); if(b && m.t){ b.__t = b.innerHTML; b.innerHTML = chHl(m.t, norm(CHS.q.trim())).replace(/\n/g, "<br>"); } }
+  var m = CHS.hits[i]; chsMarkOff(); chReJump(m.id); chsMark();
   chsBar(); }
 // Tipp in den Chat beendet die Suche (wie die Tastatur beim Schreiben, Ferdinand 20.12.2026); Blasen reagieren trotzdem
 document.addEventListener("click", function(e){ if(!CHS || !e.target || !e.target.closest || !e.target.closest("#chMsgs")) return; chsEnd(); }, true);
@@ -17502,7 +17537,7 @@ function chsStep(d){ if(!CHS || !CHS.hits.length) return; chsGo(CHS.i < 0 ? 0 : 
 function chsDay(v){ if(!v) return; var p = v.split("-"), t = new Date(+p[0], +p[1]-1, +p[2]).getTime(), L = chiMsgs(); if(!L.length) return;
   var m = null; for(var k = 0; k < L.length; k++){ if((L[k].at||0) >= t){ m = L[k]; break; } }
   if(!m){ m = L[L.length-1]; toast("Keine Nachrichten ab diesem Tag", false); }
-  var i = $("chsIn"); if(i) i.blur(); chsMarkOff(); if(CHS) CHS.i = -1; chsBar(); chReJump(m.id); }
+  chsBlur($("chsIn")); chsMarkOff(); if(CHS) CHS.i = -1; chsBar(); chReJump(m.id); }
 function chsEnd(silent){ if(!CHS) return;
   // erst die Tastatur wie beim Schreiben weich wegnehmen (chVV gleitet mit), dann Kopf/Leiste tauschen – sonst fiel der Chat
   // verspätet und ruckartig nach unten, weil das entfernte Feld die Tastatur erst später schloss (Ferdinand 20.12.2026)
@@ -17619,7 +17654,7 @@ function cbnEl2(){ return $("chBan2"); }
 function cbnText(c, L){ var t = L.t || "", E = L.ev;
   if(E && E.k==="rx") return "hat mit "+esc(E.e || "")+" auf „"+esc(E.t || "deine Nachricht")+"“ reagiert";
   if(E && E.k==="pv") return "hat in „"+esc(E.t || "Abstimmung")+"“ abgestimmt"+(E.o ? ": "+esc(E.o) : "");
-  if(!t && L.place) return "<i class=\"cbn-ti\">"+ic(L.ph ? "camera" : "pin")+"</i>"+(L.ph ? "Foto · " : "")+esc(L.place);
+  if(!t && L.place) return "<i class=\"cbn-ti\">"+chLastIc(L)+"</i>"+(L.ph && !/Foto/.test(L.place) ? "Foto · " : "")+esc(L.place);
   if(!t && L.ph) return "<i class=\"cbn-ti\">"+ic("camera")+"</i>Foto";
   return esc(t || "Neue Nachricht"); }
 function cbnTop(c, L){
@@ -17677,7 +17712,8 @@ function chBanSend(){
   if(!txt || !cid || !me || !fbDb) return; var u = chIsGrp(cid) ? "" : chPartner(cid); if(u && chGone(u)) return;
   var msg = {from:me, t:txt, at:Date.now()};
   chBanHide();   // scheitert es, steht der Text mit rotem ! im Chat (chFailAdd) und geht nicht verloren
-  chCommit(cid, msg).then(function(){ if(typeof chMarkRead==="function") chMarkRead(cid); }, function(e){ chFailAdd(cid, msg, e); });
+  if(typeof chMarkRead==="function") chMarkRead(cid);   // vor dem Senden: danach ist die eigene Nachricht die letzte und die Lesezeit ginge verloren (25.12.2026)
+  chCommit(cid, msg).then(function(){}, function(e){ chFailAdd(cid, msg, e); });
 }
 /* iOS verschiebt beim Tippen manchmal den sichtbaren Bereich: Banner bleibt an dessen Oberkante */
 function cbnVV(){ var vv = window.visualViewport, t = (vv ? Math.max(0, vv.offsetTop) : 0)+"px"; [cbnEl(), cbnEl2()].forEach(function(el){ if(el) el.style.setProperty("--cbn-vt", t); }); }
@@ -17904,17 +17940,17 @@ function presText(d){
 }
 function presShow(){
   var sp = document.querySelector("#chView .ch-conv .ch-head .ch-gh>span:last-child"); if(!sp) return; var el = sp.querySelector(".ch-ost");
-  var tx = PRS.u && chOpen && chPartner(chOpen)===PRS.u ? presText(PRS.d) : "";
+  var tx = PRS.u && chOpen && chPartner(chOpen)===PRS.u && !chGone(PRS.u) ? presText(PRS.d) : "";
   if(!tx){ if(el) el.remove(); return; }
   if(!el){ el = document.createElement("small"); el.className = "ch-ost"; sp.appendChild(el); }
   if(el.textContent!==tx) el.textContent = tx; el.classList.toggle("on", tx==="online");
 }
 // für chHeadIn: Status gleich mitzeichnen (Kopf wird bei Änderungen neu gebaut)
-function presHeadHTML(u){ var tx = u && PRS.u===u ? presText(PRS.d) : ""; return tx ? "<small class=\"ch-ost"+(tx==="online" ? " on" : "")+"\">"+esc(tx)+"</small>" : ""; }
+function presHeadHTML(u){ var tx = u && PRS.u===u && !chGone(u) ? presText(PRS.d) : ""; return tx ? "<small class=\"ch-ost"+(tx==="online" ? " on" : "")+"\">"+esc(tx)+"</small>" : ""; }
 /* Chat-Übersicht: grüner Punkt unten rechts am Profilbild, wer gerade online ist (Ferdinand 07.12.2026).
    Gleiche Regeln wie im Kopf: nur Zweier-Chats, nur wenn ich selbst den Status an habe (Server prüft die Gegenseitigkeit). */
 var PRL = {}, PRLT = 0;
-function presOnline(u){ var x = u && PRL[u]; return !!(x && x.d && x.d.v && Date.now() - (x.d.t || 0) < 90000); }
+function presOnline(u){ var x = u && PRL[u]; return !!(x && x.d && x.d.v && !chGone(u) && Date.now() - (x.d.t || 0) < 90000); }
 function presDotHTML(u){ return presOnline(u) ? "<i class=\"ch-ondot\" aria-label=\"online\"></i>" : ""; }
 function presListSync(){
   var want = {}, me = acct.user && acct.user.uid;
@@ -18917,9 +18953,11 @@ function chDocOpen(k){ var d = CHDOC[k], cid = chOpen; if(!d || !cid) return; va
   cp.innerHTML = "<div class=\"pop-card ch-pdf\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Dokument\"><div class=\"pop-head\"><button type=\"button\" class=\"ch-pdfsh\" data-act=\"chdocshare\" aria-label=\"Teilen oder sichern\" disabled>"+ic("share")+"</button><h4>"+esc(d.n || "Dokument")+"</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>"+
     "<div class=\"ch-pdfb\" id=\"chPdfB\"><p class=\"note cp-none\">PDF wird geladen …</p></div></div>";
   cp.hidden = false; CXPDF.n = d.n || "Dokument.pdf"; CXPDF.blob = null;
-  Promise.all([chDocLoad(cid, d), cxPdfLib()]).then(function(a){ CXPDF.blob = a[0]; var sb = cp.querySelector(".ch-pdfsh"); if(sb) sb.disabled = false;
-    return a[0].arrayBuffer().then(function(buf){ return a[1].getDocument({data:new Uint8Array(buf), isEvalSupported:false, standardFontDataUrl:cxPdfBase()+"pdfjs/standard_fonts/", cMapUrl:cxPdfBase()+"pdfjs/cmaps/", cMapPacked:true}).promise; }); }).then(function(pdf){ CXPDF.doc = pdf; cxPdfPages(pdf); },
-    function(e){ var b = $("chPdfB"); if(b) b.innerHTML = "<p class=\"note cp-none\">Das PDF konnte nicht geladen werden"+((e && e.code)==="storage/object-not-found" ? " (gelöscht)" : "")+".</p>"; }); }
+  // schon geschlossen oder inzwischen ein anderes PDF offen: spätes Ergebnis verwerfen, sonst zeigte und teilte der Bereich das falsche Dokument
+  var karte = cp.firstElementChild, weg = function(){ return cp.hidden || cp.firstElementChild!==karte; };
+  Promise.all([chDocLoad(cid, d), cxPdfLib()]).then(function(a){ if(weg()) return null; CXPDF.blob = a[0]; var sb = cp.querySelector(".ch-pdfsh"); if(sb) sb.disabled = false;
+    return a[0].arrayBuffer().then(function(buf){ return a[1].getDocument({data:new Uint8Array(buf), isEvalSupported:false, standardFontDataUrl:cxPdfBase()+"pdfjs/standard_fonts/", cMapUrl:cxPdfBase()+"pdfjs/cmaps/", cMapPacked:true}).promise; }); }).then(function(pdf){ if(!pdf || weg()) return; CXPDF.doc = pdf; cxPdfPages(pdf); },
+    function(e){ if(weg()) return; var b = $("chPdfB"); if(b) b.innerHTML = "<p class=\"note cp-none\">Das PDF konnte nicht geladen werden"+((e && e.code)==="storage/object-not-found" ? " (gelöscht)" : "")+".</p>"; }); }
 function cxPdfPages(pdf){ var b = $("chPdfB"); if(!b) return; var w = Math.min(b.clientWidth || innerWidth, 900), h = "";
   for(var i = 1; i <= pdf.numPages; i++) h += "<div class=\"ch-pdfp\" data-pg=\""+i+"\" style=\"aspect-ratio:1/1.414\"><canvas></canvas></div>";
   b.innerHTML = h; if(CXPDF.io) CXPDF.io.disconnect();
@@ -19090,7 +19128,7 @@ function chFvStern(mid){ var cid = chOpen, an = !chFvStars(cid)[mid], o = {}; if
   cfgSet(cid, {star:o}).catch(function(){ toast("Stern nicht gespeichert", false); });
   chFvUpd(); chiUpd(); toast(an ? "Mit Stern markiert" : "Stern entfernt", false); }
 /* ---------- Foto holen (Daten-URL) und als Datei ---------- */
-function chFvDaten(x){ return CHALF[x.key] ? Promise.resolve(CHALF[x.key]) : chAlGet(x.key).then(function(d){ return d || x.it.th; }); }
+function chFvDaten(x){ return chAlDaten(x.key).then(function(d){ return d || x.it.th; }); }
 function chFvDatei(x){ return chFvDaten(x).then(function(d){ if(!d) throw new Error("Foto"); return new File([d2blob(d)], "jovamo-foto.jpg", {type:"image/jpeg"}); }); }
 /* ---------- Weiterleiten: ein einzelnes Foto an einen Freund (Ort nur bei eigenen Fotos mit) ---------- */
 var CHFVW = null;
@@ -19265,7 +19303,7 @@ function chFwdMsg(m, me, at){ var o = {from:me, t:m.t || "", at:at, fwd:true}; i
 function chFwdMany(u, sel){ if(!sel || !u || !fbDb || !acct.user) return Promise.resolve(); var me = acct.user.uid, cid = chId(me, u), src = sel.cid, t0 = Date.now(), cref = fbDb.collection("chats").doc(cid), mref = cref.collection("msgs");
   var L = sel.ids.map(chMsgById).filter(chFwdOk);
   var copy = function(m, x){ var key = "ca:"+src+":"+x.id, id = uid("al"), it = {id:id, th:x.th, w:x.w, h:x.h}; if(m.from===me && x.la!=null){ it.la = x.la; it.lo = x.lo; }
-    return chAlGet(key).then(function(d){ d = d || x.th; if(!d) throw new Error("Foto nicht verfügbar"); CHALF["ca:"+cid+":"+id] = d;
+    return chAlDaten(key).then(function(d){ d = d || x.th; if(!d) throw new Error("Foto nicht verfügbar"); CHALF["ca:"+cid+":"+id] = d;
       var viaFs = function(){ delete it.st; return mref.doc(id).set({from:me, img:d}); };
       return typeof spOn==="function" && spOn() ? spPut("chats/"+cid+"/img/"+id, d2blob(d), {contentType:"image/jpeg", customMetadata:{by:me}}).then(function(){ it.st = 1; }, viaFs) : viaFs(); }).then(function(){ return it; }); };
   // PDF: Datei in den Ordner des anderen Chats kopieren (nur dessen Mitglieder dürfen sie dort lesen)
@@ -19291,7 +19329,7 @@ function chSelShare(){ var ids = chSelIds(), cid = chOpen; if(!ids.length) retur
     if(navigator.share) return navigator.share({text:txt}).then(done, function(){});
     try { navigator.clipboard.writeText(txt).then(function(){ toast("Kopiert", false); done(); }, function(){ toast("Teilen nicht möglich", false); }); } catch(x){ toast("Teilen nicht möglich", false); } };
   if(!keys.length || !navigator.share || !navigator.canShare) return viaText();
-  Promise.all(keys.map(function(x, i){ return chAlGet(x.k).then(function(d){ d = d || x.th; return d ? new File([d2blob(d)], "jovamo-foto-"+(i+1)+".jpg", {type:"image/jpeg"}) : null; }); }))
+  Promise.all(keys.map(function(x, i){ return chAlDaten(x.k).then(function(d){ d = d || x.th; return d ? new File([d2blob(d)], "jovamo-foto-"+(i+1)+".jpg", {type:"image/jpeg"}) : null; }); }))
   .then(function(F){ F = F.filter(Boolean); var o = {files:F}; if(txt) o.text = txt; if(!F.length || !navigator.canShare(o)) return viaText(); return navigator.share(o).then(done, function(){}); }); }
 /*@@ src/teile/08n-chat-ungelesen-zahl.js @@*/
 /* ---------- Anzahl ungelesener Nachrichten je Chat (Ferdinand 19.12.2026, Vorbild WhatsApp) ----------
@@ -23460,6 +23498,7 @@ function blkWatch(){
     BLK.list = qs.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); }).sort(function(a, b){ return (b.at||0) - (a.at||0); });
     BLK.by = {}; BLK.list.forEach(function(x){ BLK.by[x.to] = 1; }); BLK.got = true;
     if(accView==="s-blk" && !$("acctPop").hidden) refreshSettings();
+    if(chPage && chOpen) chBlkUpd();
   }, function(){ BLK.got = true; });
 }
 function blkStop(){ if(blkUn){ blkUn(); blkUn = null; } BLK = {list:[], by:{}, got:false}; }

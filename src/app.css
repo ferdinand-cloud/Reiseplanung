@@ -756,6 +756,10 @@ small.fl-off{display:block}
 .ag-out .ag-row b{color:var(--del)}
 .btn.ag-kill{margin-top:22px;padding:11px 12px}
 .ch-conv.gone .ch-comp,.ch-conv.gone .ch-draft,.ch-conv.gone .ch-pick{display:none !important}
+.ch-conv.raus .ch-comp,.ch-conv.raus .ch-draft,.ch-conv.raus .ch-pick,.ch-conv.raus .ch-rebar{display:none !important}
+.ch-conv.blk:not(.gone) .ch-comp,.ch-conv.blk .ch-draft,.ch-conv.blk .ch-pick,.ch-conv.blk .ch-rebar{display:none !important}
+.ch-conv.blk:not(.gone)::after{content:"Du hast diese Person blockiert.";display:block;text-align:center;padding:12px 16px calc(12px + var(--sab));font-size:13px;color:var(--muted)}
+.ch-conv.raus::after{content:"Du bist nicht mehr in dieser Gruppe.";display:block;text-align:center;padding:12px 16px calc(12px + var(--sab));font-size:13px;color:var(--muted)}
 .ch-conv.gone::after{content:"Dieses Konto wurde gelöscht.";display:block;text-align:center;padding:12px 16px calc(12px + var(--sab));font-size:13px;color:var(--muted)}
 .btn.ag-kill svg{width:16px;height:16px}
 .ad-card{text-align:left}
@@ -2178,7 +2182,7 @@ body.chkb .top{transform:translateY(var(--chtop,0px))}
 .ch-typ .ch-bub i{width:7px;height:7px;border-radius:50%;background:var(--muted);opacity:.35;animation:chTyp 1.2s infinite ease-in-out}
 .ch-typ .ch-bub i:nth-child(2){animation-delay:.15s}.ch-typ .ch-bub i:nth-child(3){animation-delay:.3s}
 @keyframes chTyp{0%,60%,100%{opacity:.35;transform:translateY(0)}30%{opacity:.9;transform:translateY(-3px)}}
-.ch-typn{font-size:11px;color:var(--muted);padding:0 6px 2px}
+.ch-typn{font-size:11.5px;color:var(--muted);padding:0 12px 2px}
 @media (prefers-reduced-motion:reduce){.ch-typ .ch-bub i{animation:none;opacity:.6}}
 /* Antworten: Nachricht zur Mitte ziehen (eigene nach links, fremde nach rechts) → Zitatleiste über der Eingabe */
 .ch-msgs{overflow-x:hidden;touch-action:pan-y}

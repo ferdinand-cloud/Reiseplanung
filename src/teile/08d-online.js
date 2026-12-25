@@ -42,17 +42,17 @@ function presText(d){
 }
 function presShow(){
   var sp = document.querySelector("#chView .ch-conv .ch-head .ch-gh>span:last-child"); if(!sp) return; var el = sp.querySelector(".ch-ost");
-  var tx = PRS.u && chOpen && chPartner(chOpen)===PRS.u ? presText(PRS.d) : "";
+  var tx = PRS.u && chOpen && chPartner(chOpen)===PRS.u && !chGone(PRS.u) ? presText(PRS.d) : "";
   if(!tx){ if(el) el.remove(); return; }
   if(!el){ el = document.createElement("small"); el.className = "ch-ost"; sp.appendChild(el); }
   if(el.textContent!==tx) el.textContent = tx; el.classList.toggle("on", tx==="online");
 }
 // für chHeadIn: Status gleich mitzeichnen (Kopf wird bei Änderungen neu gebaut)
-function presHeadHTML(u){ var tx = u && PRS.u===u ? presText(PRS.d) : ""; return tx ? "<small class=\"ch-ost"+(tx==="online" ? " on" : "")+"\">"+esc(tx)+"</small>" : ""; }
+function presHeadHTML(u){ var tx = u && PRS.u===u && !chGone(u) ? presText(PRS.d) : ""; return tx ? "<small class=\"ch-ost"+(tx==="online" ? " on" : "")+"\">"+esc(tx)+"</small>" : ""; }
 /* Chat-Übersicht: grüner Punkt unten rechts am Profilbild, wer gerade online ist (Ferdinand 07.12.2026).
    Gleiche Regeln wie im Kopf: nur Zweier-Chats, nur wenn ich selbst den Status an habe (Server prüft die Gegenseitigkeit). */
 var PRL = {}, PRLT = 0;
-function presOnline(u){ var x = u && PRL[u]; return !!(x && x.d && x.d.v && Date.now() - (x.d.t || 0) < 90000); }
+function presOnline(u){ var x = u && PRL[u]; return !!(x && x.d && x.d.v && !chGone(u) && Date.now() - (x.d.t || 0) < 90000); }
 function presDotHTML(u){ return presOnline(u) ? "<i class=\"ch-ondot\" aria-label=\"online\"></i>" : ""; }
 function presListSync(){
   var want = {}, me = acct.user && acct.user.uid;
