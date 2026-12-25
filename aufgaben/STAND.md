@@ -2,14 +2,13 @@
 
 _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1244** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
-## Wartet auf deine Entscheidung (4)
+## Wartet auf deine Entscheidung (3)
 
 - [App Check für Web- und iPhone-App vorbereiten](wartet-auf-dich/2026-12-13-app-check.md) – Debug-Token eintragen und App-Check-Metriken (Firestore/Storage) als Screenshot schicken, danach Freigabe zum Erzwingen · Anleitung in docs/APP-CHECK.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2jZfa23fvbFrVSDS5vC6m3)
 - [Repo privat stellen und Mac als Prüfrechner](wartet-auf-dich/2026-12-17-repo-privat-mac-runner.md) – Gesamtplan (Strato entschieden 17.12.) – offen: ÖPNV/Transitous, Freigabe-Weg, Madrid/Chicago · Vorschläge in Projektdatei repo-privat/gesamtplan-2026-12-17.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2UcBiCM9xSu2YEUBwPb6Bi))
 - [Codequalität und Leistung analysieren](wartet-auf-dich/2026-12-19-code-analyse.md) – welche Funde zuerst angegangen werden (Vorschlag Paket 1 „Schnell und billig“) · Vorschläge in docs/analyse-2026-12-19/0-gesamtbericht.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFT6ZuJYVTKvYfo753C5qVV8))
-- [Fotos zur Einmalansicht im Chat](wartet-auf-dich/2026-12-25-einmalansicht-fotos.md) – Regeln Firestore (30) + Storage (7) veröffentlichen (vorher lassen sich keine Einmal-Fotos senden) · Vorschläge in der Entscheidungskarte im Thread · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?overviewTab=parasol&parasolOver=cmsg_01GME3cZcV3f7wrHLAnvkHqFCc9EjWkdkuHnc6yGV8bX44))
 
-## Zu testen am iPhone (151)
+## Zu testen am iPhone (152)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
@@ -158,6 +157,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Push-Mitteilungen in der iPhone-App bauen](zu-testen/2026-12-24-push-iphone.md) – Push am iPhone (TestFlight-Build ab 1002 oder Xcode-Bau von main e57d61a0e) – App öffnen, Mitteilungen erlauben; dann von der Web-App oder einem anderen Konto eine Chat-Nachricht schicken, während die iPhone-App geschlossen ist → Mitteilung mit Name und Text, Tipp öffnet den Chat. Herz/Kommentar → Mitteilung, Tipp öffnet die Mitteilungen.
 - [Neuen Rundgang in der iPhone-App bauen](zu-testen/2026-12-24-rundgang-iphone-bauen.md) – iPhone-App › Profil › Einstellungen › Hilfe und Info › „Was kann Yovamo?“: Karten antippen und wischen, einen der drei Wege wählen, „Selbst ausprobieren“ und zurück, am Ende „Beispielreise weiter ansehen“; danach muss die eigene Reise unverändert da sein. Abgemeldet: „Was ist Yovamo?“ im Anmeldefenster · iPhone-App, Zweig iphone/app-rundgang
 - [Neueste Nachricht bei offener Tastatur zeigen](zu-testen/2026-12-25-chat-tastatur-neueste.md) – vorsorgliche Verbesserung, Fehler im Simulator nicht nachgestellt (12 Fälle). iPhone-App: Chat öffnen, ins Nachrichtenfeld tippen – steht die neueste Nachricht direkt über dem Feld? Wenn nicht: Lage merken (ungelesene/„Neue Nachrichten“, aus Mitteilung, schon unten) + Bildschirmfoto · main 0c205c673
+- [Fotos zur Einmalansicht im Chat](zu-testen/2026-12-25-einmalansicht-fotos.md) – Chat › Plus › ein Foto wählen › „1“ im Feld an › senden; beim Empfänger Blase „Foto“, Antippen öffnet einmal, Bildschirmfoto bleibt schwarz, danach „Geöffnet“ · v1225 / iPhone b9f82a0
 - [Eigener Mitteilungston: Esel „I-A“ (iPhone-App)](zu-testen/2026-12-25-esel-ton.md) – Einstellungen › Mitteilungen › Ton: Esel (Standard), Wal, Drache, Biber, iPhone-Standard, Antippen spielt; Chat-Info › Mitteilungston setzt eigenen Ton je Chat; Push bei geschlossener App klingt danach · TestFlight 1004
 - [Nachrichteninfo beim Linksziehen in Zweier-Chats](zu-testen/2026-12-25-nachrichteninfo-linksziehen.md) – Im Zweier-Chat eigene Nachricht nach links ziehen öffnet die Nachrichteninfo (wie in Gruppen), Web und iPhone-App · v1222
 - [Push-Mitteilungen wie WhatsApp (iPhone)](zu-testen/2026-12-25-push-wie-whatsapp.md) – Chat-Mitteilung bekommen, App normal öffnen und den Chat lesen → Mitteilung ist aus der Mitteilungszentrale weg, Mitteilungen anderer ungelesener Chats bleiben; Zahl am App-Symbol = ungelesene Chats; Mitteilung lange drücken › Antworten › Senden kommt im Chat an, ohne dass die App aufgeht · nächster TestFlight-Build
