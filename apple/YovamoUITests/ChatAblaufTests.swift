@@ -1183,7 +1183,9 @@ final class ChatAblaufTests: XCTestCase {
 
     /// „@“ in einer Gruppe zeigt die Mitglieder über der Eingabe, Antippen setzt den Namen ein (Ferdinand 25.12.2026)
     @MainActor func testErwaehnenInGruppe() {
-        starten("chat-gruppe")
+        app = XCUIApplication()
+        app.launchArguments = ["-vorschau", "chat-gruppe"]
+        app.launch()
         XCTAssertTrue(eingabe.waitForExistence(timeout: 10), "Eingabe fehlt")
         eingabe.tap()
         eingabe.typeText("Hallo @")
