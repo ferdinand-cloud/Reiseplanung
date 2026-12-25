@@ -1885,10 +1885,6 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Lesezeiten: War die eigene Liste ohne Netz nicht zu holen, überschrieb das Lesen sie mit der reinen Lesestelle, alle früheren Uhrzeiten waren weg. Jetzt wird nur ergänzt (merge). iPhone genauso behoben.
 - Test: „Messenger-Prüfung: offener Chat gilt nur bei sichtbarer App als gelesen …“
 
-## 25.12.2026 – Chat (iPhone), Nachtprüfung Teil 4
-- Nach einem Lesefehler von Firestore standen Chat-Liste, Stumm/Archiv und Lesestellen, bis man die Chat-Seite neu öffnete; dabei war die Liste kurz leer. Jetzt neue Anmeldung mit wachsendem Abstand (`ChatModell.neuVerbinden`), die Liste bleibt stehen. Nicht am Gerät nachgestellt.
-- Lesezeiten: ohne Netz überschrieb das Lesen die eigene Liste (`setData` ohne `merge`), wie im Web (dort im Test nachgestellt).
-
 ## 25.12.2026 – Chat (iPhone), Nachtprüfung Teil 5 (per Durchsicht gefunden, nicht am Gerät nachgestellt)
 - Antwort aus der Mitteilung: Die geteilte Lesestelle `rd` fehlte. Der Chat galt danach als gelesen, beim Öffnen schrieb sie niemand mehr, die andere Person behielt graue Haken. Jetzt mitgeschrieben (merge).
 - Antwort aus der Mitteilung scheitert: Der Text war weg. Jetzt liegt er als Entwurf im Chat.
@@ -1918,6 +1914,11 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Festgestellte Sprachaufnahme: Bei einem Anruf oder beim Wechsel aus der App lief die Uhr weiter; nach 2 Minuten ging die Aufnahme ungefragt raus, sofort beim Zurückkommen. Jetzt hält sie an (`vrHalt`), das Mikrofon wird frei, Senden oder Verwerfen entscheidet die Person; die Dauer zählt die Unterbrechung nicht mit.
 - Roter Aufnahmepunkt lag seit 17.12. am Rand der Leiste statt neben der Zeit, und der Punkt an der Abspielstelle blinkte: zwei Regeln für `.ch-vdot`. Die Aufnahme heißt jetzt `.ch-vrdot`.
 - Test: „Messenger-Prüfung: unterbrochene Aufnahme …“ (mit nachgebautem Mikrofon; echter Anruf nicht nachgestellt).
+
+## 25.12.2026 – Chat (iPhone), Nachtprüfung Teil 4
+- Nach einem Lesefehler von Firestore standen Chat-Liste, Stumm/Archiv und Lesestellen, bis man die Chat-Seite neu öffnete; dabei war die Liste kurz leer. Jetzt neue Anmeldung mit wachsendem Abstand (`ChatModell.neuVerbinden`), die Liste bleibt stehen. Nicht am Gerät nachgestellt.
+- Lesezeiten: ohne Netz überschrieb das Lesen die eigene Liste (`setData` ohne `merge`), wie im Web (dort im Test nachgestellt).
+
 - Schnellantwort im Banner (v1233): Die Lesezeit der beantworteten Nachricht fehlte, weil der Chat erst nach dem Senden als gelesen galt. Jetzt vorher.
 - Suche im Chat (v1233): Ein Treffer in einer Blase mit Foto oder Zitat ersetzte den ganzen Inhalt durch den Text, Foto, Zitat und Uhrzeit verschwanden bis zum nächsten Treffer. Kam eine neue Nachricht, war die Markierung weg. Jetzt markiert `chsMark` nur das Wort. Test: „Suche im Chat lässt Foto … stehen“.
 - Suche im Chat (v1234): Die Suchen-Taste und der Kalender sprangen im langen Verlauf nicht zum Treffer, der Chat blieb am Ende stehen (Schließen der Tastatur setzte die Lage danach neu). Jetzt erst Tastatur zu, dann springen (`chsBlur`).
@@ -1928,3 +1929,4 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Aus der offenen Gruppe entfernt oder die Person selbst blockiert (v1236): Eingabe blieb stehen, Senden endete mit „keine Berechtigung“. Jetzt steht der Grund statt der Eingabe (`chRausUpd`, `chBlkUpd`), wie am iPhone; nach Wiederaufnahme lädt der Verlauf von selbst.
 - Hinweis bei neuer Nachricht (v1237): Bei Fotos stand „Foto · Foto“ bzw. „Foto · 3 Fotos“; Kontakt, PDF, Reise und Tag trugen dort und in der Übersicht die Ortsnadel. Jetzt `chLastIc` mit passendem Symbol.
 - PDF (v1237): Wer ein großes PDF schloss und ein zweites öffnete, sah nach dem späten Laden das erste und teilte das falsche Dokument. Jetzt wird ein spätes Ergebnis verworfen.
+- Gelöschtes Konto (v1238): Im Kopf stand unter „Gelöschter Nutzer“ weiter „online“ bzw. „zuletzt online …“, in der Übersicht der grüne Punkt (der Eintrag in `pres` überlebt das Löschen). Jetzt ausgeblendet (`chGone`).
