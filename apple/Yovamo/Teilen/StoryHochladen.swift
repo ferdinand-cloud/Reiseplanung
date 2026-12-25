@@ -12,6 +12,7 @@ import YovamoKern
 // (Foto, Ring füllt sich nach Dateigröße, „Wird geteilt“), danach kurz „Geteilt“ und eine Meldung mit „Ansehen“.
 // Fehler: roter Ring mit „!“ und „Nicht geteilt“, Tipp = Erneut versuchen · Ansehen · Verwerfen. Nichts geht verloren: Bild und Angaben
 // liegen in Application Support/story-postausgang (wie Chat/ChatPostausgang), weiter geht es bei Netz, App vorn und nach Neustart.
+// Ausnahme Absturz mitten im Versuch: dann „Nicht geteilt“ und nur von Hand erneut (nie eine Absturzschleife beim Start).
 // Nie doppelt: Kennung steht vor dem ersten Versuch fest (Kern StoryPostausgang), geschrieben wird in einer Transaktion, die eine schon
 // vorhandene Story erkennt. Ein Batch wäre falsch: er wartet ohne Netz still in Firestore und käme später zusätzlich an.
 
@@ -137,6 +138,7 @@ final class StoryHochladen {
     @ObservationIgnored private var verworfen: Set<String> = []
     @ObservationIgnored private let monitor = NWPathMonitor()
     @ObservationIgnored private var gestartet = false
+    @ObservationIgnored private var imHintergrund = false
 
     init(ordner: URL?, weg: @escaping Weg) {
         self.ordner = ordner
@@ -158,6 +160,13 @@ final class StoryHochladen {
         NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
             Task { @MainActor in StoryHochladen.shared.weiter() }
         }
+        // Sofort im Aufruf ablegen (kein Task): danach darf iOS die App jederzeit anhalten oder beenden
+        for (n, hinten) in [(UIApplication.didEnterBackgroundNotification, true), (UIApplication.willTerminateNotification, true),
+                            (UIApplication.willEnterForegroundNotification, false)] {
+            NotificationCenter.default.addObserver(forName: n, object: nil, queue: .main) { _ in
+                MainActor.assumeIsolated { StoryHochladen.echt.hintergrund(hinten) }
+            }
+        }
         weiter()
     }
 
@@ -166,6 +175,12 @@ final class StoryHochladen {
             guard p.status == .satisfied else { return }
             Task { @MainActor in StoryHochladen.shared.weiter() }
         }
+    }
+
+    /// Laufendes gilt im Hintergrund als wartend (Beenden dort ist normal), im Vordergrund als laufend (Ende = Absturz)
+    func hintergrund(_ ja: Bool) {
+        imHintergrund = ja
+        for a in liste.ablage(imHintergrund: ja) { sichern(a) }
     }
 
     func weiter() {
@@ -190,7 +205,8 @@ final class StoryHochladen {
     /// Erneut versuchen (von Hand oder von selbst); läuft schon einer, passiert nichts
     func losschicken(_ id: String, vonHand: Bool) {
         guard let a = liste.beginnen(id, jetzt: Self.jetzt) else { return }
-        sichern(a)
+        // Ohne diesen Vermerk würde ein Absturz beim nächsten Start nicht erkannt: dann nicht von selbst beginnen
+        guard sichern(StoryPostausgang.ablage(a, imHintergrund: imHintergrund)) || vonHand else { liste.setzen(id, .fehler); return }
         hochladen(a, vonHand: vonHand)
     }
 
@@ -315,9 +331,13 @@ final class StoryHochladen {
         }
     }
 
-    private func sichern(_ a: StoryAuftrag) {
-        guard let o = ordner?.appendingPathComponent(a.id, isDirectory: true), let d = try? JSONEncoder().encode(a) else { return }
-        try? d.write(to: o.appendingPathComponent("meta.json"), options: .atomic)
+    @discardableResult
+    private func sichern(_ a: StoryAuftrag) -> Bool {
+        guard let o = ordner?.appendingPathComponent(a.id, isDirectory: true) else { return true }
+        do {
+            try JSONEncoder().encode(a).write(to: o.appendingPathComponent("meta.json"), options: .atomic)
+            return true
+        } catch { return false }
     }
 
     private func aufraeumen(_ id: String) {
@@ -341,10 +361,12 @@ final class StoryHochladen {
         ordner.flatMap { try? Data(contentsOf: $0.appendingPathComponent(id, isDirectory: true).appendingPathComponent("bild.jpg")) }
     }
 
-    /// Vorschau/Oberflächentest ohne Firebase: Ring füllt sich in rund 2 s; mit `-story-fehler` scheitert der erste Versuch
+    /// Vorschau/Oberflächentest ohne Firebase: Ring füllt sich in rund 2 s, mit `-story-langsam` in 10 s
+    /// (sonst ist er im Oberflächentest schon fertig, bevor der Test hinsieht); mit `-story-fehler` scheitert der erste Versuch
     private static let vorschauWeg: Weg = { a, _, fortschritt in
+        let takt = ProcessInfo.processInfo.arguments.contains("-story-langsam") ? 1250 : 250
         for i in 1...8 {
-            try await Task.sleep(for: .milliseconds(250))
+            try await Task.sleep(for: .milliseconds(takt))
             fortschritt(Double(i) / 8)
         }
         if ProcessInfo.processInfo.arguments.contains("-story-fehler"), await VorschauVersuche.shared.erster(a.id) {
@@ -400,11 +422,11 @@ struct StoryUnterwegsKreis: View {
     let auftrag: StoryAuftrag
     let anteil: Double
 
-    private var fehler: Bool { auftrag.zustand == .fehler || auftrag.zustand == .abgelehnt }
+    private var fehler: Bool { auftrag.zustand.nichtGeteilt }
 
     private var fuellung: CGFloat {
         switch auftrag.zustand {
-        case .fehler, .abgelehnt, .fertig: 1
+        case .fehler, .abgelehnt, .unterbrochen, .fertig: 1
         case .wartet: 0
         case .laeuft: CGFloat(max(0.04, anteil))
         }
@@ -414,7 +436,7 @@ struct StoryUnterwegsKreis: View {
         switch a.zustand {
         case .laeuft: "Wird geteilt"
         case .wartet: "Wartet"
-        case .fehler, .abgelehnt: "Nicht geteilt"
+        case .fehler, .abgelehnt, .unterbrochen: "Nicht geteilt"
         case .fertig: "Geteilt"
         }
     }

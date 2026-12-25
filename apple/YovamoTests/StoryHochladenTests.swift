@@ -64,6 +64,29 @@ struct StoryHochladenTests {
         #expect(StoryHochladen(ordner: o, weg: { _, _, _ in }).liste.auftraege.isEmpty)
     }
 
+    /// App endet mitten im Versuch: im Vordergrund (Absturz) nur noch von Hand, im Hintergrund (iOS beendet sie) von selbst weiter
+    @Test func absturzStartetNichtVonSelbst() async {
+        let s = Server()
+        let o = ordner()
+        let h = StoryHochladen(ordner: o, weg: { _, _, _ in try await Task.sleep(for: .seconds(3)) })
+        let a = auftrag()
+        _ = h.teilen(a, jpeg: Self.jpeg, melden: false)
+        func neustart() -> StoryHochladen { StoryHochladen(ordner: o, weg: { a, _, _ in try await s.annehmen(a.id) }) }
+        let jetzt = Date().timeIntervalSince1970 * 1000
+        #expect(neustart().liste[a.id]?.zustand == .unterbrochen)
+        #expect(neustart().liste.vonSelbst(ich: "u_ich", jetzt: jetzt).isEmpty)
+        h.hintergrund(true)
+        #expect(neustart().liste.vonSelbst(ich: "u_ich", jetzt: jetzt) == [a.id])
+        h.hintergrund(false)
+        let neu = neustart()
+        #expect(neu.liste[a.id]?.zustand == .unterbrochen)
+        #expect(neu.eintraege("u_ich").map(\.id) == [a.id])
+        neu.losschicken(a.id, vonHand: true)
+        await warten { neu.liste[a.id]?.zustand == .fertig }
+        #expect(neu.liste[a.id]?.zustand == .fertig)
+        #expect(await s.versuche == [a.id])
+    }
+
     /// Hängt der Weg, steht nach der Geduld „Nicht geteilt“; kommt er doch noch an, gilt die Story als geteilt
     @Test func haengenderVersuch() async {
         let h = StoryHochladen(ordner: nil, weg: { _, _, _ in try await Task.sleep(for: .milliseconds(1200)) })

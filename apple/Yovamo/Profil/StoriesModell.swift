@@ -236,18 +236,21 @@ struct StoriesLeiste: View {
 
     /// eigener Kreis, solange eine Story geteilt wird (Ferdinand 25.12.2026)
     private func unterwegsKreis(_ u: StoryAuftrag, eigene: [StoryEintrag]) -> some View {
-        let fehler = u.zustand == .fehler || u.zustand == .abgelehnt
+        let fehler = u.zustand.nichtGeteilt
         let text = StoryUnterwegsKreis.text(u)
+        let anteil = StoryHochladen.shared.fortschritt[u.id] ?? 0
         return Button {
             if fehler || u.zustand == .wartet { frage = u } else { oeffnen(eigene) }
         } label: {
             VStack(spacing: 5) {
-                StoryUnterwegsKreis(auftrag: u, anteil: StoryHochladen.shared.fortschritt[u.id] ?? 0)
-                Text(text).font(.system(size: 11.5)).foregroundStyle(fehler ? Farbe.loeschen : Farbe.text).lineLimit(1).frame(width: 66)
+                StoryUnterwegsKreis(auftrag: u, anteil: anteil)
+                Text(text).font(.system(size: 11.5)).foregroundStyle(fehler ? Farbe.loeschen : Farbe.text)
+                    .lineLimit(1).minimumScaleFactor(0.8).frame(width: 66)   // „Nicht geteilt“ passt sonst nicht ganz
             }
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Deine Story: \(text)")
+        .accessibilityValue(u.zustand == .laeuft ? "\(Int(anteil * 100)) Prozent" : "")
         .accessibilityIdentifier("story-unterwegs")
         .confirmationDialog(fehler ? "Story nicht geteilt" : "Story wartet auf Internet", isPresented: Binding(get: { frage != nil }, set: { if !$0 { frage = nil } }),
                             titleVisibility: .visible, presenting: frage) { f in

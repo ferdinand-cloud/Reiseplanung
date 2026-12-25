@@ -31,10 +31,27 @@ import Testing
         a.text = "Abendlicht"; a.markiert = ["anna"]
         a.ort = .init(name: "Brücke", kategorie: "sight", breite: 1, laenge: 2, adresse: "")
         _ = p.aufnehmen(a)
-        let neu = StoryPostausgang(try JSONDecoder().decode([StoryAuftrag].self, from: JSONEncoder().encode(p.auftraege)))
+        // im Hintergrund von iOS beendet
+        let neu = StoryPostausgang(try JSONDecoder().decode([StoryAuftrag].self, from: JSONEncoder().encode(p.ablage(imHintergrund: true))))
         #expect(neu["s1"]?.zustand == .wartet)
         #expect(neu["s1"]?.text == "Abendlicht" && neu["s1"]?.ort == a.ort && neu["s1"]?.markiert == ["anna"])
         #expect(neu.vonSelbst(ich: "u", jetzt: 5000) == ["s1"])
+    }
+
+    /// Absturz mitten im Versuch: nie wieder von selbst, sonst könnte die App bei jedem Start abstürzen (25.12.2026)
+    @Test func nachAbsturzNurVonHand() throws {
+        var p = StoryPostausgang()
+        _ = p.aufnehmen(auftrag())
+        #expect(p.ablage(imHintergrund: false).map(\.zustand) == [.laeuft])
+        var neu = StoryPostausgang(try JSONDecoder().decode([StoryAuftrag].self, from: JSONEncoder().encode(p.ablage(imHintergrund: false))))
+        #expect(neu["s1"]?.zustand == .unterbrochen)
+        #expect(neu["s1"]?.zustand.nichtGeteilt == true)
+        #expect(neu.vonSelbst(ich: "u", jetzt: 5000).isEmpty)
+        #expect(neu.anzeige(ich: "u")?.id == "s1")
+        // bleibt auch beim übernächsten Start so
+        #expect(StoryPostausgang(neu.auftraege).vonSelbst(ich: "u", jetzt: 5000).isEmpty)
+        let vonHand = neu.beginnen("s1", jetzt: 6000)
+        #expect(vonHand?.id == "s1" && vonHand?.zustand == .laeuft)
     }
 
     @Test func vonSelbstNurEigenesFrischesUndErlaubtes() {
