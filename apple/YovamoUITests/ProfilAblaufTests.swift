@@ -167,6 +167,40 @@ final class ProfilAblaufTests: XCTestCase {
         XCTAssertTrue(wert.contains("am Fluss"), "Unterschrift nicht übernommen: \(wert)")
     }
 
+    /// @Sticker auf dem Foto steht auch in „Personen markieren“; dort abwählen nimmt den Sticker weg (Ferdinand 25.12.2026)
+    @MainActor func testNeueStoryPersonStickerImMenue() {
+        app = XCUIApplication()
+        app.launchArguments = ["-vorschau", "teilen-story-neu"]
+        app.launch()
+        let voll = app.buttons["story-vollbild"].firstMatch
+        XCTAssertTrue(voll.waitForExistence(timeout: 10), "Vorschau: Vollbild-Knopf fehlt")
+        voll.tap()
+        let sticker = app.buttons["story-werkzeug-Sticker"].firstMatch
+        XCTAssertTrue(sticker.waitForExistence(timeout: 6), "Vollbild: Werkzeug „Sticker“ fehlt")
+        sticker.tap()
+        let person = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Person'")).firstMatch
+        XCTAssertTrue(person.waitForExistence(timeout: 4), "Sticker: Zeile „Person“ fehlt")
+        person.tap()
+        let ludwig = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Ludwig'")).firstMatch
+        XCTAssertTrue(ludwig.waitForExistence(timeout: 6), "Personen: Ludwig fehlt")
+        ludwig.tap()
+        app.buttons["Fertig (1)"].firstMatch.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["story-ebene"].firstMatch.waitForExistence(timeout: 6), "Sticker liegt nicht auf dem Bild")
+        app.buttons["story-bearbeiten-fertig"].firstMatch.tap()
+        let zeile = app.buttons["story-personen"].firstMatch
+        for _ in 0..<3 where !(zeile.exists && zeile.isHittable) { app.swipeUp() }
+        XCTAssertTrue(zeile.waitForExistence(timeout: 6), "Zeile „Personen markieren“ fehlt")
+        XCTAssertTrue(zeile.label.contains("@Ludwig"), "Sticker-Person fehlt im Menü: \(zeile.label)")
+        bild("story-neu-markiert")
+        zeile.tap()
+        let an = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Ludwig' AND selected == true")).firstMatch
+        XCTAssertTrue(an.waitForExistence(timeout: 6), "Ludwig ist im Menü nicht angehakt")
+        an.tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Fertig'")).firstMatch.tap()
+        expectation(for: NSPredicate(format: "NOT (label CONTAINS 'Ludwig')"), evaluatedWith: zeile)
+        waitForExpectations(timeout: 8)
+    }
+
     /// Neue Story ohne Foto: Raster mit Kamera-Kachel, Sortierung „Zuletzt ⌄“ umschaltbar, Reiter „Aus meinen Reisen“ mit Reise-Auswahl
     @MainActor func testNeueStoryFotoauswahl() {
         app = XCUIApplication()

@@ -38,7 +38,12 @@ struct StoryErstellen: View {
     /// „Freunde dürfen teilen“ (Ferdinand 16.12.2026, Standard an; aus = fw:false)
     @State private var teilen = true
     @State private var gruppe = ""
+    /// im Menü „Personen markieren“ gewählt; dazu kommen die @Sticker auf dem Foto (`alleMarkierten`)
     @State private var markiert: Set<String> = []
+    /// Auswahl, solange das Menü offen ist (gilt beim Schließen)
+    @State private var wahl: Set<String> = []
+    /// Bild wird nach dem Abwählen im Menü ohne den Sticker neu gerechnet
+    @State private var rechnet = false
     @State private var markieren = false
     @State private var ort: StoryOrt?
     @State private var reiseName = ""
@@ -100,8 +105,8 @@ struct StoryErstellen: View {
             auswahl = nil
             Task { await laden(neu) }
         }
-        .sheet(isPresented: $markieren) {
-            MarkierenWahl(ich: ich, mitreisende: [], gewaehlt: $markiert, obenTitel: "Du")
+        .sheet(isPresented: $markieren, onDismiss: { Task { await wahlUebernehmen() } }) {
+            MarkierenWahl(ich: ich, mitreisende: [], gewaehlt: $wahl, obenTitel: "Du")
         }
         .onAppear {
             stufe = creator ? "a" : "f"
@@ -194,7 +199,7 @@ struct StoryErstellen: View {
         // Hauptaktion unten über die volle Breite (Prüfliste apple/README.md Punkt 2); Zurück über ‹ der Seite
         .hauptAktionUnten {
             HauptAktion(titel: arbeitet ? "Teilt …" : "Teilen", symbol: "paperplane") { Task { await teilen() } }
-                .disabled(gross == nil || arbeitet || (stufe == "g" && gruppe.isEmpty))
+                .disabled(gross == nil || arbeitet || rechnet || (stufe == "g" && gruppe.isEmpty))
         }
     }
 
@@ -208,7 +213,7 @@ struct StoryErstellen: View {
                 .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                 .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                 // Tipp auf die Vorschau: Vollbild mit Bearbeitung (Entwurf 4)
-                .onTapGesture { tastaturZu(); vollbild = true }
+                .onTapGesture { if !rechnet { tastaturZu(); vollbild = true } }
                 .accessibilityAddTraits(.isButton)
                 .accessibilityLabel("Story im Vollbild bearbeiten")
                 .overlay(alignment: .bottomLeading) {
@@ -217,7 +222,7 @@ struct StoryErstellen: View {
                         .allowsHitTesting(false)
                 }
                 .overlay(alignment: .topTrailing) {
-                    Button { tastaturZu(); vollbild = true } label: {
+                    Button { if !rechnet { tastaturZu(); vollbild = true } } label: {
                         Image(systemName: "arrow.up.left.and.arrow.down.right").font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(.white).frame(width: 32, height: 32)
                     }
@@ -310,11 +315,13 @@ struct StoryErstellen: View {
                     .accessibilityIdentifier("story-unterschrift")
             }
         }
-        Button { markieren = true } label: {
+        Button { wahl = Set(alleMarkierten); markieren = true } label: {
             zeile("tag", "Personen markieren",
-                  markiert.isEmpty ? "Optional – Freunde, die auf dem Foto sind"
-                  : markiert.map { $0 == ich ? "Du" : "@" + ProfilLader.shared.name($0) }.sorted().joined(separator: ", "), pfeil: true)
+                  alleMarkierten.isEmpty ? "Optional – Freunde, die auf dem Foto sind"
+                  : alleMarkierten.map { $0 == ich ? "Du" : "@" + ProfilLader.shared.name($0) }.sorted().joined(separator: ", "), pfeil: true)
         }
+        .disabled(rechnet)
+        .accessibilityIdentifier("story-personen")
         VStack(alignment: .leading, spacing: 8) {
             zeile("person.2", "Wer sieht die Story", sichtbarText, pfeil: false)
             ScrollView(.horizontal) {
@@ -332,6 +339,25 @@ struct StoryErstellen: View {
         }
         Toggle(isOn: $teilen) { zeile("square.and.arrow.up", "Freunde dürfen teilen", "In ihrer Story erneut teilen", pfeil: false) }
         zeile("clock", "Sichtbar \(stunden) h", "Danach nur in deinem Archiv · Dauer in Konto › Privatsphäre", pfeil: false)
+    }
+
+    /// Markierte der Story: @Sticker auf dem Foto und Auswahl im Menü, jede Person einmal (wie Instagram: Sticker = Markierung)
+    private var alleMarkierten: [String] { StoryMarkierung.alle(sticker: entwurf.personen, menue: markiert) }
+
+    /// Menü geschlossen: Auswahl übernehmen; wer abgewählt ist, verliert auch seinen Sticker, das Bild wird neu gerechnet
+    private func wahlUebernehmen() async {
+        let e = StoryMarkierung.nachWahl(wahl, sticker: entwurf.personen, menue: markiert)
+        guard !e.stickerWeg.isEmpty, let original else { markiert = e.menue; return }
+        rechnet = true
+        defer { rechnet = false }
+        let neu = entwurf.ohne(e.stickerWeg)
+        guard let b = await StoryBearbeiten.rechnen(original: original, entwurf: neu) else {
+            fehler = "Markierung nicht entfernt: Das Foto konnte nicht neu gerechnet werden."
+            return
+        }
+        markiert = e.menue
+        entwurf = neu
+        uebernehmen(b)
     }
 
     private var sichtbarText: String {
@@ -527,7 +553,7 @@ struct StoryErstellen: View {
         // Enge Freunde (19.12.2026): nur Anzeige-Merkmal wie Web `cf`, Rechte laufen über `to`
         if stufe == "g" && gruppe == ChatFilterListe.engeID { extra["cf"] = true }
         let f = await Self.posten(ich: ich, name: name, jpeg: gross, vorschau: "data:image/jpeg;base64," + klein.base64EncodedString(),
-                                  text: String(tx.prefix(200)), stufe: stufe, markiert: Array(markiert.prefix(20)), stunden: stunden,
+                                  text: String(tx.prefix(200)), stufe: stufe, markiert: Array(alleMarkierten.prefix(StoryMarkierung.hoechstens)), stunden: stunden,
                                   ort: ort?.felder, reise: ort?.reise ?? reiseName, an: an.map { Array($0.prefix(200)) },
                                   extra: extra)
         if let f { fehler = f } else { schliessen() }
