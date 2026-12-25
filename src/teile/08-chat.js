@@ -67,8 +67,18 @@ function chTime(at, long){ if(!at) return ""; var d = new Date(at), n = new Date
 function chUnread(c){ var me = acct.user && acct.user.uid, L = c.last || {}; return !!(L.at && L.from && L.from!==me && L.at > chMyRead(c)); }
 var CHBN = -1;
 function chBadge(){ var n = CH.list.filter(function(c){ return chUnread(c) && !chArc(c); }).length, b = $("chBadge"); if(n!==CHBN && CH.got){ if(CHBN > -1) bdgLog("B", CHBN+"→"+n+" "+CH.list.filter(chUnread).map(function(c){ return c.id.slice(0, 6); }).join(",")); CHBN = n; } if(b){ b.hidden = !n; b.textContent = n > 9 ? "9+" : n; } if(CH.got){ var U = CH.list.filter(function(c){ return chUnread(c) && !chMuted(c) && !chArc(c); }); pushAppBadge(U.length); pushBadgeSw(U.map(function(c){ return c.id; })); pushSweepSoon(); } }
-function chWatch(){
-  if(!fbDb || !acct.user) return; var me = acct.user.uid; chStart = Date.now(); rdmeWatch(); cfgWatch(); presStart(); if(chUn){ chUn(); chUn = null; } CH = {list:[], byId:{}, got:false};
+/* Ein Firestore-Horcher ist nach einem Fehler tot und kommt nicht von selbst wieder: höchstens fünfmal mit wachsendem Abstand neu anmelden
+   (15 s, 45 s, 2 min, 5 min, 5 min; Nachtprüfung 25.12.2026). Vorher standen Chat-Liste, Stumm/Ausgeblendet und Lesestellen bis zum Neuladen. */
+var FBNEU = {};
+function fbNeu(k, fn){ var u = acct.user && acct.user.uid, n = FBNEU[k] = (FBNEU[k] || 0) + 1; if(!u || n > 5) return;
+  setTimeout(function(){ if(acct.user && acct.user.uid===u) fn(); }, Math.min(300000, 15000 * Math.pow(3, n - 1))); }
+/* Offener Chat gilt nur als gelesen, solange die App zu sehen ist (wie iPhone-App; Nachtprüfung 25.12.2026). Sonst bekam die andere Person blaue
+   Haken und die eigene Zahl verschwand, obwohl niemand hingesehen hat. Beim Zurückkommen wird es nachgeholt. */
+function chSeen(){ if(chPage && chOpen && document.visibilityState!=="hidden" && chUnread(CH.byId[chOpen] || {})) chMarkRead(chOpen); }
+document.addEventListener("visibilitychange", chSeen);
+// neu: nach einem Fehler neu anmelden, Liste bleibt dabei stehen
+function chWatch(neu){
+  if(!fbDb || !acct.user) return; var me = acct.user.uid; if(neu!==true) chStart = Date.now(); rdmeWatch(); cfgWatch(); presStart(); if(chUn){ chUn(); chUn = null; } if(neu!==true) CH = {list:[], byId:{}, got:false};
   if(!chUnReg){ chUnReg = true; frUnsub.push(function(){ if(chUn){ chUn(); chUn = null; } chUnReg = false; }); }
   chUn = (fbDb.collection("chats").where("members", "array-contains", me).onSnapshot(function(qs){
     var first = !CH.got;
@@ -83,11 +93,11 @@ function chWatch(){
     });
     CH.list = qs.docs.map(function(d){ var v = d.data(); v.id = d.id; return v; }).sort(function(a, b){ return (b.at||0) - (a.at||0); });
     CH.byId = {}; CH.list.forEach(function(c){ CH.byId[c.id] = c; }); CH.got = true;
-    if(chPage && chOpen && chUnread(CH.byId[chOpen] || {})) chMarkRead(chOpen);
+    chSeen();
     rdMigrate(); rdDeliver(); rdMembersChanged(); chGrpAdmFix(); cfgMigrate();
     chBadge(); if(chPage && !chOpen) renderCh(); setTimeout(rcSyncAll, 0);
     if(chPage && chOpen) chMetaUpd();
-  }, function(){ CH.got = true; chBadge(); }));
+  }, function(){ CH.got = true; chUn = null; chBadge(); fbNeu("chats", function(){ if(!chUn) chWatch(true); }); }));
 }
 var chUn = null, chUnReg = false, CHTOAST = {};
 /* Ziehen zum Aktualisieren (Chat-Liste und Gespräch) */
@@ -100,7 +110,7 @@ function chRefresh(){
       chQ(cid).get({source:"server"}).then(function(qs){ if(chOpen===cid){ chMsgs = CHMC[cid] = chMerge(cid, chRows(qs)); chMsgErr = false; renderChMsgs(false); } done(); }, done);
       return; }
     // Übersicht kommt live (onSnapshot): nur neu verbinden, wenn die Verbindung fehlt. chWatch leert CH.list → Liste verschwand kurz und kam wieder (Zucken beim Ziehen, 09.12.)
-    if(!chUn){ chWatch(); renderCh(); }
+    if(!chUn){ chWatch(CH.list.length > 0); renderCh(); }
     setTimeout(res, 300);
   });
 }
@@ -156,7 +166,7 @@ function chSubMsgs(cid){
     chMsgs = CHMC[cid] = chMerge(cid, chRows(qs), chAusCache(qs)); chMsgErr = false; var L1 = chMsgs[chMsgs.length-1];
     // nach unten nur bei eigener neuer Nachricht oder beim ersten Verlauf; sonst nur, wenn man schon unten war
     if(chOpen===cid && L1 && L1.from===me && (!L0 || L1.id!==L0.id) && had) chNewMk = null;   // selbst geantwortet: Trennlinie weg
-    if(chOpen===cid){ renderChMsgs(!had || (L1 && L1.from===me && (!L0 || L1.id!==L0.id)) ? true : undefined); if(chUnread(CH.byId[cid] || {})) chMarkRead(cid); }
+    if(chOpen===cid){ renderChMsgs(!had || (L1 && L1.from===me && (!L0 || L1.id!==L0.id)) ? true : undefined); chSeen(); }
   }, function(){ chMsgErr = true;   /* Verlauf bleibt stehen */ if(chOpen===cid) renderChMsgs(); });
 }
 // Treffer aus der Suche: Chat öffnen und zur gefundenen Nachricht springen (sie leuchtet kurz auf)

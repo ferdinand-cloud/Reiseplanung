@@ -1868,3 +1868,23 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Entwurf: Text gesendet und den Chat innerhalb von 0,6 s verlassen → der gesendete Text blieb auf dem Gerät gespeichert und stand nach dem Neustart wieder im Feld. Test: `gesendeterTextBleibtNichtAlsEntwurf`.
 - „Für alle löschen“ bei älteren Nachrichten (vor den neuesten 100): Auf dem eigenen iPhone kam der alte Inhalt beim nächsten Öffnen aus der Ablage zurück. Jetzt wird die Ablage mitgeschrieben; lehnt der Server ab, steht die Nachricht wieder da und es gibt eine Meldung.
 - Sprachnachricht: Startete die Aufnahme nicht, blieb die Tonsitzung an (Musik anderer Apps blieb stumm). „Nicht mehr blockieren“ meldet jetzt einen Fehler.
+## 25.12.2026 – Chat (Web), Nachtprüfung Teil 3 (v1227)
+- Plus › Ort/Foto: Doppeltipp schickte alles zweimal, solange das Vorschaubild lud; nach einem Chatwechsel in dieser Zeit ging es in den falschen Chat. Jetzt einmal und nur in den Chat, in dem getippt wurde (`cxSendOnce`).
+- Plus › Kontakt: Dieselbe Suche fand beim zweiten Öffnen niemanden mehr (gemerktes Suchwort nicht zurückgesetzt).
+- Filter auf eine Freundesgruppe, die inzwischen gelöscht ist: Übersicht blieb leer, ohne sichtbaren Filter. Neue Gruppe: Freundesgruppe wählen hält jetzt die Höchstzahl ein.
+- Test: „Messenger-Prüfung: Doppeltipp auf Ort/Foto …“ (vorher rot: Ort zweimal geschickt).
+
+## 25.12.2026 – Chat (Web), Nachtprüfung Teil 4 (v1228)
+- Fotoansicht: Eine wieder entfernte Reaktion blieb unten markiert, sobald der Server den Verlauf neu geliefert hatte (Ansicht hielt die alten Nachrichten-Objekte). Test: „Messenger-Prüfung: Reaktion in der Fotoansicht …“ (vorher rot).
+- Online-Punkt in der Übersicht: Nach einem Lesefehler blieb die Person bis zum Neuladen ohne Punkt (wie iPhone Teil 2). Jetzt nach 5 Minuten beim nächsten Abgleich neu.
+- Chat-Design: nicht ladbares Hintergrundfoto gab keine Meldung.
+
+## 25.12.2026 – Chat (Web), Nachtprüfung Teil 5 (v1229)
+- Gelesen, ohne hinzusehen: War ein Chat offen und die App nicht zu sehen (anderer Tab, Bildschirm gesperrt), setzte jede neue Nachricht sofort die Lesestelle. Die andere Person bekam blaue Haken, die eigene Zahl und die Push-Mitteilung verschwanden. Jetzt nur bei sichtbarer App (`chSeen`), beim Zurückkommen nachgeholt. Die iPhone-App machte es schon richtig.
+- Chat-Liste, Stumm/Ausgeblendet, Lesestellen und Namen blieben nach einem Lesefehler von Firestore bis zum Neuladen stehen; auch Herunterziehen half nicht, weil der tote Horcher noch als angemeldet galt. Jetzt höchstens fünf neue Versuche mit wachsendem Abstand (`fbNeu`).
+- Lesezeiten: War die eigene Liste ohne Netz nicht zu holen, überschrieb das Lesen sie mit der reinen Lesestelle, alle früheren Uhrzeiten waren weg. Jetzt wird nur ergänzt (merge). iPhone genauso behoben.
+- Test: „Messenger-Prüfung: offener Chat gilt nur bei sichtbarer App als gelesen …“
+
+## 25.12.2026 – Chat (iPhone), Nachtprüfung Teil 4
+- Nach einem Lesefehler von Firestore standen Chat-Liste, Stumm/Archiv und Lesestellen, bis man die Chat-Seite neu öffnete; dabei war die Liste kurz leer. Jetzt neue Anmeldung mit wachsendem Abstand (`ChatModell.neuVerbinden`), die Liste bleibt stehen. Nicht am Gerät nachgestellt.
+- Lesezeiten: ohne Netz überschrieb das Lesen die eigene Liste (`setData` ohne `merge`), wie im Web (dort im Test nachgestellt).

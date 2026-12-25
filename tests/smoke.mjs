@@ -11987,6 +11987,83 @@ await test("Messenger-Prüfung (25.12.2026): Chat-Fläche rutscht nie seitlich (
   ok(await links()==="0,0", "Chat bleibt seitlich verschoben: "+await links());
 });
 
+await test("Messenger-Prüfung (25.12.2026): Doppeltipp auf Ort/Foto im Plus schickt nur einmal und nur in den offenen Chat, Kontaktsuche sucht beim zweiten Öffnen wieder, gelöschte Freundesgruppe leert die Übersicht nicht", async () => {
+  await seed();
+  await rp(`FR.friends = [{uid:"u_anna", email:"a@x.de", name:"anna"}];
+    CH.byId.c1 = {id:"c1", members:["u_me","u_anna"], names:{u_anna:"anna"}, last:{t:"Hi", from:"u_anna", at:1}}; CH.byId.c2 = {id:"c2", members:["u_me","u_ben"], names:{u_ben:"ben"}, last:{t:"Hi", from:"u_ben", at:2}}; CH.list = [CH.byId.c1, CH.byId.c2];
+    window.__sent = []; window.__cc0 = chCommit; chCommit = function(cid, m){ window.__sent.push(cid); return Promise.resolve(); };
+    window.__pf0 = chPlaceFrom; chPlaceFrom = function(){ return new Promise(function(r){ setTimeout(function(){ r({n:"Belém", c:"sight", la:1, lo:2}); }, 200); }); };
+    window.__cq = 0; window.__cq0 = cxCtQuery; cxCtQuery = function(){ window.__cq++; return Promise.resolve([{uid:"u_zoe", name:"zoe_reist"}]); };
+    openChPage("c1"); true`);
+  await page.waitForTimeout(700);
+  const tipp = `(function(){ var b = document.createElement("button"); b.setAttribute("data-cp", "sendpl"); b.setAttribute("data-trip", "t_test"); b.setAttribute("data-pid", "p1"); $("cpBody").appendChild(b); b.click(); b.click(); return true; })()`;
+  await rp(`cxOpen(); true`); await page.waitForTimeout(150);
+  await rp(tipp); await page.waitForTimeout(500);
+  ok(await rp(`window.__sent.join()`)==="c1", "Doppeltipp schickt den Ort mehrfach: "+await rp(`window.__sent.join()`));
+  // Chat gewechselt, während das Vorschaubild noch lädt: nicht in den anderen Chat schicken
+  await rp(`window.__sent = []; cxOpen(); true`); await page.waitForTimeout(150);
+  await rp(tipp); await rp(`cxClose(true); openChPage("c2"); true`); await page.waitForTimeout(500);
+  ok(await rp(`window.__sent.indexOf("c2")`)===-1, "Ort landet im falschen Chat");
+  // Kontaktsuche: gleiches Wort nach erneutem Öffnen
+  for(const n of [1, 2]){
+    await rp(`cxOpen(); true`); await page.waitForTimeout(150);
+    await rp(`document.querySelector("#cpOpts [data-cp=contact]").click(); true`); await page.waitForTimeout(300);
+    await rp(`$("cpCq").value = "zo"; $("cpCq").dispatchEvent(new Event("input", {bubbles:true})); true`); await page.waitForTimeout(500);
+    ok(await rp(`!!document.querySelector("#cpCl [data-u=u_zoe]")`), n+". Kontaktsuche findet niemanden: "+await rp(`$("cpCl").textContent`));
+    await rp(`cxClose(true); true`); await page.waitForTimeout(100);
+  }
+  // Filter auf eine Freundesgruppe, die es nicht mehr gibt
+  ok(await rp(`CHFL = "g:weg"; var on = chFiltOn(); on===false && CHFL===""`), "Filter auf gelöschte Gruppe bleibt aktiv");
+  await rp(`chCommit = window.__cc0; chPlaceFrom = window.__pf0; cxCtQuery = window.__cq0; closeChPage(); true`);
+});
+
+await test("Messenger-Prüfung (25.12.2026): Reaktion in der Fotoansicht bleibt nach neuem Stand vom Server richtig markiert", async () => {
+  await seed();
+  const TH = "data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==";
+  await rp(`window.__M = [{id:"m1", from:"u1", t:"", at:Date.now()-900000, al:[{id:"f1", th:"${TH}", w:10, h:10}]}]; CHALF["ca:u1_u_me:f1"] = "${TH}"; ${CHMOCK} openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`document.querySelectorAll("#chMsgs .ch-msg").length===1`), null, {timeout:4000});
+  await rp(`chFvOpen("m1", 0); true`); await page.waitForTimeout(300);
+  const an = () => rp(`[].map.call(document.querySelectorAll("#chPhView .chfv-rx.on"), function(x){ return x.getAttribute("data-e"); }).join()`);
+  const e = await rp(`CHFV_RX[0]`), tipp = () => rp(`document.querySelector("#chPhView .chfv-rx[data-e]").click(); true`);
+  await tipp(); ok(await an()===e, "Reaktion nicht markiert: "+await an());
+  // Server bestätigt: der Verlauf besteht danach aus neuen Objekten
+  await rp(`__M[0].rx = {u_me:CHFV_RX[0]}; __snap(); true`); await page.waitForTimeout(150);
+  await tipp(); ok(await an()==="", "entfernte Reaktion bleibt markiert: "+await an());
+  await rp(`chFvZu(); true`);
+  // Online-Punkt: Horcher nach Lesefehler tot → nach 5 Minuten beim nächsten Abgleich neu, nicht sofort (Lesekosten)
+  const o = await rp(`(function(){ var db0 = fbDb, n = 0, fail = null; fbDb = {collection:function(){ return {doc:function(){ return {onSnapshot:function(a, b){ n++; fail = b; return function(){}; }}; }}; }};
+    Object.keys(PRL).forEach(function(k){ delete PRL[k]; }); presListSync(); var a = n; fail({code:"permission-denied"}); presListSync(); var b = n; PRL.u1.err -= 400000; presListSync(); var c = n;
+    Object.keys(PRL).forEach(function(k){ delete PRL[k]; }); fbDb = db0; return [a, b, c].join(); })()`);
+  ok(o==="1,1,2", "Online-Horcher nach Fehler: "+o);
+  await rp(`closeChPage(); true`);
+});
+
+await test("Messenger-Prüfung (25.12.2026): offener Chat gilt nur bei sichtbarer App als gelesen (beim Zurückkommen nachgeholt); Chat-Liste meldet sich nach einem Lesefehler neu an, ohne leer zu werden", async () => {
+  await seed();
+  await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-60000}]; ${CHMOCK} openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`document.querySelectorAll("#chMsgs .ch-msg").length===1`), null, {timeout:4000});
+  const sicht = v => page.evaluate(v => { Object.defineProperty(document, "visibilityState", {configurable:true, get:() => v}); document.dispatchEvent(new Event("visibilitychange")); }, v);
+  try {
+    await sicht("hidden");
+    await rp(`(function(){ var t = Date.now() + 5000; CH.byId.u1_u_me.last = {t:"Neu", from:"u1", at:t}; __M.push({id:"m2", from:"u1", t:"Neu", at:t}); __snap(); })(); true`); await page.waitForTimeout(200);
+    ok(await rp(`chUnread(CH.byId.u1_u_me)`), "Nachricht gilt als gelesen, obwohl die App nicht zu sehen ist");
+    await sicht("visible");
+    ok(!await rp(`chUnread(CH.byId.u1_u_me)`), "beim Zurückkommen nicht als gelesen markiert");
+  } finally { await page.evaluate(() => { delete document.visibilityState; }); }
+  // eigene Lesezeiten nicht holbar (kein Netz): nur r schreiben, ohne die bisherige Liste h zu überschreiben
+  const m = await rp(`(function(){ var db0 = fbDb, L = []; delete RDH.x1; var ref = {get:function(){ return Promise.reject({code:"unavailable"}); }, set:function(d, o){ L.push([Object.keys(d).join(), !!(o && o.merge)].join()); return Promise.resolve(); }};
+    fbDb = {collection:function(){ return {doc:function(){ return {collection:function(){ return {doc:function(){ return ref; }}; }}; }}; }}; rdShare("x1", 5, true); fbDb = db0; return new Promise(function(r){ setTimeout(function(){ r(L.join(";")); }, 50); }); })()`);
+  ok(m==="r,true", "Lesezeiten ohne Netz überschrieben: "+m);
+  // Lesefehler der Chat-Liste: neue Anmeldung nach Pause, bis dahin und danach bleibt die Liste stehen
+  const r = await rp(`(function(){ var db0 = fbDb, st0 = window.setTimeout, n = 0, fail = null, warte = []; FBNEU = {};
+    var q = {where:function(){ return q; }, onSnapshot:function(a, b){ n++; fail = b; return function(){}; }}; fbDb = {collection:function(k){ return k==="chats" ? q : db0.collection(k); }};
+    chWatch(true); var a = n; window.setTimeout = function(f, ms){ warte.push([f, ms]); return 0; };
+    try { fail({code:"unavailable"}); } finally { window.setTimeout = st0; }
+    var w = warte.filter(function(x){ return x[1]===15000; }); if(w[0]) w[0][0](); var o = [a, w.length, n, CH.list.length, CH.got].join(); fbDb = db0; chUn = null; FBNEU = {}; return o; })()`);
+  ok(r==="1,1,2,1,true", "Neu anmelden nach Fehler: "+r);
+  await rp(`closeChPage(); true`);
+});
+
 await test("Messenger-Prüfung (25.12.2026): Senden sperrt bei schlechtem Netz nicht; Fotos und Sprachnachricht bleiben bei Fehler mit rotem ! stehen und gehen erneut raus, Zeitstempel erst beim Schreiben", async () => {
   await seed();
   await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-600000}]; ${CHMOCK} openChPage("u1_u_me"); true`);

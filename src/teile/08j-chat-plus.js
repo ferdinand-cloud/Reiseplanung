@@ -149,19 +149,22 @@ function cxPhotoObj(tid, ph){ var t = S.trips[tid], pid = "", ps = (t && t.photo
   var p = pid && t.places[pid]; if(!p) return Promise.resolve(null);
   var o = {ph:ph, pid:pid, gid:gidFor(tid), n:p.n, c:p.c, trip:t.name||""};
   return recThumb(ph).then(function(th){ if(th) o.th = th; return o; }, function(){ return o; }); }
+// Vorschaubild lädt noch: ein zweiter Tipp schickt nicht noch einmal, und nach einem Chatwechsel geht nichts in den falschen Chat (Nachtprüfung 25.12.2026)
+function cxSendOnce(pr, none){ if(!chOpen || CX.snd===chOpen) return; var cid = CX.snd = chOpen, end = function(){ if(CX.snd===cid) CX.snd = ""; };
+  pr.then(function(o){ end(); if(chOpen!==cid) return; if(!o){ toast(none, false); return; } cxClose(); cxSendObj(o); }, function(){ end(); if(chOpen===cid) toast(none, false); }); }
 function cxClick(e){ var t = e.target.closest && e.target.closest("[data-cp]"); if(!t) return; var a = t.getAttribute("data-cp");
   if(a==="x"){ cxClose(); return; }
   if(a==="tab-ph" || a==="tab-pl"){ var k = a.slice(4); if(k!==CX.tab){ CX.tab = k; cxFill(); } return; }
   if(a==="cam" && chNurText()){ chTxtHinweis(); return; }   // Speicherkonzept 17.12.2026 (08k): Kamera-Fotos nur in der App
-  if(a==="sendph"){ cxPhotoObj(t.getAttribute("data-trip"), t.getAttribute("data-ph")).then(function(o){ if(!o){ toast("Foto nicht gefunden", false); return; } cxClose(); cxSendObj(o); }); return; }
-  if(a==="sendpl"){ var tid = t.getAttribute("data-trip"), pid = t.getAttribute("data-pid"); chPlaceFrom(tid, pid).then(function(o){ if(!o){ toast("Ort nicht gefunden", false); return; } cxClose(); cxSendObj(o); }); return; }
+  if(a==="sendph"){ cxSendOnce(cxPhotoObj(t.getAttribute("data-trip"), t.getAttribute("data-ph")), "Foto nicht gefunden"); return; }
+  if(a==="sendpl"){ var tid = t.getAttribute("data-trip"), pid = t.getAttribute("data-pid"); cxSendOnce(chPlaceFrom(tid, pid), "Ort nicht gefunden"); return; }
   if(a==="ph" || a==="pl"){ cxSet(2, {tab:a}); return; }
   if(a==="cam"){ $("cpCam").click(); return; }
   if(a==="poll"){ var rc = CH.byId[chOpen] && CH.byId[chOpen].trip; cxClose(); if(rc) rcSlotPollAsk(); else chPollNew(); return; }
   if(a==="live"){ cxClose(true); cxLive(); return; }
   if(a==="trip"){ cxSet(2, {tab:"tr"}); return; }
   if(a==="sendtr"){ cxTripAsk(t.getAttribute("data-trip")); return; }
-  if(a==="contact"){ CX.cq = ""; CX.cres = []; cxSet(2, {tab:"ct"}); return; }
+  if(a==="contact"){ CX.cq = ""; CX.cres = []; CX.cqd = ""; CX.cbusy = false; cxSet(2, {tab:"ct"}); return; }
   if(a==="sendct"){ cxCtSend(t.getAttribute("data-u"), t.getAttribute("data-n")); return; }
   if(a==="doc"){ $("cpDoc").click(); return; } }
 /* ---------- Reise teilen (Ferdinand 09.12.2026): alle Reisen, in denen ich mitreise; beim Teilen wählen: nur ansehen · als Beobachter · als Mitreisende einladen.

@@ -56,6 +56,8 @@ final class ChatModell {
     private(set) var ich = ""
 
     @ObservationIgnored private var horcher: [ListenerRegistration] = []
+    /// neue Anmeldungen nach einem Lesefehler (höchstens fünf, bis zum Kontowechsel)
+    @ObservationIgnored private var versuche = 0
     @ObservationIgnored private var zugestelltGeschrieben: [String: Int64] = [:]
     @ObservationIgnored private var gelesenJe: [String: Chat] = [:]
 
@@ -63,19 +65,23 @@ final class ChatModell {
 
     func starten(uid: String) {
         guard FirebaseStart.an, uid != ich || horcher.isEmpty else { return }
-        stoppen(ganz: uid != ich && !ich.isEmpty)
-        ich = uid
-        entwuerfe = ChatEntwurf.alle(ich: uid)
-        laedt = true
+        // gleiches Konto nach einem Lesefehler: Liste stehen lassen und nur neu anmelden
+        if uid != ich {
+            stoppen(ganz: !ich.isEmpty)
+            ich = uid
+            entwuerfe = ChatEntwurf.alle(ich: uid)
+        }
+        laedt = chats.isEmpty
         // Postausgang dieses Kontos (nach einem Kontowechsel; beim Start stößt ihn ChatHinweisSchicht an)
         ChatPostausgangLauf.shared.abarbeiten()
         personen.beobachten([uid])
         horcher.append(db.collection("chats").whereField("members", arrayContains: uid).addSnapshotListener { [weak self] s, f in
             MainActor.assumeIsolated { self?.chatsGeladen(s, f) }
         })
-        horcher.append(db.collection("chread").document(uid).addSnapshotListener { [weak self] d, _ in
+        horcher.append(db.collection("chread").document(uid).addSnapshotListener { [weak self] d, f in
             MainActor.assumeIsolated {
                 guard let self else { return }
+                if f != nil { self.neuVerbinden() }
                 for (k, v) in (d?.data()?["m"] as? [String: Any]) ?? [:] {
                     let at = Self.ms(v)
                     if at > (self.gelesen[k] ?? 0) { self.gelesen[k] = at }
@@ -85,7 +91,8 @@ final class ChatModell {
         })
         horcher.append(db.collection("chcfg").document(uid).collection("c").addSnapshotListener { [weak self] s, _ in
             MainActor.assumeIsolated {
-                guard let self, let s else { return }
+                guard let self else { return }
+                guard let s else { self.neuVerbinden(); return }
                 var n: [String: ChatEinstellung] = [:]
                 for d in s.documents { n[d.documentID] = ChatEinstellung(felder: d.data()) }
                 self.einstellungen = n
@@ -94,13 +101,28 @@ final class ChatModell {
         })
     }
 
+    /// Horcher sind nach einem Fehler tot: freigeben und mit wachsendem Abstand neu anmelden (15 s, 45 s, 2 min, 5 min, 5 min; Web `fbNeu`).
+    /// Das nächste Erscheinen der Chat-Seite (`starten`) meldet sie sofort neu an.
+    private func neuVerbinden() {
+        guard !horcher.isEmpty else { return }
+        horcher.forEach { $0.remove() }
+        horcher = []
+        guard versuche < 5 else { return }
+        versuche += 1
+        let uid = ich
+        let pause = min(300, 15 * pow(3, Double(versuche - 1)))
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(pause))
+            guard let self, self.ich == uid, self.horcher.isEmpty else { return }
+            self.starten(uid: uid)
+        }
+    }
+
     private func chatsGeladen(_ s: QuerySnapshot?, _ f: Error?) {
         laedt = false
         if let f {
             fehler = "Chats konnten nicht geladen werden (\((f as NSError).code))."
-            // Horcher sind nach einem Fehler tot: freigeben, damit `starten` sie neu setzt
-            horcher.forEach { $0.remove() }
-            horcher = []
+            neuVerbinden()
             return
         }
         fehler = nil
@@ -142,6 +164,7 @@ final class ChatModell {
         zugestelltGeschrieben = [:]
         gelesenJe = [:]
         gelesenDa = false
+        versuche = 0
         ich = ""
         guard ganz else { return }
         // nichts vom alten Konto stehen lassen (Verlauf, Suche, Entwürfe, nicht Gesendetes; Nachtprüfung 25.12.2026)
@@ -243,8 +266,8 @@ final class ChatModell {
         db.collection("chats").document(cid).collection("rd").document(uid).getDocument { d, f in
             MainActor.assumeIsolated {
                 let ref = Firestore.firestore().collection("chats").document(cid).collection("rd").document(uid)
-                // eigene Liste nicht lesbar (z. B. ohne Netz): nur r, sonst ginge die bisherige Liste verloren
-                guard f == nil else { ref.setData(["r": at]); return }
+                // eigene Liste nicht lesbar (z. B. ohne Netz): nur r ergänzen (merge), sonst ginge die bisherige Liste verloren
+                guard f == nil else { ref.setData(["r": at], merge: true); return }
                 let alt = ((d?.data()?["h"] as? [Any]) ?? []).map { ChatModell.ms($0) }
                 let zeiten = ChatLogik.zeitenErgaenzt(alt, um: at, hoechstens: ChatLogik.lesezeitenHoechstens)
                 ref.setData(["r": at, "h": zeiten]) { fehler in

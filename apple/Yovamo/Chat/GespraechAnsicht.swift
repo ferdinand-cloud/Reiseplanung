@@ -30,15 +30,11 @@ struct GespraechAnsicht: View {
     @State private var reiseEinladen = false
     @State private var neuAb: Int64?
     @State private var zeilenSpeicher = ZeilenSpeicher()
-    /// wie weit der Verlauf zum Uhrzeit-Zeigen nach links gezogen ist
-    @State private var zeitZug: CGFloat = 0
     /// gehaltene Nachricht: Halten-Ebene wie WhatsApp (NachrichtHalten.swift)
     @State private var gehalten: GehalteneNachricht?
     /// wann die Halten-Ebene zuletzt zuging (Tipps kurz danach gehören noch zum Halten)
     @State private var haltenEnde = Date.distantPast
     @State private var haltenWeiche = HaltenWeiche()
-    /// Platz für zwei Haken + Uhrzeit, an anderen Tagen mit Wochentag („Sa. 7:12“)
-    private static let zeitBreite: CGFloat = 76
     @State private var entwurfAufgabe: Task<Void, Never>?
     @State private var neuGesetzt = false
     @State private var position = ScrollPosition(idType: String.self)
@@ -216,15 +212,8 @@ struct GespraechAnsicht: View {
         // von selbst die harte Kante – über Fotos eine harte waagerechte Linie
         .scrollEdgeEffectStyle(.soft, for: .bottom)
         .overlay(alignment: .top) { KopfSchleier() }
-        // Zweier-Chat: Wischen nach links zeigt neben jeder Nachricht, wann sie gelesen bzw. zugestellt wurde
-        // (Haken + Uhrzeit, Ferdinand 19.12.2026; vorher die Sendezeit), Loslassen federt zurück.
-        // Gruppen: aus – dort öffnet die einzelne eigene Nachricht die Nachrichteninfo (InfoWischen)
-        .gesture(SeitlichZiehen(richtung: -1, aktiv: !gruppe && loeschAuswahl == nil, aenderung: { x in
-            let w = max(0, -x), s = Self.zeitBreite
-            zeitZug = w <= s ? w : s + (w - s) * 0.2
-        }, ende: { _ in
-            withAnimation(.spring(duration: 0.35, bounce: 0.15)) { zeitZug = 0 }
-        }))
+        // Wischen nach links: eigene Nachricht öffnet die Nachrichteninfo, im Zweier-Chat wie in Gruppen (InfoWischen an der Zeile;
+        // Ferdinand 25.12.2026 – ersetzt die Spalte mit Haken und Uhrzeit vom 19.12.2026)
         // Tipp in den Verlauf schließt die Tastatur wie bei WhatsApp (Ferdinand 19.12.2026). Gleichzeitig mit den Gesten der
         // Blasen (Foto öffnen, Halten …), die weiter wirken. `fokus` wird hier nur gesetzt, nie im body gelesen: sonst baute
         // jeder Fokuswechsel den ganzen Chat neu auf – genau beim ersten Tippen (Fehlerprotokoll 19.12.2026)
@@ -1502,24 +1491,11 @@ struct GespraechAnsicht: View {
                 gesucht: suche.aktuell == m.id
             )
             .equatable()
-            // Antworten = jede Nachricht nach rechts ziehen (Apple); nach links gehört zum Uhrzeit-Zeigen
+            // Antworten = jede Nachricht nach rechts ziehen (Apple)
             .modifier(AntwortWischen(eigen: false, aktiv: kannSchreiben(c) && m.system == nil) { handeln(.antworten, m) })
-            // Gruppen: eigene Nachricht nach links ziehen öffnet die Nachrichteninfo
-            .modifier(InfoWischen(aktiv: (c?.gruppe ?? false) && eigen && m.system == nil) { handeln(.info, m) })
-            .offset(x: eigen ? -zeitZug : 0)
+            // eigene Nachricht nach links ziehen öffnet die Nachrichteninfo – in Gruppen und im Zweier-Chat (Ferdinand 25.12.2026)
+            .modifier(InfoWischen(aktiv: eigen && m.system == nil && loeschAuswahl == nil) { handeln(.info, m) })
             .opacity(gehalten?.id == m.id ? 0 : 1)
-            .overlay(alignment: .trailing) {
-                if zeitZug > 0, let c {
-                    LesemarkeAnsicht(marke: ChatLogik.lesemarke(m, chat: c, ich: modell.ich, gelesenVon: g.gelesenVon,
-                                                                lesezeiten: g.lesezeiten, lesebestaetigungAn: modell.lesebestaetigungAn,
-                                                                nachrichten: g.nachrichten),
-                                     gesendet: m.at)
-                        .fixedSize()
-                        .offset(x: Self.zeitBreite - zeitZug)
-                        .opacity(Double(min(1, zeitZug / Self.zeitBreite)))
-                        .accessibilityHidden(true)
-                }
-            }
     }
 
     /// Was die Fotoansicht dem Chat überlässt; sie ist dann schon zu (kurz warten, bis das Vollbild weg ist)

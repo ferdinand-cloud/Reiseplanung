@@ -15435,8 +15435,18 @@ function chTime(at, long){ if(!at) return ""; var d = new Date(at), n = new Date
 function chUnread(c){ var me = acct.user && acct.user.uid, L = c.last || {}; return !!(L.at && L.from && L.from!==me && L.at > chMyRead(c)); }
 var CHBN = -1;
 function chBadge(){ var n = CH.list.filter(function(c){ return chUnread(c) && !chArc(c); }).length, b = $("chBadge"); if(n!==CHBN && CH.got){ if(CHBN > -1) bdgLog("B", CHBN+"→"+n+" "+CH.list.filter(chUnread).map(function(c){ return c.id.slice(0, 6); }).join(",")); CHBN = n; } if(b){ b.hidden = !n; b.textContent = n > 9 ? "9+" : n; } if(CH.got){ var U = CH.list.filter(function(c){ return chUnread(c) && !chMuted(c) && !chArc(c); }); pushAppBadge(U.length); pushBadgeSw(U.map(function(c){ return c.id; })); pushSweepSoon(); } }
-function chWatch(){
-  if(!fbDb || !acct.user) return; var me = acct.user.uid; chStart = Date.now(); rdmeWatch(); cfgWatch(); presStart(); if(chUn){ chUn(); chUn = null; } CH = {list:[], byId:{}, got:false};
+/* Ein Firestore-Horcher ist nach einem Fehler tot und kommt nicht von selbst wieder: höchstens fünfmal mit wachsendem Abstand neu anmelden
+   (15 s, 45 s, 2 min, 5 min, 5 min; Nachtprüfung 25.12.2026). Vorher standen Chat-Liste, Stumm/Ausgeblendet und Lesestellen bis zum Neuladen. */
+var FBNEU = {};
+function fbNeu(k, fn){ var u = acct.user && acct.user.uid, n = FBNEU[k] = (FBNEU[k] || 0) + 1; if(!u || n > 5) return;
+  setTimeout(function(){ if(acct.user && acct.user.uid===u) fn(); }, Math.min(300000, 15000 * Math.pow(3, n - 1))); }
+/* Offener Chat gilt nur als gelesen, solange die App zu sehen ist (wie iPhone-App; Nachtprüfung 25.12.2026). Sonst bekam die andere Person blaue
+   Haken und die eigene Zahl verschwand, obwohl niemand hingesehen hat. Beim Zurückkommen wird es nachgeholt. */
+function chSeen(){ if(chPage && chOpen && document.visibilityState!=="hidden" && chUnread(CH.byId[chOpen] || {})) chMarkRead(chOpen); }
+document.addEventListener("visibilitychange", chSeen);
+// neu: nach einem Fehler neu anmelden, Liste bleibt dabei stehen
+function chWatch(neu){
+  if(!fbDb || !acct.user) return; var me = acct.user.uid; if(neu!==true) chStart = Date.now(); rdmeWatch(); cfgWatch(); presStart(); if(chUn){ chUn(); chUn = null; } if(neu!==true) CH = {list:[], byId:{}, got:false};
   if(!chUnReg){ chUnReg = true; frUnsub.push(function(){ if(chUn){ chUn(); chUn = null; } chUnReg = false; }); }
   chUn = (fbDb.collection("chats").where("members", "array-contains", me).onSnapshot(function(qs){
     var first = !CH.got;
@@ -15451,11 +15461,11 @@ function chWatch(){
     });
     CH.list = qs.docs.map(function(d){ var v = d.data(); v.id = d.id; return v; }).sort(function(a, b){ return (b.at||0) - (a.at||0); });
     CH.byId = {}; CH.list.forEach(function(c){ CH.byId[c.id] = c; }); CH.got = true;
-    if(chPage && chOpen && chUnread(CH.byId[chOpen] || {})) chMarkRead(chOpen);
+    chSeen();
     rdMigrate(); rdDeliver(); rdMembersChanged(); chGrpAdmFix(); cfgMigrate();
     chBadge(); if(chPage && !chOpen) renderCh(); setTimeout(rcSyncAll, 0);
     if(chPage && chOpen) chMetaUpd();
-  }, function(){ CH.got = true; chBadge(); }));
+  }, function(){ CH.got = true; chUn = null; chBadge(); fbNeu("chats", function(){ if(!chUn) chWatch(true); }); }));
 }
 var chUn = null, chUnReg = false, CHTOAST = {};
 /* Ziehen zum Aktualisieren (Chat-Liste und Gespräch) */
@@ -15468,7 +15478,7 @@ function chRefresh(){
       chQ(cid).get({source:"server"}).then(function(qs){ if(chOpen===cid){ chMsgs = CHMC[cid] = chMerge(cid, chRows(qs)); chMsgErr = false; renderChMsgs(false); } done(); }, done);
       return; }
     // Übersicht kommt live (onSnapshot): nur neu verbinden, wenn die Verbindung fehlt. chWatch leert CH.list → Liste verschwand kurz und kam wieder (Zucken beim Ziehen, 09.12.)
-    if(!chUn){ chWatch(); renderCh(); }
+    if(!chUn){ chWatch(CH.list.length > 0); renderCh(); }
     setTimeout(res, 300);
   });
 }
@@ -15524,7 +15534,7 @@ function chSubMsgs(cid){
     chMsgs = CHMC[cid] = chMerge(cid, chRows(qs), chAusCache(qs)); chMsgErr = false; var L1 = chMsgs[chMsgs.length-1];
     // nach unten nur bei eigener neuer Nachricht oder beim ersten Verlauf; sonst nur, wenn man schon unten war
     if(chOpen===cid && L1 && L1.from===me && (!L0 || L1.id!==L0.id) && had) chNewMk = null;   // selbst geantwortet: Trennlinie weg
-    if(chOpen===cid){ renderChMsgs(!had || (L1 && L1.from===me && (!L0 || L1.id!==L0.id)) ? true : undefined); if(chUnread(CH.byId[cid] || {})) chMarkRead(cid); }
+    if(chOpen===cid){ renderChMsgs(!had || (L1 && L1.from===me && (!L0 || L1.id!==L0.id)) ? true : undefined); chSeen(); }
   }, function(){ chMsgErr = true;   /* Verlauf bleibt stehen */ if(chOpen===cid) renderChMsgs(); });
 }
 // Treffer aus der Suche: Chat öffnen und zur gefundenen Nachricht springen (sie leuchtet kurz auf)
@@ -17567,7 +17577,7 @@ function chLookPhoto(){ var i = $("chlPhIn"); if(!i) return; var cid = CHI && CH
       c.width = c.height = 0;
       var loc = lsSet("rp-chbg-"+cid, d); if(!loc) try { localStorage.removeItem("rp-chbg-"+cid); } catch(e){}
       chLkPhUp(cid, d).then(function(){}, function(){ if(!loc) toast("Foto konnte nicht gespeichert werden", false); else toast("Foto nur auf diesem Gerät gespeichert", false); });
-      if(!loc && !acct.user){ toast("Foto zu groß für den Speicher", false); return; } chLookSet({bg:"foto"}); }; im.src = r.result; }; r.readAsDataURL(f); };
+      if(!loc && !acct.user){ toast("Foto zu groß für den Speicher", false); return; } chLookSet({bg:"foto"}); }; im.onerror = function(){ toast("Foto ließ sich nicht laden", false); }; im.src = r.result; }; r.readAsDataURL(f); };
   i.value = ""; i.click(); }
 /*@@ src/teile/08c-chat-hinweis.js @@*/
 /* ---------- Hinweis bei neuer Chat-Nachricht: Glas-Banner oben (Entwurf A, Ferdinand 07.12.2026) ----------
@@ -17704,7 +17714,7 @@ function rdmeWatch(){
   try { rdmeUn = fbDb.collection("chread").doc(me).onSnapshot(function(d){
     RDME_OK = true; var m = (d.exists && d.data().m) || {}; Object.keys(m).forEach(function(k){ if((m[k]||0) > (RDME[k]||0)){ if(RDME_GOT) bdgLog("S", k.slice(0, 6)+" "+(d.metadata && d.metadata.hasPendingWrites ? "lokal" : "server")); RDME[k] = m[k]; } }); RDME_GOT = true;
     if(typeof chBadge==="function") chBadge(); if(chPage && !chOpen) renderCh(); rdMigrate();
-  }, function(){ RDME_GOT = true; }); } catch(e){ return; }
+  }, function(){ RDME_GOT = true; rdmeUn = null; fbNeu("chread", rdmeWatch); }); } catch(e){ return; }
   if(typeof rdmeUn!=="function"){ rdmeUn = null; return; }
   frUnsub.push(function(){ if(rdmeUn){ rdmeUn(); rdmeUn = null; } RDME = {}; RDME_GOT = false; RDME_OK = false; DLW = {}; rdOthersWatch(null); });
 }
@@ -17736,7 +17746,7 @@ function rdLesezeit(at, u, h, r){ var t = rdZeit(at, h), k = function(x){ if(x >
   for(var i = 0; i < chMsgs.length; i++){ var m = chMsgs[i]; if(m && m.from===u && !m.sys && (m.at || 0) > at){ k(m.at); break; } }
   if(r > 0) k(r); return t; }
 function rdShare(cid, at, neu){ var me = acct.user && acct.user.uid; if(!me || !fbDb) return;
-  var ref = fbDb.collection("chats").doc(cid).collection("rd").doc(me), nurR = function(){ rdTry(function(){ return ref.set({r:at}); }); };
+  var ref = fbDb.collection("chats").doc(cid).collection("rd").doc(me), nurR = function(){ rdTry(function(){ return ref.set({r:at}, {merge:true}); }); };   // merge: ohne Netz lässt sich h nicht holen, die bisherigen Lesezeiten dürfen dabei nicht verloren gehen (25.12.2026)
   if(RDH_NO || typeof ref.get!=="function"){ nurR(); return; }
   var go = function(){ if(neu) RDH[cid] = rdZeiten(RDH[cid], at, RDH_MAX);
     rdTry(function(){ return ref.set({r:at, h:RDH[cid]}).catch(function(e){ if(e && e.code==="permission-denied"){ RDH_NO = true; return ref.set({r:at}); } }); });
@@ -17885,9 +17895,10 @@ function presListSync(){
   var want = {}, me = acct.user && acct.user.uid;
   if(chPage && me && fbDb && onOn()) CH.list.forEach(function(c){ if(c.grp || chDelHid(c)) return; var u = chOther(c); if(u && !chGone(u)) want[u] = 1; });
   Object.keys(PRL).forEach(function(u){ if(!want[u]){ try { if(PRL[u].un) PRL[u].un(); } catch(e){} delete PRL[u]; } });
-  Object.keys(want).forEach(function(u){ if(PRL[u]) return; var x = PRL[u] = {d:null, un:null};
+  Object.keys(want).forEach(function(u){ if(PRL[u] && !(PRL[u].err && Date.now() - PRL[u].err > 300000)) return;   // nach einem Lesefehler ist der Horcher tot: frühestens nach 5 min neu
+    var x = PRL[u] = {d:null, un:null};
     try { x.un = fbDb.collection("pres").doc(u).onSnapshot(function(d){ if(PRL[u]!==x) return; var was = presOnline(u); x.d = d.exists ? d.data() : null; if(was!==presOnline(u)) presListRedraw(); },
-      function(){ if(PRL[u]===x){ x.d = null; } }); } catch(e){ x.un = null; } });
+      function(){ if(PRL[u]===x){ x.d = null; x.err = Date.now(); presListRedraw(); } }); } catch(e){ x.un = null; } });
   presListRedraw(); clearInterval(PRLT); PRLT = Object.keys(PRL).length ? setInterval(function(){ if(!chPage){ presListSync(); return; } presListRedraw(); }, 30000) : 0;
 }
 // nur die Punkte tauschen, die Liste nicht neu aufbauen (kein Zucken)
@@ -17907,9 +17918,9 @@ function presListRedraw(){
    bei geändertem Namen, gelöschtem Konto oder Creator-Status werden die offenen Ansichten einmal neu gezeichnet. ---------- */
 var PFL = {s:{}, t:0, max:200, tm:0, cr:false};
 function pfWatch(u){
-  if(!u || u==="_" || typeof u!=="string" || !fbDb || !acct.user) return; var e = PFL.s[u]; if(e){ e.at = ++PFL.t; return; }
+  if(!u || u==="_" || typeof u!=="string" || !fbDb || !acct.user) return; var e = PFL.s[u]; if(e && !(e.err && Date.now() - e.err > 300000)){ e.at = ++PFL.t; return; }   // nach einem Lesefehler ist der Zuhörer tot: frühestens nach 5 min neu
   e = PFL.s[u] = {at:++PFL.t, un:null};
-  try { e.un = fbDb.collection("profiles").doc(u).onSnapshot(function(d){ if(PFL.s[u]!==e) return; pfGot(u, d.exists ? d.data() : null); }, function(){ e.un = null; }); } catch(x){ e.un = null; }
+  try { e.un = fbDb.collection("profiles").doc(u).onSnapshot(function(d){ if(PFL.s[u]!==e) return; pfGot(u, d.exists ? d.data() : null); }, function(){ e.un = null; e.err = Date.now(); }); } catch(x){ e.un = null; }
   pfTrim();
 }
 function pfTrim(){ var K = Object.keys(PFL.s); if(K.length <= PFL.max) return;
@@ -17956,7 +17967,7 @@ function cfgWatch(){
   if(cfgUn || !fbDb || !acct.user) return; var me = acct.user.uid;
   try { cfgUn = fbDb.collection("chcfg").doc(me).collection("c").onSnapshot(function(qs){
     var n = {}; qs.docs.forEach(function(d){ n[d.id] = d.data(); }); CFG = n; CFG_OK = true; cfgMigrate(); cfgChanged();
-  }, function(){ CFG_OK = false; }); } catch(e){ return; }
+  }, function(){ CFG_OK = false; cfgUn = null; fbNeu("chcfg", cfgWatch); }); } catch(e){ return; }
   if(typeof cfgUn!=="function"){ cfgUn = null; return; }
   frUnsub.push(function(){ if(cfgUn){ cfgUn(); cfgUn = null; } CFG = {}; CFG_OK = false; CFGMIG = {}; });
 }
@@ -18695,19 +18706,22 @@ function cxPhotoObj(tid, ph){ var t = S.trips[tid], pid = "", ps = (t && t.photo
   var p = pid && t.places[pid]; if(!p) return Promise.resolve(null);
   var o = {ph:ph, pid:pid, gid:gidFor(tid), n:p.n, c:p.c, trip:t.name||""};
   return recThumb(ph).then(function(th){ if(th) o.th = th; return o; }, function(){ return o; }); }
+// Vorschaubild lädt noch: ein zweiter Tipp schickt nicht noch einmal, und nach einem Chatwechsel geht nichts in den falschen Chat (Nachtprüfung 25.12.2026)
+function cxSendOnce(pr, none){ if(!chOpen || CX.snd===chOpen) return; var cid = CX.snd = chOpen, end = function(){ if(CX.snd===cid) CX.snd = ""; };
+  pr.then(function(o){ end(); if(chOpen!==cid) return; if(!o){ toast(none, false); return; } cxClose(); cxSendObj(o); }, function(){ end(); if(chOpen===cid) toast(none, false); }); }
 function cxClick(e){ var t = e.target.closest && e.target.closest("[data-cp]"); if(!t) return; var a = t.getAttribute("data-cp");
   if(a==="x"){ cxClose(); return; }
   if(a==="tab-ph" || a==="tab-pl"){ var k = a.slice(4); if(k!==CX.tab){ CX.tab = k; cxFill(); } return; }
   if(a==="cam" && chNurText()){ chTxtHinweis(); return; }   // Speicherkonzept 17.12.2026 (08k): Kamera-Fotos nur in der App
-  if(a==="sendph"){ cxPhotoObj(t.getAttribute("data-trip"), t.getAttribute("data-ph")).then(function(o){ if(!o){ toast("Foto nicht gefunden", false); return; } cxClose(); cxSendObj(o); }); return; }
-  if(a==="sendpl"){ var tid = t.getAttribute("data-trip"), pid = t.getAttribute("data-pid"); chPlaceFrom(tid, pid).then(function(o){ if(!o){ toast("Ort nicht gefunden", false); return; } cxClose(); cxSendObj(o); }); return; }
+  if(a==="sendph"){ cxSendOnce(cxPhotoObj(t.getAttribute("data-trip"), t.getAttribute("data-ph")), "Foto nicht gefunden"); return; }
+  if(a==="sendpl"){ var tid = t.getAttribute("data-trip"), pid = t.getAttribute("data-pid"); cxSendOnce(chPlaceFrom(tid, pid), "Ort nicht gefunden"); return; }
   if(a==="ph" || a==="pl"){ cxSet(2, {tab:a}); return; }
   if(a==="cam"){ $("cpCam").click(); return; }
   if(a==="poll"){ var rc = CH.byId[chOpen] && CH.byId[chOpen].trip; cxClose(); if(rc) rcSlotPollAsk(); else chPollNew(); return; }
   if(a==="live"){ cxClose(true); cxLive(); return; }
   if(a==="trip"){ cxSet(2, {tab:"tr"}); return; }
   if(a==="sendtr"){ cxTripAsk(t.getAttribute("data-trip")); return; }
-  if(a==="contact"){ CX.cq = ""; CX.cres = []; cxSet(2, {tab:"ct"}); return; }
+  if(a==="contact"){ CX.cq = ""; CX.cres = []; CX.cqd = ""; CX.cbusy = false; cxSet(2, {tab:"ct"}); return; }
   if(a==="sendct"){ cxCtSend(t.getAttribute("data-u"), t.getAttribute("data-n")); return; }
   if(a==="doc"){ $("cpDoc").click(); return; } }
 /* ---------- Reise teilen (Ferdinand 09.12.2026): alle Reisen, in denen ich mitreise; beim Teilen wählen: nur ansehen · als Beobachter · als Mitreisende einladen.
@@ -18995,7 +19009,9 @@ function chFvSprung(){ var x = chFvCur(), g = CHGAL; if(!x || !g || x.m.id===g.o
   var box = $("chMsgs"), e = box && box.querySelector(".ch-msg[data-mid=\""+x.m.id+"\"]"); if(!e) return;
   var br = box.getBoundingClientRect(), r = e.getBoundingClientRect(), pt = parseFloat(getComputedStyle(box).paddingTop) || 0, vis = box.clientHeight - pt;
   box.scrollTop = Math.max(0, box.scrollTop + r.top - br.top - pt - (vis - Math.min(r.height, vis)) / 2); }
-function chFvCur(){ var g = CHGAL; if(!g || !g.o.fv) return null; var k = g.list[g.i]; return g.o.fv.filter(function(x){ return x.key===k; })[0] || null; }
+function chFvCur(){ var g = CHGAL; if(!g || !g.o.fv) return null; var k = g.list[g.i]; var x = g.o.fv.filter(function(y){ return y.key===k; })[0] || null, m = x && chOpen===g.o.cid && chMsgById(x.m.id);
+  if(m) x.m = m;   // nach jedem Stand vom Server sind die Nachrichten neue Objekte: sonst blieb eine entfernte Reaktion markiert (25.12.2026)
+  return x; }
 function chFvStars(cid){ var c = CH.byId[cid || chOpen]; return (c && cfgGet(c, "star")) || {}; }
 // Kopf und Fuß (in #chPhView, statt × und Bildunterschrift der Orts-Galerie)
 function chFvChrome(){ var g = CHGAL, L = g.o.fv;
@@ -19420,7 +19436,7 @@ function ncJump(c, l){ var hs = [].slice.call(c.querySelectorAll(".nc-lbl[data-n
     if(a==="x") ncCloseAll(); else if(a==="go") ncGo(b.getAttribute("data-uid")); else if(a==="chat"){ var cid = b.getAttribute("data-cid"); ncCloseAll(); openChPage(cid); }
     else if(a==="grp") ncGrp(); else if(a==="pick") ncPick(b.getAttribute("data-uid")); else if(a==="back2") ncPop("ncPop2"); else if(a==="back3"){ var i = $("grpN"); if(i) NC.n = i.value; ncPop("ncPop3"); }
     else if(a==="weiter") ncWeiter(); else if(a==="mk") ncMake();
-    else if(a==="fg"){ var g = ncGroups().filter(function(x){ return x.g.id===b.getAttribute("data-g"); })[0]; if(g){ var all = g.u.every(function(u){ return NC.sel[u]; }); g.u.forEach(function(u){ if(all) delete NC.sel[u]; else NC.sel[u] = 1; }); ncUpd2(); } } });
+    else if(a==="fg"){ var g = ncGroups().filter(function(x){ return x.g.id===b.getAttribute("data-g"); })[0]; if(g){ var all = g.u.every(function(u){ return NC.sel[u]; }); var voll = false; g.u.forEach(function(u){ if(all) delete NC.sel[u]; else if(!NC.sel[u]){ if(Object.keys(NC.sel).length >= CHGMAX - 1) voll = true; else NC.sel[u] = 1; } }); if(voll) toast("Höchstens "+(CHGMAX - 1)+" Mitglieder", false); ncUpd2(); } } });
   // Tippen ins Suchfeld zeichnet nur die Treffer neu (Feld behält Fokus und Tastatur)
   document.addEventListener("input", function(e){ var t = e.target; if(!NC || !t || (t.id!=="ncQ" && t.id!=="ncQ2")) return;
     if(t.id==="ncQ"){ NC.q = t.value; var r = $("ncRes"); kbHold(t, function(){ r.innerHTML = ncRes1(); }); var c = r.closest(".nc-card"); c.scrollTop = 0; ncIdxSync($("ncPop")); }
@@ -19461,7 +19477,8 @@ function chFlName(){ if(CHFL==="fav") return "Favoriten"; var g = chFlGroup(); r
 function chCapOk(c, k){ return k==="unr" ? chUnread(c) : k==="grp" ? !!c.grp && !c.trip : k==="trip" ? !!c.trip : true; }
 function chListOk(c, l){ if(!l) return true; if(l==="fav") return chFav(c);
   var g = l.indexOf("g:")===0 ? fgGet(l.slice(2)) : null; if(!g || c.grp) return false; return fgMem(g).indexOf(chOther(c)) > -1; }
-function chFiltOn(){ return CHFC!=="alle" || !!CHFL; }
+function chFiltOn(){ if(CHFL.indexOf("g:")===0 && !chFlGroup()) CHFL = "";   // Gruppe inzwischen gelöscht: sonst leere Übersicht ohne sichtbaren Filter
+  return CHFC!=="alle" || !!CHFL; }
 function chFiltList(){ return CH.list.filter(function(c){ return !chDelHid(c) && chCapOk(c, CHFC) && chListOk(c, CHFL); })
   .sort(function(a, b){ return ((b.last||{}).at || b.at || 0) - ((a.last||{}).at || a.at || 0); }); }
 // Filter zurücksetzen (Reiter „Chats“ erneut antippen, Seite neu öffnen)
