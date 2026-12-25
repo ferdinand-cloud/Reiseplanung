@@ -12253,6 +12253,28 @@ await test("Messenger-Prüfung (25.12.2026): Chat-Hintergrund bestimmt Schrift u
   const g = await page.evaluate(() => { const a = document.querySelector("#catPop .chm-av").getBoundingClientRect(), n = document.querySelector("#catPop .chm-head h4").getBoundingClientRect(); return n.left - a.right; });
   ok(g >= 8, "Name klebt am Bild: "+g); await rp(`closeCatPop(); closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
+await test("Messenger-Prüfung (25.12.2026): lange Verläufe und viele Chats – Rollen und Tippen ändern nichts unnötig, Zuhörer melden sich der Reihe nach an", async () => {
+  await seed();
+  // „*“ hinter :has() lässt den Browser bei jeder Änderung alle Elemente der Seite neu gestalten (FALLEN.md)
+  const stern = await page.evaluate(() => { const o = [], lauf = L => { for(const r of L){ if(r.cssRules && r.cssRules.length) lauf(r.cssRules); if(!r.selectorText) continue;
+      r.selectorText.split(/,(?![^(]*\))/).forEach(s => { if(/:has\(.*\)[^()]*[ >+~]\*/.test(s)) o.push(s.trim()); }); } };
+    for(const b of document.styleSheets) try { lauf(b.cssRules); } catch(e){} return o; });
+  ok(!stern.length, "„*“ hinter :has(): "+stern.join(" | "));
+  await rp(`window.__M = Array.from({length:60}, (_, i) => ({id:"m"+i, from:"u1", t:"Nachricht "+i, at:Date.now()-1e7+i*1000})); ${CHMOCK} openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && chMsgs.length===60`), null, {timeout:4000}); await page.waitForTimeout(900);
+  await page.evaluate(() => { document.getElementById("chMsgs").scrollTop = 900; }); await page.waitForTimeout(500);
+  const n = await page.evaluate(async () => { let n = 0; const b = document.getElementById("chMsgs"), mo = new MutationObserver(L => { n += L.length; }); mo.observe(document.querySelector("#chView .ch-conv"), {subtree:true, childList:true, attributes:true});
+    for(let i = 0; i < 8; i++){ b.scrollTop -= 10; await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); } mo.disconnect(); return n; });
+  ok(n===0, "Rollen ändert jedes Mal etwas am Knopf „Nach unten“: "+n);
+  // Eingabe: eine Zeile verlängern misst nicht nach, Zeilen kommen und gehen aber richtig
+  const h = await page.evaluate(() => { const i = document.getElementById("chIn"), o = [], set = v => { i.value = v; i.dispatchEvent(new Event("input", {bubbles:true})); o.push(i.offsetHeight); };
+    set("a"); set("ab"); set("ab\nc\nd"); set("ab\nc\nde"); set("ab"); set("Wort ".repeat(60)); set("Wort ".repeat(20)); set(""); return o; });
+  ok(h[0]===h[1] && h[2] > h[1] + 30 && h[3]===h[2] && h[4]===h[0] && h[5] > h[6] && h[6] > h[0] && h[7]===h[0], "Höhe der Eingabe falsch: "+h);
+  const r = await rp(`(function(){ var alt = PFR, frei = [], max = 0; PFR = {q:[], n:0, max:8}; for(var i = 0; i < 30; i++) pfReihe(function(f){ frei.push(f); });
+    var a = frei.length; frei[0](); frei[0](); var b = PFR.n; PFR = alt; return [a, b]; })()`);
+  ok(r[0]===8 && r[1]===7, "Zuhörer nicht der Reihe nach: "+r);
+  await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
+});
 await test("Messenger-Prüfung (25.12.2026): Ortskarte im Chat zeigt alle vier Knöpfe ganz, auch bei 320 px Breite", async () => {
   await seed();
   await rp(`window.__M = [{id:"m1", from:"u1", t:"", at:Date.now()-60000, place:{n:"Pantheon", c:"sight", addr:"Piazza della Rotonda", la:41.8986, lo:12.4769}}]; ${CHMOCK} openChPage("u1_u_me"); true`);

@@ -7065,7 +7065,7 @@ body.k2e #layers .l-hd b,body.k2e #laySub .ls-hd b{grid-column:2;grid-row:2}
 #aiPop .ai-top [data-ai=close]{order:9}
 /* hohe Bereiche mit wenig Inhalt (Highlight, Platzhalter …): Hauptaktion trotzdem ganz unten */
 .sh-on > .ag-card.sh-card:has(> .sh-foot){display:flex;flex-direction:column}
-.sh-on > .ag-card.sh-card:has(> .sh-foot) > *{flex-shrink:0}
+.sh-on > .ag-card.shf > *{flex-shrink:0}
 .sh-on > .ag-card.sh-card > .sh-foot{margin-top:auto}
 /* Kommentare zum Foto (Bereich von unten im Foto-Vollbild): × rechts (Regel 08.12.2026) */
 .pv-ph > .x{grid-column:3;grid-row:1}

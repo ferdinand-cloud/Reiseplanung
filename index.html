@@ -7086,7 +7086,7 @@ body.k2e #layers .l-hd b,body.k2e #laySub .ls-hd b{grid-column:2;grid-row:2}
 #aiPop .ai-top [data-ai=close]{order:9}
 /* hohe Bereiche mit wenig Inhalt (Highlight, Platzhalter …): Hauptaktion trotzdem ganz unten */
 .sh-on > .ag-card.sh-card:has(> .sh-foot){display:flex;flex-direction:column}
-.sh-on > .ag-card.sh-card:has(> .sh-foot) > *{flex-shrink:0}
+.sh-on > .ag-card.shf > *{flex-shrink:0}
 .sh-on > .ag-card.sh-card > .sh-foot{margin-top:auto}
 /* Kommentare zum Foto (Bereich von unten im Foto-Vollbild): × rechts (Regel 08.12.2026) */
 .pv-ph > .x{grid-column:3;grid-row:1}
@@ -16575,7 +16575,9 @@ function chReQuote(m, solo){ var r = m.re; if(!r || !r.id) return ""; var me = a
 // Uhrzeit in der Blase (unten rechts am Textende)
 // Fixierte Nachricht im Verlauf erkennbar (Ferdinand 19.12.2026, wie WhatsApp): feine Stecknadel vor der Uhrzeit
 function chPinMk(m){ var c = chOpen && CH.byId[chOpen]; return c && c.pin && c.pin.id===m.id ? "<i class=\"ch-btpin\" aria-label=\"Fixiert\">"+ic("fix")+"</i>" : ""; }
-function chBt(m){ return "<span class=\"ch-bt\">"+chPinMk(m)+(m.pend ? ic("clock", "ii") : esc(new Date(m.at||0).toLocaleTimeString("de-DE", {hour:"2-digit", minute:"2-digit"})))+"</span>"; }
+function chBt(m){ return "<span class=\"ch-bt\">"+chPinMk(m)+(m.pend ? ic("clock", "ii") : chUhr(m.at))+"</span>"; }
+// „09:05“ ohne toLocaleTimeString: das kostete bei langen Verläufen ein Drittel des Aufbaus (einmal je Nachricht)
+function chUhr(t){ var d = new Date(+t || 0), z = function(n){ return n < 10 ? "0"+n : ""+n; }; return z(d.getHours())+":"+z(d.getMinutes()); }
 // Eine Blase: Zitat · Fotos · Sprachnachricht · Text
 function chOneBub(m, txt, tm){ var q = chReQuote(m), box = q || m.al || m.vo;
   if(!box) return txt ? "<div class=\"ch-bub\">"+txt+tm+"</div>" : "";
@@ -16758,7 +16760,14 @@ function chFails(){ return (CHFAIL[chOpen] || []).map(function(f){ var m = Objec
 function chRetry(k){ var cid = chOpen, L = CHFAIL[cid] || [], f = L.filter(function(x){ return x.k===k; })[0]; if(!f || !acct.user) return;
   L.splice(L.indexOf(f), 1); var msg = Object.assign({}, f.msg, {at:Date.now()}); if(f.x && f.x.al){ chAlGo(cid, msg, f.x.al); return; } if(f.x && f.x.vo){ vrGo(cid, msg, f.x.vo); return; } renderChMsgs(true);
   chCommit(cid, msg).catch(function(e){ chFailAdd(cid, msg, e); }); }
-function chGrow(){ var i = $("chIn"); if(!i) return; i.style.height = "auto"; i.style.height = Math.min(120, i.scrollHeight)+"px"; chCompUpd(); }
+/* Höhe der Eingabe nach dem Text. „auto“ zum Nachmessen ändert kurz die Höhe des Verlaufs, der Browser rechnet dann alle Nachrichten neu
+   (bei 700 Nachrichten je Buchstabe über 100 ms, Prüfung 25.12.2026). Deshalb nur nachmessen, wenn sich die Zeilenzahl ändern kann:
+   Text passt nicht mehr, oder das Feld ist mehrzeilig und der Text wurde nicht bloß verlängert. */
+function chGrow(){ var i = $("chIn"); if(!i) return; var v = i.value, alt = i._gv, h = i.offsetHeight;
+  if(!i._ein){ var cs = getComputedStyle(i); i._ein = (parseFloat(cs.lineHeight) || 22) * 1.6 + (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0); }
+  i._gv = v;
+  if(!(i.style.height && alt!==undefined && i.scrollHeight <= h && (h < i._ein || v.indexOf(alt)===0))){ i.style.height = "auto"; i.style.height = Math.min(120, i.scrollHeight)+"px"; }
+  chCompUpd(); }
 function chNewDone(u){ if(!chNewOn) return; chNewOn = false; chNewQ = ""; var hd = document.querySelector("#chView .ch-head"); if(hd) hd.innerHTML = chHeadIn(u); var nr = $("chNewRes"); if(nr) nr.remove(); }
 /* ---------- Sprachnachrichten ----------
    Ist nichts eingegeben, steht statt Senden der Aufnahme-Knopf (Symbol IC.voice = Mikrofon). Gedrückt halten = aufnehmen, loslassen = senden,
@@ -17972,8 +17981,9 @@ function presListSync(){
   Object.keys(want).forEach(function(u){ var n = PRL[u] && PRL[u].n || 0;
     if(PRL[u] && !(PRL[u].err && Date.now() - PRL[u].err > presPause(n))) return;   // nach einem Lesefehler ist der Horcher tot: bald neu, dann alle 5 min
     var x = PRL[u] = {d:null, un:null, n:n};
-    try { x.un = fbDb.collection("pres").doc(u).onSnapshot(function(d){ if(PRL[u]!==x) return; var was = presOnline(u); x.d = d.exists ? d.data() : null; if(was!==presOnline(u)) presListRedraw(); },
-      function(){ if(PRL[u]===x){ x.d = null; x.err = Date.now(); x.n++; presListRedraw(); } }); } catch(e){ x.un = null; } });
+    pfReihe(function(frei){ if(PRL[u]!==x || !fbDb){ frei(); return; }
+    try { x.un = fbDb.collection("pres").doc(u).onSnapshot(function(d){ frei(); if(PRL[u]!==x) return; var was = presOnline(u); x.d = d.exists ? d.data() : null; if(was!==presOnline(u)) presListRedraw(); },
+      function(){ frei(); if(PRL[u]===x){ x.d = null; x.err = Date.now(); x.n++; presListRedraw(); } }); } catch(e){ x.un = null; frei(); } }); });
   presListRedraw(); clearInterval(PRLT); PRLT = Object.keys(PRL).length ? setInterval(function(){ if(!chPage){ presListSync(); return; } presListRedraw(); }, 30000) : 0;
 }
 // nur die Punkte tauschen, die Liste nicht neu aufbauen (kein Zucken)
@@ -17995,8 +18005,18 @@ var PFL = {s:{}, t:0, max:200, tm:0, cr:false};
 function pfWatch(u){
   if(!u || u==="_" || typeof u!=="string" || !fbDb || !acct.user) return; var e = PFL.s[u]; if(e && !(e.err && Date.now() - e.err > 300000)){ e.at = ++PFL.t; return; }   // nach einem Lesefehler ist der Zuhörer tot: frühestens nach 5 min neu
   e = PFL.s[u] = {at:++PFL.t, un:null};
-  try { e.un = fbDb.collection("profiles").doc(u).onSnapshot(function(d){ if(PFL.s[u]!==e) return; pfGot(u, d.exists ? d.data() : null); }, function(){ e.un = null; e.err = Date.now(); }); } catch(x){ e.un = null; }
+  pfReihe(function(frei){ if(PFL.s[u]!==e || !fbDb){ frei(); return; }
+    try { e.un = fbDb.collection("profiles").doc(u).onSnapshot(function(d){ frei(); if(PFL.s[u]!==e) return; pfGot(u, d.exists ? d.data() : null); }, function(){ frei(); e.un = null; e.err = Date.now(); }); } catch(x){ e.un = null; frei(); } });
   pfTrim();
+}
+/* Bei vielen Chats (Prüfung 25.12.2026, 60 Chats) meldeten sich beim Öffnen der Übersicht 60 Profil- und 60 Online-Zuhörer auf einmal an;
+   der danach geöffnete Chat stand hinten an und blieb so lange leer. Deshalb höchstens PFR.max unbeantwortete Anmeldungen gleichzeitig,
+   die nächste folgt nach der Antwort (spätestens nach 5 s) – dazwischen kommt der geöffnete Chat dran. start(frei) ruft frei() nach der ersten Antwort. */
+var PFR = {q:[], n:0, max:8};
+function pfReihe(start){ PFR.q.push(start); pfWeiter(); }
+function pfWeiter(){
+  while(PFR.n < PFR.max && PFR.q.length) (function(start){ var fertig = false, t = 0, frei = function(){ if(fertig) return; fertig = true; clearTimeout(t); PFR.n--; setTimeout(pfWeiter, 0); };
+    PFR.n++; t = setTimeout(frei, 5000); start(frei); })(PFR.q.shift());
 }
 function pfTrim(){ var K = Object.keys(PFL.s); if(K.length <= PFL.max) return;
   K.sort(function(a, b){ return PFL.s[a].at - PFL.s[b].at; }).slice(0, K.length - PFL.max).forEach(function(u){ var e = PFL.s[u]; delete PFL.s[u]; if(e && e.un) try { e.un(); } catch(x){} }); }
@@ -18361,8 +18381,11 @@ function pushDiag(){
 var CHDN = {on:320, off:120, vis:false, cid:null, seen:0, raf:0, q:false, ro:null, box:null};
 function chDnBtn(){ return document.querySelector("#chView .ch-dn"); }
 // sichtbare Nachrichten als gesehen merken (höchster Zeitstempel einer Nachricht, deren Oberkante im Bild ist)
-function chDnSeen(box){ var bb = box.getBoundingClientRect().bottom, ms = box.querySelectorAll(".ch-msg[data-mid]");
-  for(var i = ms.length - 1; i >= 0; i--){ if(ms[i].getBoundingClientRect().top < bb - 8){ var m = chMsgById(ms[i].getAttribute("data-mid")); if(m && (m.at||0) > CHDN.seen) CHDN.seen = m.at || 0; return; } } }
+// (in jedem Bild beim Rollen: unterste sichtbare per Halbierung suchen statt alle Nachrichten zu messen)
+function chDnSeen(box){ var bb = box.getBoundingClientRect().bottom - 8, ms = box.getElementsByClassName("ch-msg"), lo = 0, hi = ms.length - 1, i = -1, mi;
+  while(lo <= hi){ mi = (lo + hi) >> 1; if(ms[mi].getBoundingClientRect().top < bb){ i = mi; lo = mi + 1; } else hi = mi - 1; }
+  while(i >= 0 && !ms[i].getAttribute("data-mid")) i--;
+  if(i >= 0){ var m = chMsgById(ms[i].getAttribute("data-mid")); if(m && (m.at||0) > CHDN.seen) CHDN.seen = m.at || 0; } }
 function chDnCount(){ var me = acct.user && acct.user.uid, hid = chHidden(), n = 0;
   chMsgs.forEach(function(m){ if(m.from && m.from!==me && !m.sys && !hid[m.id] && (m.at||0) > CHDN.seen) n++; }); return n; }
 function chDnUpd(){ var box = $("chMsgs"), b = chDnBtn(); if(!box || !b || !chOpen){ if(b) b.classList.remove("on"); CHDN.vis = false; return; }
@@ -18372,11 +18395,13 @@ function chDnUpd(){ var box = $("chMsgs"), b = chDnBtn(); if(!box || !b || !chOp
   chDnSeen(box);
   CHDN.vis = CHDN.vis ? rest > CHDN.off : rest > CHDN.on;
   // Lage: 12 px über der Unterkante des Verlaufs (Eingabe, Antwort-/Entwurfsleiste und Tastatur werden so mit berücksichtigt)
-  b.style.bottom = Math.max(0, cv.clientHeight - (box.offsetTop + box.offsetHeight)) + 12 + "px";
+  // Nur schreiben, was sich ändert: das hier läuft in jedem Bild beim Rollen. Neuer Text im Zähler rief sonst jedes Mal den Beobachter der
+  // Leiste (nbSync) und eine volle Neuberechnung der Seite – bei 600 Nachrichten ruckelte das Rollen (Prüfung 25.12.2026).
+  var unt = Math.max(0, cv.clientHeight - (box.offsetTop + box.offsetHeight)) + 12 + "px"; if(b.style.bottom!==unt) b.style.bottom = unt;
   var n = CHDN.vis ? chDnCount() : 0, z = b.querySelector(".ch-dnn");
-  z.textContent = n > 99 ? "99+" : n; z.hidden = !n; b.classList.toggle("on", CHDN.vis);
-  b.setAttribute("aria-label", n ? "Nach unten, "+n+" neue Nachricht"+(n===1 ? "" : "en") : "Nach unten");
-  b.tabIndex = CHDN.vis ? 0 : -1; }
+  var zt = n > 99 ? "99+" : String(n), al = n ? "Nach unten, "+n+" neue Nachricht"+(n===1 ? "" : "en") : "Nach unten", ti = CHDN.vis ? 0 : -1;
+  if(z.textContent!==zt) z.textContent = zt; if(z.hidden!==!n) z.hidden = !n; if(b.classList.contains("on")!==CHDN.vis) b.classList.toggle("on", CHDN.vis);
+  if(b.getAttribute("aria-label")!==al) b.setAttribute("aria-label", al); if(b.tabIndex!==ti) b.tabIndex = ti; }
 function chDnQ(){ if(CHDN.q) return; CHDN.q = true; requestAnimationFrame(function(){ CHDN.q = false; chDnUpd(); }); }
 document.addEventListener("scroll", function(e){ if(e.target && e.target.id==="chMsgs") chDnQ(); }, true);
 /* Bewegung wie in der Claude-App (Ferdinand 20.12.2026: „noch nicht flüssig genug“): EINE weiche Kurve, gleich wie die iPhone-App
@@ -33031,7 +33056,9 @@ function kbAway(el){ var a = document.activeElement; if(a && el && el.contains(a
    unten über die volle Breite, das × allein oben rechts. shHead liefert die Aktion als .sh-foot direkt hinter dem Kopf;
    hier wandert sie ans Ende desselben Bereichs (bleibt im selben Formular → Absenden geht weiter) und klebt dort unten. */
 function footPlace(){ var L = document.querySelectorAll(".sh-foot"); for(var i = 0; i < L.length; i++){ var f = L[i], n = f.nextElementSibling;
-  if(n && !n.classList.contains("sh-foot") && f.parentNode) f.parentNode.appendChild(f); } }
+  if(n && !n.classList.contains("sh-foot") && f.parentNode) f.parentNode.appendChild(f);
+  // Klasse statt „:has(> .sh-foot) > *“ (app.css): ein * hinter :has() ließ den Browser bei JEDER Änderung alle Elemente der Seite neu gestalten
+  var k = f.parentNode; if(k && k.classList && !k.classList.contains("shf")) k.classList.add("shf"); } }
 new MutationObserver(footPlace).observe(document.documentElement, {childList:true, subtree:true});
 /* Kopf nahtlos (08.12.2026, Entwurf A): erst beim Scrollen bekommt der Kopf weiches Glas (.hd-scr) */
 document.addEventListener("scroll", function(e){

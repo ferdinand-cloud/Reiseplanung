@@ -64,8 +64,9 @@ function presListSync(){
   Object.keys(want).forEach(function(u){ var n = PRL[u] && PRL[u].n || 0;
     if(PRL[u] && !(PRL[u].err && Date.now() - PRL[u].err > presPause(n))) return;   // nach einem Lesefehler ist der Horcher tot: bald neu, dann alle 5 min
     var x = PRL[u] = {d:null, un:null, n:n};
-    try { x.un = fbDb.collection("pres").doc(u).onSnapshot(function(d){ if(PRL[u]!==x) return; var was = presOnline(u); x.d = d.exists ? d.data() : null; if(was!==presOnline(u)) presListRedraw(); },
-      function(){ if(PRL[u]===x){ x.d = null; x.err = Date.now(); x.n++; presListRedraw(); } }); } catch(e){ x.un = null; } });
+    pfReihe(function(frei){ if(PRL[u]!==x || !fbDb){ frei(); return; }
+    try { x.un = fbDb.collection("pres").doc(u).onSnapshot(function(d){ frei(); if(PRL[u]!==x) return; var was = presOnline(u); x.d = d.exists ? d.data() : null; if(was!==presOnline(u)) presListRedraw(); },
+      function(){ frei(); if(PRL[u]===x){ x.d = null; x.err = Date.now(); x.n++; presListRedraw(); } }); } catch(e){ x.un = null; frei(); } }); });
   presListRedraw(); clearInterval(PRLT); PRLT = Object.keys(PRL).length ? setInterval(function(){ if(!chPage){ presListSync(); return; } presListRedraw(); }, 30000) : 0;
 }
 // nur die Punkte tauschen, die Liste nicht neu aufbauen (kein Zucken)
