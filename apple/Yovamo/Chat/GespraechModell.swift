@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import SwiftUI
+import UIKit
 import FirebaseFirestore
 import FirebaseStorage
 import YovamoKern
@@ -102,10 +103,17 @@ final class GespraechModell {
                 self?.laedt = false
             }
         }
-        if !FirebaseStart.an, let s = Self.vorschauSpaeter.removeValue(forKey: cid) {
-            Task { @MainActor [weak self] in
-                try? await Task.sleep(for: .seconds(s.nach))
-                self?.nachrichten.append(s.nachricht)
+        // Nachricht kommt `nach` Sekunden NACH dem Antippen des Felds (Tastatur-Meldung von iOS), nicht ab dem Start:
+        // der Simulator braucht für den Start unterschiedlich lang (Mac-Lauf 25.12.: „kam zu früh“)
+        if !FirebaseStart.an, Self.vorschauSpaeter[cid] != nil {
+            _ = NotificationCenter.default.addObserver(forName: UIResponder.keyboardWillShowNotification, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    guard let self, let s = Self.vorschauSpaeter.removeValue(forKey: self.cid) else { return }
+                    Task { @MainActor [weak self] in
+                        try? await Task.sleep(for: .seconds(s.nach))
+                        self?.nachrichten.append(s.nachricht)
+                    }
+                }
             }
         }
         guard FirebaseStart.an, horcher == nil else { return }

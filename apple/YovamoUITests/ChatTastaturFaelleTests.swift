@@ -173,12 +173,13 @@ final class ChatTastaturFaelleTests: XCTestCase {
         }
     }
 
-    /// Fall 9: neue Nachricht trifft ein, während die Tastatur aufgeht (Vorschau „chat-neu-kommt“: nach 1,2 s)
+    /// Fall 9: neue Nachricht trifft ein, während die Tastatur aufgeht (Vorschau „chat-neu-kommt“: 0,15 s nach dem Antippen)
     @MainActor func testFallNeueNachrichtBeimOeffnen() {
         starten("chat-neu-kommt")
         XCTAssertTrue(eingabe.waitForExistence(timeout: 10), "Chat öffnet nicht")
         let neu = app.staticTexts["Gerade angekommen, bis gleich!"].firstMatch
-        if neu.exists { XCTFail("Nachricht kam zu früh – Zeit in der Vorschau verlängern"); return }
+        sleep(1)
+        XCTAssertFalse(neu.exists, "Nachricht kam vor dem Antippen")
         eingabe.tap()
         XCTAssertTrue(neu.waitForExistence(timeout: 5), "neue Nachricht trifft nicht ein")
         pruefe(neu, "neu-beim-oeffnen")
@@ -213,7 +214,9 @@ final class ChatTastaturFaelleTests: XCTestCase {
     @MainActor func testFallNeueNachrichtenGeladen() throws {
         starten("chat-neu-ungelesen")
         XCTAssertTrue(eingabe.waitForExistence(timeout: 10), "Chat öffnet nicht")
-        XCTAssertTrue(app.staticTexts["Neue Nachrichten"].firstMatch.waitForExistence(timeout: 5), "Trennlinie „Neue Nachrichten“ fehlt")
+        XCTAssertTrue(app.staticTexts["Bis morgen am Bahnhof!"].firstMatch.waitForExistence(timeout: 6), "Verlauf lädt nicht")
+        let trenn = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'neue nachricht' OR label CONTAINS[c] 'ungelesen'")).firstMatch
+        XCTAssertTrue(trenn.waitForExistence(timeout: 3), "Trennlinie „Neue Nachrichten“ fehlt")
         sleep(2)
         bild("tastatur-ungelesen-vorher")
         let ziel = try XCTUnwrap(untersteSichtbare(Self.anna), "keine Nachricht über der Eingabe sichtbar")
