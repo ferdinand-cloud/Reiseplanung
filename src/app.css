@@ -9818,6 +9818,21 @@ img.st-x{opacity:0}
 .ch-msg>.ch-bub.ch-fb{padding:0}
 .ch-msg>.ch-bub.ch-fb>.ch-al{border-radius:18px 18px 0 0}
 .ch-msg>.ch-bub.ch-fb>.ch-cap{padding:6px 12px 8px}
+/* Einzelne Emojis groß ohne Blase (Ferdinand 25.12.2026, wie WhatsApp), Uhrzeit in einer Kapsel in Blasenfarbe darunter (08w-chat-emoji.js) */
+.ch-msg>.ch-bub.ch-emo{display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding:4px 0 0;background:none!important;box-shadow:none}
+.ch-msg.me>.ch-bub.ch-emo{align-items:flex-end}
+.ch-msg.tail>.ch-bub.ch-emo::after{display:none}
+.ch-msg+.ch-msg>.ch-bub.ch-emo{margin-top:8px}
+.ch-emob{display:flex;gap:4px;margin:0;padding:0;border:0;background:none;color:var(--ink);font-family:"Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji",sans-serif;font-size:64px;line-height:1.16;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.ch-emo.n2 .ch-emob{font-size:50px}.ch-emo.n3 .ch-emob{font-size:38px}
+.ch-emob>span{display:block}
+.ch-emo>.ch-bt{float:none;top:0;margin:0;padding:3px 9px;border-radius:11px;opacity:1;color:color-mix(in srgb,var(--ink) 68%,transparent);background:color-mix(in srgb,var(--ink) 7%,var(--sheet))}
+.ch-msg.me>.ch-emo>.ch-bt{color:var(--onac,#fff);background:var(--accent)}
+#chView.conv.chlk-bg .ch-msg:not(.me)>.ch-emo>.ch-bt{background:#fff}
+#chView.conv.chlk-dk .ch-msg:not(.me)>.ch-emo>.ch-bt{background:#3D424D;color:rgba(242,242,247,.8)}
+#chView.conv.chlk-me .ch-msg.me>.ch-emo>.ch-bt{background:var(--chlme);color:#fff}
+#chView.conv .ch-msg.chs-cur>.ch-bub.ch-emo{box-shadow:none}
+.ch-msg.chs-cur>.ch-emo>.ch-bt{box-shadow:0 0 0 2.5px color-mix(in srgb,var(--accent) 55%,transparent)}
 .ch-al{position:relative}
 .ch-bto{position:absolute;right:9px;bottom:7px;top:auto;float:none;margin:0;color:#fff;opacity:1;text-shadow:0 1px 3px rgba(0,0,0,.55);z-index:1;pointer-events:none}
 .ch-up{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.18);pointer-events:none;z-index:2}

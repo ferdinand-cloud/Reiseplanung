@@ -13687,6 +13687,31 @@ await test("Chat: Fotos vom Gerät als Album – Auswahl, Entwurf, Senden (Fotos
   ok(await rp(`!$("chPhView").hidden && !!CHGAL.o.fv && CHGAL.list[CHGAL.i]==="ca:u1_u_me:"+__M.filter(function(m){ return m.id==="m2"; })[0].al[1].id && CHGAL.list.length >= 10 && /^data:image\\/jpeg/.test(document.querySelector("#chPvImg").src) && document.querySelector("#chPvImg").naturalWidth===1600`), "Galerie zeigt das große Foto nicht");
   await rp(`chFvZu(); closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
+await test("Chat: einzelne Emojis groß ohne Blase und bewegt (25.12.2026) – 1 bis 3, Uhrzeit-Kapsel, Haken, Antippen, mit Text oder Zitat normal", async () => {
+  await seed();
+  await rp(`var n = Date.now(); window.__M = [{id:"e1", from:"u1", t:"🥰", at:n-9000}, {id:"e2", from:"u1", t:"👍🏽 ❤️", at:n-8000}, {id:"e3", from:"u1", t:"👨‍👩‍👧🇩🇪🎉", at:n-7000}, {id:"e4", from:"u1", t:"😂😂😂😂", at:n-6000},
+    {id:"e5", from:"u1", t:"Schön 😍", at:n-5000}, {id:"e6", from:"u1", t:"12", at:n-4000}, {id:"e7", from:"u1", t:"😍", at:n-3000, re:{id:"e5", from:"u1", t:"Schön"}}, {id:"e8", from:"u_me", t:"❤️", at:n-2000}]; ${CHMOCK} openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && document.querySelectorAll("#chMsgs .ch-msg").length===8`), null, {timeout:4000});
+  const E = JSON.parse(await rp(`JSON.stringify([].map.call(document.querySelectorAll("#chMsgs .ch-msg"), function(m){ var b = m.querySelector(".ch-bub"), g = b.querySelector(".ch-emob"), z = b.querySelector(".ch-bt"), cs = getComputedStyle(b);
+    return {n:g ? g.children.length : 0, fs:g ? parseFloat(getComputedStyle(g).fontSize) : 0, klar:cs.backgroundColor==="rgba(0, 0, 0, 0)", zipfel:m.classList.contains("tail") && getComputedStyle(b, "::after").display!=="none", zeit:z && /^\\d\\d:\\d\\d$/.test(z.textContent), kapsel:z && getComputedStyle(z).backgroundColor!=="rgba(0, 0, 0, 0)", unten:!!g && z.getBoundingClientRect().top >= g.getBoundingClientRect().bottom, lbl:g && g.getAttribute("aria-label")}; }))`));
+  ok([1, 2, 3, 0, 0, 0, 0, 1].every((n, i) => E[i].n===n), "Falsche Nachrichten groß: "+JSON.stringify(E.map(x => x.n)));
+  ok(E[0].fs > E[1].fs && E[1].fs > E[2].fs && E[2].fs > 30, "Größen nicht gestuft: "+JSON.stringify(E.map(x => x.fs)));
+  ok([0, 1, 2, 7].every(i => E[i].klar && !E[i].zipfel && E[i].zeit && E[i].kapsel && E[i].unten && E[i].lbl) && !E[3].klar, "Blase, Kapsel oder Name falsch: "+JSON.stringify(E));
+  ok(await rp(`!!document.querySelector('#chMsgs .ch-msg[data-mid="e8"] > .ch-tm svg')`), "Haken unter dem eigenen Emoji fehlt");
+  await shot("chat-emoji-gross");
+  const laeuft = id => rp(`[].some.call(document.querySelectorAll('#chMsgs .ch-msg[data-mid="${id}"] .ch-emob span'), function(s){ return s.getAnimations().length > 0; })`);
+  // läuft einmal, startet beim Neuaufbau des Verlaufs nicht neu, Antippen spielt erneut
+  await page.waitForFunction(() => window.__rp(`CHEMOS.at.e8!==undefined`), null, {timeout:4000});
+  const at0 = await rp(`renderChMsgs(); CHEMOS.at.e8`); await page.waitForTimeout(100);
+  ok(await rp(`CHEMOS.at.e8`)===at0, "Bewegung startet beim Neuaufbau neu");
+  await page.waitForFunction(() => window.__rp(`![].some.call(document.querySelectorAll("#chMsgs .ch-emob span"), function(s){ return s.getAnimations().length; })`), null, {timeout:6000});
+  await rp(`renderChMsgs(); true`); await page.waitForTimeout(100); ok(!await laeuft("e8"), "Bewegung läuft nach Neuaufbau noch einmal");
+  await page.tap('#chMsgs .ch-msg[data-mid="e8"] .ch-emob'); ok(await laeuft("e8"), "Antippen spielt die Bewegung nicht");
+  // „Bewegung reduzieren“: nichts bewegt sich
+  await rp(`window.__rm = reduceMotion; reduceMotion = true; renderChMsgs(); true`); await page.tap('#chMsgs .ch-msg[data-mid="e8"] .ch-emob');
+  ok(!await laeuft("e8"), "Bewegt sich trotz „Bewegung reduzieren“"); await rp(`reduceMotion = window.__rm; true`);
+  await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
+});
 await test("Chat-Fotoansicht wie WhatsApp (18.12.2026): alle Chat-Fotos, Leisten per Tipp, Kopf Absender/Zeit, ⋯-Menü, Vorschauleiste, Stern, Antworten, Teilen-Bereich, Ort beim Senden", async () => {
   await seed();
   const TH = "data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==";
