@@ -218,7 +218,7 @@ struct FotoKommentareBereich: View {
     @State private var fehler: String?
     @FocusState private var feld: Bool
     @Environment(\.dismiss) private var schliessen
-    private var ich: String { Auth.auth().currentUser?.uid ?? "" }
+    private var ich: String { AngemeldetesKonto.uid ?? "" }
     private var darf: Bool { modell.rechte.darfSchreiben(ich) }
 
     var body: some View {
@@ -260,7 +260,7 @@ struct FotoKommentareBereich: View {
                 .padding(.vertical, 8)
             }
             .weicheKante()
-            .profilZiele(uid: Auth.auth().currentUser?.uid ?? "")
+            .profilZiele(uid: AngemeldetesKonto.uid ?? "")
             .scrollDismissesKeyboard(.interactively)
             .safeAreaInset(edge: .top, spacing: 0) { BereichKopf(titel: "Kommentare") }
             .safeAreaInset(edge: .bottom, spacing: 0) { if darf { eingabe } }

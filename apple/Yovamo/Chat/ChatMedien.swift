@@ -583,6 +583,7 @@ struct ChatPDF: View {
                 .appendingPathComponent("chat-\(dokument.id)")
                 .appendingPathExtension("pdf")
             if FileManager.default.fileExists(atPath: ziel.path) { datei = ziel; return }
+            guard FirebaseStart.an else { fehler = true; return }
             do {
                 let d = try await Storage.storage().reference(withPath: "chats/\(cid)/docs/\(dokument.id)").data(maxSize: 10 * 1024 * 1024)
                 try d.write(to: ziel, options: .atomic)
