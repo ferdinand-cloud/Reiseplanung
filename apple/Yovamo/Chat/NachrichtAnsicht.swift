@@ -1007,31 +1007,9 @@ struct SprachBlase: View {
     }
 }
 
-/// Wischen nach links im Zweier-Chat: zwei Haken und die Uhrzeit dahinter – blau = gelesen (Lesezeit), grau = zugestellt
-/// (Zustellzeit); fremde Nachrichten zeigen die eigene Lesezeit ohne Haken; noch nicht zugestellt = nichts (Ferdinand 19.12.2026)
-struct LesemarkeAnsicht: View {
-    let marke: ChatLogik.Lesemarke
-    let gesendet: Int64
-
-    var body: some View {
-        if !marke.leer {
-            let blau = marke.haken != .zugestellt
-            HStack(spacing: 3) {
-                if marke.haken != .keiner { HakenZeichen(haken: marke.haken) }
-                if let z = marke.zeit {
-                    Text(ChatLogik.lesezeitText(z, gesendet: gesendet))
-                        .font(.caption2)
-                        .monospacedDigit()
-                        .foregroundStyle(blau ? Farbe.akzent : Farbe.leise)
-                }
-            }
-        }
-    }
-}
-
 /// Nachrichteninfo als eigene Seite von rechts (Entwurf A „wie WhatsApp“, Ferdinand 19.12.2026; Web `rdInfoOpen`):
 /// oben die Nachricht, darunter „Gelesen von“ mit Lesezeit je Person, „Zugestellt an“ mit Zustellzeit, „Noch nicht zugestellt“.
-/// Einstieg: Gruppenchat eigene Nachricht nach links ziehen, sonst Halten › Info. Zurück: ‹ oder Wischen vom linken Rand.
+/// Einstieg: eigene Nachricht nach links ziehen (Gruppe und Zweier-Chat, seit 25.12.2026), sonst Halten › Info. Zurück: ‹ oder Wischen vom linken Rand.
 struct NachrichtInfoSeite: View {
     let nachricht: ChatNachricht
     let chat: Chat
