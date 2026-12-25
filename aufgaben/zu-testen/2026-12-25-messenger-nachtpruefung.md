@@ -2,7 +2,7 @@
 
 Eingang: 25.12.2026 (Projektchat) · Thread: https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?overviewTab=parasol&parasolOver=cmsg_01GME3cZcV3f7wrHLAnvkHqFJr5w9pNTMBSg1FLgq9wB8g
 
-Prüfen: Messenger auf dem iPhone, erst das Neue, dann zehn Schritte, die nur ein echtes Gerät zeigt · Web v1249, iPhone-App aus TestFlight (nächster Build nach 1001)
+Prüfen: Messenger auf dem iPhone, erst das Neue, dann zehn Schritte, die nur ein echtes Gerät zeigt · Web v1249, iPhone-App aus TestFlight (nächster Build nach 1004)
 
 1. Flugmodus an, Text und Sprachnachricht senden, Chat verlassen und zurück: beide stehen noch da. Flugmodus aus: sie gehen erneut raus.
 2. Hochrollen und genau in die Mitte von „Nach unten“ tippen: der Chat springt ans Ende.
