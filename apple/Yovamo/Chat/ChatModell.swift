@@ -25,6 +25,7 @@ final class ChatModell {
     private func zahlNeu() {
         let n = ungelesenAnzahl
         if n != reiterZahl { reiterZahl = n }
+        PushAufraeumen.bald()   // Mitteilungen gelesener Chats weg, Zahl am App-Symbol (wie WhatsApp, Profil/PushAufraeumen.swift)
     }
     var hinweis: String?
     /// Geladener Verlauf je Chat (für die Nachrichtensuche der Übersicht)
