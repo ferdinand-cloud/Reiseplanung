@@ -12068,6 +12068,22 @@ await test("Messenger-Prüfung (25.12.2026): offener Chat gilt nur bei sichtbare
   await rp(`closeChPage(); true`);
 });
 
+await test("Messenger-Prüfung (25.12.2026): Schriftgrößen im Plus-Bereich und bei PDF gelten (ungültige font-Angabe), Suchfeld 16 px; Gruppe entsteht auch, wenn sich jemand nicht hinzufügen lässt", async () => {
+  await seed();
+  await rp(`window.__M = [{id:"d1", from:"u_me", t:"", doc:{id:"x", n:"Ticket.pdf", sz:1200}, at:Date.now()-60000}]; ${CHMOCK} openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`!!document.querySelector("#chMsgs .ch-doci em")`), null, {timeout:4000});
+  const g = s => page.evaluate(s => getComputedStyle(document.querySelector(s)).fontSize, s);
+  ok(await g("#chMsgs .ch-doci em")==="8.5px", "PDF-Schrift ragt aus dem Symbol: "+await g("#chMsgs .ch-doci em"));
+  ok(await page.evaluate(() => { const d = document.createElement("div"); d.innerHTML = '<div class="cp-q"><input></div>'; document.body.appendChild(d); const f = getComputedStyle(d.querySelector("input")).fontSize; d.remove(); return f; })==="16px", "Suchfeld unter 16 px: Safari zoomt beim Antippen");
+  // Gruppe mit 4 anderen, u3 lässt sich nicht hinzufügen
+  const r = await rp(`(function(){ closeChPage(); var db0 = fbDb, ups = [], t0 = toast, ts = []; toast = function(t){ ts.push(t); };
+    fbDb = {collection:function(){ return {doc:function(){ return {set:function(){ return Promise.resolve(); }, update:function(o){ ups.push(o.members.length); return o["names.u3"] ? Promise.reject({code:"permission-denied"}) : Promise.resolve(); },
+      collection:function(){ return {doc:function(){ return {set:function(){ return Promise.resolve(); }}; }}; }}; }}; }};
+    CHPROF.u4 = {name:"Dora"}; CHGN = {n:"Test", sel:{u1:1, u2:1, u3:1, u4:1}, tab:"f"}; var o0 = openChPage, auf = ""; openChPage = function(c){ auf = c; }; chGrpCreate();
+    return new Promise(function(f){ setTimeout(function(){ var c = CH.byId[auf] || {members:[]}; fbDb = db0; toast = t0; openChPage = o0; f(JSON.stringify([ups, c.members, ts])); }, 100); }); })()`);
+  ok(r==='[[4,4],["u_me","u1","u2","u4"],["Nicht hinzugefügt: Clara"]]', "Gruppe mit einem Fehlschlag: "+r);
+});
+
 await test("Messenger-Prüfung (25.12.2026): Senden sperrt bei schlechtem Netz nicht; Fotos und Sprachnachricht bleiben bei Fehler mit rotem ! stehen und gehen erneut raus, Zeitstempel erst beim Schreiben", async () => {
   await seed();
   await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-600000}]; ${CHMOCK} openChPage("u1_u_me"); true`);

@@ -1866,3 +1866,9 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Chat-Liste, Stumm/Ausgeblendet, Lesestellen und Namen blieben nach einem Lesefehler von Firestore bis zum Neuladen stehen; auch Herunterziehen half nicht, weil der tote Horcher noch als angemeldet galt. Jetzt höchstens fünf neue Versuche mit wachsendem Abstand (`fbNeu`).
 - Lesezeiten: War die eigene Liste ohne Netz nicht zu holen, überschrieb das Lesen sie mit der reinen Lesestelle, alle früheren Uhrzeiten waren weg. Jetzt wird nur ergänzt (merge). iPhone genauso behoben.
 - Test: „Messenger-Prüfung: offener Chat gilt nur bei sichtbarer App als gelesen …“
+
+## 25.12.2026 – Chat (Web), Nachtprüfung Teil 6 (v1230)
+- Plus-Bereich, PDF-Karte, Kontakt, geteilte Reise, Einmal-Ziffer: 16 Schriftangaben waren unwirksam (`font: … var(--f-ui,inherit)`, `inherit` ist in der Kurzform nicht erlaubt und `--f-ui` gab es nie). Sichtbar: „PDF“ ragte aus dem Symbol, Suchfeld unter 16 px (Safari zoomt beim Antippen). Jetzt `var(--f-body)`.
+- Gruppe anlegen: Ließ sich eine Person nicht hinzufügen, brach das Anlegen ab und meldete „nicht erstellt“, obwohl die Gruppe halb fertig in der Liste stand. Jetzt entsteht sie mit den übrigen und nennt, wer fehlt.
+- Entfernen/Verlassen nahm die Mitgliederliste von vor der Rückfrage; ging währenddessen jemand, lehnte der Server ab.
+- Test: „Messenger-Prüfung: Schriftgrößen im Plus-Bereich …“
