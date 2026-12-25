@@ -8,7 +8,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Repo privat stellen und Mac als Prüfrechner](wartet-auf-dich/2026-12-17-repo-privat-mac-runner.md) – Gesamtplan (Strato entschieden 17.12.) – offen: ÖPNV/Transitous, Freigabe-Weg, Madrid/Chicago · Vorschläge in Projektdatei repo-privat/gesamtplan-2026-12-17.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2UcBiCM9xSu2YEUBwPb6Bi))
 - [Codequalität und Leistung analysieren](wartet-auf-dich/2026-12-19-code-analyse.md) – welche Funde zuerst angegangen werden (Vorschlag Paket 1 „Schnell und billig“) · Vorschläge in docs/analyse-2026-12-19/0-gesamtbericht.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFT6ZuJYVTKvYfo753C5qVV8))
 
-## Zu testen am iPhone (146)
+## Zu testen am iPhone (147)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
@@ -156,15 +156,15 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Entdecken mit 200 Yovamo-Empfehlungen füllen](zu-testen/2026-12-24-entdecken-yovamo-empfehlungen.md) – Entdecken › Inspiration durchscrollen (221 Yovamo-Empfehlungen mit Foto, „Offiziell · Stadt“, lädt ab 100 nach), Profil @yovamo zeigt „Offiziell“ · v1221 (iPhone-App: Zweig iphone/entdecken-yovamo, wartet auf Mac-Kapazität bei GitHub)
 - [Push-Mitteilungen in der iPhone-App bauen](zu-testen/2026-12-24-push-iphone.md) – Push am iPhone (TestFlight-Build ab 1002 oder Xcode-Bau von main e57d61a0e) – App öffnen, Mitteilungen erlauben; dann von der Web-App oder einem anderen Konto eine Chat-Nachricht schicken, während die iPhone-App geschlossen ist → Mitteilung mit Name und Text, Tipp öffnet den Chat. Herz/Kommentar → Mitteilung, Tipp öffnet die Mitteilungen.
 - [Neuen Rundgang in der iPhone-App bauen](zu-testen/2026-12-24-rundgang-iphone-bauen.md) – iPhone-App › Profil › Einstellungen › Hilfe und Info › „Was kann Yovamo?“: Karten antippen und wischen, einen der drei Wege wählen, „Selbst ausprobieren“ und zurück, am Ende „Beispielreise weiter ansehen“; danach muss die eigene Reise unverändert da sein. Abgemeldet: „Was ist Yovamo?“ im Anmeldefenster · iPhone-App, Zweig iphone/app-rundgang
+- [Eigener Mitteilungston: Esel „I-A“ (iPhone-App)](zu-testen/2026-12-25-esel-ton.md) – Einstellungen > Mitteilungen > Ton zeigt Esel (Haken) und spielt ihn beim Antippen; Push mit App geschlossen klingt nach Esel; auf „iPhone-Standard“ umstellen → normaler Ton · TestFlight-Build 1003
 
-## In Arbeit (6)
+## In Arbeit (5)
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
 - [iPhone-App auf dem Mac bauen und prüfen](in-arbeit/2026-12-13-mac-bauen-pruefen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVW2DNBzX3sB3UjQH5BpQPa))
 - [Native iPhone-App aufbauen](in-arbeit/2026-12-13-native-iphone-app.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF989DzAEc1ZsqAXmiKKZXvd))
 - [Chat-Scrollen flüssig mit 120 Hz (iPhone-App)](in-arbeit/2026-12-20-chat-scrollen-120hz.md) – entschieden: 20.12.2026 – erst messen (Instruments am Mac), dann gezielt beheben · Thread: Chat-Scrollen flüssig mit 120 Hz
 - [Automatische Titelbilder für Reisen ohne Foto](in-arbeit/2026-12-21-automatische-titelbilder.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFF1gQTvMGKkCmkr9xt6za1s)
-- [Eigener Mitteilungston: Esel „I-A“ (iPhone-App)](in-arbeit/2026-12-25-esel-ton.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFRHjhUTzaaQRqbmCkMzJCoK))
 
 ## Als Nächstes (0, in dieser Reihenfolge)
 
