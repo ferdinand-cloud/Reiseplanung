@@ -802,7 +802,8 @@ struct GespraechAnsicht: View {
             // Auf einem langsamen Gerät rollt der Verlauf hier noch: abwarten statt aufgeben. (OFFEN: unter iOS 26
             // bleibt sie trotzdem am unteren Rand stehen, FEHLERPROTOKOLL 25.12.2026.) Greift der Finger ein, gilt der Finger.
             guard !Task.isCancelled, await verlaufRuht() else { return }
-            withAnimation(.smooth(duration: 0.2)) { position.scrollTo(id: id, anchor: .center) }
+            // Versuch: derselbe Befehl zweimal bewirkt vermutlich nichts – Anker um ein Tausendstel anders, sichtbar ist das nicht
+            withAnimation(.smooth(duration: 0.2)) { position.scrollTo(id: id, anchor: UnitPoint(x: 0.5, y: 0.501)) }
         }
     }
 
