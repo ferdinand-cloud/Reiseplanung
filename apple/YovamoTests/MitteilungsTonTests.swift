@@ -19,14 +19,14 @@ struct MitteilungsTonTests {
 
     /// Kennungen müssen zu Server (functions/lib/apns-logik.js › TOENE) und Regeln (28) passen
     @Test func kennungenWieServer() {
-        #expect(MitteilungsTon.allCases.map(\.rawValue) == ["esel", "wal", "drache", "biber", "std"])
+        #expect(MitteilungsTon.allCases.map(\.rawValue) == ["esel", "wal", "std"])
         #expect(MitteilungsTon.esel.datei == "esel.caf")
         #expect(MitteilungsTon.std.datei == nil)
         #expect(MitteilungsTon.chatName("") == "Standard")
         #expect(MitteilungsTon.chatName("wal") == "Wal")
     }
 
-    @Test(arguments: ["esel", "wal", "drache", "biber"])
+    @Test(arguments: ["esel", "wal"])
     func dateiImBundleUnter30Sekunden(_ name: String) throws {
         let url = try #require(Bundle.main.url(forResource: name, withExtension: "caf"))
         var datei: AudioFileID?
