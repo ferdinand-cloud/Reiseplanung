@@ -29,6 +29,7 @@ struct YovamoApp: App {
 /// Entscheidet zwischen Anmeldung und Reisen.
 struct Wurzel: View {
     @Environment(KontoModell.self) private var konto
+    @Environment(\.scenePhase) private var phase
     @State private var bedingungen = NutzungsbedingungenModell()
 
     @State private var rundgang = RundgangModell.shared
@@ -42,6 +43,8 @@ struct Wurzel: View {
         .tint(Farbe.akzent)
         .erscheinungsbild()   // Fotos/Profil-Thread: Auto/Hell/Dunkel aus Einstellungen › App und Karte (Web rp-theme)
         .task { konto.beobachten() }
+        // App kommt nach vorn (auch ohne Tipp auf eine Mitteilung): Mitteilungen gelesener Chats wegräumen (wie WhatsApp)
+        .onChange(of: phase) { _, p in if p == .active { PushAufraeumen.bald() } }
     }
 
     @ViewBuilder private var app: some View {
