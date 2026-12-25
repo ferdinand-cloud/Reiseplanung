@@ -275,7 +275,7 @@ struct GespraechAnsicht: View {
                     .padding(.horizontal, 14)
                     .padding(.vertical, 8)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(FlaechenStil())
                 .glassEffect(.regular, in: .capsule)
                 .padding(.horizontal, 12)
             }
@@ -1030,7 +1030,7 @@ struct GespraechAnsicht: View {
                                     .frame(width: 44, height: 64)
                                     .akzentWahl(hd, sonst: Farbe.feld, in: .rect(cornerRadius: 12))
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(FlaechenStil())
                             .disabled(fotosLaden)
                             .accessibilityLabel(hd ? "HD an" : "HD aus")
                             // Einmalansicht wie WhatsApp (25.12.2026): nur bei genau einem Foto
@@ -1051,7 +1051,7 @@ struct GespraechAnsicht: View {
                                     .frame(width: 44, height: 64)
                                     .akzentWahl(ortMitsenden, sonst: Farbe.feld, in: .rect(cornerRadius: 12))
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(FlaechenStil())
                                 .sensoryFeedback(.selection, trigger: ortMitsenden)
                                 .accessibilityLabel(ortMitsenden ? "Ort wird mitgesendet" : "Ort wird nicht mitgesendet")
                                 .accessibilityHint("Aufnahmeort des Fotos mitschicken, damit es auf der Karte gezeigt werden kann")
@@ -1297,7 +1297,7 @@ struct GespraechAnsicht: View {
                     .frame(width: 42, height: 42)
                     .glassEffect(.regular.interactive(), in: .circle)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(FlaechenStil())
             .accessibilityLabel("Sprachnachricht verwerfen")
             HStack(spacing: 8) {
                 Circle().fill(Farbe.loeschen).frame(width: 9, height: 9)
@@ -1322,7 +1322,7 @@ struct GespraechAnsicht: View {
                     .frame(width: 42, height: 42)
                     .akzentFlaeche(.circle)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(FlaechenStil())
             .accessibilityLabel("Sprachnachricht senden")
         }
     }
@@ -1723,7 +1723,7 @@ struct EingabeZeile: View {
                     .frame(width: 42, height: 42)
                     .glassEffect(.regular.interactive(), in: .circle)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(FlaechenStil())
             .disabled(sendet)
             .accessibilityLabel("Anhängen")
             TextField(einmal ? "Einmalansicht – ohne Bildunterschrift" : hatFotos ? "Bildunterschrift" : "Nachricht",
@@ -1743,7 +1743,7 @@ struct EingabeZeile: View {
                         .frame(width: 42, height: 42)
                         .glassEffect(.regular.interactive(), in: .circle)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(FlaechenStil())
                 .accessibilityLabel("Sprachnachricht aufnehmen")
             } else {
                 Button(action: senden) {
@@ -1753,7 +1753,7 @@ struct EingabeZeile: View {
                         .frame(width: 42, height: 42)
                         .akzentFlaeche(.circle)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(FlaechenStil())
                 .accessibilityLabel("Senden")
                 .disabled(sendet)
                 .transition(.scale(scale: 0.6).combined(with: .opacity))

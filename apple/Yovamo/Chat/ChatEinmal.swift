@@ -231,7 +231,7 @@ struct EinmalFotoAnsicht: View {
                     .frame(width: 44, height: 44)
                     .glassEffect(.regular.interactive(), in: Circle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(FlaechenStil())
             .accessibilityLabel("Schließen")
             .accessibilityIdentifier("chat-einmal-schliessen")
         }

@@ -2188,7 +2188,7 @@ body.chkb .top{transform:translateY(var(--chtop,0px))}
 /* Foto zur Einmalansicht (08r, 25.12.2026): nur Symbol „1“ + Zustand, nie ein Bild */
 .ch-eo{display:flex;align-items:center;gap:10px;min-width:170px;padding:9px 13px;border:0;border-radius:19px;background:var(--fill);color:var(--ink);font:15.5px/1.35 var(--f-body);text-align:left;cursor:pointer}
 .ch-msg.me .ch-eo{background:var(--acglas),var(--accent);color:var(--onac,#fff)}
-.ch-eo1{flex:none;display:grid;place-items:center;width:24px;height:24px;border:1.5px solid currentColor;border-radius:50%;font:600 12.5px/1 var(--f-ui,inherit)}
+.ch-eo1{flex:none;display:grid;place-items:center;width:24px;height:24px;border:1.5px solid currentColor;border-radius:50%;font:600 12.5px/1 var(--f-body)}
 .ch-eo.vorbei .ch-eo1{border-style:dashed}
 .ch-eo.vorbei .ch-eot{font-style:italic;opacity:.75}
 .ch-eo.auf .ch-eot{font-weight:600}
@@ -2405,7 +2405,8 @@ body.chkb .top{transform:translateY(var(--chtop,0px))}
 .ch-vrec{position:absolute;left:12px;right:60px;top:8px;height:40px;display:flex;align-items:center;gap:9px;padding:0 14px;border-radius:20px;background:var(--fill2,var(--fill));color:var(--ink);font:15px/1 var(--f-body);overflow:hidden;z-index:1}
 .ch-vrec[hidden]{display:none}
 .ch-vrec[data-st=lock]{padding-left:4px}
-.ch-vdot{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:var(--acglas),var(--accent);animation:chvdot 1s ease-in-out infinite}
+.ch-comp.vhalt .ch-vrdot{animation:none;opacity:.35}
+.ch-vrdot{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:var(--acglas),var(--accent);animation:chvdot 1s ease-in-out infinite}
 @keyframes chvdot{50%{opacity:.25}}
 .ch-vtm{font-variant-numeric:tabular-nums;flex:0 0 auto;min-width:34px}
 .ch-vlive{flex:1;min-width:0;height:24px;display:flex;align-items:center;justify-content:flex-end;gap:2px;overflow:hidden}
@@ -8490,17 +8491,17 @@ body.chfdrag,body.chfdrag *{-webkit-user-select:none !important;user-select:none
 .cp-dim[hidden]{display:none}
 .cp-grip{position:absolute;top:7px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:rgba(118,118,128,.32);transition:opacity .2s}
 .cp-opts{display:grid;grid-template-columns:repeat(4,1fr);row-gap:12px;padding:24px 0 12px;transition:opacity .2s}
-.cp-o{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;padding:0;border:0;background:none;color:var(--ink);font:500 12.5px/1.2 var(--f-ui,inherit)}
+.cp-o{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;padding:0;border:0;background:none;color:var(--ink);font:500 12.5px/1.2 var(--f-body)}
 .cp-oc{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--pg-btn);box-shadow:0 0 0 .5px rgba(0,0,0,.06),0 2px 8px rgba(0,0,0,.05)}
 .cp-oc svg{width:24px;height:24px}
 .cp-ot{font-size:12px;letter-spacing:-.15px;white-space:nowrap}
 .cp-head{position:absolute;top:0;left:0;right:0;height:60px;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s}
 .cp-seg{position:relative;display:grid;grid-template-columns:1fr 1fr;width:196px;height:34px;padding:2px;border-radius:17px;background:var(--fill);box-sizing:border-box}
-.cp-seg button{position:relative;z-index:1;border:0;background:none;color:var(--muted);font:500 14px/1 var(--f-ui,inherit)}
+.cp-seg button{position:relative;z-index:1;border:0;background:none;color:var(--muted);font:500 14px/1 var(--f-body)}
 .cp-seg button[aria-selected=true]{color:var(--ink);font-weight:600}
 .cp-seg i{position:absolute;top:2px;bottom:2px;left:2px;width:calc(50% - 2px);border-radius:15px;background:var(--pg-top,#fff);box-shadow:0 1px 3px rgba(0,0,0,.12);transition:transform .3s cubic-bezier(.32,.72,0,1)}
 .cp.tpl .cp-seg i{transform:translateX(100%)}
-.cp-x{position:absolute;right:14px;top:15px;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:var(--fill);color:var(--muted);font:400 20px/30px var(--f-ui,inherit)}
+.cp-x{position:absolute;right:14px;top:15px;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:var(--fill);color:var(--muted);font:400 20px/30px var(--f-body)}
 .cp-body{position:absolute;left:0;right:0;top:60px;bottom:0;will-change:transform;overflow:hidden;padding-bottom:var(--sab)}
 .cp.up .cp-opts,.cp.up .cp-grip{pointer-events:none}
 .cp.up .cp-head{pointer-events:auto}
@@ -8509,32 +8510,32 @@ body.chfdrag,body.chfdrag *{-webkit-user-select:none !important;user-select:none
 .cp-ph{display:block;aspect-ratio:1;padding:0;border:0;background:var(--fill2);overflow:hidden}
 .cp-ph img{display:block;width:100%;height:100%;object-fit:cover}
 .cp-ph img:not([src]){visibility:hidden}
-.cp-h{padding:14px 16px 4px;font:600 12.5px/1.2 var(--f-ui,inherit);color:var(--muted)}
+.cp-h{padding:14px 16px 4px;font:600 12.5px/1.2 var(--f-body);color:var(--muted)}
 .cp-isl{display:flex;flex-direction:column}
 .cp-pl{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:0 16px;border:0;background:none;text-align:left;color:var(--ink)}
 .cp-pt{flex:0 0 44px;width:44px;height:44px;border-radius:10px;overflow:hidden;background:var(--fill);display:grid;place-items:center;color:var(--muted)}
 .cp-pt img{width:100%;height:100%;object-fit:cover}
 .cp-pt.ico svg{width:20px;height:20px}
 .cp-plt{flex:1;min-width:0;display:grid;gap:1px;align-self:stretch;align-content:center;box-shadow:0 -.5px 0 var(--hair) inset}
-.cp-plt b{font:500 15.5px/1.25 var(--f-ui,inherit);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cp-plt small{font:400 13.5px/1.25 var(--f-ui,inherit);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cp-plt b{font:500 15.5px/1.25 var(--f-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cp-plt small{font:400 13.5px/1.25 var(--f-body);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cp-gem{flex:0 0 18px;color:var(--accent)}
 .cp-gem svg{width:18px;height:18px}
 .cp-q{padding:2px 16px 6px}
 .cp-q .gs-box{height:42px;border-radius:21px}
-.cp-q input{flex:1;min-width:0;border:0;background:none;font:400 16px/1 var(--f-ui,inherit);color:var(--ink);outline:0}
+.cp-q input{flex:1;min-width:0;border:0;background:none;font:400 16px/1 var(--f-body);color:var(--ink);outline:0}
 .cp-none{padding:18px 20px;text-align:center}
 #chView .ch-att.on{color:var(--accent)}
-.cp-ttl{display:none;font:600 16px/1 var(--f-ui,inherit);color:var(--ink)}
+.cp-ttl{display:none;font:600 16px/1 var(--f-body);color:var(--ink)}
 .cp.ttr .cp-seg{display:none}
 .cp.ttr .cp-ttl{display:block}
 .cp-ct .ch-av{margin:0 2px}
 .ch-doc{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:0;text-align:left;color:var(--ink);background:var(--pg-isl,#fff)}
 .ch-doci{position:relative;flex:0 0 40px;width:40px;height:48px;display:grid;place-items:center;color:#c0453b}
 .ch-doci svg{width:40px;height:48px;stroke-width:1.1}
-.ch-doci em{position:absolute;bottom:9px;font:700 8.5px/1 var(--f-ui,inherit);font-style:normal;letter-spacing:.3px}
+.ch-doci em{position:absolute;bottom:9px;font:700 8.5px/1 var(--f-body);font-style:normal;letter-spacing:.3px}
 .ch-doc .ch-plb{padding:0;display:grid;gap:2px;min-width:0}
-.ch-doc .ch-plb b{font:500 15px/1.25 var(--f-ui,inherit);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch-doc .ch-plb b{font:500 15px/1.25 var(--f-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ch-doc .ch-plb small{color:var(--muted)}
 #catPop .ch-pdf{height:calc(100% - var(--sat,0px) - 12px);max-height:none;display:flex;flex-direction:column;padding-bottom:0}
 .ch-pdf .pop-head h4{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -8548,7 +8549,7 @@ body.chfdrag,body.chfdrag *{-webkit-user-select:none !important;user-select:none
 .ch-ct{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:0;text-align:left;color:var(--ink);background:var(--pg-isl,#fff);font:inherit;cursor:pointer}
 .ch-ct .ch-av{flex:0 0 36px;width:36px;height:36px}
 .ch-ct .ch-plb{flex:1;padding:0;display:grid;gap:2px;min-width:0}
-.ch-ct .ch-plb b{font:500 15px/1.25 var(--f-ui,inherit);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch-ct .ch-plb b{font:500 15px/1.25 var(--f-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ch-ct .ch-plb small{color:var(--muted)}
 .ch-ctgo{flex:0 0 auto;display:grid;place-items:center;color:var(--muted)}
 .ch-ctgo svg{width:16px;height:16px;stroke-width:1.1}
@@ -8556,12 +8557,12 @@ body.chfdrag,body.chfdrag *{-webkit-user-select:none !important;user-select:none
 .ch-tr .ch-plimg{aspect-ratio:16/9;object-fit:cover}
 .ch-trr{display:block;margin-top:2px;color:var(--accent)!important;font-weight:500}
 .ch-trv .ch-trvimg{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:14px;margin:4px 0 10px}
-.ch-trvm{margin:0;font:600 14px/1.3 var(--f-ui,inherit);color:var(--ink)}
-.ch-trvz{margin:2px 0 8px;font:400 13.5px/1.3 var(--f-ui,inherit);color:var(--muted)}
+.ch-trvm{margin:0;font:600 14px/1.3 var(--f-body);color:var(--ink)}
+.ch-trvz{margin:2px 0 8px;font:400 13.5px/1.3 var(--f-body);color:var(--muted)}
 .ch-trvd{padding:10px 0 2px;box-shadow:0 -.5px 0 var(--hair) inset}
-.ch-trvd b{font:600 13px/1.2 var(--f-ui,inherit);color:var(--muted)}
+.ch-trvd b{font:600 13px/1.2 var(--f-body);color:var(--muted)}
 .ch-trvd ol{list-style:none;margin:6px 0 8px;padding:0;display:grid;gap:6px}
-.ch-trvd li{display:flex;align-items:center;gap:8px;font:400 15px/1.25 var(--f-ui,inherit)}
+.ch-trvd li{display:flex;align-items:center;gap:8px;font:400 15px/1.25 var(--f-body)}
 .ch-trvd .cic{flex:0 0 22px;width:22px;height:22px}
 @media (prefers-reduced-motion: reduce){ .cp,.cp-body,.cp-dim,.cp-opts,.cp-head,.cp-seg i{transition:none!important} }
 
@@ -15506,7 +15507,13 @@ function openChPage(cid, after, force){
 var chLsFx = false;   // Übersicht frisch geöffnet: Zeilen sanft nacheinander einblenden
 function chPage0(cid, force){ closeMenus(); closeGsPage(); closeProfile(); closeNtPage(); closeLsPage(); closeDcPage(); if($("jPop") && !$("jPop").hidden) closeJPop(); chPage = true; $("chView").hidden = false; navActive(); if(cid) chOpenConv(cid, force); else { chCloseConv(); chLsQ = "";   /* Übersicht ohne Einblenden (Ferdinand 07.12.) */ renderCh(); } }
 function closeChPage(){ CHBK = null; if(typeof CX!=="undefined" && CX.on) cxClose(true); if(!chPage) return; chPage = false; chCloseConv(); $("chView").hidden = true; chSideUpd(); presListSync(); closeJpMore(); navActive(); }
+// Weit zurückgeblättert: beim nächsten Öffnen nur die neuesten (bzw. ab der ersten ungelesenen) behalten, Älteres lädt beim Hochscrollen nach.
+// Sonst zeichnete der Chat bei jedem Öffnen und jeder Nachricht über tausend Blasen neu (Nachtprüfung 25.12.2026; iPhone: ChatLogik.beimOeffnen)
+function chKurz(cid){ var L = CHMC[cid], c = CH.byId[cid]; if(!L || chOpen===cid || L.length <= CHN * 3) return;
+  var n = L.length - CHN; if(c && chUnread(c)){ var ab = chMyRead(c), i = L.findIndex(function(m){ return (m.at || 0) > ab; }); if(i > -1) n = Math.min(n, Math.max(0, i - 10)); }
+  if(n > 0){ CHMC[cid] = L.slice(n); delete CHOLD[cid]; } }
 function chOpenConv(cid, force){
+  chKurz(cid);
   if(!force && !CHMC[cid] && fbDb && acct.user){ if(chPendId===cid) return; chPendId = cid; chLdMark(cid, true);
     chPre(cid).then(function(){ chLdMark(cid, false); if(chPendId!==cid || !chPage) return; chPendId = null; chOpenConv(cid, true); }); return; }
   chPendId = null; if(CHBK && CHBK.to!==cid) CHBK = null; var bkIn = !!(CHBK && CHBK.to===cid && chOpen!==cid && !reduceMotion && !chWide()); chiClose(true); chsEnd(true);
@@ -15860,6 +15867,7 @@ function renderChMsgs(stick){
   else if(anc){ var a = box.querySelector(".ch-msg[data-mid=\""+anc+"\"]"); if(a) box.scrollTop += a.getBoundingClientRect().top - box.getBoundingClientRect().top - off; }
   if(keep) chJmpTop = box.scrollTop;
   if(CHSEL) chSelAlign(box);
+  if(CHS) chsMark();   // neue Nachricht während der Suche: gewählter Treffer bleibt markiert
   fillPhotos(box); vpUi(); chTypUpd(); chDnQ();
 }
 function chPickHTML(){
@@ -16363,9 +16371,11 @@ function chGrpCreate(){ chGrpKeep(); if(!CHGN || !fbDb || !acct.user) return; va
   // Regeln (24): Anlegen nur mit ich + 2 Freunden (je Schreibvorgang höchstens 10 Nachschlagungen); die übrigen nacheinander einzeln hinzufügen
   var first = {}, n0 = {}; Object.keys(doc).forEach(function(k){ first[k] = doc[k]; });
   first.members = members.slice(0, 3); first.members.forEach(function(u){ n0[u] = names[u]; }); first.names = n0;
-  var p = cref.set(first);
-  members.slice(3).forEach(function(u, i){ p = p.then(function(){ var up = {members:members.slice(0, i+4)}; up["names."+u] = names[u]; return cref.update(up); }); });
+  var p = cref.set(first), dabei = first.members.slice(), fehlt = [];
+  // lässt sich jemand nicht hinzufügen (z. B. blockiert), entsteht die Gruppe trotzdem mit den übrigen – sonst stand sie halb fertig in der Liste und die Meldung sagte „nicht erstellt“
+  members.slice(3).forEach(function(u){ p = p.then(function(){ var up = {members:dabei.concat([u])}; up["names."+u] = names[u]; return cref.update(up).then(function(){ dabei.push(u); }, function(){ fehlt.push(u); }); }); });
   p.then(function(){ return cref.collection("msgs").doc().set({from:me, t:"", at:now, sys:{k:"new", n:nm || "Gruppe"}}); }).then(function(){
+    doc.members = dabei; if(fehlt.length) toast("Nicht hinzugefügt: "+fehlt.map(chName).join(", "), false);
     var c = Object.assign({id:cid}, doc); if(!CH.byId[cid]){ CH.byId[cid] = c; CH.list.unshift(c); }
     CHMC[cid] = CHMC[cid] || []; chNewOn = false; chNewQ = ""; openChPage(cid); },
     function(e){ toast("Gruppe nicht erstellt: "+((e && e.code)==="permission-denied" ? "keine Berechtigung" : (e && e.message) || ""), false); }); }
@@ -16382,16 +16392,17 @@ function chGrpAddOpen(){ var c = CH.byId[chOpen]; if(!c) return; var cand = FR.f
 function chGrpAddU(u){ var c = CH.byId[chOpen]; if(!c || !u || !fbDb || (c.members||[]).indexOf(u) > -1) return; if((c.members||[]).length >= CHGMAX){ toast("Höchstens "+CHGMAX+" Mitglieder", false); return; }
   var ms = c.members.concat([u]), nm = Object.assign({}, c.names); nm[u] = chName(u); c.members = ms; c.names = nm; frsPopRender(); chiUpd();
   chGrpSys(chOpen, {k:"add", u:[u]}, {members:ms, names:nm}).catch(function(e){ toast("Nicht hinzugefügt"+((e && e.code)==="permission-denied" ? " (keine Berechtigung)" : ""), false); }); }
-function chGrpRemove(u){ var c = CH.byId[chOpen]; if(!c) return; askConfirm(chName(u)+" entfernen?", "Die Person sieht die Gruppe danach nicht mehr.", "Entfernen", function(){
+function chGrpRemove(u){ var cid = chOpen; if(!CH.byId[cid]) return; askConfirm(chName(u)+" entfernen?", "Die Person sieht die Gruppe danach nicht mehr.", "Entfernen", function(){
+  var c = CH.byId[cid]; if(!c) return;   // Stand von jetzt: während der Rückfrage kann jemand gegangen sein (Server lehnte die alte Liste ab)
   var ms = c.members.filter(function(x){ return x!==u; }); c.members = ms; chiUpd();
-  chGrpSys(chOpen, {k:"rm", u:[u]}, {members:ms}).catch(function(){ toast("Nicht entfernt", false); }); }); }
+  chGrpSys(cid, {k:"rm", u:[u]}, {members:ms}).catch(function(){ toast("Nicht entfernt", false); }); }); }
 // Gruppe ohne Admin (Ersteller ist früher ausgetreten): das am längsten dabei gewesene Mitglied übernimmt (Regeln: nur wenn der Admin kein Mitglied mehr ist)
 var CHADM = {};
 function chGrpAdmFix(){ var me = acct.user && acct.user.uid; if(!me || !fbDb) return;
   CH.list.forEach(function(c){ var ms = c.members || []; if(!c.grp || c.trip || !ms.length || ms.indexOf(c.admin) > -1 || ms[0]!==me || CHADM[c.id]) return; CHADM[c.id] = 1;
     c.admin = me; rdTry(function(){ return fbDb.collection("chats").doc(c.id).update({admin:me}).catch(function(){}); }); }); }
-function chGrpLeave(){ var c = CH.byId[chOpen], me = acct.user && acct.user.uid; if(!c || !me) return; askConfirm("Gruppe verlassen?", "Du siehst den Verlauf danach nicht mehr. Andere müssen dich neu hinzufügen.", "Verlassen", function(){
-  var cid = chOpen, ms = c.members.filter(function(x){ return x!==me; }), up = {members:ms}; chiClose(true);
+function chGrpLeave(){ var cid = chOpen, me = acct.user && acct.user.uid; if(!CH.byId[cid] || !me) return; askConfirm("Gruppe verlassen?", "Du siehst den Verlauf danach nicht mehr. Andere müssen dich neu hinzufügen.", "Verlassen", function(){
+  var c = CH.byId[cid]; if(!c) return; var ms = c.members.filter(function(x){ return x!==me; }), up = {members:ms}; chiClose(true);
   // Admin geht: das am längsten dabei gewesene Mitglied (Reihenfolge in members) wird Admin, sonst kann niemand mehr hinzufügen/entfernen
   if(!c.trip && c.admin===me && ms.length) up.admin = ms[0];
   // erst die Systemzeile (noch als Mitglied), dann austreten
@@ -16704,7 +16715,15 @@ function chSend(){
 function chCommit(cid, msg){ if(!fbDb) return Promise.reject({code:"unavailable"}); var me = msg.from, pl = msg.photo || msg.day || msg.place || msg.trip || msg.ct || msg.doc || null, isPh = !!msg.photo, read = {}, typ = {}; read[me] = msg.at; typ[me] = 0;
   var cref = fbDb.collection("chats").doc(cid), b = fbDb.batch();
   b.set(cref, chDocSet(cid, {at:msg.at, last:{t:(msg.t||"").slice(0, 140), from:me, at:msg.at, place:pl ? chLastPl(pl) : "", ph:isPh}, typ:typ}), {merge:true});
-  b.set(cref.collection("msgs").doc(), msg); return b.commit(); }
+  var mref = cref.collection("msgs").doc(); b.set(mref, msg);
+  return b.commit().then(function(r){ chSpaet(cref, mref, msg); return r; }); }
+/* Funkloch: Die Nachricht geht erst raus, wenn wieder Netz da ist, trug aber die Uhrzeit vom Tippen. Hatte die andere Person inzwischen
+   gelesen, galt sie dort sofort als gelesen (kein Zähler, blaue Haken, obwohl niemand sie gesehen hat), und die Übersicht zeigte einen alten Stand.
+   Kam die Bestätigung spät, zählt darum der Zeitpunkt des Rausgehens; mehrere behalten ihre Reihenfolge (25.12.2026, iPhone ebenso) */
+var CHSPAET = 0;
+function chSpaet(cref, mref, msg){ if(Date.now() - msg.at < 8000 || !fbDb) return;
+  var at = CHSPAET = Math.max(Date.now(), CHSPAET + 1), b = fbDb.batch();
+  try { b.update(mref, {at:at}); b.set(cref, {at:at, last:{t:(msg.t||"").slice(0, 140), from:msg.from, at:at}}, {merge:true}); var p = b.commit(); if(p && p.catch) p.catch(function(){}); } catch(e){} }
 /* Nicht gesendet (R5-2, wie iMessage): Blase bleibt blasser stehen, rotes ! daneben; Antippen sendet erneut. Nur für diese Sitzung. */
 var CHFAIL = {};
 // x = Anhang fürs erneute Senden: {al:[Fotos]} bzw. {vo:{bl}}
@@ -16758,28 +16777,43 @@ function vrBegin(v, st){
   v.stream = st; if(!mr){ VR = null; vrEnd(v); vrReset(); toast("Aufnahme nicht möglich", false); return; }
   v.st = "rec"; v.mr = mr; v.ch = []; v.mt = String(mr.mimeType || mt || "audio/mp4").split(";")[0]; v.ts = Date.now();
   mr.ondataavailable = function(ev){ if(ev.data && ev.data.size) v.ch.push(ev.data); };
+  mr.onstop = function(){ v.aus = 1; vrHalt(v); };   // vom System beendet (Anruf, Mikrofon entzogen)
   mr.start(400);
   if(v.ctx) try { if(v.ctx.state==="suspended") v.ctx.resume(); var src = v.ctx.createMediaStreamSource(st); v.an = v.ctx.createAnalyser(); v.an.fftSize = 512; src.connect(v.an); v.buf = new Uint8Array(v.an.fftSize); } catch(x){ v.an = null; }
   v.iv = setInterval(function(){ vrTick(v); }, 80);
   vrUi();
 }
+function vrDur(v){ return v.ts ? ((v.halt || Date.now()) - v.ts) / 1000 : 0; }
+/* Unterbrochen (Anruf, App im Hintergrund, Mikrofon weg): Aufnahme anhalten, Leiste bleibt stehen, Senden oder Verwerfen entscheidet die
+   Person. Vorher lief die Uhr weiter und nach 2 Minuten ging die Aufnahme ungefragt raus (25.12.2026, iPhone-App ebenso) */
+function vrHalt(v){
+  if(!v || VR!==v || v.halt || (v.st!=="rec" && v.st!=="lock")) return;
+  v.halt = Date.now(); clearInterval(v.iv);
+  if(vrDur(v) < 0.7){ vrStop(false); return; }
+  v.st = "lock"; v.dx = v.dy = 0;
+  try { if(v.mr.state!=="inactive") v.mr.stop(); } catch(x){}
+  if(v.stream) v.stream.getTracks().forEach(function(t){ t.stop(); });   // Mikrofon gleich freigeben
+  var b = document.querySelector("#chView .ch-rec"), lk = document.querySelector("#chView .ch-vlk"); if(b) b.style.transform = ""; if(lk) lk.style.transform = "";
+  vrUi();
+}
+document.addEventListener("visibilitychange", function(){ if(document.visibilityState==="hidden") vrHalt(VR); });
 // alle 80 ms: Lautstärke-Spitze merken, Zeit und Live-Wellenform zeigen
 function vrTick(v){
   if(VR!==v) return; var a = 0;
   if(v.an){ v.an.getByteTimeDomainData(v.buf); for(var i = 0; i < v.buf.length; i++){ var d = Math.abs(v.buf[i] - 128); if(d > a) a = d; } a /= 128; }
   v.pk.push(a);
-  if((Date.now() - v.ts) / 1000 >= VRMAX){ vrStop(true); toast("Höchstens 2 Minuten – Sprachnachricht gesendet", false); return; }
+  if(vrDur(v) >= VRMAX){ vrStop(true); toast("Höchstens 2 Minuten – Sprachnachricht gesendet", false); return; }
   vrUi();
 }
 function vrUi(){
   var v = VR, box = $("chVRec"), c = document.querySelector("#chView .ch-comp"); if(!box || !c || !v || v.st==="wait") return;
-  c.classList.add("vrec"); c.classList.toggle("vlock", v.st==="lock");
+  c.classList.add("vrec"); c.classList.toggle("vlock", v.st==="lock"); c.classList.toggle("vhalt", !!v.halt);
   if(box.getAttribute("data-st")!==v.st){ box.setAttribute("data-st", v.st);
     box.innerHTML = (v.st==="lock" ? "<button type=\"button\" class=\"ch-vdel\" data-act=\"vrdel\" aria-label=\"Sprachnachricht verwerfen\">"+ic("del")+"</button>" : "")+
-      "<i class=\"ch-vdot\" aria-hidden=\"true\"></i><span class=\"ch-vtm\">0:00</span><span class=\"ch-vlive\" aria-hidden=\"true\"></span>"+
+      "<i class=\"ch-vrdot\" aria-hidden=\"true\"></i><span class=\"ch-vtm\">0:00</span><span class=\"ch-vlive\" aria-hidden=\"true\"></span>"+
       (v.st==="lock" ? "" : "<span class=\"ch-vcan\">"+ic("back")+"Abbrechen</span>"); }
   box.hidden = false;
-  box.querySelector(".ch-vtm").textContent = vrFmt(Math.floor((Date.now() - v.ts) / 1000));
+  box.querySelector(".ch-vtm").textContent = vrFmt(Math.floor(vrDur(v)));
   box.querySelector(".ch-vlive").innerHTML = v.pk.slice(-34).map(function(a){ return "<i style=\"height:"+Math.round(14 + Math.min(1, a * 2.4) * 86)+"%\"></i>"; }).join("");
   var cn = box.querySelector(".ch-vcan"); if(cn){ cn.style.opacity = String(Math.max(0.2, 1 + v.dx / 120)); cn.style.transform = "translateX("+Math.round(v.dx * 0.5)+"px)"; }
   var lk = c.querySelector(".ch-vlk"); if(lk) lk.style.transform = "translateY("+Math.round(v.dy * 0.5)+"px)";
@@ -16802,17 +16836,17 @@ function vrUp(cancel){
 }
 function vrEnd(v){ clearInterval(v.iv); if(v.stream) v.stream.getTracks().forEach(function(t){ t.stop(); }); if(v.ctx) try { v.ctx.close(); } catch(x){} }
 function vrReset(){ var c = document.querySelector("#chView .ch-comp"), box = $("chVRec"), b = document.querySelector("#chView .ch-rec"), lk = document.querySelector("#chView .ch-vlk");
-  if(c) c.classList.remove("vrec", "vlock"); if(box){ box.hidden = true; box.innerHTML = ""; box.removeAttribute("data-st"); }
+  if(c) c.classList.remove("vrec", "vlock", "vhalt"); if(box){ box.hidden = true; box.innerHTML = ""; box.removeAttribute("data-st"); }
   if(b){ b.classList.remove("hold"); b.style.transform = ""; } if(lk) lk.style.transform = ""; }
 // Aufnahme beenden; send = verschicken, sonst verwerfen
 function vrStop(send){
   var v = VR; if(!v) return; VR = null; clearInterval(v.iv); vrReset();
-  var dur = v.ts ? (Date.now() - v.ts) / 1000 : 0, mr = v.mr, done = false;
+  var dur = vrDur(v), mr = v.mr, done = false;
   if(!mr){ vrEnd(v); return; }
   var fin = function(){ if(done) return; done = true; vrEnd(v); if(!send) return;
     var bl = new Blob(v.ch, {type:v.mt}); if(!bl.size){ toast("Die Aufnahme ist leer", false); return; } vrSend(v.cid, bl, dur, v.pk); };
   mr.onstop = fin;
-  try { if(mr.state!=="inactive") mr.stop(); else fin(); } catch(x){ fin(); }
+  try { if(mr.state!=="inactive") mr.stop(); else if(v.aus) fin(); else setTimeout(fin, 1000); } catch(x){ fin(); }
 }
 // Wellenform: n Balken (0–9), relativ zur lautesten Stelle; kurze Nachrichten bekommen weniger Balken
 function vrWave(pk, dur){ var n = Math.max(18, Math.min(40, Math.round(12 + dur * 1.5))), mx = Math.max.apply(null, pk.concat([0.02])), out = "";
@@ -17450,10 +17484,21 @@ function chsStart(){ if(!chOpen) return; chiClose(true); CHS = {q:"", hits:[], i
   hd.innerHTML = "<label class=\"chs-f\">"+ic("search")+"<input type=\"text\" id=\"chsIn\" class=\"chs-in\" placeholder=\"Suchen\" aria-label=\"Im Chat suchen\" autocomplete=\"off\" autocorrect=\"off\" spellcheck=\"false\" enterkeyhint=\"search\"></label><button type=\"button\" class=\"chs-x\" data-act=\"chsx\" aria-label=\"Suche beenden\">"+ic("close")+"</button>";
   var cv = document.querySelector("#chView .ch-conv"); if(cv) cv.classList.add("chs-on");
   chsBar(); var i = $("chsIn"); if(i){ i.addEventListener("input", function(){ chsSet(i.value); });
-    i.addEventListener("keydown", function(e){ if(e.key==="Enter"){ e.preventDefault(); if(CHS && CHS.hits.length) chsGo(0); i.blur(); } });
+    i.addEventListener("keydown", function(e){ if(e.key==="Enter"){ e.preventDefault(); chsBlur(i); if(CHS && CHS.hits.length) chsGo(0); } });
     try { i.focus({preventScroll:true}); } catch(e){ i.focus(); } } }
+/* Tastatur schließen, BEVOR der Verlauf springt: chVV setzt beim Schließen die Endlage und hob den Sprung sonst wieder auf – die Suchen-Taste
+   blieb am Ende des Chats stehen (25.12.2026, wie beim Zitat) */
+function chsBlur(i){ if(!i) return; try { i.blur(); } catch(x){} if(typeof chVV==="function") chVV(); }
 function chsSet(v){ if(!CHS) return; CHS.q = v; var q = norm(v.trim()); CHS.hits = q ? chiMsgs().filter(function(m){ return norm(chsText(m)).indexOf(q) > -1; }).reverse() : []; CHS.i = -1; chsMarkOff(); chsBar(); }
-function chsMarkOff(){ document.querySelectorAll("#chMsgs .ch-msg.chs-cur").forEach(function(e){ e.classList.remove("chs-cur"); var b = e.querySelector(".ch-bub"); if(b && b.__t != null){ b.innerHTML = b.__t; b.__t = null; } }); }
+function chsMarkOff(){ var box = $("chMsgs"); if(!box) return; box.querySelectorAll(".ch-msg.chs-cur").forEach(function(e){ e.classList.remove("chs-cur"); });
+  box.querySelectorAll("mark.ch-hl").forEach(function(k){ var p = k.parentNode; while(k.firstChild) p.insertBefore(k.firstChild, k); p.removeChild(k); p.normalize(); }); }
+/* Treffer zeigen: Rahmen um die Blase, Suchwort markieren – nur im Text, Foto, Zitat und Uhrzeit bleiben unberührt (vorher wurde der ganze
+   Inhalt der Blase durch den Text ersetzt, seit alles in einer Blase steht verschwand dabei das Foto; 25.12.2026) */
+function chsMark(){ var m = CHS && CHS.hits[CHS.i], q = CHS ? norm(CHS.q.trim()) : "", e = m && document.querySelector("#chMsgs .ch-msg[data-mid=\""+m.id+"\"]"); if(!e) return;
+  e.classList.add("chs-cur"); if(!q) return;
+  var w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), L = [], n; while((n = w.nextNode())) if(!n.parentNode.closest(".ch-rq,small,.ch-bt,svg")) L.push(n);
+  L.forEach(function(x){ var i = norm(x.data).indexOf(q); if(i < 0 || i + q.length > x.data.length) return;
+    var t = x.splitText(i); t.splitText(q.length); var k = document.createElement("mark"); k.className = "ch-hl"; t.parentNode.replaceChild(k, t); k.appendChild(t); }); }
 // Leiste unten: ↑ älter · ↓ neuer in einer Kapsel, Mitte leise „2 von 5“, rechts Kalender (verstecktes Datumsfeld)
 function chsBar(){ var cv = document.querySelector("#chView .ch-conv"), bar = $("chsBar"); if(!CHS || !cv) return;
   if(!bar){ bar = document.createElement("div"); bar.id = "chsBar"; bar.className = "chs-bar";
@@ -17466,8 +17511,7 @@ function chsBar(){ var cv = document.querySelector("#chView .ch-conv"), bar = $(
   bs[0].disabled = !n || i >= n-1; bs[1].disabled = i <= 0;
   bar.querySelector(".chs-n").textContent = !q ? "" : !n ? "Keine Treffer" : i < 0 ? n+" Treffer" : (i+1)+" von "+n; }
 function chsGo(i){ if(!CHS || !CHS.hits[i]) return; CHS.i = i;
-  var m = CHS.hits[i]; chsMarkOff(); chReJump(m.id); var e = document.querySelector("#chMsgs .ch-msg[data-mid=\""+m.id+"\"]");
-  if(e){ e.classList.add("chs-cur"); var b = e.querySelector(".ch-bub"); if(b && m.t){ b.__t = b.innerHTML; b.innerHTML = chHl(m.t, norm(CHS.q.trim())).replace(/\n/g, "<br>"); } }
+  var m = CHS.hits[i]; chsMarkOff(); chReJump(m.id); chsMark();
   chsBar(); }
 // Tipp in den Chat beendet die Suche (wie die Tastatur beim Schreiben, Ferdinand 20.12.2026); Blasen reagieren trotzdem
 document.addEventListener("click", function(e){ if(!CHS || !e.target || !e.target.closest || !e.target.closest("#chMsgs")) return; chsEnd(); }, true);
@@ -17477,7 +17521,7 @@ function chsStep(d){ if(!CHS || !CHS.hits.length) return; chsGo(CHS.i < 0 ? 0 : 
 function chsDay(v){ if(!v) return; var p = v.split("-"), t = new Date(+p[0], +p[1]-1, +p[2]).getTime(), L = chiMsgs(); if(!L.length) return;
   var m = null; for(var k = 0; k < L.length; k++){ if((L[k].at||0) >= t){ m = L[k]; break; } }
   if(!m){ m = L[L.length-1]; toast("Keine Nachrichten ab diesem Tag", false); }
-  var i = $("chsIn"); if(i) i.blur(); chsMarkOff(); if(CHS) CHS.i = -1; chsBar(); chReJump(m.id); }
+  chsBlur($("chsIn")); chsMarkOff(); if(CHS) CHS.i = -1; chsBar(); chReJump(m.id); }
 function chsEnd(silent){ if(!CHS) return;
   // erst die Tastatur wie beim Schreiben weich wegnehmen (chVV gleitet mit), dann Kopf/Leiste tauschen – sonst fiel der Chat
   // verspätet und ruckartig nach unten, weil das entfernte Feld die Tastatur erst später schloss (Ferdinand 20.12.2026)
@@ -17652,7 +17696,8 @@ function chBanSend(){
   if(!txt || !cid || !me || !fbDb) return; var u = chIsGrp(cid) ? "" : chPartner(cid); if(u && chGone(u)) return;
   var msg = {from:me, t:txt, at:Date.now()};
   chBanHide();   // scheitert es, steht der Text mit rotem ! im Chat (chFailAdd) und geht nicht verloren
-  chCommit(cid, msg).then(function(){ if(typeof chMarkRead==="function") chMarkRead(cid); }, function(e){ chFailAdd(cid, msg, e); });
+  if(typeof chMarkRead==="function") chMarkRead(cid);   // vor dem Senden: danach ist die eigene Nachricht die letzte und die Lesezeit ginge verloren (25.12.2026)
+  chCommit(cid, msg).then(function(){}, function(e){ chFailAdd(cid, msg, e); });
 }
 /* iOS verschiebt beim Tippen manchmal den sichtbaren Bereich: Banner bleibt an dessen Oberkante */
 function cbnVV(){ var vv = window.visualViewport, t = (vv ? Math.max(0, vv.offsetTop) : 0)+"px"; [cbnEl(), cbnEl2()].forEach(function(el){ if(el) el.style.setProperty("--cbn-vt", t); }); }

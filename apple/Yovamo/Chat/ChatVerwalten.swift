@@ -107,12 +107,16 @@ extension ChatModell {
         erst["members"] = Array(mitglieder.prefix(3))
         erst["names"] = namen.filter { mitglieder.prefix(3).contains($0.key) }
         try await ref.setData(erst)
-        if mitglieder.count > 3 {
-            for i in 3..<mitglieder.count {
-                let u = mitglieder[i]
-                try await ref.updateData(["members": Array(mitglieder.prefix(i + 1)), "names.\(u)": namen[u] ?? ""])
-            }
+        // lässt sich jemand nicht hinzufügen (z. B. blockiert), entsteht die Gruppe trotzdem mit den übrigen (wie Web chGrpCreate)
+        var dabei = Array(mitglieder.prefix(3))
+        var fehlt: [String] = []
+        for u in mitglieder.dropFirst(3) {
+            do {
+                try await ref.updateData(["members": dabei + [u], "names.\(u)": namen[u] ?? ""])
+                dabei.append(u)
+            } catch { fehlt.append(self.name(u)) }
         }
+        if !fehlt.isEmpty { hinweis = "Nicht hinzugefügt: " + fehlt.joined(separator: ", ") }
         let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
         try await ref.collection("msgs").document().setData(
             ChatGruppen.systemNachricht(ich: ich, at: at, art: "new", name: n.isEmpty ? "Gruppe" : String(n.prefix(ChatGruppen.nameMax))))

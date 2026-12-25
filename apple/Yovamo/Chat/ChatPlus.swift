@@ -168,7 +168,7 @@ struct ChatPlusBereich: View {
                 .frame(width: 44, height: 44)
                 .glassEffect(.regular.interactive(), in: Circle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(FlaechenStil())
         .accessibilityLabel("Schließen")
         .accessibilityIdentifier("chat-plus-schliessen")
     }
@@ -204,7 +204,7 @@ struct ChatPlusBereich: View {
                     .akzentWahl(hd, sonst: .clear, in: Circle())
                     .glassEffect(.regular.interactive(), in: Circle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(FlaechenStil())
             .sensoryFeedback(.selection, trigger: hd)
             .accessibilityLabel(hd ? "HD an" : "HD aus")
             .accessibilityIdentifier("chat-plus-hd")

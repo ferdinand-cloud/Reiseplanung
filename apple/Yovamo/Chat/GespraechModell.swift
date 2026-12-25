@@ -322,16 +322,33 @@ final class GespraechModell {
         let b = Firestore.firestore().batch()
         b.setData(ChatSenden.chatFelder(cid: cid, ich: ich, meinName: meinName, partner: partner, partnerName: partnerName,
                                         at: at, letzteText: t), forDocument: chatRef, merge: true)
-        b.setData(ChatSenden.textNachricht(von: ich, text: t, at: at, antwortAuf: antwortAuf), forDocument: msgs.document())
+        let neu = msgs.document()
+        b.setData(ChatSenden.textNachricht(von: ich, text: t, at: at, antwortAuf: antwortAuf), forDocument: neu)
         do {
             try await b.commit()
             sendeFehler = nil
+            if ChatLogik.jetztMs() - at >= 8000 {
+                Self.spaetRaus(neu, chat: chatRef) { ChatSenden.chatFelder(cid: self.cid, ich: ich, meinName: meinName, partner: partner,
+                                                                           partnerName: partnerName, at: $0, letzteText: t) }
+            }
             return true
         } catch {
             sendeFehler = (error as NSError).code == FirestoreErrorCode.Code.permissionDenied.rawValue
                 ? "Nicht gesendet: keine Berechtigung" : "Nicht gesendet. Bitte erneut versuchen."
             return false
         }
+    }
+
+    /// Funkloch: Die Nachricht ging erst mit dem Netz raus, trug aber die Uhrzeit vom Tippen. Hatte die andere Person inzwischen gelesen, galt
+    /// sie dort sofort als gelesen (kein Zähler, blaue Haken). Darum zählt der Zeitpunkt des Rausgehens; mehrere behalten ihre Reihenfolge
+    /// (wie Web `chSpaet`, Nachtprüfung 25.12.2026).
+    private static var spaetZuletzt: Int64 = 0
+    private static func spaetRaus(_ nachricht: DocumentReference, chat: DocumentReference, felder: (Int64) -> [String: Any]) {
+        spaetZuletzt = max(ChatLogik.jetztMs(), spaetZuletzt + 1)
+        let b = Firestore.firestore().batch()
+        b.updateData(["at": spaetZuletzt], forDocument: nachricht)
+        b.setData(felder(spaetZuletzt), forDocument: chat, merge: true)
+        b.commit { _ in }
     }
 
     func setzeFehler(_ error: Error, was: String) {

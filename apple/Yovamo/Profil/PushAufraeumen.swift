@@ -24,7 +24,8 @@ enum PushAufraeumen {
     static func jetzt() async {
         guard FirebaseStart.an else { return }
         let m = ChatModell.shared
-        guard !m.laedt, !m.ich.isEmpty else { return }   // erst mit geladener Chatliste, sonst verschwände zu viel
+        // erst mit geladener Chatliste und Lesestellen: sonst verschwände zu viel bzw. zählte kurz jeder Chat als ungelesen
+        guard !m.laedt, m.gelesenDa, !m.ich.isEmpty else { return }
         let l = m.liste
         let zahl = (l.fixiert + l.haupt).filter { m.ungelesen($0) && !m.stumm($0) }.count
         try? await UNUserNotificationCenter.current().setBadgeCount(zahl)
@@ -32,6 +33,13 @@ enum PushAufraeumen {
         // nur Chats, die die App kennt und die gelesen sind; unbekannte (noch nicht geladen) bleiben stehen
         let weg = gezeigt.filter { e in m.chat(e.cid).map { !m.ungelesen($0) } ?? false }.map(\.id)
         if !weg.isEmpty { UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: weg) }
+    }
+
+    /// Beim Abmelden: Zahl am App-Symbol und Mitteilungen des alten Kontos weg
+    static func abgemeldet() {
+        geplant?.cancel()
+        UNUserNotificationCenter.current().removeAllDeliveredNotifications()
+        Task { try? await UNUserNotificationCenter.current().setBadgeCount(0) }
     }
 
     struct Gezeigt: Sendable { let id: String; let cid: String }

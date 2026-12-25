@@ -138,7 +138,13 @@ function openChPage(cid, after, force){
 var chLsFx = false;   // Übersicht frisch geöffnet: Zeilen sanft nacheinander einblenden
 function chPage0(cid, force){ closeMenus(); closeGsPage(); closeProfile(); closeNtPage(); closeLsPage(); closeDcPage(); if($("jPop") && !$("jPop").hidden) closeJPop(); chPage = true; $("chView").hidden = false; navActive(); if(cid) chOpenConv(cid, force); else { chCloseConv(); chLsQ = "";   /* Übersicht ohne Einblenden (Ferdinand 07.12.) */ renderCh(); } }
 function closeChPage(){ CHBK = null; if(typeof CX!=="undefined" && CX.on) cxClose(true); if(!chPage) return; chPage = false; chCloseConv(); $("chView").hidden = true; chSideUpd(); presListSync(); closeJpMore(); navActive(); }
+// Weit zurückgeblättert: beim nächsten Öffnen nur die neuesten (bzw. ab der ersten ungelesenen) behalten, Älteres lädt beim Hochscrollen nach.
+// Sonst zeichnete der Chat bei jedem Öffnen und jeder Nachricht über tausend Blasen neu (Nachtprüfung 25.12.2026; iPhone: ChatLogik.beimOeffnen)
+function chKurz(cid){ var L = CHMC[cid], c = CH.byId[cid]; if(!L || chOpen===cid || L.length <= CHN * 3) return;
+  var n = L.length - CHN; if(c && chUnread(c)){ var ab = chMyRead(c), i = L.findIndex(function(m){ return (m.at || 0) > ab; }); if(i > -1) n = Math.min(n, Math.max(0, i - 10)); }
+  if(n > 0){ CHMC[cid] = L.slice(n); delete CHOLD[cid]; } }
 function chOpenConv(cid, force){
+  chKurz(cid);
   if(!force && !CHMC[cid] && fbDb && acct.user){ if(chPendId===cid) return; chPendId = cid; chLdMark(cid, true);
     chPre(cid).then(function(){ chLdMark(cid, false); if(chPendId!==cid || !chPage) return; chPendId = null; chOpenConv(cid, true); }); return; }
   chPendId = null; if(CHBK && CHBK.to!==cid) CHBK = null; var bkIn = !!(CHBK && CHBK.to===cid && chOpen!==cid && !reduceMotion && !chWide()); chiClose(true); chsEnd(true);
@@ -492,6 +498,7 @@ function renderChMsgs(stick){
   else if(anc){ var a = box.querySelector(".ch-msg[data-mid=\""+anc+"\"]"); if(a) box.scrollTop += a.getBoundingClientRect().top - box.getBoundingClientRect().top - off; }
   if(keep) chJmpTop = box.scrollTop;
   if(CHSEL) chSelAlign(box);
+  if(CHS) chsMark();   // neue Nachricht während der Suche: gewählter Treffer bleibt markiert
   fillPhotos(box); vpUi(); chTypUpd(); chDnQ();
 }
 function chPickHTML(){
@@ -995,9 +1002,11 @@ function chGrpCreate(){ chGrpKeep(); if(!CHGN || !fbDb || !acct.user) return; va
   // Regeln (24): Anlegen nur mit ich + 2 Freunden (je Schreibvorgang höchstens 10 Nachschlagungen); die übrigen nacheinander einzeln hinzufügen
   var first = {}, n0 = {}; Object.keys(doc).forEach(function(k){ first[k] = doc[k]; });
   first.members = members.slice(0, 3); first.members.forEach(function(u){ n0[u] = names[u]; }); first.names = n0;
-  var p = cref.set(first);
-  members.slice(3).forEach(function(u, i){ p = p.then(function(){ var up = {members:members.slice(0, i+4)}; up["names."+u] = names[u]; return cref.update(up); }); });
+  var p = cref.set(first), dabei = first.members.slice(), fehlt = [];
+  // lässt sich jemand nicht hinzufügen (z. B. blockiert), entsteht die Gruppe trotzdem mit den übrigen – sonst stand sie halb fertig in der Liste und die Meldung sagte „nicht erstellt“
+  members.slice(3).forEach(function(u){ p = p.then(function(){ var up = {members:dabei.concat([u])}; up["names."+u] = names[u]; return cref.update(up).then(function(){ dabei.push(u); }, function(){ fehlt.push(u); }); }); });
   p.then(function(){ return cref.collection("msgs").doc().set({from:me, t:"", at:now, sys:{k:"new", n:nm || "Gruppe"}}); }).then(function(){
+    doc.members = dabei; if(fehlt.length) toast("Nicht hinzugefügt: "+fehlt.map(chName).join(", "), false);
     var c = Object.assign({id:cid}, doc); if(!CH.byId[cid]){ CH.byId[cid] = c; CH.list.unshift(c); }
     CHMC[cid] = CHMC[cid] || []; chNewOn = false; chNewQ = ""; openChPage(cid); },
     function(e){ toast("Gruppe nicht erstellt: "+((e && e.code)==="permission-denied" ? "keine Berechtigung" : (e && e.message) || ""), false); }); }
@@ -1014,16 +1023,17 @@ function chGrpAddOpen(){ var c = CH.byId[chOpen]; if(!c) return; var cand = FR.f
 function chGrpAddU(u){ var c = CH.byId[chOpen]; if(!c || !u || !fbDb || (c.members||[]).indexOf(u) > -1) return; if((c.members||[]).length >= CHGMAX){ toast("Höchstens "+CHGMAX+" Mitglieder", false); return; }
   var ms = c.members.concat([u]), nm = Object.assign({}, c.names); nm[u] = chName(u); c.members = ms; c.names = nm; frsPopRender(); chiUpd();
   chGrpSys(chOpen, {k:"add", u:[u]}, {members:ms, names:nm}).catch(function(e){ toast("Nicht hinzugefügt"+((e && e.code)==="permission-denied" ? " (keine Berechtigung)" : ""), false); }); }
-function chGrpRemove(u){ var c = CH.byId[chOpen]; if(!c) return; askConfirm(chName(u)+" entfernen?", "Die Person sieht die Gruppe danach nicht mehr.", "Entfernen", function(){
+function chGrpRemove(u){ var cid = chOpen; if(!CH.byId[cid]) return; askConfirm(chName(u)+" entfernen?", "Die Person sieht die Gruppe danach nicht mehr.", "Entfernen", function(){
+  var c = CH.byId[cid]; if(!c) return;   // Stand von jetzt: während der Rückfrage kann jemand gegangen sein (Server lehnte die alte Liste ab)
   var ms = c.members.filter(function(x){ return x!==u; }); c.members = ms; chiUpd();
-  chGrpSys(chOpen, {k:"rm", u:[u]}, {members:ms}).catch(function(){ toast("Nicht entfernt", false); }); }); }
+  chGrpSys(cid, {k:"rm", u:[u]}, {members:ms}).catch(function(){ toast("Nicht entfernt", false); }); }); }
 // Gruppe ohne Admin (Ersteller ist früher ausgetreten): das am längsten dabei gewesene Mitglied übernimmt (Regeln: nur wenn der Admin kein Mitglied mehr ist)
 var CHADM = {};
 function chGrpAdmFix(){ var me = acct.user && acct.user.uid; if(!me || !fbDb) return;
   CH.list.forEach(function(c){ var ms = c.members || []; if(!c.grp || c.trip || !ms.length || ms.indexOf(c.admin) > -1 || ms[0]!==me || CHADM[c.id]) return; CHADM[c.id] = 1;
     c.admin = me; rdTry(function(){ return fbDb.collection("chats").doc(c.id).update({admin:me}).catch(function(){}); }); }); }
-function chGrpLeave(){ var c = CH.byId[chOpen], me = acct.user && acct.user.uid; if(!c || !me) return; askConfirm("Gruppe verlassen?", "Du siehst den Verlauf danach nicht mehr. Andere müssen dich neu hinzufügen.", "Verlassen", function(){
-  var cid = chOpen, ms = c.members.filter(function(x){ return x!==me; }), up = {members:ms}; chiClose(true);
+function chGrpLeave(){ var cid = chOpen, me = acct.user && acct.user.uid; if(!CH.byId[cid] || !me) return; askConfirm("Gruppe verlassen?", "Du siehst den Verlauf danach nicht mehr. Andere müssen dich neu hinzufügen.", "Verlassen", function(){
+  var c = CH.byId[cid]; if(!c) return; var ms = c.members.filter(function(x){ return x!==me; }), up = {members:ms}; chiClose(true);
   // Admin geht: das am längsten dabei gewesene Mitglied (Reihenfolge in members) wird Admin, sonst kann niemand mehr hinzufügen/entfernen
   if(!c.trip && c.admin===me && ms.length) up.admin = ms[0];
   // erst die Systemzeile (noch als Mitglied), dann austreten
@@ -1336,7 +1346,15 @@ function chSend(){
 function chCommit(cid, msg){ if(!fbDb) return Promise.reject({code:"unavailable"}); var me = msg.from, pl = msg.photo || msg.day || msg.place || msg.trip || msg.ct || msg.doc || null, isPh = !!msg.photo, read = {}, typ = {}; read[me] = msg.at; typ[me] = 0;
   var cref = fbDb.collection("chats").doc(cid), b = fbDb.batch();
   b.set(cref, chDocSet(cid, {at:msg.at, last:{t:(msg.t||"").slice(0, 140), from:me, at:msg.at, place:pl ? chLastPl(pl) : "", ph:isPh}, typ:typ}), {merge:true});
-  b.set(cref.collection("msgs").doc(), msg); return b.commit(); }
+  var mref = cref.collection("msgs").doc(); b.set(mref, msg);
+  return b.commit().then(function(r){ chSpaet(cref, mref, msg); return r; }); }
+/* Funkloch: Die Nachricht geht erst raus, wenn wieder Netz da ist, trug aber die Uhrzeit vom Tippen. Hatte die andere Person inzwischen
+   gelesen, galt sie dort sofort als gelesen (kein Zähler, blaue Haken, obwohl niemand sie gesehen hat), und die Übersicht zeigte einen alten Stand.
+   Kam die Bestätigung spät, zählt darum der Zeitpunkt des Rausgehens; mehrere behalten ihre Reihenfolge (25.12.2026, iPhone ebenso) */
+var CHSPAET = 0;
+function chSpaet(cref, mref, msg){ if(Date.now() - msg.at < 8000 || !fbDb) return;
+  var at = CHSPAET = Math.max(Date.now(), CHSPAET + 1), b = fbDb.batch();
+  try { b.update(mref, {at:at}); b.set(cref, {at:at, last:{t:(msg.t||"").slice(0, 140), from:msg.from, at:at}}, {merge:true}); var p = b.commit(); if(p && p.catch) p.catch(function(){}); } catch(e){} }
 /* Nicht gesendet (R5-2, wie iMessage): Blase bleibt blasser stehen, rotes ! daneben; Antippen sendet erneut. Nur für diese Sitzung. */
 var CHFAIL = {};
 // x = Anhang fürs erneute Senden: {al:[Fotos]} bzw. {vo:{bl}}
@@ -1390,28 +1408,43 @@ function vrBegin(v, st){
   v.stream = st; if(!mr){ VR = null; vrEnd(v); vrReset(); toast("Aufnahme nicht möglich", false); return; }
   v.st = "rec"; v.mr = mr; v.ch = []; v.mt = String(mr.mimeType || mt || "audio/mp4").split(";")[0]; v.ts = Date.now();
   mr.ondataavailable = function(ev){ if(ev.data && ev.data.size) v.ch.push(ev.data); };
+  mr.onstop = function(){ v.aus = 1; vrHalt(v); };   // vom System beendet (Anruf, Mikrofon entzogen)
   mr.start(400);
   if(v.ctx) try { if(v.ctx.state==="suspended") v.ctx.resume(); var src = v.ctx.createMediaStreamSource(st); v.an = v.ctx.createAnalyser(); v.an.fftSize = 512; src.connect(v.an); v.buf = new Uint8Array(v.an.fftSize); } catch(x){ v.an = null; }
   v.iv = setInterval(function(){ vrTick(v); }, 80);
   vrUi();
 }
+function vrDur(v){ return v.ts ? ((v.halt || Date.now()) - v.ts) / 1000 : 0; }
+/* Unterbrochen (Anruf, App im Hintergrund, Mikrofon weg): Aufnahme anhalten, Leiste bleibt stehen, Senden oder Verwerfen entscheidet die
+   Person. Vorher lief die Uhr weiter und nach 2 Minuten ging die Aufnahme ungefragt raus (25.12.2026, iPhone-App ebenso) */
+function vrHalt(v){
+  if(!v || VR!==v || v.halt || (v.st!=="rec" && v.st!=="lock")) return;
+  v.halt = Date.now(); clearInterval(v.iv);
+  if(vrDur(v) < 0.7){ vrStop(false); return; }
+  v.st = "lock"; v.dx = v.dy = 0;
+  try { if(v.mr.state!=="inactive") v.mr.stop(); } catch(x){}
+  if(v.stream) v.stream.getTracks().forEach(function(t){ t.stop(); });   // Mikrofon gleich freigeben
+  var b = document.querySelector("#chView .ch-rec"), lk = document.querySelector("#chView .ch-vlk"); if(b) b.style.transform = ""; if(lk) lk.style.transform = "";
+  vrUi();
+}
+document.addEventListener("visibilitychange", function(){ if(document.visibilityState==="hidden") vrHalt(VR); });
 // alle 80 ms: Lautstärke-Spitze merken, Zeit und Live-Wellenform zeigen
 function vrTick(v){
   if(VR!==v) return; var a = 0;
   if(v.an){ v.an.getByteTimeDomainData(v.buf); for(var i = 0; i < v.buf.length; i++){ var d = Math.abs(v.buf[i] - 128); if(d > a) a = d; } a /= 128; }
   v.pk.push(a);
-  if((Date.now() - v.ts) / 1000 >= VRMAX){ vrStop(true); toast("Höchstens 2 Minuten – Sprachnachricht gesendet", false); return; }
+  if(vrDur(v) >= VRMAX){ vrStop(true); toast("Höchstens 2 Minuten – Sprachnachricht gesendet", false); return; }
   vrUi();
 }
 function vrUi(){
   var v = VR, box = $("chVRec"), c = document.querySelector("#chView .ch-comp"); if(!box || !c || !v || v.st==="wait") return;
-  c.classList.add("vrec"); c.classList.toggle("vlock", v.st==="lock");
+  c.classList.add("vrec"); c.classList.toggle("vlock", v.st==="lock"); c.classList.toggle("vhalt", !!v.halt);
   if(box.getAttribute("data-st")!==v.st){ box.setAttribute("data-st", v.st);
     box.innerHTML = (v.st==="lock" ? "<button type=\"button\" class=\"ch-vdel\" data-act=\"vrdel\" aria-label=\"Sprachnachricht verwerfen\">"+ic("del")+"</button>" : "")+
-      "<i class=\"ch-vdot\" aria-hidden=\"true\"></i><span class=\"ch-vtm\">0:00</span><span class=\"ch-vlive\" aria-hidden=\"true\"></span>"+
+      "<i class=\"ch-vrdot\" aria-hidden=\"true\"></i><span class=\"ch-vtm\">0:00</span><span class=\"ch-vlive\" aria-hidden=\"true\"></span>"+
       (v.st==="lock" ? "" : "<span class=\"ch-vcan\">"+ic("back")+"Abbrechen</span>"); }
   box.hidden = false;
-  box.querySelector(".ch-vtm").textContent = vrFmt(Math.floor((Date.now() - v.ts) / 1000));
+  box.querySelector(".ch-vtm").textContent = vrFmt(Math.floor(vrDur(v)));
   box.querySelector(".ch-vlive").innerHTML = v.pk.slice(-34).map(function(a){ return "<i style=\"height:"+Math.round(14 + Math.min(1, a * 2.4) * 86)+"%\"></i>"; }).join("");
   var cn = box.querySelector(".ch-vcan"); if(cn){ cn.style.opacity = String(Math.max(0.2, 1 + v.dx / 120)); cn.style.transform = "translateX("+Math.round(v.dx * 0.5)+"px)"; }
   var lk = c.querySelector(".ch-vlk"); if(lk) lk.style.transform = "translateY("+Math.round(v.dy * 0.5)+"px)";
@@ -1434,17 +1467,17 @@ function vrUp(cancel){
 }
 function vrEnd(v){ clearInterval(v.iv); if(v.stream) v.stream.getTracks().forEach(function(t){ t.stop(); }); if(v.ctx) try { v.ctx.close(); } catch(x){} }
 function vrReset(){ var c = document.querySelector("#chView .ch-comp"), box = $("chVRec"), b = document.querySelector("#chView .ch-rec"), lk = document.querySelector("#chView .ch-vlk");
-  if(c) c.classList.remove("vrec", "vlock"); if(box){ box.hidden = true; box.innerHTML = ""; box.removeAttribute("data-st"); }
+  if(c) c.classList.remove("vrec", "vlock", "vhalt"); if(box){ box.hidden = true; box.innerHTML = ""; box.removeAttribute("data-st"); }
   if(b){ b.classList.remove("hold"); b.style.transform = ""; } if(lk) lk.style.transform = ""; }
 // Aufnahme beenden; send = verschicken, sonst verwerfen
 function vrStop(send){
   var v = VR; if(!v) return; VR = null; clearInterval(v.iv); vrReset();
-  var dur = v.ts ? (Date.now() - v.ts) / 1000 : 0, mr = v.mr, done = false;
+  var dur = vrDur(v), mr = v.mr, done = false;
   if(!mr){ vrEnd(v); return; }
   var fin = function(){ if(done) return; done = true; vrEnd(v); if(!send) return;
     var bl = new Blob(v.ch, {type:v.mt}); if(!bl.size){ toast("Die Aufnahme ist leer", false); return; } vrSend(v.cid, bl, dur, v.pk); };
   mr.onstop = fin;
-  try { if(mr.state!=="inactive") mr.stop(); else fin(); } catch(x){ fin(); }
+  try { if(mr.state!=="inactive") mr.stop(); else if(v.aus) fin(); else setTimeout(fin, 1000); } catch(x){ fin(); }
 }
 // Wellenform: n Balken (0–9), relativ zur lautesten Stelle; kurze Nachrichten bekommen weniger Balken
 function vrWave(pk, dur){ var n = Math.max(18, Math.min(40, Math.round(12 + dur * 1.5))), mx = Math.max.apply(null, pk.concat([0.02])), out = "";

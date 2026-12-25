@@ -198,7 +198,7 @@ private struct HinweisBanner: View {
                 }
             }
             .contentShape(Rectangle())
-            .onTapGesture { oeffnen() }
+            .onTapGesture { entwurfMerken(); oeffnen() }
             if auf {
                 HStack(spacing: 8) {
                     TextField("Antworten", text: $antwort, axis: .vertical)
@@ -231,6 +231,7 @@ private struct HinweisBanner: View {
             .onEnded { v in
                 let dy = v.translation.height, tempo = v.predictedEndTranslation.height
                 if dy < -30 || tempo < -120 {
+                    entwurfMerken()
                     weg()
                 } else if aufklappbar && !h.aufgeklappt && (dy > 30 || tempo > 120) {
                     withAnimation(.spring(duration: 0.35)) { h.aufgeklappt = true }
@@ -239,12 +240,14 @@ private struct HinweisBanner: View {
                 }
                 withAnimation(.spring(duration: 0.3)) { y = 0 }
             })
-        .accessibilityAction(named: "Chat öffnen", oeffnen)
-        .accessibilityAction(named: "Schließen", weg)
+        .accessibilityAction(named: "Chat öffnen") { entwurfMerken(); oeffnen() }
+        .accessibilityAction(named: "Schließen") { entwurfMerken(); weg() }
         .task(id: auf) {
             // zugeklappt 5 s, aufgeklappt 20 s ohne Eingabe
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(1))
+                // angefangene Antwort nie von selbst wegnehmen (wie Web cbnTimer)
+                if auf, !sendet, !ChatSenden.bereinigt(antwort).isEmpty { continue }
                 let grenze: TimeInterval = auf ? 20 : 5
                 if Date().timeIntervalSince(auf ? letzteEingabe : startZeit) >= grenze { weg(); return }
             }
@@ -267,6 +270,9 @@ private struct HinweisBanner: View {
         let t = antwort
         if Wortfilter.anstoessig(t) { fehler = Wortfilter.hinweis; return }
         sendet = true
+        // Antworten heißt gelesen: vor dem Senden, danach ist die eigene Nachricht die letzte und niemand schriebe die Lesestelle mehr
+        // (die andere Person behielt graue Haken, Nachtprüfung 25.12.2026)
+        modell.alsGelesen(c.id)
         let partner = c.partner(ich: modell.ich)
         let mein = modell.personen.personen[modell.ich]?.name ?? ""
         let pn = partner.isEmpty ? "" : modell.name(partner)
@@ -274,8 +280,20 @@ private struct HinweisBanner: View {
             let g = GespraechModell(cid: c.id)
             let ok = await g.senden(text: t, antwortAuf: nil, ich: modell.ich, meinName: mein, partner: partner, partnerName: pn)
             sendet = false
-            if ok { antwort = ""; weg() } else { fehler = g.sendeFehler ?? "Nicht gesendet. Bitte erneut versuchen." }
+            if ok {
+                antwort = ""
+                if h.aktuell?.id == eintrag.id { weg() }
+            } else {
+                fehler = g.sendeFehler ?? "Nicht gesendet. Bitte erneut versuchen."
+                if h.aktuell?.id != eintrag.id { entwurfMerken() }   // Banner schon zu: Text nicht verlieren
+            }
         }
+    }
+
+    /// angefangene, nicht gesendete Antwort als Entwurf in den Chat legen, außer dort steht schon einer
+    private func entwurfMerken() {
+        guard !sendet, !ChatSenden.bereinigt(antwort).isEmpty, modell.entwurfText(eintrag.cid) == nil else { return }
+        modell.entwurf(eintrag.cid, text: antwort, antwort: modell.entwuerfe[eintrag.cid]?.re)
     }
 }
 

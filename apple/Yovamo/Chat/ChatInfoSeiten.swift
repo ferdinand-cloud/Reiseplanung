@@ -511,7 +511,7 @@ struct ChatDesignSeite: View {
                     }
                     .frame(width: 40, height: 40)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(FlaechenStil())
                 .accessibilityLabel(f.n)
                 .accessibilityAddTraits(gewaehlt == f.k ? .isSelected : [])
             }

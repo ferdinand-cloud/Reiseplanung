@@ -30,11 +30,15 @@ enum PushAntworten {
     static func senden(cid: String, text: String) async {
         let t = ChatSenden.bereinigt(text)
         guard !cid.isEmpty, !t.isEmpty, FirebaseStart.an else { return }   // FirebaseStart.an schließt die Beispielreise aus
-        if Wortfilter.anstoessig(t) { await fehler(cid: cid, grund: Wortfilter.hinweis); return }
         // iOS lässt die App im Hintergrund nur kurz laufen: Zeit erbitten, bis Firestore bestätigt hat
         let zeit = Hintergrundzeit()
         defer { zeit.ende() }
         guard let ich = await angemeldet() else { await fehler(cid: cid, grund: "Nicht angemeldet."); return }
+        if Wortfilter.anstoessig(t) {
+            entwurfMerken(cid: cid, text: t, ich: ich)
+            await fehler(cid: cid, grund: Wortfilter.hinweis)
+            return
+        }
         let db = Firestore.firestore()
         let at = ChatLogik.jetztMs()
         let b = db.batch()
@@ -45,12 +49,28 @@ enum PushAntworten {
         do {
             try await b.commit()
         } catch {
-            await fehler(cid: cid, grund: "Bitte im Chat erneut versuchen.")
+            // der getippte Text darf nicht verloren gehen (Nachtprüfung 25.12.2026)
+            let da = entwurfMerken(cid: cid, text: t, ich: ich)
+            await fehler(cid: cid, grund: da ? "Dein Text steht als Entwurf im Chat." : "Bitte im Chat erneut versuchen.")
             return
         }
         // Antworten heißt gelesen (WhatsApp): eigene Lesestelle setzen, dann räumt PushAufraeumen den Chat weg
         try? await db.collection("chread").document(ich).setData(["m": [cid: at]], merge: true)
+        // geteilte Lesestelle mitziehen: der Chat gilt danach als gelesen, beim Öffnen schriebe sie niemand mehr und die andere
+        // Person behielte graue Haken (Nachtprüfung 25.12.2026). merge: die Lesezeiten `h` bleiben stehen
+        try? await db.collection("chats").document(cid).collection("rd").document(ich).setData(["r": at], merge: true)
         await entfernen(cid: cid)
+    }
+
+    /// nicht gesendete Antwort als Entwurf in den Chat legen, außer dort steht schon einer
+    @discardableResult
+    private static func entwurfMerken(cid: String, text: String, ich: String) -> Bool {
+        let alle = ChatEntwurf.alle(ich: ich)
+        guard (alle[cid]?.t ?? "").isEmpty, ChatModell.shared.offenerChat != cid else { return false }
+        let m = ChatModell.shared
+        if m.ich == ich { m.entwurf(cid, text: text, antwort: alle[cid]?.re) }
+        else if let neu = ChatEntwurf.mit(alle, cid: cid, text: text, antwort: alle[cid]?.re) { ChatEntwurf.speichern(neu, ich: ich) }
+        return true
     }
 
     /// angemeldete Person; beim Start im Hintergrund stellt Firebase die Anmeldung erst kurz danach her

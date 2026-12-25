@@ -1888,3 +1888,35 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 ## 25.12.2026 – Chat (iPhone), Nachtprüfung Teil 4
 - Nach einem Lesefehler von Firestore standen Chat-Liste, Stumm/Archiv und Lesestellen, bis man die Chat-Seite neu öffnete; dabei war die Liste kurz leer. Jetzt neue Anmeldung mit wachsendem Abstand (`ChatModell.neuVerbinden`), die Liste bleibt stehen. Nicht am Gerät nachgestellt.
 - Lesezeiten: ohne Netz überschrieb das Lesen die eigene Liste (`setData` ohne `merge`), wie im Web (dort im Test nachgestellt).
+
+## 25.12.2026 – Chat (iPhone), Nachtprüfung Teil 5 (per Durchsicht gefunden, nicht am Gerät nachgestellt)
+- Antwort aus der Mitteilung: Die geteilte Lesestelle `rd` fehlte. Der Chat galt danach als gelesen, beim Öffnen schrieb sie niemand mehr, die andere Person behielt graue Haken. Jetzt mitgeschrieben (merge).
+- Antwort aus der Mitteilung scheitert: Der Text war weg. Jetzt liegt er als Entwurf im Chat.
+- Abmelden: Zahl am App-Symbol und Mitteilungen des alten Kontos blieben stehen; ohne Netz blieb das Gerät bei Apple angemeldet. Jetzt räumt `PushAufraeumen.abgemeldet` auf und das Gerät meldet sich bei Apple ab.
+- Zahl am Symbol: kurz nach dem Start zählte jeder Chat als ungelesen, bis die Lesestellen geladen waren.
+- Gruppe anlegen brach ab, wenn sich eine Person nicht hinzufügen ließ (wie Web v1230).
+- Schnellantwort im Hinweis-Banner: ließ den Chat bei der anderen Person ungelesen (graue Haken), und eine angefangene Antwort war nach 20 s ohne Eingabe oder beim Wegwischen weg. Jetzt gilt der Chat als gelesen, das Banner bleibt bei angefangenem Text stehen, Wegwischen legt ihn als Entwurf in den Chat.
+- Nachricht aus dem Funkloch trug die Uhrzeit vom Tippen: hatte die andere Person inzwischen gelesen, kam sie dort ohne Zähler und mit blauen Haken an. Jetzt zählt der Zeitpunkt des Rausgehens (`spaetRaus`, wie Web `chSpaet`, dort mit zwei Sitzungen nachgestellt).
+- Runde Knöpfe im Chat reagierten nur auf dem dünnen Symbol, nicht auf der ganzen Fläche (`.buttonStyle(.plain)` ohne `contentShape`): „Nach unten“, „Fixiert“, Zurück in der Fotoansicht und rund 20 weitere. Beleg: Bilder des Nachtlaufs, der Tipp auf die Mitte geht durch; dieselbe Ursache wie bei „Gemerkt“ am 21.12. Jetzt `FlaechenStil`. Der nächste GitHub-Lauf muss es bestätigen.
+- Halten-Menü: bei sehr großer Schrift abgeschnitten; VoiceOver las den Verlauf dahinter und jede Zeile doppelt vor.
+- Sprachnachricht: Nach einem Anruf mittendrin zeigte die Blase weiter „läuft“; beim Abziehen der Kopfhörer lief sie laut über den Lautsprecher weiter. Jetzt hält sie in beiden Fällen an derselben Stelle an.
+
+## 25.12.2026 – Chat (Web), Nachtprüfung Teil 6 (v1230)
+- Plus-Bereich, PDF-Karte, Kontakt, geteilte Reise, Einmal-Ziffer: 16 Schriftangaben waren unwirksam (`font: … var(--f-ui,inherit)`, `inherit` ist in der Kurzform nicht erlaubt und `--f-ui` gab es nie). Sichtbar: „PDF“ ragte aus dem Symbol, Suchfeld unter 16 px (Safari zoomt beim Antippen). Jetzt `var(--f-body)`.
+- Gruppe anlegen: Ließ sich eine Person nicht hinzufügen, brach das Anlegen ab und meldete „nicht erstellt“, obwohl die Gruppe halb fertig in der Liste stand. Jetzt entsteht sie mit den übrigen und nennt, wer fehlt.
+- Entfernen/Verlassen nahm die Mitgliederliste von vor der Rückfrage; ging währenddessen jemand, lehnte der Server ab.
+- Test: „Messenger-Prüfung: Schriftgrößen im Plus-Bereich …“
+
+## 25.12.2026 – Chat (Web), Nachtprüfung Teil 7 (v1231)
+- Wer in einem Chat weit zurückgeblättert hatte, bekam danach bei jedem Öffnen und jeder neuen Nachricht den ganzen geladenen Verlauf neu gezeichnet (1.500 Nachrichten: rund 200 ms je Zeichnen am Rechner, am Handy deutlich mehr). Jetzt behält der Chat beim nächsten Öffnen die neuesten 100 bzw. alles ab der ersten ungelesenen (`chKurz`). Test: „weit zurückgeblätterter Chat …“.
+
+## 25.12.2026 – Chat (Web), Nachtprüfung Teil 8 (v1232)
+- Festgestellte Sprachaufnahme: Bei einem Anruf oder beim Wechsel aus der App lief die Uhr weiter; nach 2 Minuten ging die Aufnahme ungefragt raus, sofort beim Zurückkommen. Jetzt hält sie an (`vrHalt`), das Mikrofon wird frei, Senden oder Verwerfen entscheidet die Person; die Dauer zählt die Unterbrechung nicht mit.
+- Roter Aufnahmepunkt lag seit 17.12. am Rand der Leiste statt neben der Zeit, und der Punkt an der Abspielstelle blinkte: zwei Regeln für `.ch-vdot`. Die Aufnahme heißt jetzt `.ch-vrdot`.
+- Test: „Messenger-Prüfung: unterbrochene Aufnahme …“ (mit nachgebautem Mikrofon; echter Anruf nicht nachgestellt).
+- Schnellantwort im Banner (v1233): Die Lesezeit der beantworteten Nachricht fehlte, weil der Chat erst nach dem Senden als gelesen galt. Jetzt vorher.
+- Suche im Chat (v1233): Ein Treffer in einer Blase mit Foto oder Zitat ersetzte den ganzen Inhalt durch den Text, Foto, Zitat und Uhrzeit verschwanden bis zum nächsten Treffer. Kam eine neue Nachricht, war die Markierung weg. Jetzt markiert `chsMark` nur das Wort. Test: „Suche im Chat lässt Foto … stehen“.
+- Suche im Chat (v1234): Die Suchen-Taste und der Kalender sprangen im langen Verlauf nicht zum Treffer, der Chat blieb am Ende stehen (Schließen der Tastatur setzte die Lage danach neu). Jetzt erst Tastatur zu, dann springen (`chsBlur`).
+
+## 25.12.2026 – Chat (Web), Nachtprüfung Teil 9 (v1235), mit zwei Sitzungen gegen Firestore-Emulator und echte Regeln nachgestellt
+- Nachricht aus dem Funkloch trug die Uhrzeit vom Tippen. Hatte die andere Person inzwischen gelesen, kam sie dort ohne Zähler an und zeigte sofort blaue Haken, obwohl niemand sie gesehen hatte; die Übersicht sprang auf einen älteren Stand zurück. Jetzt setzt `chSpaet` nach später Bestätigung (ab 8 s) den Zeitpunkt des Rausgehens. Rest: Wird die App im Funkloch beendet, bleibt die alte Uhrzeit.

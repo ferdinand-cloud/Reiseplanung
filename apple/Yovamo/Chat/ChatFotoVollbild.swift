@@ -146,7 +146,7 @@ struct ChatFotoVollbild: View {
                     .frame(width: 44, height: 44)
                     .glassEffect(.regular.interactive(), in: .circle)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(FlaechenStil())
             .accessibilityLabel("Zurück")
             .accessibilityIdentifier("chat-foto-zurueck")
             Spacer(minLength: 0)
@@ -196,7 +196,7 @@ struct ChatFotoVollbild: View {
                             .frame(width: 44, height: 44)
                             .background(eigene == x ? Farbe.feld : .clear, in: .circle)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(FlaechenStil())
                     .accessibilityLabel(eigene == x ? "Reaktion \(x) entfernen" : "Mit \(x) reagieren")
                 }
                 Button { emojiOffen = true } label: {
@@ -204,7 +204,7 @@ struct ChatFotoVollbild: View {
                         .overlay(alignment: .topTrailing) { Image(systemName: "plus").font(.system(size: 9, weight: .bold)).offset(x: 4, y: -2) }
                         .frame(width: 44, height: 44)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(FlaechenStil())
                 .accessibilityLabel("Andere Reaktion")
             }
             .padding(.leading, 18)
@@ -254,6 +254,7 @@ struct ChatFotoVollbild: View {
                             .onTapGesture { withAnimation(Bewegung.bereich) { aktuell = x.id } }
                             .id(x.id)
                             .accessibilityLabel("Foto \((eintraege.firstIndex(of: x) ?? 0) + 1) von \(eintraege.count)")
+                            .accessibilityAddTraits(an ? [.isButton, .isSelected] : .isButton)
                     }
                 }
                 .padding(.horizontal, 180)
@@ -272,7 +273,7 @@ struct ChatFotoVollbild: View {
                 .frame(width: 52, height: 52)
                 .glassEffect(.regular.interactive(), in: .circle)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(FlaechenStil())
         .accessibilityLabel(name)
         .accessibilityIdentifier(id ?? name)
     }

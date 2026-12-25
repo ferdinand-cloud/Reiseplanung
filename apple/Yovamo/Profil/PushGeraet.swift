@@ -88,6 +88,9 @@ final class PushGeraet {
 
     /// Vor dem Abmelden: Kennung dieses Geräts entfernen, danach `fertig` (höchstens 2 s warten)
     func abmelden(fertig: @escaping @MainActor @Sendable () -> Void) {
+        // Apple stellt ab jetzt nichts mehr zu, auch wenn das Löschen der Kennung ohne Netz erst später klappt oder die Kennung bei
+        // diesem Start noch nicht da war; die nächste Anmeldung meldet das Gerät neu an (`registrieren`)
+        if FirebaseStart.an { UIApplication.shared.unregisterForRemoteNotifications() }
         guard FirebaseStart.an, let uid, let k = kennung, Auth.auth().currentUser?.uid == uid else {
             self.uid = nil; gespeichert = nil; fertig(); return
         }

@@ -245,7 +245,7 @@ struct ReiseTeilenListe: View {
                             .foregroundStyle(Farbe.akzent)
                             .padding(.horizontal, 16).padding(.vertical, 8)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(FlaechenStil())
                     .accessibilityIdentifier("chat-plus-reisen-zurueck")
                     ReiseTeilenRolleSeite(kopf: k, ich: ich, chatMitglieder: chatMitglieder, name: name, einladen: einladen, senden: senden)
                 }

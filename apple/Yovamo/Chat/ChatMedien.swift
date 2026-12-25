@@ -486,7 +486,31 @@ final class SprachSpieler: NSObject, AVAudioPlayerDelegate {
     /// Anhalten/Weiter für die laufende Nachricht (Blase und Leiste oben)
     func pauseUmschalten() {
         guard let s = spieler else { return }
-        if s.isPlaying { s.pause(); spielt = false; zeit = s.currentTime } else { s.play(); spielt = true; mitlaufen() }
+        if s.isPlaying { anhalten(); return }
+        Task {
+            // nach einem Anruf ist die Sitzung nicht mehr aktiv: erst wieder holen, dann an derselben Stelle weiter
+            try? await TonSitzung.aktivieren(.playback, modus: .spokenAudio)
+            guard spieler === s, !s.isPlaying else { return }   // inzwischen gestoppt oder andere Nachricht
+            spielt = s.play()
+            mitlaufen()
+        }
+    }
+
+    private func anhalten() {
+        guard let s = spieler else { return }
+        s.pause()
+        spielt = false
+        zeit = s.currentTime
+    }
+
+    /// Kopfhörer abgezogen oder getrennt: anhalten statt laut über den Lautsprecher weiterzuspielen (Apples Vorgabe für Wiedergabe)
+    override private init() {
+        super.init()
+        NotificationCenter.default.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { n in
+            let grund = (n.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt).flatMap(AVAudioSession.RouteChangeReason.init(rawValue:))
+            guard grund == .oldDeviceUnavailable else { return }
+            MainActor.assumeIsolated { SprachSpieler.shared.anhalten() }
+        }
     }
 
     func springen(anteil: Double) {
@@ -500,6 +524,8 @@ final class SprachSpieler: NSObject, AVAudioPlayerDelegate {
         takt = Task { [weak self] in
             while !Task.isCancelled {
                 guard let self, self.spielt, let s = self.spieler else { return }
+                // vom System angehalten (Anruf, Siri, andere App): Symbol auf „Abspielen“, Stelle bleibt
+                guard s.isPlaying else { self.spielt = false; return }
                 self.zeit = s.currentTime
                 try? await Task.sleep(for: .milliseconds(50))
             }
