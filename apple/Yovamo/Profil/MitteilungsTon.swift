@@ -6,10 +6,15 @@ import AudioToolbox
 // Deshalb bringt die App ihre Töne selbst mit (apple/Yovamo/Toene/, Apple: caf, Linear PCM/IMA4, unter 30 s) und der
 // Server setzt aps.sound je Gerät (functions/lib/apns-logik.js › TOENE, Feld push/{uid}/ios/{kennung}.ton, Regeln (28)).
 // Standard ist der Esel „I-A“ (Ferdinand 24.12.2026: „vorausgewählt als Standard“). Herzen kommen weiter ohne Ton.
+// Je Chat: Chat-Info › Mitteilungston (ChatTonSeite, chcfg/{uid}/c/{chat}.ton) geht vor dem Ton des Geräts.
+// Wal, Drache, Biber (25.12.2026): selbst erzeugt (Klangsynthese, tools/toene/synth.py), keine fremden Rechte.
 // Quelle des Esels: Freesound 157763 „A donkey is braying in his enclosure, in south of France“ von Felix Blume, CC0.
 
 nonisolated enum MitteilungsTon: String, CaseIterable, Identifiable {
     case esel
+    case wal
+    case drache
+    case biber
     case std
 
     var id: String { rawValue }
@@ -19,6 +24,9 @@ nonisolated enum MitteilungsTon: String, CaseIterable, Identifiable {
     var name: String {
         switch self {
         case .esel: "Esel „I-A“"
+        case .wal: "Wal"
+        case .drache: "Drache"
+        case .biber: "Biber"
         case .std: "iPhone-Standard"
         }
     }
@@ -26,19 +34,22 @@ nonisolated enum MitteilungsTon: String, CaseIterable, Identifiable {
     var unter: String {
         switch self {
         case .esel: "Standard in Yovamo"
+        case .wal: "Walgesang unter Wasser"
+        case .drache: "Grollen und Feuerstoß"
+        case .biber: "Knabbern und Platsch"
         case .std: "Der übliche Ton des iPhones"
         }
     }
 
     var symbol: String {
         switch self {
-        case .esel: "music.note"
+        case .esel, .wal, .drache, .biber: "music.note"
         case .std: "bell"
         }
     }
 
     /// Datei im App-Bundle (nil = Ton des Systems)
-    var datei: String? { self == .esel ? "esel.caf" : nil }
+    var datei: String? { self == .std ? nil : rawValue + ".caf" }
 
     static var gewaehlt: MitteilungsTon {
         get { UserDefaults.standard.string(forKey: schluessel).flatMap(MitteilungsTon.init(rawValue:)) ?? standard }
@@ -61,6 +72,57 @@ enum TonProbe {
         ids[datei] = id
         AudioServicesPlayAlertSound(id)
     }
+}
+
+/// Chat-Info › Mitteilungston: eigener Ton für diesen Chat (chcfg/{uid}/c/{chat}.ton, geht vor dem Gerät; leer = wie eingestellt)
+struct ChatTonSeite: View {
+    let modell: ChatModell
+    let cid: String
+
+    var body: some View {
+        let wahl = modell.chat(cid).map { modell.einstellung($0).ton } ?? ""
+        List {
+            Section {
+                zeile(titel: "Wie in den Einstellungen", unter: MitteilungsTon.gewaehlt.name, symbol: "gearshape", gewaehlt: wahl.isEmpty, id: "chatton-standard") {
+                    modell.einstellen(cid, ["ton": nil])
+                    TonProbe.spielen(MitteilungsTon.gewaehlt)
+                }
+            }
+            Section {
+                ForEach(MitteilungsTon.allCases) { t in
+                    zeile(titel: t.name, unter: t.unter, symbol: t.symbol, gewaehlt: wahl == t.rawValue, id: "chatton-" + t.rawValue) {
+                        modell.einstellen(cid, ["ton": t.rawValue])
+                        TonProbe.spielen(t)
+                    }
+                }
+            } footer: {
+                Text("Gilt für Push-Mitteilungen aus diesem Chat auf allen deinen iPhones. Antippen spielt den Ton.")
+            }
+        }
+        .navigationTitle("Mitteilungston")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func zeile(titel: String, unter: String, symbol: String, gewaehlt: Bool, id: String, aktion: @escaping () -> Void) -> some View {
+        Button(action: aktion) {
+            HStack(spacing: 10) {
+                EinstellungsZeile(titel: titel, symbol: symbol, unter: unter)
+                Spacer(minLength: 4)
+                if gewaehlt {
+                    Image(systemName: "checkmark").font(.system(size: 15, weight: .semibold)).foregroundStyle(Farbe.akzent)
+                }
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(id)
+        .accessibilityAddTraits(gewaehlt ? .isSelected : [])
+    }
+}
+
+extension MitteilungsTon {
+    /// Anzeige für die Chat-Info: eigener Ton des Chats oder „Standard“
+    static func chatName(_ ton: String) -> String { MitteilungsTon(rawValue: ton)?.name ?? "Standard" }
 }
 
 /// Einstellungen › Mitteilungen › Ton: Auswahl mit Haken, Antippen spielt den Ton und speichert ihn fürs Gerät

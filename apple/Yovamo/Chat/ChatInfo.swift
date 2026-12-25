@@ -31,7 +31,7 @@ struct ChatInfo: View {
     @Environment(\.reiseAufKarte) private var aufKarte
     /// Alle Unterseiten als Ziel statt Ansichts-Link (NavigationLink { … }): im Chat-Stapel mit Pfad poppt SwiftUI sonst
     /// beim nächsten Wert-Push (z. B. Profil) alle Ansichts-Ziele und schiebt neu (Apple „Understanding the navigation stack“, 16.12.2026)
-    private enum KopfZiel: Hashable { case suchen, orte, profil(String), geteilt(ChatGeteiltSeite.Reiter), markiert, design, reisen, umfragen, reise(ReiseKopf, ReiseWeg?) }
+    private enum KopfZiel: Hashable { case suchen, orte, profil(String), geteilt(ChatGeteiltSeite.Reiter), markiert, design, ton, reisen, umfragen, reise(ReiseKopf, ReiseWeg?) }
     @FocusState private var nameFokus: Bool
     private var sicherheit: Sicherheit { .shared }
     private var freunde: FreundeModell { .shared }
@@ -66,6 +66,8 @@ struct ChatInfo: View {
             Section {
                 // Favorit ist seit 20.12.2026 ein Kreis oben (statt Orte-Karte, Ferdinand IMG_3573) – keine Zeile mehr
                 zeile("paintbrush", "Chat-Design", aussehen.name) { .design }
+                // eigener Mitteilungston je Chat (Ferdinand 25.12.2026), wie WhatsApp „Benachrichtigungston“
+                zeile("music.note", "Mitteilungston", MitteilungsTon.chatName(modell.einstellung(c).ton)) { .ton }
             }
 
             if c.istReisechat, let reise {
@@ -147,6 +149,7 @@ struct ChatInfo: View {
             case .profil(let u): FremdesProfil(uid: u, ich: modell.ich)
             case .geteilt(let r): ChatGeteiltSeite(titel: titel(c), geteilt: geteilt, modell: modell, start: r, springen: springen)
             case .design: ChatDesignSeite(modell: modell, cid: cid)
+            case .ton: ChatTonSeite(modell: modell, cid: cid)
             case .reisen: ChatReisenSeite(reisen: ChatInfo.gemeinsameReisen(c, ich: modell.ich, reisen: reisen))
             case .umfragen: ChatUmfragenSeite(umfragen: geteilt.umfragen, springen: springen)
             case .markiert: ChatMarkiertSeite(nachrichten: geteilt.markiert, cid: cid, modell: modell, springen: springen)
