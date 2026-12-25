@@ -7,3 +7,4 @@ Entschieden: 25.12.2026 – A Weiche Folge (kein Zipfel, Ecken zeigen die Folge,
 
 Prüfen: Web-App im Chat: Blasen ohne Zipfel, in einer Folge kleine Ecken zur Absenderseite, Uhrzeit und Häkchen in jeder eigenen Blase (auch auf Fotos, Sprachnachrichten, im Dunkelmodus und mit eigenem Chat-Design) · v1253
 iPhone-App: gleicher Stand in Build 1006 (main 847e2edd). Schrift auf der eigenen Blase im Dunkelmodus wird noch kräftiger, kommt mit dem Build danach.
+Prüfen: Chat-Info › Chat-Design › Meine Sprechblasen: alle Farben etwas dunkler, weiße Schrift gut lesbar (Wahl „Dunklerer Ton“) · v1257; iPhone folgt mit dem nächsten Build.
