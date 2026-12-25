@@ -55,9 +55,12 @@ struct ZeitMitHaken: View {
     }
 }
 
+/// App-Farbe außerhalb von ChatAussehen holen (dort verdeckt ChatAussehen.Farbe das App-enum Farbe, siehe ChatInfoSeiten)
+private var yovamoHakenAufAkzent: Color { Farbe.hakenAufAkzent }
+
 extension ChatAussehen {
     /// Gelesen-Häkchen auf der eigenen Blase: hellblau; die Standardblase ist im dunklen Design hell, dort tiefblau
-    var hakenGelesen: Color { blase.hex.isEmpty ? Farbe.hakenAufAkzent : Color(hex: 0xA6E1FF) }
+    var hakenGelesen: Color { blase.hex.isEmpty ? yovamoHakenAufAkzent : Color(hex: 0xA6E1FF) }
 }
 
 /// Stapel, dessen Breite dem breitesten Inhalt folgt (höchstens der angebotenen Breite) und der alle Teile auf diese
