@@ -119,7 +119,7 @@ final class PushGeraet {
             t.disablesAnimations = true
             withTransaction(t) { ChatHinweis.shared.offen = .init(id: chat) }
         } else {
-            MitteilungenModell.shared.oeffnen += 1
+            MitteilungenModell.shared.seiteOeffnen()
         }
     }
 }
@@ -151,17 +151,31 @@ final class PushAppDelegate: NSObject, UIApplicationDelegate, UNUserNotification
         completionHandler(chat ? [] : [.banner, .list, .sound])
     }
 
-    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+    // Bewusst die Fassung MIT completionHandler, nicht `async`: Bei der async-Fassung meldet Swift das Ende auf irgendeinem
+    // Hintergrund-Thread an iOS, UIKit verlangt dafür den Haupt-Thread („Call must be made on main thread“) und beendet die App
+    // (Absturz beim Antippen einer Mitteilung, 25.12.2026, FALLEN 3). Deshalb hier `fertig` immer auf dem MainActor.
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                            withCompletionHandler completionHandler: @escaping () -> Void) {
         let info = response.notification.request.content.userInfo
         let go = info["go"] as? String ?? ""
         let cid = info["cid"] as? String ?? ""
         let aktion = response.actionIdentifier
-        if aktion == PushAntworten.antworten {
-            // Antwort aus der Mitteilung (App bleibt im Hintergrund); iOS wartet, bis diese Methode fertig ist
-            let text = (response as? UNTextInputNotificationResponse)?.userText ?? ""
-            await PushAntworten.senden(cid: cid, text: text)
-        } else if aktion == UNNotificationDefaultActionIdentifier {
-            await PushGeraet.shared.oeffnen(go: go, cid: cid)
+        let text = (response as? UNTextInputNotificationResponse)?.userText ?? ""
+        Self.verarbeiten(aktion: aktion, go: go, cid: cid, text: text, fertig: Fertig(melden: completionHandler))
+    }
+
+    /// Rückmeldung an iOS; wird nur auf dem MainActor ausgelöst (siehe `verarbeiten`)
+    nonisolated struct Fertig: @unchecked Sendable { let melden: () -> Void }
+
+    nonisolated static func verarbeiten(aktion: String, go: String, cid: String, text: String, fertig: Fertig) {
+        Task { @MainActor in
+            if aktion == PushAntworten.antworten {
+                // Antwort aus der Mitteilung (App bleibt im Hintergrund); iOS wartet, bis `fertig` gemeldet ist
+                await PushAntworten.senden(cid: cid, text: text)
+            } else if aktion == UNNotificationDefaultActionIdentifier {
+                PushGeraet.shared.oeffnen(go: go, cid: cid)
+            }
+            fertig.melden()
         }
     }
 }

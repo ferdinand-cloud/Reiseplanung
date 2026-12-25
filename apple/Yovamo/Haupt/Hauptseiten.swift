@@ -118,7 +118,13 @@ struct Hauptseiten: View {
         })
         .mitteilungen(uid: uid, email: konto.email, reisen: reisen.reisen)
         // Hinweis einer neuen Mitteilung angetippt (Web frToast „Ansehen“): ins Profil, dort öffnen sich die Mitteilungen
-        .onChange(of: MitteilungenModell.shared.oeffnen) { reiter = .profil }
+        .onChange(of: MitteilungenModell.shared.oeffnen, initial: true) { alt, neu in
+            // initial (alt == neu): nur beim Start durch Antippen einer Push-Mitteilung; der zuletzt offene Reiter darf danach nicht
+            // mehr dazwischenkommen
+            guard alt != neu || MitteilungenModell.shared.oeffnenOffen else { return }
+            reiterNachStart = nil
+            reiter = .profil
+        }
         // „Dort weiter, wo ich aufgehört habe“ (Web rp-last): Reiter merken und nach kurzer Pause wieder öffnen
         .onChange(of: phase) { _, p in if p == .background { let r = reiter.rawValue; LetzteLage.merken { $0.reiter = r } } }
         // Rundgang (Rundgang/RundgangModell.swift): einmal nach der ersten Anmeldung; danach „Erste Reise anlegen“ bzw. zurück zur Hilfe
@@ -129,6 +135,7 @@ struct Hauptseiten: View {
         .sheet(isPresented: $neueReise) { NeueReiseBlatt(uid: uid) { _ in neueReise = false } }
         .onAppear {
             if RundgangModell.shared.danach != nil || neueReise { return }   // Rundgang bestimmt den Reiter
+            if MitteilungenModell.shared.oeffnenOffen { reiter = .profil; return }   // Start durch eine Push-Mitteilung
             guard let r = LetzteLage.beimStart?.reiter.flatMap(Reiter.init(rawValue:)), r != .suche else { return }
             // Karte vorladen wie die Web-App (dort steht die Karte immer): unter dem Logo-Start bleibt der Kartenreiter
             // gewählt, damit Apple ihn einmal aufbaut (Stil, Kacheln, Reise); erst wenn das Logo geht, der zuletzt offene Reiter

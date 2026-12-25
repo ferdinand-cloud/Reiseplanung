@@ -265,7 +265,13 @@ final class MitteilungenModell {
     /// kurzer Hinweis oben für eine neue Mitteilung (Web frToast), nil = keiner
     var hinweis: Mitteilung?
     /// Zähler: Hinweis angetippt (Web frToast „Ansehen“ → ntgo) – Hauptseiten wechseln ins Profil, das Profil öffnet die Mitteilungen
-    var oeffnen = 0
+    private(set) var oeffnen = 0
+    /// Öffnen steht noch aus: Beim Start durch Antippen einer Push-Mitteilung (oder wenn das Profil noch nie offen war) gibt es die
+    /// Profilseite noch nicht, `onChange(of: oeffnen)` käme dort nie an. Das Profil holt es beim Erscheinen nach und löscht es.
+    @ObservationIgnored private(set) var oeffnenOffen = false
+    func seiteOeffnen() { oeffnenOffen = true; oeffnen += 1 }
+    /// einmal abholen (Profilseite)
+    func oeffnenAbholen() -> Bool { defer { oeffnenOffen = false }; return oeffnenOffen }
     /// Mitteilung, deren Inhalt die Mitteilungen-Seite gleich öffnen soll (Hinweis angetippt, Ferdinand 18.12.2026 „öffnet den Inhalt“)
     var zuOeffnen: String?
     @ObservationIgnored private var startZeit: Double = Date().timeIntervalSince1970 * 1000
@@ -352,7 +358,7 @@ struct MitteilungHinweis: View {
                 .glassEffect(.regular.interactive(), in: Capsule())
                 .padding(.horizontal, 16)
                 // Tipp = ansehen (Web frToast „Ansehen“), nach oben wischen = nur schließen
-                .onTapGesture { modell.zuOeffnen = m.id; modell.oeffnen += 1; schliessen() }
+                .onTapGesture { modell.zuOeffnen = m.id; modell.seiteOeffnen(); schliessen() }
                 .gesture(DragGesture(minimumDistance: 8).onEnded { if $0.translation.height < -10 { schliessen() } })
                 .transition(.move(edge: .top).combined(with: .opacity))
                 .task(id: m.id) {
