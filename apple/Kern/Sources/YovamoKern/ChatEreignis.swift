@@ -55,4 +55,12 @@ public struct ChatEreignis: Sendable, Hashable {
         guard !emoji.isEmpty, !m.von.isEmpty, m.von != ich, !ich.isEmpty else { return nil }
         return ["k": Art.reaktion.rawValue, "from": ich, "to": m.von, "at": at, "mid": m.id, "e": emoji, "t": ausschnitt(m)]
     }
+
+    /// Felder für `chats/{cid}.ev` beim Abstimmen (wie Web `chVote`): nur mit gesetzter Stimme und an die Person, die gefragt hat
+    public static func stimme(zu m: ChatNachricht, antworten: [String], ich: String, at: Int64) -> [String: Any]? {
+        guard let u = m.umfrage, !antworten.isEmpty, !m.von.isEmpty, m.von != ich, !ich.isEmpty else { return nil }
+        let namen = u.antworten.filter { antworten.contains($0.schluessel) }.map(\.text).filter { !$0.isEmpty }.joined(separator: ", ")
+        return ["k": Art.stimme.rawValue, "from": ich, "to": m.von, "at": at, "mid": m.id,
+                "t": String(u.frage.prefix(80)), "o": String(namen.prefix(80))]
+    }
 }

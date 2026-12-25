@@ -422,6 +422,21 @@ public enum ChatLogik {
         return alt.filter { $0.at < erste.at && !ids.contains($0.id) } + neu
     }
 
+    /// Lücke zwischen dem bekannten Verlauf und dem neuen Fenster (Nachtprüfung 25.12.2026): kamen seit dem letzten Öffnen
+    /// mehr als `seite` Nachrichten, fehlt der Teil dazwischen. Grenzen (beide ausgeschlossen) der fehlenden Nachrichten, nil = keine Lücke.
+    public static func luecke(alt: [ChatNachricht], neu: [ChatNachricht], seite: Int = seite) -> (nach: Int64, vor: Int64)? {
+        guard neu.count >= seite, let erste = neu.first, let letzte = alt.map(\.at).max(), letzte < erste.at else { return nil }
+        return (letzte, erste.at)
+    }
+
+    /// Nachricht für mich noch zu sehen? (nicht „Für mich gelöscht“, nicht vor „Chat leeren“, nicht für alle gelöscht) – Suche der Übersicht
+    public static func sichtbar(_ m: ChatNachricht, _ e: ChatEinstellung) -> Bool {
+        !m.geloescht && !e.verborgen.contains(m.id) && !(e.geleert > 0 && m.at <= e.geleert)
+    }
+
+    /// Stehen über der ältesten geladenen Nachricht noch sichtbare? Nach „Chat leeren“ liegt davor nichts mehr – kein Ladekreis
+    public static func aeltereSichtbar(aelteste: Int64, geleert: Int64) -> Bool { geleert <= 0 || aelteste > geleert }
+
     /// Suche in der Übersicht: Name, Gruppenname oder Mitglied enthält den Suchtext (Akzente egal)
     public static func passt(_ text: String, suche: String) -> Bool {
         let q = suche.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "@", with: "")

@@ -308,6 +308,7 @@ struct ChatVollBild: View {
     @Binding var gezoomt: Bool
     var tipp: (() -> Void)? = nil
     @State private var gross: UIImage?
+    @State private var fehlt = false
 
     var body: some View {
         ZStack {
@@ -321,7 +322,15 @@ struct ChatVollBild: View {
                     if let v = ChatBilder.shared.vorschau(bild.vorschau) {
                         Image(uiImage: v).resizable().scaledToFit().blur(radius: 6)
                     }
-                    ProgressView().tint(.white)
+                    // nicht ladbar (kein Netz, Datei weg): sagen statt endlos drehen; erneutes Öffnen versucht es wieder
+                    if fehlt {
+                        Text("Foto ließ sich nicht laden")
+                            .font(.footnote).foregroundStyle(.white)
+                            .padding(.horizontal, 14).padding(.vertical, 8)
+                            .background(.black.opacity(0.55), in: .capsule)
+                    } else {
+                        ProgressView().tint(.white)
+                    }
                 }
                 .contentShape(.rect)
                 .onTapGesture { tipp?() }
@@ -331,7 +340,9 @@ struct ChatVollBild: View {
         .task(id: bild.id) {
             // Vorschau/Oberflächentests ohne Firebase: Vorschaubild als großes Bild (zoombar)
             guard FirebaseStart.an else { gross = ChatBilder.shared.vorschau(bild.vorschau); return }
+            fehlt = false
             gross = await ChatBilder.shared.gross(cid: cid, foto: bild.id, imSpeicher: bild.imSpeicher)
+            if !Task.isCancelled { fehlt = gross == nil }
         }
     }
 }
@@ -447,6 +458,7 @@ final class SprachSpieler: NSObject, AVAudioPlayerDelegate {
             return
         }
         stopp()
+        fehler[nachricht] = nil
         laedt = nachricht
         Task {
             defer { if laedt == nachricht { laedt = nil } }
@@ -495,7 +507,9 @@ final class SprachSpieler: NSObject, AVAudioPlayerDelegate {
     }
 
     func stopp() {
-        spieler?.stop()
+        laedt = nil
+        // Sitzung nur freigeben, wenn etwas lief: andere Apps (Musik) spielen dann weiter
+        if spieler != nil { spieler?.stop(); TonSitzung.beenden() }
         spieler = nil
         takt?.cancel()
         zeit = 0
@@ -534,7 +548,12 @@ final class SprachSpieler: NSObject, AVAudioPlayerDelegate {
     }
 
     nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+        let ende = ObjectIdentifier(player)
         Task { @MainActor in
+            // inzwischen läuft eine andere Nachricht: deren Zustand nicht zurücksetzen
+            guard let s = self.spieler, ObjectIdentifier(s) == ende else { return }
+            self.spieler = nil
+            TonSitzung.beenden()
             self.spielt = false
             self.aktuell = nil
             self.chat = nil

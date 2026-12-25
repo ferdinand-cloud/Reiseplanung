@@ -149,19 +149,22 @@ function cxPhotoObj(tid, ph){ var t = S.trips[tid], pid = "", ps = (t && t.photo
   var p = pid && t.places[pid]; if(!p) return Promise.resolve(null);
   var o = {ph:ph, pid:pid, gid:gidFor(tid), n:p.n, c:p.c, trip:t.name||""};
   return recThumb(ph).then(function(th){ if(th) o.th = th; return o; }, function(){ return o; }); }
+// Vorschaubild lädt noch: ein zweiter Tipp schickt nicht noch einmal, und nach einem Chatwechsel geht nichts in den falschen Chat (Nachtprüfung 25.12.2026)
+function cxSendOnce(pr, none){ if(!chOpen || CX.snd===chOpen) return; var cid = CX.snd = chOpen, end = function(){ if(CX.snd===cid) CX.snd = ""; };
+  pr.then(function(o){ end(); if(chOpen!==cid) return; if(!o){ toast(none, false); return; } cxClose(); cxSendObj(o); }, function(){ end(); if(chOpen===cid) toast(none, false); }); }
 function cxClick(e){ var t = e.target.closest && e.target.closest("[data-cp]"); if(!t) return; var a = t.getAttribute("data-cp");
   if(a==="x"){ cxClose(); return; }
   if(a==="tab-ph" || a==="tab-pl"){ var k = a.slice(4); if(k!==CX.tab){ CX.tab = k; cxFill(); } return; }
   if(a==="cam" && chNurText()){ chTxtHinweis(); return; }   // Speicherkonzept 17.12.2026 (08k): Kamera-Fotos nur in der App
-  if(a==="sendph"){ cxPhotoObj(t.getAttribute("data-trip"), t.getAttribute("data-ph")).then(function(o){ if(!o){ toast("Foto nicht gefunden", false); return; } cxClose(); cxSendObj(o); }); return; }
-  if(a==="sendpl"){ var tid = t.getAttribute("data-trip"), pid = t.getAttribute("data-pid"); chPlaceFrom(tid, pid).then(function(o){ if(!o){ toast("Ort nicht gefunden", false); return; } cxClose(); cxSendObj(o); }); return; }
+  if(a==="sendph"){ cxSendOnce(cxPhotoObj(t.getAttribute("data-trip"), t.getAttribute("data-ph")), "Foto nicht gefunden"); return; }
+  if(a==="sendpl"){ var tid = t.getAttribute("data-trip"), pid = t.getAttribute("data-pid"); cxSendOnce(chPlaceFrom(tid, pid), "Ort nicht gefunden"); return; }
   if(a==="ph" || a==="pl"){ cxSet(2, {tab:a}); return; }
   if(a==="cam"){ $("cpCam").click(); return; }
   if(a==="poll"){ var rc = CH.byId[chOpen] && CH.byId[chOpen].trip; cxClose(); if(rc) rcSlotPollAsk(); else chPollNew(); return; }
   if(a==="live"){ cxClose(true); cxLive(); return; }
   if(a==="trip"){ cxSet(2, {tab:"tr"}); return; }
   if(a==="sendtr"){ cxTripAsk(t.getAttribute("data-trip")); return; }
-  if(a==="contact"){ CX.cq = ""; CX.cres = []; cxSet(2, {tab:"ct"}); return; }
+  if(a==="contact"){ CX.cq = ""; CX.cres = []; CX.cqd = ""; CX.cbusy = false; cxSet(2, {tab:"ct"}); return; }
   if(a==="sendct"){ cxCtSend(t.getAttribute("data-u"), t.getAttribute("data-n")); return; }
   if(a==="doc"){ $("cpDoc").click(); return; } }
 /* ---------- Reise teilen (Ferdinand 09.12.2026): alle Reisen, in denen ich mitreise; beim Teilen wählen: nur ansehen · als Beobachter · als Mitreisende einladen.
@@ -332,9 +335,11 @@ function chDocOpen(k){ var d = CHDOC[k], cid = chOpen; if(!d || !cid) return; va
   cp.innerHTML = "<div class=\"pop-card ch-pdf\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Dokument\"><div class=\"pop-head\"><button type=\"button\" class=\"ch-pdfsh\" data-act=\"chdocshare\" aria-label=\"Teilen oder sichern\" disabled>"+ic("share")+"</button><h4>"+esc(d.n || "Dokument")+"</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>"+
     "<div class=\"ch-pdfb\" id=\"chPdfB\"><p class=\"note cp-none\">PDF wird geladen …</p></div></div>";
   cp.hidden = false; CXPDF.n = d.n || "Dokument.pdf"; CXPDF.blob = null;
-  Promise.all([chDocLoad(cid, d), cxPdfLib()]).then(function(a){ CXPDF.blob = a[0]; var sb = cp.querySelector(".ch-pdfsh"); if(sb) sb.disabled = false;
-    return a[0].arrayBuffer().then(function(buf){ return a[1].getDocument({data:new Uint8Array(buf), isEvalSupported:false, standardFontDataUrl:cxPdfBase()+"pdfjs/standard_fonts/", cMapUrl:cxPdfBase()+"pdfjs/cmaps/", cMapPacked:true}).promise; }); }).then(function(pdf){ CXPDF.doc = pdf; cxPdfPages(pdf); },
-    function(e){ var b = $("chPdfB"); if(b) b.innerHTML = "<p class=\"note cp-none\">Das PDF konnte nicht geladen werden"+((e && e.code)==="storage/object-not-found" ? " (gelöscht)" : "")+".</p>"; }); }
+  // schon geschlossen oder inzwischen ein anderes PDF offen: spätes Ergebnis verwerfen, sonst zeigte und teilte der Bereich das falsche Dokument
+  var karte = cp.firstElementChild, weg = function(){ return cp.hidden || cp.firstElementChild!==karte; };
+  Promise.all([chDocLoad(cid, d), cxPdfLib()]).then(function(a){ if(weg()) return null; CXPDF.blob = a[0]; var sb = cp.querySelector(".ch-pdfsh"); if(sb) sb.disabled = false;
+    return a[0].arrayBuffer().then(function(buf){ return a[1].getDocument({data:new Uint8Array(buf), isEvalSupported:false, standardFontDataUrl:cxPdfBase()+"pdfjs/standard_fonts/", cMapUrl:cxPdfBase()+"pdfjs/cmaps/", cMapPacked:true}).promise; }); }).then(function(pdf){ if(!pdf || weg()) return; CXPDF.doc = pdf; cxPdfPages(pdf); },
+    function(e){ if(weg()) return; var b = $("chPdfB"); if(b) b.innerHTML = "<p class=\"note cp-none\">Das PDF konnte nicht geladen werden"+((e && e.code)==="storage/object-not-found" ? " (gelöscht)" : "")+".</p>"; }); }
 function cxPdfPages(pdf){ var b = $("chPdfB"); if(!b) return; var w = Math.min(b.clientWidth || innerWidth, 900), h = "";
   for(var i = 1; i <= pdf.numPages; i++) h += "<div class=\"ch-pdfp\" data-pg=\""+i+"\" style=\"aspect-ratio:1/1.414\"><canvas></canvas></div>";
   b.innerHTML = h; if(CXPDF.io) CXPDF.io.disconnect();

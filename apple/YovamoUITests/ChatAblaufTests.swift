@@ -797,6 +797,22 @@ final class ChatAblaufTests: XCTestCase {
         XCTAssertEqual(ziel.frame.midY, mitte, accuracy: app.frame.height * 0.25, "fixierte Nachricht steht nicht mittig")
     }
 
+    /// „Tippt …“ wie WhatsApp (Ferdinand 25.12.2026): schreibt der andere, steht unten im Verlauf eine Blase mit drei Punkten,
+    /// unter der letzten Nachricht, links wie fremde Nachrichten
+    @MainActor func testTipptBlaseUntenImVerlauf() {
+        app = XCUIApplication()
+        app.launchArguments = ["-vorschau", "chat-tippt"]
+        app.launch()
+        XCTAssertTrue(eingabe.waitForExistence(timeout: 10), "Chat öffnet nicht")
+        let blase = app.descendants(matching: .any)["chat-tippt"].firstMatch
+        XCTAssertTrue(blase.waitForExistence(timeout: 4), "Blase mit drei Punkten fehlt")
+        sleep(1)
+        bild("tippt-1-blase")
+        XCTAssertTrue(blase.isHittable, "Blase steht nicht im Bild")
+        XCTAssertLessThan(blase.frame.maxY, eingabe.frame.minY + 1, "Blase liegt unter der Eingabe")
+        XCTAssertLessThan(blase.frame.midX, app.frame.midX, "Blase steht nicht links (fremd)")
+    }
+
     /// Hochscrollen bis an den Anfang lädt ältere Nachrichten: was man gerade liest, bleibt stehen (kein Sprung)
     @MainActor func testAeltereLadenOhneSprung() {
         starten()

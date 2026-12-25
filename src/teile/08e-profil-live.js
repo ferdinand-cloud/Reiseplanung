@@ -7,9 +7,9 @@
    bei geändertem Namen, gelöschtem Konto oder Creator-Status werden die offenen Ansichten einmal neu gezeichnet. ---------- */
 var PFL = {s:{}, t:0, max:200, tm:0, cr:false};
 function pfWatch(u){
-  if(!u || u==="_" || typeof u!=="string" || !fbDb || !acct.user) return; var e = PFL.s[u]; if(e){ e.at = ++PFL.t; return; }
+  if(!u || u==="_" || typeof u!=="string" || !fbDb || !acct.user) return; var e = PFL.s[u]; if(e && !(e.err && Date.now() - e.err > 300000)){ e.at = ++PFL.t; return; }   // nach einem Lesefehler ist der Zuhörer tot: frühestens nach 5 min neu
   e = PFL.s[u] = {at:++PFL.t, un:null};
-  try { e.un = fbDb.collection("profiles").doc(u).onSnapshot(function(d){ if(PFL.s[u]!==e) return; pfGot(u, d.exists ? d.data() : null); }, function(){ e.un = null; }); } catch(x){ e.un = null; }
+  try { e.un = fbDb.collection("profiles").doc(u).onSnapshot(function(d){ if(PFL.s[u]!==e) return; pfGot(u, d.exists ? d.data() : null); }, function(){ e.un = null; e.err = Date.now(); }); } catch(x){ e.un = null; }
   pfTrim();
 }
 function pfTrim(){ var K = Object.keys(PFL.s); if(K.length <= PFL.max) return;

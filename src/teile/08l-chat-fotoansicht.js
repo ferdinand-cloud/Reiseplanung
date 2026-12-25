@@ -29,7 +29,9 @@ function chFvSprung(){ var x = chFvCur(), g = CHGAL; if(!x || !g || x.m.id===g.o
   var box = $("chMsgs"), e = box && box.querySelector(".ch-msg[data-mid=\""+x.m.id+"\"]"); if(!e) return;
   var br = box.getBoundingClientRect(), r = e.getBoundingClientRect(), pt = parseFloat(getComputedStyle(box).paddingTop) || 0, vis = box.clientHeight - pt;
   box.scrollTop = Math.max(0, box.scrollTop + r.top - br.top - pt - (vis - Math.min(r.height, vis)) / 2); }
-function chFvCur(){ var g = CHGAL; if(!g || !g.o.fv) return null; var k = g.list[g.i]; return g.o.fv.filter(function(x){ return x.key===k; })[0] || null; }
+function chFvCur(){ var g = CHGAL; if(!g || !g.o.fv) return null; var k = g.list[g.i]; var x = g.o.fv.filter(function(y){ return y.key===k; })[0] || null, m = x && chOpen===g.o.cid && chMsgById(x.m.id);
+  if(m) x.m = m;   // nach jedem Stand vom Server sind die Nachrichten neue Objekte: sonst blieb eine entfernte Reaktion markiert (25.12.2026)
+  return x; }
 function chFvStars(cid){ var c = CH.byId[cid || chOpen]; return (c && cfgGet(c, "star")) || {}; }
 // Kopf und Fuß (in #chPhView, statt × und Bildunterschrift der Orts-Galerie)
 function chFvChrome(){ var g = CHGAL, L = g.o.fv;
@@ -83,7 +85,7 @@ function chFvStern(mid){ var cid = chOpen, an = !chFvStars(cid)[mid], o = {}; if
   cfgSet(cid, {star:o}).catch(function(){ toast("Stern nicht gespeichert", false); });
   chFvUpd(); chiUpd(); toast(an ? "Mit Stern markiert" : "Stern entfernt", false); }
 /* ---------- Foto holen (Daten-URL) und als Datei ---------- */
-function chFvDaten(x){ return CHALF[x.key] ? Promise.resolve(CHALF[x.key]) : chAlGet(x.key).then(function(d){ return d || x.it.th; }); }
+function chFvDaten(x){ return chAlDaten(x.key).then(function(d){ return d || x.it.th; }); }
 function chFvDatei(x){ return chFvDaten(x).then(function(d){ if(!d) throw new Error("Foto"); return new File([d2blob(d)], "jovamo-foto.jpg", {type:"image/jpeg"}); }); }
 /* ---------- Weiterleiten: ein einzelnes Foto an einen Freund (Ort nur bei eigenen Fotos mit) ---------- */
 var CHFVW = null;
@@ -97,7 +99,7 @@ function chFvFwdTo(u){ var x = CHFVW; CHFVW = null; closeCatPop(); if(!x || !u |
   chFvDaten(x).then(function(d){ if(!d) throw new Error("Foto nicht verfügbar"); CHALF["ca:"+cid+":"+id] = d;
     var viaFs = function(){ delete it.st; return fbDb.collection("chats").doc(cid).collection("msgs").doc(id).set({from:me, img:d}); };
     return (spOn() ? spPut("chats/"+cid+"/img/"+id, d2blob(d), {contentType:"image/jpeg", customMetadata:{by:me}}).then(function(){ it.st = 1; }, viaFs) : viaFs()); })
-  .then(function(){ var names = {}; names[me] = (PROF && PROF.name) || ""; names[u] = chName(u); var cref = fbDb.collection("chats").doc(cid), b = fbDb.batch();
+  .then(function(){ now = Date.now(); var names = {}; names[me] = (PROF && PROF.name) || ""; names[u] = chName(u); var cref = fbDb.collection("chats").doc(cid), b = fbDb.batch();
     b.set(cref, {members:[me, u].sort(), names:names, at:now, last:{t:"", from:me, at:now, place:"Foto", ph:true}}, {merge:true});
     b.set(cref.collection("msgs").doc(), {from:me, t:"", at:now, fwd:true, al:[it]}); return b.commit(); })
   .then(function(){ toast("An "+chName(u)+" weitergeleitet", false); }, function(e){ toast("Weiterleiten fehlgeschlagen"+(e && e.message ? ": "+e.message : ""), false); }); }

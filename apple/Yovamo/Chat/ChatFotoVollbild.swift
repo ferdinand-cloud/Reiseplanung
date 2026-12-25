@@ -89,6 +89,7 @@ struct ChatFotoVollbild: View {
                 if v.translation.height > 120 || v.predictedEndTranslation.height > 400 { zu() }
                 else { withAnimation(.spring(duration: 0.3)) { zug = 0 } }
             }, isEnabled: !gezoomt)
+        .modifier(ChatMeldung(modell: modell))
         .sheet(isPresented: $teilenOffen) {
             if let e {
                 ChatFotoTeilen(cid: cid, eintrag: e, wer: wer(e.nachricht), modell: modell, reisen: reisen) {
@@ -103,6 +104,7 @@ struct ChatFotoVollbild: View {
                     Task {
                         do {
                             try await modell.fotosWeiterleiten(e.nachricht, aus: cid, an: u, nur: [e.bild])
+                            try? await Task.sleep(for: .milliseconds(500))   // erst den Bereich schließen lassen, dann melden
                             modell.hinweis = "An \(modell.name(u)) weitergeleitet"
                         } catch { modell.hinweis = "Weiterleiten fehlgeschlagen" }
                     }

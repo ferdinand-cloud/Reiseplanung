@@ -1,4 +1,5 @@
 import Foundation
+import FirebaseAuth
 import Network
 import Observation
 import UIKit
@@ -91,7 +92,9 @@ final class ChatPostausgangLauf {
     }
 
     func abarbeiten() {
-        let warten = ChatPostausgang.alle().filter { !beansprucht.contains($0.nachricht) }
+        guard gestartet, let ich = Auth.auth().currentUser?.uid else { return }
+        // nur Alben dieses Kontos (nach einem Kontowechsel lehnt der Server fremde ab)
+        let warten = ChatPostausgang.alle().filter { $0.ich == ich && !beansprucht.contains($0.nachricht) }
         for cid in Set(warten.map(\.cid)) {
             let g = modelle[cid] ?? GespraechModell(cid: cid)
             modelle[cid] = g
@@ -106,7 +109,8 @@ extension GespraechModell {
     /// Wartende Alben dieses Chats aus dem Postausgang zeigen und (falls kein anderes Modell es tut) senden
     func postausgangWiederherstellen() {
         guard FirebaseStart.an else { return }
-        for e in ChatPostausgang.alle(cid: cid) where !ausstehend.contains(where: { $0.id == e.nachricht }) {
+        let ich = Auth.auth().currentUser?.uid
+        for e in ChatPostausgang.alle(cid: cid) where e.ich == ich && !ausstehend.contains(where: { $0.id == e.nachricht }) {
             Task { await postausgangEinsetzen(e) }
         }
     }
@@ -133,7 +137,10 @@ extension GespraechModell {
             }
             for f in fotos { ChatBilder.shared.merkeVorschau(f.vorschauURL, f.anzeige) }
             let a = Ausstehend(nachricht: e.nachricht, dateien: e.dateien, fotos: fotos, text: e.text,
-                               antwortAuf: e.antwortAuf.flatMap { nachricht($0) },
+                               antwortAuf: e.antwortAuf.flatMap { id in
+                                   // Chat nicht offen: Bezug aus der Ablage (sonst ging das Zitat verloren)
+                                   nachricht(id) ?? ChatAblage.lesen(cid)[id].map { ChatNachricht(id: id, felder: $0) }
+                               },
                                ziel: .init(ich: e.ich, meinName: e.meinName, partner: e.partner, partnerName: e.partnerName))
             ausstehend.append(a)
             if !ChatPostausgangLauf.shared.beansprucht.contains(a.id) { starte(a.id) }

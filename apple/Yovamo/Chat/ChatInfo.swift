@@ -105,7 +105,7 @@ struct ChatInfo: View {
                         Label { Text("\(modell.name(partner)) melden").foregroundStyle(Farbe.text) } icon: { ChatInfo.symbolKreis("flag") }
                     }
                     if sicherheit.istBlockiert(partner) {
-                        Button { Task { try? await sicherheit.freigeben(partner) } } label: {
+                        Button { Task { do { try await sicherheit.freigeben(partner) } catch { fehler = ChatModell.fehlerText(error, "Nicht freigegeben") } } } label: {
                             Label { Text("Nicht mehr blockieren").foregroundStyle(Farbe.text) } icon: { ChatInfo.symbolKreis("hand.raised.slash") }
                         }
                     } else {

@@ -6,6 +6,20 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 25.12.2026 · Messenger-Nachtprüfung iPhone (Auftrag Ferdinand 25.12.2026)
+
+**Meldung:** Systematische Durchsicht von `apple/Yovamo/Chat`, keine Einzelmeldung. Funde aus dem Code; am Gerät noch nicht nachgestellt.
+**Ursachen und Lösungen:** Verlauf: Lücke nach über 100 neuen Nachrichten, Ende aus dem Zwischenspeicher, Ladekreis ohne Ende nach „Chat leeren“, unbestätigte Nachrichten dauerhaft abgelegt, Horcher nach Fehler tot · Springen: Zitat, Foto, Chat-Info und Alle Medien luden nicht nach · Senden: nicht Gesendetes nur bis zum Verlassen des Chats, Sprachnachricht bei Fehler verloren und Senden solange gesperrt, Doppelversand beim HD-Umschalten, Einmal-Foto bei Fehler verloren, angefangener Text von der Bildunterschrift überschrieben, PDF mit Zeit vor dem Hochladen · Ton: Aufnahme nach 2 Minuten verworfen (Web sendet sie), andere Apps blieben nach dem Abspielen stumm, Verlassen des Chats gab die Tonsitzung der laufenden Nachricht frei · Konto: beim Abmelden blieb der Chat-Zustand stehen, Postausgang nicht nach Konto getrennt · Hinweise: Banner für alte Nachrichten beim Start, Banner für den offenen Chat nach Rückkehr aus einem Banner-Chat, keine Meldung bei Abstimmung · Anzeige: Suche der Übersicht fand Gelöschtes, „Neue Nachrichten“ beim Kaltstart falsch, Name weg bei Profilfehler, entfernt aus Gruppe hieß „Dieses Konto wurde gelöscht“, langer Gruppenname, Foto-Vollbild lud endlos.
+**Commit/Version:** Zweig `iphone/chat-nachtpruefung`.
+**Test:** Kern `ChatOeffnenTests` (4 neue), `ChatEreignisTests.stimmeMeldenWieWeb`; Rest von Hand am iPhone.
+
+## 25.12.2026 · Messenger-Nachtprüfung Web (Auftrag Ferdinand 25.12.2026)
+
+**Meldung:** Systematische Durchsicht des Web-Chats (08*.js), keine Einzelmeldung. Fehler im Code gefunden und mit Test nachgestellt.
+**Ursachen und Lösungen:** Senden war global gesperrt, bis der Server bestätigte · Fotos und Sprachnachrichten gingen bei Fehlern verloren und trugen den Zeitpunkt vor dem Hochladen · Lücke im Verlauf nach über 100 neuen Nachrichten · Stand aus dem Gerätespeicher galt als vollständig (ältere luden nicht nach) · Sprung zu Zitat/Fixiert fand nur Geladenes · Suche und Vorschau zeigten für mich Gelöschtes · „Für mich löschen“ löste die Fixierung für alle · Kontakt/PDF/Reise wurden leer weitergeleitet · Vorschau nannte Fotos und Sprachnachrichten „Ort“ · Stimme/Fixierung wurden bei Fehler nicht zurückgenommen · nicht Gesendetes blieb nach dem Abmelden im Speicher · Meldungen mit Entwicklertext („Firestore-Regeln …“). Einzeln in `docs/FALLEN.md` 9.
+**Commit/Version:** v1224.
+**Test:** „Messenger-Prüfung (25.12.2026) …“ (zwei Tests).
+
 ## 21.12.2026 · Web-Rundgang (dunkel): Weltkarte im Profil hell
 
 **Meldung:** Nächtlicher Rundgang im Dunkelmodus v1214: Profil › Weltkarte zeigt eine helle Karte im dunklen Profil.
@@ -1833,3 +1847,70 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Symptom: In jedem Sammellauf seit ~19.12. rot: `testKartenBereichRastetGrossUndHalbhochEin`, `testKartenBereichXObenRechts` („gemerkt: Bereich öffnet nicht“), `testEntdeckenVollbildScrollen` („× kleiner als 44 pt“, 14 pt), `testTagesleisteWischenOhneMenue` („Meldung ohne Rückgängig“).
 - Ursache: Aufnahme + Tipp-Ereignis im Bilder-Zweig `ablauf-bilder-sammellauf`: der Tipp auf „Gemerkt“ (Mitte des Bedienelements, 274,2/754,9) lag genau in der Lücke zwischen Lesezeichen-Symbol (bis x 274,0) und Zahl (ab x 274,7) – bei `.buttonStyle(.plain)` ist nur das Gezeichnete antippbar, nicht der 40×48-Rahmen. Am Mac-Simulator (anderes Gerät) traf die Mitte das Symbol. Entdecken-×: gleiche Ursache (Knopf nur so groß wie das ×). Tagesleiste: Abfragen im GitHub-Simulator so langsam, dass die Meldung (7 s) vor dem Tipp auf „Rückgängig“ verschwand.
 - Lösung (iphone/tests-stabil): `.contentShape` für Gemerkt, Tagebuch und Vollbild-× (ganze Fläche antippbar, auch am iPhone); Test sucht und tippt „Rückgängig“ zuerst. Regel docs/FALLEN.md 4.
+
+## 25.12.2026 – Chat stand 12 px zu weit links (Web, v1226)
+- Symptom: Nach dem Antippen der Eingabe und dem Sprung zu einer zitierten Nachricht war der ganze Chat samt Kopf und Eingabeleiste um 12 px nach links gerutscht und blieb so (Durchklicken der Live-Seite im iPhone-Format).
+- Ursache: `#chView` ist mit `overflow:hidden` begrenzt, der Inhalt ist aber 12 px breiter; der Browser schiebt solche Behälter trotzdem, um ein Element zu zeigen. Der Wächter setzte nur `scrollTop` zurück.
+- Lösung: Der Wächter setzt auch `scrollLeft` auf 0. Test „Chat-Fläche rutscht nie seitlich“.
+
+## 25.12.2026 – Klicktest „Seitenwischen“ rot im Volllauf (35c8f17)
+- Ursache: kein App-Fehler. Auf dem ausgelasteten Prüfrechner kamen die Fingerbewegungen so langsam an, dass zu Recht kein Schwung gemessen wurde (mit 12-facher Bremse nachgestellt).
+- Lösung: Test schickt beide Wische mit festen Zeitstempeln.
+
+## 25.12.2026 – iPhone-Chat, Nachtprüfung Teil 2 (Durchsicht der Nebenseiten, am Gerät nicht nachgestellt)
+- „Tipps holen“: Ging die Nachricht an einen Freund nicht raus und man tippte noch einmal auf Senden, bekamen alle anderen sie doppelt. Jetzt geht sie nur noch an die, die sie nicht bekommen haben; blockierte Personen stehen nicht mehr zur Wahl.
+- Online-Punkt und Haken in der Übersicht: Nach einem Lesefehler (z. B. Status beim Gegenüber gerade aus) blieb die Person bis zum Neustart der App ohne Status, weil der tote Horcher seinen Platz behielt. Jetzt wird er freigegeben und beim nächsten Öffnen neu verbunden; beim Kontowechsel wird alles beendet.
+- Chat-Design: Nach dem Wechsel des eigenen Hintergrundfotos blieb das alte stehen; ein nicht ladbares Foto gab keine Meldung; Foto wurde dreifach zu groß gezeichnet.
+- Neue Abstimmung: Entfernen der letzten Antwortzeile konnte abstürzen (Zugriff hinter dem Ende der Liste).
+
+## 25.12.2026 – iPhone-Chat, Nachtprüfung Teil 3 (eigene Korrekturen gegengelesen, Rest durchgesehen; am Gerät nicht nachgestellt)
+- Meldungen aus dem offenen Chat (weitergeleitet, Nachricht nicht mehr da, Einmalansicht schon geöffnet, Aufnahme nach 2 Minuten gesendet) erschienen erst beim Zurückgehen in die Übersicht. Jetzt dort, wo man gerade ist (`ChatMeldung`).
+- Entwurf: Text gesendet und den Chat innerhalb von 0,6 s verlassen → der gesendete Text blieb auf dem Gerät gespeichert und stand nach dem Neustart wieder im Feld. Test: `gesendeterTextBleibtNichtAlsEntwurf`.
+- „Für alle löschen“ bei älteren Nachrichten (vor den neuesten 100): Auf dem eigenen iPhone kam der alte Inhalt beim nächsten Öffnen aus der Ablage zurück. Jetzt wird die Ablage mitgeschrieben; lehnt der Server ab, steht die Nachricht wieder da und es gibt eine Meldung.
+- Sprachnachricht: Startete die Aufnahme nicht, blieb die Tonsitzung an (Musik anderer Apps blieb stumm). „Nicht mehr blockieren“ meldet jetzt einen Fehler.
+## 25.12.2026 – Chat (Web), Nachtprüfung Teil 3 (v1227)
+- Plus › Ort/Foto: Doppeltipp schickte alles zweimal, solange das Vorschaubild lud; nach einem Chatwechsel in dieser Zeit ging es in den falschen Chat. Jetzt einmal und nur in den Chat, in dem getippt wurde (`cxSendOnce`).
+- Plus › Kontakt: Dieselbe Suche fand beim zweiten Öffnen niemanden mehr (gemerktes Suchwort nicht zurückgesetzt).
+- Filter auf eine Freundesgruppe, die inzwischen gelöscht ist: Übersicht blieb leer, ohne sichtbaren Filter. Neue Gruppe: Freundesgruppe wählen hält jetzt die Höchstzahl ein.
+- Test: „Messenger-Prüfung: Doppeltipp auf Ort/Foto …“ (vorher rot: Ort zweimal geschickt).
+
+## 25.12.2026 – Chat (Web), Nachtprüfung Teil 4 (v1228)
+- Fotoansicht: Eine wieder entfernte Reaktion blieb unten markiert, sobald der Server den Verlauf neu geliefert hatte (Ansicht hielt die alten Nachrichten-Objekte). Test: „Messenger-Prüfung: Reaktion in der Fotoansicht …“ (vorher rot).
+- Online-Punkt in der Übersicht: Nach einem Lesefehler blieb die Person bis zum Neuladen ohne Punkt (wie iPhone Teil 2). Jetzt nach 5 Minuten beim nächsten Abgleich neu.
+- Chat-Design: nicht ladbares Hintergrundfoto gab keine Meldung.
+
+## 25.12.2026 – Chat (Web), Nachtprüfung Teil 5 (v1229)
+- Gelesen, ohne hinzusehen: War ein Chat offen und die App nicht zu sehen (anderer Tab, Bildschirm gesperrt), setzte jede neue Nachricht sofort die Lesestelle. Die andere Person bekam blaue Haken, die eigene Zahl und die Push-Mitteilung verschwanden. Jetzt nur bei sichtbarer App (`chSeen`), beim Zurückkommen nachgeholt. Die iPhone-App machte es schon richtig.
+- Chat-Liste, Stumm/Ausgeblendet, Lesestellen und Namen blieben nach einem Lesefehler von Firestore bis zum Neuladen stehen; auch Herunterziehen half nicht, weil der tote Horcher noch als angemeldet galt. Jetzt höchstens fünf neue Versuche mit wachsendem Abstand (`fbNeu`).
+- Lesezeiten: War die eigene Liste ohne Netz nicht zu holen, überschrieb das Lesen sie mit der reinen Lesestelle, alle früheren Uhrzeiten waren weg. Jetzt wird nur ergänzt (merge). iPhone genauso behoben.
+- Test: „Messenger-Prüfung: offener Chat gilt nur bei sichtbarer App als gelesen …“
+
+## 25.12.2026 – Chat (Web), Nachtprüfung Teil 6 (v1230)
+- Plus-Bereich, PDF-Karte, Kontakt, geteilte Reise, Einmal-Ziffer: 16 Schriftangaben waren unwirksam (`font: … var(--f-ui,inherit)`, `inherit` ist in der Kurzform nicht erlaubt und `--f-ui` gab es nie). Sichtbar: „PDF“ ragte aus dem Symbol, Suchfeld unter 16 px (Safari zoomt beim Antippen). Jetzt `var(--f-body)`.
+- Gruppe anlegen: Ließ sich eine Person nicht hinzufügen, brach das Anlegen ab und meldete „nicht erstellt“, obwohl die Gruppe halb fertig in der Liste stand. Jetzt entsteht sie mit den übrigen und nennt, wer fehlt.
+- Entfernen/Verlassen nahm die Mitgliederliste von vor der Rückfrage; ging währenddessen jemand, lehnte der Server ab.
+- Test: „Messenger-Prüfung: Schriftgrößen im Plus-Bereich …“
+
+## 25.12.2026 – Chat (Web), Nachtprüfung Teil 7 (v1231)
+- Wer in einem Chat weit zurückgeblättert hatte, bekam danach bei jedem Öffnen und jeder neuen Nachricht den ganzen geladenen Verlauf neu gezeichnet (1.500 Nachrichten: rund 200 ms je Zeichnen am Rechner, am Handy deutlich mehr). Jetzt behält der Chat beim nächsten Öffnen die neuesten 100 bzw. alles ab der ersten ungelesenen (`chKurz`). Test: „weit zurückgeblätterter Chat …“.
+
+## 25.12.2026 – Chat (Web), Nachtprüfung Teil 8 (v1232)
+- Festgestellte Sprachaufnahme: Bei einem Anruf oder beim Wechsel aus der App lief die Uhr weiter; nach 2 Minuten ging die Aufnahme ungefragt raus, sofort beim Zurückkommen. Jetzt hält sie an (`vrHalt`), das Mikrofon wird frei, Senden oder Verwerfen entscheidet die Person; die Dauer zählt die Unterbrechung nicht mit.
+- Roter Aufnahmepunkt lag seit 17.12. am Rand der Leiste statt neben der Zeit, und der Punkt an der Abspielstelle blinkte: zwei Regeln für `.ch-vdot`. Die Aufnahme heißt jetzt `.ch-vrdot`.
+- Test: „Messenger-Prüfung: unterbrochene Aufnahme …“ (mit nachgebautem Mikrofon; echter Anruf nicht nachgestellt).
+
+## 25.12.2026 – Chat (iPhone), Nachtprüfung Teil 4
+- Nach einem Lesefehler von Firestore standen Chat-Liste, Stumm/Archiv und Lesestellen, bis man die Chat-Seite neu öffnete; dabei war die Liste kurz leer. Jetzt neue Anmeldung mit wachsendem Abstand (`ChatModell.neuVerbinden`), die Liste bleibt stehen. Nicht am Gerät nachgestellt.
+- Lesezeiten: ohne Netz überschrieb das Lesen die eigene Liste (`setData` ohne `merge`), wie im Web (dort im Test nachgestellt).
+
+- Schnellantwort im Banner (v1233): Die Lesezeit der beantworteten Nachricht fehlte, weil der Chat erst nach dem Senden als gelesen galt. Jetzt vorher.
+- Suche im Chat (v1233): Ein Treffer in einer Blase mit Foto oder Zitat ersetzte den ganzen Inhalt durch den Text, Foto, Zitat und Uhrzeit verschwanden bis zum nächsten Treffer. Kam eine neue Nachricht, war die Markierung weg. Jetzt markiert `chsMark` nur das Wort. Test: „Suche im Chat lässt Foto … stehen“.
+- Suche im Chat (v1234): Die Suchen-Taste und der Kalender sprangen im langen Verlauf nicht zum Treffer, der Chat blieb am Ende stehen (Schließen der Tastatur setzte die Lage danach neu). Jetzt erst Tastatur zu, dann springen (`chsBlur`).
+
+## 25.12.2026 – Chat (Web), Nachtprüfung Teil 9 (v1235, v1236), mit zwei Sitzungen gegen Firestore-Emulator und echte Regeln nachgestellt
+- Nachricht aus dem Funkloch trug die Uhrzeit vom Tippen. Hatte die andere Person inzwischen gelesen, kam sie dort ohne Zähler an und zeigte sofort blaue Haken, obwohl niemand sie gesehen hatte; die Übersicht sprang auf einen älteren Stand zurück. Jetzt setzt `chSpaet` nach später Bestätigung (ab 8 s) den Zeitpunkt des Rausgehens. Rest: Wird die App im Funkloch beendet, bleibt die alte Uhrzeit.
+- Fotos aus dem Chat weiterleiten, teilen, kopieren, in die Story oder als Profilbild (v1236): scheiterte mit „atob …“ bzw. „Foto nicht verfügbar“, sobald das Foto aus Storage geladen war (alle Fotos anderer und eigene nach einem Neustart). Ursache: `d2blob` erwartet data:, `spLoad` liefert blob:. Jetzt `chAlDaten`. Seit der Umstellung der Chat-Fotos auf Storage.
+- Aus der offenen Gruppe entfernt oder die Person selbst blockiert (v1236): Eingabe blieb stehen, Senden endete mit „keine Berechtigung“. Jetzt steht der Grund statt der Eingabe (`chRausUpd`, `chBlkUpd`), wie am iPhone; nach Wiederaufnahme lädt der Verlauf von selbst.
+- Hinweis bei neuer Nachricht (v1237): Bei Fotos stand „Foto · Foto“ bzw. „Foto · 3 Fotos“; Kontakt, PDF, Reise und Tag trugen dort und in der Übersicht die Ortsnadel. Jetzt `chLastIc` mit passendem Symbol.
+- PDF (v1237): Wer ein großes PDF schloss und ein zweites öffnete, sah nach dem späten Laden das erste und teilte das falsche Dokument. Jetzt wird ein spätes Ergebnis verworfen.
+- Gelöschtes Konto (v1238): Im Kopf stand unter „Gelöschter Nutzer“ weiter „online“ bzw. „zuletzt online …“, in der Übersicht der grüne Punkt (der Eintrag in `pres` überlebt das Löschen). Jetzt ausgeblendet (`chGone`).

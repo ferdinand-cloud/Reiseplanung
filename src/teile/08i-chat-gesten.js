@@ -149,9 +149,9 @@ function chRowFull(row, dir){ var cid = chRowCid(row), w = row.offsetWidth; chRo
 
 /* ---------- Gedrückt halten: Vorschau + Menü (nicht als gelesen markiert) ---------- */
 var CHPV = null;
-function chPvMsgs(cid){ var c = CH.byId[cid] || {}, me = chMe(), clr = chClrAt(c), L = (CHMC[cid] || []).filter(function(m){ return !m.del && !m.sys && (m.at || 0) > clr; }).slice(-14);
+function chPvMsgs(cid){ var c = CH.byId[cid] || {}, me = chMe(), clr = chClrAt(c), hid = chHideOf(c), L = (CHMC[cid] || []).filter(function(m){ return !hid[m.id] && !m.del && !m.sys && (m.at || 0) > clr; }).slice(-14);
   if(!L.length) return "<p class=\"chpv-none\">"+(CHMC[cid] ? "Noch keine Nachrichten" : "Wird geladen …")+"</p>";
-  return L.map(function(m){ var t = m.t ? esc(m.t.length > 280 ? m.t.slice(0, 280)+"…" : m.t) : (ic(m.photo ? "camera" : m.poll ? "poll" : "pin", "ii")+esc(m.photo ? "Foto" : m.poll ? (m.poll.q || "Abstimmung") : (m.place && m.place.n) || "Ort"));
+  return L.map(function(m){ var t = m.t ? esc(m.t.length > 280 ? m.t.slice(0, 280)+"…" : m.t) : (ic(m.photo || m.al ? "camera" : m.vo ? "voice" : m.poll ? "poll" : m.trip ? "trip" : m.ct ? "user" : m.day ? "cal" : m.place ? "pin" : "comment", "ii")+esc(chReText(m)));
     return "<div class=\"chpv-b"+(m.from===me ? " me" : "")+"\">"+(c.grp && m.from!==me ? "<b>"+esc(chName(m.from))+"</b>" : "")+"<span>"+t+"</span></div>"; }).join(""); }
 function chPvHTML(cid){ var c = CH.byId[cid] || {id:cid}, un = chUnread(c), pn = !!chPinAt(c), mu = chMuted(c), arc = chArc(c);
   var row = function(icn, t, act, cls){ return "<button type=\"button\" class=\"ag-row chm-row"+(cls ? " "+cls : "")+"\" data-act=\""+act+"\" data-v=\""+esc(cid)+"\"><span>"+esc(t)+"</span><i>"+ic(icn)+"</i></button>"; };
