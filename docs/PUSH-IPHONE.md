@@ -33,8 +33,14 @@ Stand 25.12.2026 · Thread „Push-Mitteilungen in der iPhone-App bauen“. Gest
 - Firestore: `push/{uid}/ios` hat nach dem Start der App einen Eintrag (`env` dev bei Xcode-Bau).
 - Logs (`service_name="pushchat"`): `pushChat … iphone: 1`; Fehler als „iPhone-Push fehlgeschlagen“ mit Apple-Grund (z. B. `InvalidProviderToken` = Key-ID/Team-ID/Schlüssel passen nicht, `TopicDisallowed` = Push an der App-ID aus).
 
+## Wie WhatsApp (25.12.2026, Ferdinand „Bau das nach wie es bei WhatsApp ist“)
+- **Wegräumen** (`Profil/PushAufraeumen.swift`): Ist ein Chat gelesen – in der App geöffnet, ohne die Mitteilung anzutippen, oder auf einem anderen Gerät (Listener `chread/{uid}`) –, verschwinden seine Mitteilungen aus der Mitteilungszentrale. Ungelesene Chats behalten ihre. Läuft gebündelt (0,6 s) nach jeder Änderung der Chats/Lesestellen (`ChatModell.zahlNeu`) und wenn die App nach vorn kommt; erst mit geladener Chatliste, unbekannte Chats bleiben stehen.
+- **Zahl am App-Symbol** = ungelesene Chats ohne stumme und archivierte (wie Web `chBadge`). App: `setBadgeCount` beim Wegräumen. Server: bei Chat-Push `aps.badge` (`ungelesenChats` in `lib/apns-logik.js`, `chatZahl` in `index.js`: eigene Chats + `chcfg`, nur für Empfänger mit iPhone).
+- **Antworten aus der Mitteilung** (`Profil/PushAntworten.swift`): Kategorie `CHAT` mit Textfeld „Antworten“ (lange drücken/nach unten ziehen). Die App startet kurz im Hintergrund, schreibt Chat + Nachricht wie die Schnellantwort, setzt den Chat auf gelesen und räumt seine Mitteilungen weg. Scheitert es: Mitteilung „Nachricht nicht gesendet“.
+- Offen: Wegräumen, während die App ganz geschlossen ist und der Chat woanders gelesen wird (bräuchte stille Push-Mitteilungen) – passiert beim nächsten Öffnen.
+
 ## Noch offen (nächste Schritte nach PUSH-DESIGN)
 - Notification Service Extension: Profilbild wie iMessage (Communication Notification), Bild rechts.
-- Knöpfe (Antworten, Gefällt mir, Annehmen …), Content Extension (Chatverlauf, Reisekarte), Zahl am Symbol.
+- Weitere Knöpfe (Gefällt mir, Annehmen …), Content Extension (Chatverlauf, Reisekarte).
 - Push-Schalter je Art in der iPhone-App selbst (bisher setzt sie nur die Web-App; sie gelten für beide).
 - Tipp öffnet bei Nicht-Chat-Arten direkt den Inhalt statt der Mitteilungsliste.

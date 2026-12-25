@@ -34,7 +34,7 @@ import { faellig, erinnerung, reisende, beobachter, reiseAus, reiseNachricht, ma
 
 import { kommentarEmpf, kommentarText, artAus, reiseAenderung, reiseText, beobAnfrage, ankuendigung, tipp, artNachricht, FRISCH_MS, storyHerz, storyHerzText } from "./lib/mitteilung-logik.js";
 import { vergleiche } from "./lib/pub-vergleich.js";
-import { geraet as iosGeraet, mitTon as apnsMitTon, jwt as apnsJwt, zugang as apnsZugang, anfrage as apnsAnfrage, entfernen as apnsEntfernen, HOST as APNS_HOST, JWT_ERNEUERN_S } from "./lib/apns-logik.js";
+import { geraet as iosGeraet, mitTon as apnsMitTon, jwt as apnsJwt, zugang as apnsZugang, anfrage as apnsAnfrage, entfernen as apnsEntfernen, ungelesenChats, mitZahl as apnsMitZahl, HOST as APNS_HOST, JWT_ERNEUERN_S } from "./lib/apns-logik.js";
 import * as http2 from "node:http2";
 import { planen, freigabe, gleich } from "./lib/pub-schreiben.js";
 import { pruefen as kontoPruefen, abraeumen as kontoAbraeumen } from "./lib/konto-loeschen.js";
@@ -144,19 +144,31 @@ function apnsSchicken(env, token, z, a) {
     } catch (e) { ende({ status: 0, grund: String(e && e.message) }); }
   });
 }
-async function anIphones(uid, webJson) {
+/* Zahl am App-Symbol für Chat-Push (wie WhatsApp und die Web-App: ungelesene Chats). Kostet zwei Abfragen je Empfänger mit
+   iPhone (eigene Chats, eigene Chat-Einstellungen), deshalb nur, wenn ein iPhone angemeldet ist, und höchstens 300 Chats. */
+async function chatZahl(uid, cid, rd) {
+  const [cs, cf] = await Promise.all([
+    db.collection("chats").where("members", "array-contains", uid).limit(300).get(),
+    db.collection(`chcfg/${uid}/c`).limit(300).get(),
+  ]);
+  const cfgs = {}; cf.docs.forEach((x) => { cfgs[x.id] = x.data(); });
+  return ungelesenChats(cs.docs.map((x) => ({ id: x.id, d: x.data() })), rd && rd.m, cfgs, uid, cid);
+}
+async function anIphones(uid, webJson, zahl) {
   const cfg = await apnsCfg();
   if (!cfg) return 0;
   const a = apnsAnfrage(webJson);
   if (!a) return 0;
   const qs = await db.collection(`push/${uid}/ios`).orderBy("at", "desc").limit(MAX_GERAETE).get().catch(() => null);
   if (!qs || qs.empty) return 0;
+  let a1 = a;
+  if (zahl) { try { a1 = apnsMitZahl(a, await zahl()); } catch (e) { logger.warn("Zahl am Symbol nicht berechnet", { grund: String(e && e.message).slice(0, 120) }); } }
   let n = 0;
   await Promise.all(qs.docs.map(async (d) => {
     const g = iosGeraet(d.id, d.data());
     const z = g && apnsZugang(cfg, g.env);
     if (!z) return;
-    const at = apnsMitTon(a, g.ton); // Ton je Gerät (Einstellungen › Mitteilungen › Ton, Standard Esel)
+    const at = apnsMitTon(a1, g.ton); // Ton je Gerät (Einstellungen › Mitteilungen › Ton, Standard Esel)
     let r = await apnsSchicken(g.env, g.token, z, at);
     // Verbindung eingeschlafen (Instanz war eingefroren): neu verbinden und einmal wiederholen
     if (r.status === 0) { const s = APNS_SITZ.get(g.env); if (s) s.destroy(); APNS_SITZ.delete(g.env); r = await apnsSchicken(g.env, g.token, z, at); }
@@ -211,7 +223,7 @@ export const pushChat = onDocumentCreated({ document: "chats/{cid}/msgs/{mid}", 
         else logger.warn("Push fehlgeschlagen", { status: e && e.statusCode, grund: String((e && e.body) || (e && e.message) || "").slice(0, 200), apns: e && e.headers && e.headers["apns-id"], dienst: String(a.endpoint).split("/")[2] });
       }
     }));
-    iphone += await anIphones(uid, payload);
+    iphone += await anIphones(uid, payload, () => chatZahl(uid, cid, rd.exists ? rd.data() : null));
   }));
   logger.info("pushChat", { cid, an: an.length, gesendet, entfernt, offen, iphone });
 });

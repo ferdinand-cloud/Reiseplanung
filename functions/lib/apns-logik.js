@@ -124,3 +124,32 @@ export function entfernen(status, grund) {
   if (status === 400 && /BadDeviceToken|DeviceTokenNotForTopic/.test(String(grund || ""))) return true;
   return false;
 }
+
+/** Zahl am App-Symbol wie die Web-App (chBadge/pushAppBadge, wie WhatsApp „ungelesene Chats“): Chats, deren letzte Nachricht
+    von jemand anderem stammt und neuer ist als die eigene Lesestelle (chread/{uid}.m bzw. altes chat.read), ohne stumme,
+    archivierte und gelöschte (ausgeblendete) Chats. Der Chat der gerade gemeldeten Nachricht zählt immer mit (seine letzte
+    Nachricht ist beim Senden evtl. noch nicht eingetragen). chats = [{id, d}], gelesen = chread.m, cfgs = {cid: chcfg} */
+export function ungelesenChats(chats, gelesen, cfgs, uid, cid) {
+  const g = gelesen && typeof gelesen === "object" ? gelesen : {};
+  const c0 = cfgs || {};
+  const weg = (id) => { const c = c0[id] || {}; return !!c.mute || !!c.arc; };
+  const ids = new Set();
+  for (const { id, d } of chats || []) {
+    const L = (d && d.last) || {};
+    if (!L.at || !L.from || L.from === uid || weg(id)) continue;
+    const c = c0[id] || {};
+    if (typeof c.del === "number" && L.at <= c.del) continue;
+    const r = Math.max(+g[id] || 0, +((d.read || {})[uid]) || 0);
+    if (L.at > r) ids.add(id);
+  }
+  if (cid && !weg(cid)) ids.add(cid);
+  return Math.min(ids.size, 999);
+}
+
+/** Anfrage mit Zahl am App-Symbol (aps.badge); ohne Zahl bleibt das Symbol, wie es ist */
+export function mitZahl(a, zahl) {
+  if (!a || typeof zahl !== "number" || !(zahl >= 0)) return a;
+  const n = JSON.parse(a.nutzlast);
+  n.aps.badge = Math.round(zahl);
+  return Object.assign({}, a, { nutzlast: JSON.stringify(n) });
+}
