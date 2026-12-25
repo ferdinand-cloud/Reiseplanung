@@ -1399,28 +1399,43 @@ function vrBegin(v, st){
   v.stream = st; if(!mr){ VR = null; vrEnd(v); vrReset(); toast("Aufnahme nicht möglich", false); return; }
   v.st = "rec"; v.mr = mr; v.ch = []; v.mt = String(mr.mimeType || mt || "audio/mp4").split(";")[0]; v.ts = Date.now();
   mr.ondataavailable = function(ev){ if(ev.data && ev.data.size) v.ch.push(ev.data); };
+  mr.onstop = function(){ v.aus = 1; vrHalt(v); };   // vom System beendet (Anruf, Mikrofon entzogen)
   mr.start(400);
   if(v.ctx) try { if(v.ctx.state==="suspended") v.ctx.resume(); var src = v.ctx.createMediaStreamSource(st); v.an = v.ctx.createAnalyser(); v.an.fftSize = 512; src.connect(v.an); v.buf = new Uint8Array(v.an.fftSize); } catch(x){ v.an = null; }
   v.iv = setInterval(function(){ vrTick(v); }, 80);
   vrUi();
 }
+function vrDur(v){ return v.ts ? ((v.halt || Date.now()) - v.ts) / 1000 : 0; }
+/* Unterbrochen (Anruf, App im Hintergrund, Mikrofon weg): Aufnahme anhalten, Leiste bleibt stehen, Senden oder Verwerfen entscheidet die
+   Person. Vorher lief die Uhr weiter und nach 2 Minuten ging die Aufnahme ungefragt raus (25.12.2026, iPhone-App ebenso) */
+function vrHalt(v){
+  if(!v || VR!==v || v.halt || (v.st!=="rec" && v.st!=="lock")) return;
+  v.halt = Date.now(); clearInterval(v.iv);
+  if(vrDur(v) < 0.7){ vrStop(false); return; }
+  v.st = "lock"; v.dx = v.dy = 0;
+  try { if(v.mr.state!=="inactive") v.mr.stop(); } catch(x){}
+  if(v.stream) v.stream.getTracks().forEach(function(t){ t.stop(); });   // Mikrofon gleich freigeben
+  var b = document.querySelector("#chView .ch-rec"), lk = document.querySelector("#chView .ch-vlk"); if(b) b.style.transform = ""; if(lk) lk.style.transform = "";
+  vrUi();
+}
+document.addEventListener("visibilitychange", function(){ if(document.visibilityState==="hidden") vrHalt(VR); });
 // alle 80 ms: Lautstärke-Spitze merken, Zeit und Live-Wellenform zeigen
 function vrTick(v){
   if(VR!==v) return; var a = 0;
   if(v.an){ v.an.getByteTimeDomainData(v.buf); for(var i = 0; i < v.buf.length; i++){ var d = Math.abs(v.buf[i] - 128); if(d > a) a = d; } a /= 128; }
   v.pk.push(a);
-  if((Date.now() - v.ts) / 1000 >= VRMAX){ vrStop(true); toast("Höchstens 2 Minuten – Sprachnachricht gesendet", false); return; }
+  if(vrDur(v) >= VRMAX){ vrStop(true); toast("Höchstens 2 Minuten – Sprachnachricht gesendet", false); return; }
   vrUi();
 }
 function vrUi(){
   var v = VR, box = $("chVRec"), c = document.querySelector("#chView .ch-comp"); if(!box || !c || !v || v.st==="wait") return;
-  c.classList.add("vrec"); c.classList.toggle("vlock", v.st==="lock");
+  c.classList.add("vrec"); c.classList.toggle("vlock", v.st==="lock"); c.classList.toggle("vhalt", !!v.halt);
   if(box.getAttribute("data-st")!==v.st){ box.setAttribute("data-st", v.st);
     box.innerHTML = (v.st==="lock" ? "<button type=\"button\" class=\"ch-vdel\" data-act=\"vrdel\" aria-label=\"Sprachnachricht verwerfen\">"+ic("del")+"</button>" : "")+
-      "<i class=\"ch-vdot\" aria-hidden=\"true\"></i><span class=\"ch-vtm\">0:00</span><span class=\"ch-vlive\" aria-hidden=\"true\"></span>"+
+      "<i class=\"ch-vrdot\" aria-hidden=\"true\"></i><span class=\"ch-vtm\">0:00</span><span class=\"ch-vlive\" aria-hidden=\"true\"></span>"+
       (v.st==="lock" ? "" : "<span class=\"ch-vcan\">"+ic("back")+"Abbrechen</span>"); }
   box.hidden = false;
-  box.querySelector(".ch-vtm").textContent = vrFmt(Math.floor((Date.now() - v.ts) / 1000));
+  box.querySelector(".ch-vtm").textContent = vrFmt(Math.floor(vrDur(v)));
   box.querySelector(".ch-vlive").innerHTML = v.pk.slice(-34).map(function(a){ return "<i style=\"height:"+Math.round(14 + Math.min(1, a * 2.4) * 86)+"%\"></i>"; }).join("");
   var cn = box.querySelector(".ch-vcan"); if(cn){ cn.style.opacity = String(Math.max(0.2, 1 + v.dx / 120)); cn.style.transform = "translateX("+Math.round(v.dx * 0.5)+"px)"; }
   var lk = c.querySelector(".ch-vlk"); if(lk) lk.style.transform = "translateY("+Math.round(v.dy * 0.5)+"px)";
@@ -1443,17 +1458,17 @@ function vrUp(cancel){
 }
 function vrEnd(v){ clearInterval(v.iv); if(v.stream) v.stream.getTracks().forEach(function(t){ t.stop(); }); if(v.ctx) try { v.ctx.close(); } catch(x){} }
 function vrReset(){ var c = document.querySelector("#chView .ch-comp"), box = $("chVRec"), b = document.querySelector("#chView .ch-rec"), lk = document.querySelector("#chView .ch-vlk");
-  if(c) c.classList.remove("vrec", "vlock"); if(box){ box.hidden = true; box.innerHTML = ""; box.removeAttribute("data-st"); }
+  if(c) c.classList.remove("vrec", "vlock", "vhalt"); if(box){ box.hidden = true; box.innerHTML = ""; box.removeAttribute("data-st"); }
   if(b){ b.classList.remove("hold"); b.style.transform = ""; } if(lk) lk.style.transform = ""; }
 // Aufnahme beenden; send = verschicken, sonst verwerfen
 function vrStop(send){
   var v = VR; if(!v) return; VR = null; clearInterval(v.iv); vrReset();
-  var dur = v.ts ? (Date.now() - v.ts) / 1000 : 0, mr = v.mr, done = false;
+  var dur = vrDur(v), mr = v.mr, done = false;
   if(!mr){ vrEnd(v); return; }
   var fin = function(){ if(done) return; done = true; vrEnd(v); if(!send) return;
     var bl = new Blob(v.ch, {type:v.mt}); if(!bl.size){ toast("Die Aufnahme ist leer", false); return; } vrSend(v.cid, bl, dur, v.pk); };
   mr.onstop = fin;
-  try { if(mr.state!=="inactive") mr.stop(); else fin(); } catch(x){ fin(); }
+  try { if(mr.state!=="inactive") mr.stop(); else if(v.aus) fin(); else setTimeout(fin, 1000); } catch(x){ fin(); }
 }
 // Wellenform: n Balken (0–9), relativ zur lautesten Stelle; kurze Nachrichten bekommen weniger Balken
 function vrWave(pk, dur){ var n = Math.max(18, Math.min(40, Math.round(12 + dur * 1.5))), mx = Math.max.apply(null, pk.concat([0.02])), out = "";

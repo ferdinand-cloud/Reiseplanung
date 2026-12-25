@@ -1875,3 +1875,8 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 
 ## 25.12.2026 – Chat (Web), Nachtprüfung Teil 7 (v1231)
 - Wer in einem Chat weit zurückgeblättert hatte, bekam danach bei jedem Öffnen und jeder neuen Nachricht den ganzen geladenen Verlauf neu gezeichnet (1.500 Nachrichten: rund 200 ms je Zeichnen am Rechner, am Handy deutlich mehr). Jetzt behält der Chat beim nächsten Öffnen die neuesten 100 bzw. alles ab der ersten ungelesenen (`chKurz`). Test: „weit zurückgeblätterter Chat …“.
+
+## 25.12.2026 – Chat (Web), Nachtprüfung Teil 8 (v1232)
+- Festgestellte Sprachaufnahme: Bei einem Anruf oder beim Wechsel aus der App lief die Uhr weiter; nach 2 Minuten ging die Aufnahme ungefragt raus, sofort beim Zurückkommen. Jetzt hält sie an (`vrHalt`), das Mikrofon wird frei, Senden oder Verwerfen entscheidet die Person; die Dauer zählt die Unterbrechung nicht mit.
+- Roter Aufnahmepunkt lag seit 17.12. am Rand der Leiste statt neben der Zeit, und der Punkt an der Abspielstelle blinkte: zwei Regeln für `.ch-vdot`. Die Aufnahme heißt jetzt `.ch-vrdot`.
+- Test: „Messenger-Prüfung: unterbrochene Aufnahme …“ (mit nachgebautem Mikrofon; echter Anruf nicht nachgestellt).

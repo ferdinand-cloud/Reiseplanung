@@ -12125,6 +12125,33 @@ await test("Messenger-Prüfung (25.12.2026): Senden sperrt bei schlechtem Netz n
   await rp(`CHFAIL.x = [{k:"f1", msg:{}}]; chStopAll(); true`); ok(await rp(`!Object.keys(CHFAIL).length && !Object.keys(CHPEND).length && !Object.keys(CHOLD).length`), "Nicht Gesendetes bleibt nach dem Abmelden");
   await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
+await test("Messenger-Prüfung (25.12.2026): unterbrochene Aufnahme (Anruf, App im Hintergrund) hält an und geht nie von selbst raus, Aufnahmepunkt steht in der Leiste", async () => {
+  await seed();
+  await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-600000}]; ${CHMOCK} openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && document.querySelectorAll("#chMsgs .ch-msg").length===1`), null, {timeout:4000});
+  await rp(`window.__mr = window.MediaRecorder; window.__gum = navigator.mediaDevices.getUserMedia; window.__spur = 0;
+    window.MediaRecorder = function(){ this.state = "inactive"; this.mimeType = "audio/mp4"; }; MediaRecorder.isTypeSupported = function(){ return true; };
+    MediaRecorder.prototype.start = function(){ this.state = "recording"; };
+    MediaRecorder.prototype.stop = function(){ var r = this; r.state = "inactive"; setTimeout(function(){ r.ondataavailable({data:new Blob(["TON"])}); r.onstop(); }, 0); };
+    navigator.mediaDevices.getUserMedia = function(){ return Promise.resolve({getTracks:function(){ return [{stop:function(){ __spur++; }}]; }}); };
+    window.__auf = function(){ vrDown({pointerId:1, clientX:300, clientY:700}, document.querySelector("#chView .ch-rec")); }; __auf(); true`);
+  await page.waitForFunction(() => window.__rp(`!!VR && VR.st==="rec"`), null, {timeout:4000});
+  const pkt = await page.evaluate(() => { const b = document.querySelector("#chVRec").getBoundingClientRect(), i = document.querySelector("#chVRec i").getBoundingClientRect(), t = document.querySelector("#chVRec .ch-vtm").getBoundingClientRect(); return {l:i.left - b.left, w:i.width, vorZeit:t.left - i.right}; });
+  ok(pkt.l >= 8 && pkt.w===9 && pkt.vorZeit > 4, "Aufnahmepunkt liegt nicht in der Leiste: "+JSON.stringify(pkt));
+  // Unterbrechung nach 5 s, Rückkehr nach über 2 Minuten: steht, Mikrofon frei, nichts gesendet
+  await rp(`VR.ts = Date.now() - 5000; Object.defineProperty(document, "visibilityState", {configurable:true, get:function(){ return "hidden"; }}); document.dispatchEvent(new Event("visibilitychange")); delete document.visibilityState; true`);
+  ok(await rp(`!!VR && VR.st==="lock" && !!VR.halt && __spur > 0`), "Aufnahme läuft im Hintergrund weiter");
+  await rp(`VR.ts -= 200000; VR.halt -= 200000; true`); await page.waitForTimeout(400);
+  ok(await rp(`!!VR && !__sent.length && $("chVRec").querySelector(".ch-vtm").textContent==="0:05" && !!$("chVRec").querySelector("[data-act=vrdel]")`), "Unterbrochene Aufnahme nicht angehalten: "+await rp(`JSON.stringify([!!VR, __sent.length, $("chVRec").textContent])`));
+  await rp(`vrStop(true); true`); await page.waitForFunction(() => window.__rp(`__sent.length===1 && !!__sent[0].vo`), null, {timeout:4000});
+  ok(await rp(`Math.round(__sent[0].vo.d)===5 && !document.querySelector("#chView .ch-comp.vhalt")`), "Dauer zählt die Unterbrechung mit: "+await rp(`JSON.stringify(__sent[0].vo)`));
+  // vom System beendet (Mikrofon entzogen): bleibt stehen, Verwerfen sendet nichts
+  await rp(`__auf(); true`); await page.waitForFunction(() => window.__rp(`!!VR && VR.st==="rec"`), null, {timeout:4000});
+  await rp(`VR.ts = Date.now() - 3000; VR.mr.stop(); true`); await page.waitForFunction(() => window.__rp(`!!VR && !!VR.halt`), null, {timeout:4000});
+  await page.tap("#chVRec [data-act=vrdel]"); await page.waitForTimeout(200);
+  ok(await rp(`!VR && __sent.length===1`), "Verworfene Aufnahme gesendet");
+  await rp(`window.MediaRecorder = __mr; navigator.mediaDevices.getUserMedia = __gum; closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
+});
 await test("Messenger-Prüfung (25.12.2026): keine Lücke im Verlauf, Sprung zu älterer Nachricht lädt nach, Geleertes und Gelöschtes nicht auffindbar, Fixierung bleibt für andere", async () => {
   await seed();
   // Lücke: gemerkter Verlauf bis 50, Server liefert die letzten 100 ab 201

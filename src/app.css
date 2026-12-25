@@ -2384,7 +2384,8 @@ body.chkb .top{transform:translateY(var(--chtop,0px))}
 .ch-vrec{position:absolute;left:12px;right:60px;top:8px;height:40px;display:flex;align-items:center;gap:9px;padding:0 14px;border-radius:20px;background:var(--fill2,var(--fill));color:var(--ink);font:15px/1 var(--f-body);overflow:hidden;z-index:1}
 .ch-vrec[hidden]{display:none}
 .ch-vrec[data-st=lock]{padding-left:4px}
-.ch-vdot{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:var(--acglas),var(--accent);animation:chvdot 1s ease-in-out infinite}
+.ch-comp.vhalt .ch-vrdot{animation:none;opacity:.35}
+.ch-vrdot{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:var(--acglas),var(--accent);animation:chvdot 1s ease-in-out infinite}
 @keyframes chvdot{50%{opacity:.25}}
 .ch-vtm{font-variant-numeric:tabular-nums;flex:0 0 auto;min-width:34px}
 .ch-vlive{flex:1;min-width:0;height:24px;display:flex;align-items:center;justify-content:flex-end;gap:2px;overflow:hidden}
