@@ -2182,7 +2182,7 @@ body.chkb .top{transform:translateY(var(--chtop,0px))}
 .ch-typ .ch-bub i{width:7px;height:7px;border-radius:50%;background:var(--muted);opacity:.35;animation:chTyp 1.2s infinite ease-in-out}
 .ch-typ .ch-bub i:nth-child(2){animation-delay:.15s}.ch-typ .ch-bub i:nth-child(3){animation-delay:.3s}
 @keyframes chTyp{0%,60%,100%{opacity:.35;transform:translateY(0)}30%{opacity:.9;transform:translateY(-3px)}}
-.ch-typn{font-size:11px;color:var(--muted);padding:0 6px 2px}
+.ch-typn{font-size:11.5px;color:var(--muted);padding:0 12px 2px}
 @media (prefers-reduced-motion:reduce){.ch-typ .ch-bub i{animation:none;opacity:.6}}
 /* Antworten: Nachricht zur Mitte ziehen (eigene nach links, fremde nach rechts) → Zitatleiste über der Eingabe */
 .ch-msgs{overflow-x:hidden;touch-action:pan-y}

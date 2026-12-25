@@ -335,9 +335,11 @@ function chDocOpen(k){ var d = CHDOC[k], cid = chOpen; if(!d || !cid) return; va
   cp.innerHTML = "<div class=\"pop-card ch-pdf\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Dokument\"><div class=\"pop-head\"><button type=\"button\" class=\"ch-pdfsh\" data-act=\"chdocshare\" aria-label=\"Teilen oder sichern\" disabled>"+ic("share")+"</button><h4>"+esc(d.n || "Dokument")+"</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>"+
     "<div class=\"ch-pdfb\" id=\"chPdfB\"><p class=\"note cp-none\">PDF wird geladen …</p></div></div>";
   cp.hidden = false; CXPDF.n = d.n || "Dokument.pdf"; CXPDF.blob = null;
-  Promise.all([chDocLoad(cid, d), cxPdfLib()]).then(function(a){ CXPDF.blob = a[0]; var sb = cp.querySelector(".ch-pdfsh"); if(sb) sb.disabled = false;
-    return a[0].arrayBuffer().then(function(buf){ return a[1].getDocument({data:new Uint8Array(buf), isEvalSupported:false, standardFontDataUrl:cxPdfBase()+"pdfjs/standard_fonts/", cMapUrl:cxPdfBase()+"pdfjs/cmaps/", cMapPacked:true}).promise; }); }).then(function(pdf){ CXPDF.doc = pdf; cxPdfPages(pdf); },
-    function(e){ var b = $("chPdfB"); if(b) b.innerHTML = "<p class=\"note cp-none\">Das PDF konnte nicht geladen werden"+((e && e.code)==="storage/object-not-found" ? " (gelöscht)" : "")+".</p>"; }); }
+  // schon geschlossen oder inzwischen ein anderes PDF offen: spätes Ergebnis verwerfen, sonst zeigte und teilte der Bereich das falsche Dokument
+  var karte = cp.firstElementChild, weg = function(){ return cp.hidden || cp.firstElementChild!==karte; };
+  Promise.all([chDocLoad(cid, d), cxPdfLib()]).then(function(a){ if(weg()) return null; CXPDF.blob = a[0]; var sb = cp.querySelector(".ch-pdfsh"); if(sb) sb.disabled = false;
+    return a[0].arrayBuffer().then(function(buf){ return a[1].getDocument({data:new Uint8Array(buf), isEvalSupported:false, standardFontDataUrl:cxPdfBase()+"pdfjs/standard_fonts/", cMapUrl:cxPdfBase()+"pdfjs/cmaps/", cMapPacked:true}).promise; }); }).then(function(pdf){ if(!pdf || weg()) return; CXPDF.doc = pdf; cxPdfPages(pdf); },
+    function(e){ if(weg()) return; var b = $("chPdfB"); if(b) b.innerHTML = "<p class=\"note cp-none\">Das PDF konnte nicht geladen werden"+((e && e.code)==="storage/object-not-found" ? " (gelöscht)" : "")+".</p>"; }); }
 function cxPdfPages(pdf){ var b = $("chPdfB"); if(!b) return; var w = Math.min(b.clientWidth || innerWidth, 900), h = "";
   for(var i = 1; i <= pdf.numPages; i++) h += "<div class=\"ch-pdfp\" data-pg=\""+i+"\" style=\"aspect-ratio:1/1.414\"><canvas></canvas></div>";
   b.innerHTML = h; if(CXPDF.io) CXPDF.io.disconnect();

@@ -12,7 +12,7 @@ function cbnEl2(){ return $("chBan2"); }
 function cbnText(c, L){ var t = L.t || "", E = L.ev;
   if(E && E.k==="rx") return "hat mit "+esc(E.e || "")+" auf „"+esc(E.t || "deine Nachricht")+"“ reagiert";
   if(E && E.k==="pv") return "hat in „"+esc(E.t || "Abstimmung")+"“ abgestimmt"+(E.o ? ": "+esc(E.o) : "");
-  if(!t && L.place) return "<i class=\"cbn-ti\">"+ic(L.ph ? "camera" : "pin")+"</i>"+(L.ph ? "Foto · " : "")+esc(L.place);
+  if(!t && L.place) return "<i class=\"cbn-ti\">"+chLastIc(L)+"</i>"+(L.ph && !/Foto/.test(L.place) ? "Foto · " : "")+esc(L.place);
   if(!t && L.ph) return "<i class=\"cbn-ti\">"+ic("camera")+"</i>Foto";
   return esc(t || "Neue Nachricht"); }
 function cbnTop(c, L){

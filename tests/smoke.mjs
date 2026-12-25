@@ -12195,6 +12195,19 @@ await test("Messenger-Prüfung (25.12.2026): angesehenes Foto (blob:) lässt sic
   await rp(`CH.byId.u1_u_me = __c; delete CHRAUS.u1_u_me; chRausUpd(); true`); ok(await comp(), "Eingabe nach Wiederaufnahme weg");
   await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; CHALF = {}; true`);
 });
+await test("Messenger-Prüfung (25.12.2026): Symbol und Text der letzten Nachricht passen (kein „Foto · Foto“, Kontakt/PDF/Reise ohne Ortsnadel); spät geladenes PDF ersetzt nicht das inzwischen geöffnete", async () => {
+  await seed();
+  const T = JSON.parse(await rp(`JSON.stringify([["Foto",true],["3 Fotos",true],["Louvre",true],["Kontakt · Bert",false],["PDF · Ticket.pdf",false],["Reise · Rom",false],["Louvre",false]].map(function(x){ var d = document.createElement("div"); d.innerHTML = cbnText({}, {t:"", place:x[0], ph:x[1]}); return [d.textContent, d.querySelector("svg").innerHTML===(function(){ var e = document.createElement("div"); e.innerHTML = ic("pin"); return e.firstChild.innerHTML; })()]; }))`));
+  ok(T.map(x => x[0]).join("|")==="Foto|3 Fotos|Foto · Louvre|Kontakt · Bert|PDF · Ticket.pdf|Reise · Rom|Louvre" && T.map(x => +x[1]).join("")==="0000001", "Hinweis falsch: "+JSON.stringify(T));
+  await rp(`window.__M = []; ${CHMOCK} openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me"`), null, {timeout:4000});
+  await rp(`window.__dl = chDocLoad; window.__pg = cxPdfPages; window.__lib = cxPdfLib; window.__r = {}; window.__gez = []; chDocLoad = function(c, d){ return new Promise(function(res){ __r[d.id] = function(){ res(new Blob([d.id])); }; }); };
+    cxPdfLib = function(){ return Promise.resolve({getDocument:function(o){ return {promise:Promise.resolve(String.fromCharCode.apply(null, o.data))}; }}); }; cxPdfPages = function(p){ __gez.push(p); };
+    CHDOC = {a:{id:"alt", n:"Alt.pdf"}, b:{id:"neu", n:"Neu.pdf"}}; chDocOpen("a"); chDocOpen("b"); __r.neu(); true`);
+  await page.waitForFunction(() => window.__rp(`__gez.length===1`), null, {timeout:4000}); await rp(`__r.alt(); true`); await page.waitForTimeout(150);
+  ok(await rp(`CXPDF.blob.text().then(function(t){ return t==="neu" && __gez.join()==="neu" && CXPDF.n==="Neu.pdf"; })`), "Falsches PDF offen: "+await rp(`__gez.join()`));
+  await rp(`chDocLoad = __dl; cxPdfPages = __pg; cxPdfLib = __lib; CHDOC = {}; closeCatPop(); closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
+});
 await test("Messenger-Prüfung (25.12.2026): keine Lücke im Verlauf, Sprung zu älterer Nachricht lädt nach, Geleertes und Gelöschtes nicht auffindbar, Fixierung bleibt für andere", async () => {
   await seed();
   // Lücke: gemerkter Verlauf bis 50, Server liefert die letzten 100 ab 201
