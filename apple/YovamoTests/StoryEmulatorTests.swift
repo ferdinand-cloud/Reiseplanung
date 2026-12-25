@@ -12,6 +12,7 @@ import YovamoKern
 /// Läuft nur auf Wunsch, sonst übersprungen:
 ///   cd regeln && npm ci && npx firebase emulators:start --project demo-rp --only auth,firestore,storage   (Java 21)
 ///   TEST_RUNNER_YOVAMO_EMULATOR=1 xcodebuild test … -only-testing:YovamoTests/StoryEmulatorTests
+///   Signiert bauen (CODE_SIGN_IDENTITY=-, mit keychain-access-groups), sonst scheitert die Anmeldung am Schlüsselbund (17995).
 @Suite("Story teilen am Emulator", .serialized, .enabled(if: ProcessInfo.processInfo.environment["YOVAMO_EMULATOR"] == "1"))
 struct StoryEmulatorTests {
     private static let jpeg: Data = UIGraphicsImageRenderer(size: CGSize(width: 40, height: 60)).jpegData(withCompressionQuality: 0.8) { c in
