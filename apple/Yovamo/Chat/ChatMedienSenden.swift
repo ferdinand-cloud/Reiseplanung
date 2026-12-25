@@ -241,7 +241,8 @@ extension GespraechModell {
     }
 
     /// PDF senden (`cxDocSend`): erst Datei nach chats/{cid}/docs/{id} (by = uid), dann Nachricht `doc`
-    func dokumentSenden(daten: Data, name: String, ich: String, meinName: String, partner: String, partnerName: String) async -> Bool {
+    /// `kennung` = Nachrichten-ID der wartenden Blase (`Fehlgeschlagen.id`)
+    func dokumentSenden(kennung: String, daten: Data, name: String, ich: String, meinName: String, partner: String, partnerName: String) async -> Bool {
         if Beispielschutz.an { setzeText(Beispielschutz.text); return false }
         guard !ich.isEmpty else { return false }
         if let f = ChatTeilen.dokumentFehler(name: name, typ: "application/pdf", groesse: daten.count) { setzeText(f); return false }
@@ -258,7 +259,7 @@ extension GespraechModell {
             b.setData(ChatSenden.chatFelder(cid: cid, ich: ich, meinName: meinName, partner: partner, partnerName: partnerName,
                                             at: at, letzteText: "", ort: ChatTeilen.dokumentLetzte(name)),
                       forDocument: Firestore.firestore().collection("chats").document(cid), merge: true)
-            b.setData(m, forDocument: Firestore.firestore().collection("chats").document(cid).collection("msgs").document())
+            b.setData(m, forDocument: Firestore.firestore().collection("chats").document(cid).collection("msgs").document(kennung))
             try await b.commit()
             return true
         } catch {

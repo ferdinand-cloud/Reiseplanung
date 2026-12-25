@@ -12,7 +12,7 @@ import YovamoKern
 // dem Wechsel auf TestFlight). Auch bestehende Chats („Ja, auch für bestehende Chats“): beim ersten Abgleich holt das
 // iPhone den ganzen Verlauf einmal herunter.
 // - Wann: beim Start und wenn die App wieder nach vorne kommt (höchstens alle 10 Minuten).
-// - Nachrichten: je Chat alles nach der neuesten abgelegten Nachricht (Seiten zu 300) → `ChatAblage`.
+// - Nachrichten: je Chat alles nach dem lückenlos abgelegten Teil (Seiten zu 300) → `ChatAblage`.
 // - Fotos/Sprache: fehlende Dateien → `ChatFotoAblage` / `ChatTonAblage` (ohne Obergrenze, Ferdinand 17.12. 14:49);
 //   nicht im Modus „Wenig Daten“.
 
@@ -68,23 +68,38 @@ final class ChatAbgleich {
         }
     }
 
+    /// Für die Suche: fehlende Nachrichten aller Chats jetzt holen (ohne Fotos und Töne). true = es fehlte etwas
+    func alleNachrichten() async -> Bool {
+        guard FirebaseStart.an, !Beispielschutz.an else { return false }
+        let chats = ChatModell.shared.chats.map { (id: $0.id, letzte: max($0.at, $0.letzte?.at ?? 0)) }
+        let stand = await Task.detached(priority: .userInitiated) { chats.map { ChatAblage.lueckenlosBis($0.id) } }.value
+        var etwas = false
+        for (c, bis) in zip(chats, stand) where c.letzte > bis {
+            await nachrichten(cid: c.id, letzte: c.letzte)
+            etwas = true
+        }
+        return etwas
+    }
+
     /// Neue Nachrichten eines Chats in die Ablage holen
-    private func nachrichten(cid: String, letzte: Int64) async {
-        var ab = await Task.detached(priority: .utility) { ChatAblage.neueste(cid) }.value
+    func nachrichten(cid: String, letzte: Int64) async {
+        var ab = await Task.detached(priority: .utility) { ChatAblage.lueckenlosBis(cid) }.value
         guard ab == 0 || letzte > ab else { return }
         let msgs = Firestore.firestore().collection("chats").document(cid).collection("msgs")
         for _ in 0..<40 {
-            guard let s = try? await msgs.whereField("at", isGreaterThan: ab).order(by: "at").limit(to: 300).getDocuments() else { return }
+            guard let s = try? await msgs.whereField("at", isGreaterThan: ab).order(by: "at").limit(to: 300).getDocuments(source: .server) else { return }
             var neu: [String: Any] = [:]
             for d in s.documents where !d.metadata.hasPendingWrites {
                 neu[d.documentID] = ChatAblage.felderSicher(d.data())
             }
+            // eigene wartende Nachricht dabei: nur bis davor gilt der Verlauf als lückenlos
+            let fest = s.documents.prefix { !$0.metadata.hasPendingWrites }
+            let bis = (fest.last?.data()["at"] as? NSNumber)?.int64Value ?? 0
             if !neu.isEmpty, let daten = try? JSONSerialization.data(withJSONObject: neu) {
-                await Task.detached(priority: .utility) { ChatAblage.zusammenfuehren(cid, daten: daten) }.value
+                await Task.detached(priority: .utility) { ChatAblage.zusammenfuehren(cid, daten: daten, lueckenlosBis: bis) }.value
             }
-            guard s.documents.count == 300, let l = s.documents.last,
-                  let at = (l.data()["at"] as? NSNumber)?.int64Value, at > ab else { return }
-            ab = at
+            guard s.documents.count == 300, bis > ab else { return }
+            ab = bis
         }
     }
 

@@ -438,6 +438,13 @@ public enum ChatLogik {
         return (letzte, erste.at)
     }
 
+    /// Verlauf auf dem Gerät: Bis wohin ist er vom Anfang an lückenlos, wenn der Server das Fenster der neuesten Nachrichten meldet
+    /// (`fenster` = ihre Zeiten, aufsteigend)? nil = unverändert, zwischen beiden fehlt noch etwas.
+    public static func lueckenlos(bisher: Int64, fenster: [Int64], seite: Int = seite) -> Int64? {
+        guard let erste = fenster.first, let letzte = fenster.last, letzte > bisher else { return nil }
+        return fenster.count < seite || erste <= bisher ? letzte : nil
+    }
+
     /// Nachricht für mich noch zu sehen? (nicht „Für mich gelöscht“, nicht vor „Chat leeren“, nicht für alle gelöscht) – Suche der Übersicht
     public static func sichtbar(_ m: ChatNachricht, _ e: ChatEinstellung) -> Bool {
         !m.geloescht && !e.verborgen.contains(m.id) && !(e.geleert > 0 && m.at <= e.geleert)

@@ -208,6 +208,8 @@ struct ChatListe: View {
                 .leisteScrollen()
             }
         }
+        // Suche geöffnet: alle Nachrichten vom Gerät bereitlegen, danach fehlende vom Server (Ferdinand 25.12.2026: „immer alles“)
+        .task(id: q.isEmpty) { if !q.isEmpty { await ChatSuchBestand.shared.laden(modell: modell) } }
         // Reiter „Chats“ erneut antippen: Filter zurück auf „Alle“
         .onChange(of: reiterNochmal) { withAnimation(.smooth(duration: 0.3)) { filter = .alle; liste = .keine } }
         .sheet(item: $mehr) { c in
@@ -279,12 +281,12 @@ struct ChatListe: View {
                         if !treffer.isEmpty {
                             Section("Chats") { ForEach(treffer) { zeile($0, suche: q) } }
                         }
-                        // wie chSearchHTML: Nachrichten mit dem Suchwort aus dem geladenen Verlauf jedes Chats, neueste zuerst
+                        // wie chSearchHTML: Nachrichten mit dem Suchwort aus dem ganzen Verlauf jedes Chats, neueste zuerst
                         if !msgs.isEmpty {
                             Section("Nachrichten") {
-                                ForEach(msgs, id: \.nachricht.id) { x in
-                                    NavigationLink(value: ChatZiel.nachricht(x.chat.id, x.nachricht.id)) {
-                                        NachrichtTreffer(chat: x.chat, nachricht: x.nachricht, text: x.text, modell: modell,
+                                ForEach(msgs) { x in
+                                    NavigationLink(value: ChatZiel.nachricht(x.eintrag.cid, x.eintrag.id)) {
+                                        NachrichtTreffer(chat: x.chat, eintrag: x.eintrag, modell: modell,
                                                          titel: modell.titel(x.chat, reisen: reisen), suche: q)
                                     }
                                     .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
@@ -356,18 +358,14 @@ struct ChatListe: View {
                         }
                     }
     }
-    private struct Treffer { let chat: Chat; let nachricht: ChatNachricht; let text: String }
+    private struct Treffer: Identifiable { let chat: Chat; let eintrag: ChatSuchText.Eintrag; var id: String { eintrag.id } }
 
     private func nachrichtTreffer(_ q: String, in chats: [Chat]) -> [Treffer] {
-        var L: [Treffer] = []
-        for c in chats {
-            let e = modell.einstellung(c)
-            for m in modell.geladen[c.id] ?? [] where ChatLogik.sichtbar(m, e) {
-                let t = ChatModell.suchText(m)
-                if !t.isEmpty && ChatLogik.passt(t, suche: q) { L.append(Treffer(chat: c, nachricht: m, text: t)) }
-            }
-        }
-        return Array(L.sorted { $0.nachricht.at > $1.nachricht.at }.prefix(80))
+        let je = Dictionary(chats.map { ($0.id, ($0, modell.einstellung($0))) }, uniquingKeysWith: { a, _ in a })
+        return ChatSuchText.treffer(q, in: ChatSuchBestand.shared.eintraege) { x in
+            guard let (c, e) = je[x.cid], !(c.gruppe && Sicherheit.shared.istBlockiert(x.von)) else { return false }
+            return !e.verborgen.contains(x.id) && !(e.geleert > 0 && x.at <= e.geleert)
+        }.compactMap { x in je[x.cid].map { Treffer(chat: $0.0, eintrag: x) } }
     }
 
     private func passt(_ c: Chat, _ q: String) -> Bool {
@@ -438,8 +436,7 @@ enum Suchmarke {
 /// Treffer der Nachrichtensuche: Bild des Chats, Absender bzw. Chat, Zeit, Text (chSearchHTML › ch-mlist)
 struct NachrichtTreffer: View {
     let chat: Chat
-    let nachricht: ChatNachricht
-    let text: String
+    let eintrag: ChatSuchText.Eintrag
     let modell: ChatModell
     let titel: String
     var suche = ""
@@ -449,11 +446,11 @@ struct NachrichtTreffer: View {
             ChatBild(chat: chat, ich: modell.ich, personen: modell.personen, groesse: 52)
             VStack(alignment: .leading, spacing: 3) {
                 HStack {
-                    Text(chat.gruppe ? titel : modell.name(nachricht.von)).font(.body.weight(.semibold)).lineLimit(1)
+                    Text(chat.gruppe ? titel : modell.name(eintrag.von)).font(.body.weight(.semibold)).lineLimit(1)
                     Spacer()
-                    Text(ChatLogik.zeit(nachricht.at)).font(.footnote).foregroundStyle(Farbe.leise)
+                    Text(ChatLogik.zeit(eintrag.at)).font(.footnote).foregroundStyle(Farbe.leise)
                 }
-                Text(Suchmarke.text((chat.gruppe ? modell.name(nachricht.von) + ": " : "") + text, suche))
+                Text(Suchmarke.text((chat.gruppe ? modell.name(eintrag.von) + ": " : "") + eintrag.text, suche))
                     .font(.subheadline).foregroundStyle(Farbe.leise).lineLimit(2)
             }
         }

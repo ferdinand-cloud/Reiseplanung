@@ -264,7 +264,8 @@ struct GespraechAnsicht: View {
         .safeAreaBar(edge: .top) {
             VStack(spacing: 8) {
             if suche.an {
-                ChatSucheFeld(suche: suche, finden: { sucheFinden($0, c: c) }, springen: { sucheSpringen($0) })
+                ChatSucheFeld(suche: suche, finden: { sucheFinden($0, c: c) }, springen: { sucheSpringen($0) },
+                              ganzHolen: { await g.ganzHolen(letzte: max(c?.at ?? 0, c?.letzte?.at ?? 0)) })
                     .transition(.opacity)
             }
             if let p = c?.fixiert, !e.verborgen.contains(p.id), !(p.at > 0 && p.at <= e.geleert) {
@@ -382,7 +383,9 @@ struct GespraechAnsicht: View {
 
     /// ⋯-Tafel UNTER Kapsel und ⋯ (Ferdinand 20.12.2026, IMG_3555); eigene Funktion, damit die Kette prüfbar bleibt
     private func sucheNachrichten(_ c: Chat?) -> [ChatNachricht] {
+        // Gruppen: was der Verlauf nicht zeigt (Blockierte), ist auch kein Treffer
         ChatGeteilt.sichtbar(g.bekannt, einstellung: c.map { modell.einstellung($0) } ?? ChatEinstellung())
+            .filter { c?.gruppe != true || !sicherheit.istBlockiert($0.von) }
     }
     private func sucheFinden(_ q: String, c: Chat?) -> [String] { ChatSuche.finden(q, in: sucheNachrichten(c)) }
     private func sucheSpringen(_ id: String) { zeigeNachricht(id) }
@@ -672,7 +675,7 @@ struct GespraechAnsicht: View {
     private func zielLaden(_ id: String) async -> Bool {
         let e = modell.chat(cid).map { modell.einstellung($0) } ?? ChatEinstellung()
         var n = 0, warten = 0
-        while g.nachricht(id) == nil && n < 10 && !Task.isCancelled {
+        while g.nachricht(id) == nil && n < 40 && !Task.isCancelled {
             // lädt schon (Ladekreis oben): darauf warten, nicht als Versuch zählen
             if g.laedtAeltere, warten < 100 {
                 warten += 1
@@ -681,7 +684,7 @@ struct GespraechAnsicht: View {
             }
             guard g.aeltereMoeglich, let erste = g.nachrichten.first,
                   ChatLogik.aeltereSichtbar(aelteste: erste.at, geleert: e.geleert) else { break }
-            await g.aeltereLaden()
+            await g.aeltereLaden(bisZu: id)
             n += 1
             try? await Task.sleep(for: .milliseconds(100))
         }
@@ -943,7 +946,7 @@ struct GespraechAnsicht: View {
         let partner = c.partner(ich: modell.ich)
         Task {
             _ = await g.sendenRoh(m, letzteText: "", ort: ort, ich: modell.ich, meinName: modell.personen.personen[modell.ich]?.name ?? "",
-                                  partner: partner, partnerName: partner.isEmpty ? "" : modell.name(partner))
+                                  partner: partner, partnerName: partner.isEmpty ? "" : modell.name(partner), merken: true)
         }
         withAnimation(.smooth(duration: 0.3)) { position.scrollTo(edge: .bottom) }
     }
@@ -953,11 +956,30 @@ struct GespraechAnsicht: View {
         let zugriff = url.startAccessingSecurityScopedResource()
         defer { if zugriff { url.stopAccessingSecurityScopedResource() } }
         guard let daten = try? Data(contentsOf: url) else { g.setzeText("PDF konnte nicht gelesen werden"); return }
-        let partner = c.partner(ich: modell.ich)
+        guard FirebaseStart.an, !Beispielschutz.an else { if Beispielschutz.an { g.setzeText(Beispielschutz.text) }; return }
         let name = url.lastPathComponent
+        if let f = ChatTeilen.dokumentFehler(name: name, typ: "application/pdf", groesse: daten.count) { g.setzeText(f); return }
+        // Kopie auf dem Gerät: die Blase steht sofort da und lässt sich auch nach einem Neustart erneut senden
+        guard let datei = NichtGesendetOrt.ablegen(daten, endung: "pdf") else { g.setzeText("PDF konnte nicht gelesen werden"); return }
+        pdfSenden(.init(datei: datei, name: name), c: c)
+    }
+
+    private func pdfSenden(_ pdf: NichtGesendet.Pdf, c: Chat) {
+        guard FirebaseStart.an, !Beispielschutz.an else { return }
+        let id = g.msgs.document().documentID
+        withAnimation(.smooth(duration: 0.25)) { g.unterwegs(.init(id: id, text: "", antwortAuf: nil, at: ChatLogik.jetztMs(), pdf: pdf, laeuft: true)) }
+        let partner = c.partner(ich: modell.ich)
         Task {
-            _ = await g.dokumentSenden(daten: daten, name: name, ich: modell.ich, meinName: modell.personen.personen[modell.ich]?.name ?? "",
-                                       partner: partner, partnerName: partner.isEmpty ? "" : modell.name(partner))
+            let daten = (try? Data(contentsOf: NichtGesendetOrt.datei(pdf.datei))) ?? Data()
+            let ok = await g.dokumentSenden(kennung: id, daten: daten, name: pdf.name, ich: modell.ich, meinName: modell.personen.personen[modell.ich]?.name ?? "",
+                                            partner: partner, partnerName: partner.isEmpty ? "" : modell.name(partner))
+            if ok {
+                g.gesendet(id)
+                NichtGesendetOrt.entfernen(pdf.datei)
+            } else {
+                g.nichtGesendet(id)
+                g.setzeText(nil)
+            }
         }
         withAnimation(.smooth(duration: 0.3)) { position.scrollTo(edge: .bottom) }
     }
@@ -969,7 +991,7 @@ struct GespraechAnsicht: View {
         Task {
             _ = await g.sendenRoh(m, letzteText: ChatTeilen.umfrageLetzte(frage.trimmingCharacters(in: .whitespacesAndNewlines)), ich: modell.ich,
                                   meinName: modell.personen.personen[modell.ich]?.name ?? "", partner: partner,
-                                  partnerName: partner.isEmpty ? "" : modell.name(partner))
+                                  partnerName: partner.isEmpty ? "" : modell.name(partner), merken: true)
         }
         withAnimation(.smooth(duration: 0.3)) { position.scrollTo(edge: .bottom) }
     }
@@ -1184,25 +1206,31 @@ struct GespraechAnsicht: View {
             return
         }
         Task {
-            let ok = await g.senden(text: t, antwortAuf: a, ich: modell.ich, meinName: mein, partner: partner, partnerName: pn)
-            if ok { return }
-            // wie die Web-App: Blase bleibt blass mit „!“ stehen, Antippen sendet erneut
-            g.fehlgeschlagen.append(.init(text: t, antwortAuf: a, at: ChatLogik.jetztMs()))
-            g.setzeText(nil)
+            // wie die Web-App: scheitert es, bleibt die Blase blass mit „!“ stehen (`merken`), Antippen sendet erneut
+            if await !g.senden(text: t, antwortAuf: a, ich: modell.ich, meinName: mein, partner: partner, partnerName: pn, merken: true) { g.setzeText(nil) }
         }
     }
 
     /// Nicht gesendete Nachricht erneut senden (chRetry)
     private func erneutSenden(_ f: GespraechModell.Fehlgeschlagen, c: Chat?) {
         guard let c, !f.laeuft else { return }
-        g.fehlgeschlagen.removeAll { $0.id == f.id }
-        if let ton = f.ton { tonSenden(ton, antwortAuf: f.antwortAuf, c: c); return }
+        if let ton = f.ton { g.gesendet(f.id); tonSenden(ton, antwortAuf: f.antwortAuf, c: c); return }
+        if let pdf = f.pdf { g.gesendet(f.id); pdfSenden(pdf, c: c); return }
         let partner = c.partner(ich: modell.ich)
         let mein = modell.personen.personen[modell.ich]?.name ?? ""
         let pn = partner.isEmpty ? "" : modell.name(partner)
         Task {
-            let ok = await g.senden(text: f.text, antwortAuf: f.antwortAuf, ich: modell.ich, meinName: mein, partner: partner, partnerName: pn)
-            if !ok { g.fehlgeschlagen.append(.init(text: f.text, antwortAuf: f.antwortAuf, at: f.at)) }
+            let ok: Bool
+            if let roh = f.roh {
+                guard var m = (try? JSONSerialization.jsonObject(with: roh.felder)) as? [String: Any] else { return }
+                m["at"] = nil   // Zeit des neuen Versuchs
+                ok = await g.sendenRoh(m, letzteText: roh.letzte, ort: roh.ort, ich: modell.ich, meinName: mein, partner: partner, partnerName: pn,
+                                       merken: true, kennung: f.id)
+            } else {
+                ok = await g.senden(text: f.text, antwortAuf: f.antwortAuf, ich: modell.ich, meinName: mein, partner: partner, partnerName: pn,
+                                    merken: true, kennung: f.id)
+            }
+            if !ok { g.setzeText(nil) }
         }
     }
 
@@ -1213,6 +1241,10 @@ struct GespraechAnsicht: View {
                 Group {
                     if let ton = f.ton {
                         Label("Sprachnachricht · " + ChatSenden.dauerText(ton.dauer), systemImage: "mic.fill")
+                    } else if let pdf = f.pdf {
+                        Label(pdf.name, systemImage: "doc.text").lineLimit(2)
+                    } else if let roh = f.roh {
+                        Text(roh.letzte.isEmpty ? roh.ort : roh.letzte)
                     } else {
                         Text(f.text)
                     }
@@ -1231,6 +1263,7 @@ struct GespraechAnsicht: View {
                 Button("Löschen", systemImage: "trash", role: .destructive) {
                     g.fehlgeschlagen.removeAll { $0.id == f.id }
                     if let ton = f.ton { try? FileManager.default.removeItem(at: ton.datei) }
+                    if let pdf = f.pdf { NichtGesendetOrt.entfernen(pdf.datei) }
                 }
             } label: {
                 Image(systemName: "exclamationmark.circle.fill")
@@ -1350,7 +1383,8 @@ struct GespraechAnsicht: View {
         guard let c, let r = aufnahme.beenden(behalten: true) else { return }
         let a = antwort
         antwort = nil
-        tonSenden(.init(datei: r.datei, dauer: r.dauer, welle: r.welle), antwortAuf: a, c: c)
+        // aus dem Zwischenordner (iOS leert ihn) in die Ablage: übersteht einen Neustart
+        tonSenden(.init(datei: NichtGesendetOrt.uebernehmen(r.datei), dauer: r.dauer, welle: r.welle), antwortAuf: a, c: c)
     }
 
     /// Sprachnachricht hochladen: steht sofort als Blase da, Schreiben bleibt frei; scheitert es, bleibt sie mit „!“ zum erneuten Senden
@@ -1368,9 +1402,9 @@ struct GespraechAnsicht: View {
             let ok = await g.spracheSenden(kennung: id, datei: ton.datei, dauer: ton.dauer, welle: ton.welle, antwortAuf: a, ich: modell.ich,
                                            meinName: mein, partner: partner, partnerName: pn)
             if ok {
-                g.fehlgeschlagen.removeAll { $0.id == id }
-            } else if let i = g.fehlgeschlagen.firstIndex(where: { $0.id == id }) {
-                g.fehlgeschlagen[i].laeuft = false
+                g.gesendet(id)
+            } else {
+                g.nichtGesendet(id)
             }
         }
     }

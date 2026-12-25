@@ -30,7 +30,7 @@ final class ChatModell {
     var hinweis: String?
     /// Geladener Verlauf je Chat (für die Nachrichtensuche der Übersicht)
     var geladen: [String: [ChatNachricht]] = [:]
-    /// nicht gesendete Texte/Sprachnachrichten je Chat (bis zum Beenden der App, wie CHFAIL der Web-App)
+    /// nicht gesendete Nachrichten je Chat (CHFAIL der Web-App); dazu auf dem Gerät, übersteht einen Neustart (ChatNichtGesendet.swift)
     var fehlgeschlagen: [String: [GespraechModell.Fehlgeschlagen]] = [:]
     /// Entwürfe je Chat (nur auf dem Gerät, ChatGesten.swift)
     var entwuerfe: [String: ChatEntwurf] = [:]
@@ -38,15 +38,6 @@ final class ChatModell {
     /// Chat der laufenden Sprachnachricht verlässt (mit @ObservationIgnored kam sie nie, Ferdinand 16.12.2026)
     var offenerChat: String?
 
-    /// Durchsuchbarer Text einer Nachricht (chsText): Text, Ort, Abstimmung mit Antworten, Dokument
-    static func suchText(_ m: ChatNachricht) -> String {
-        if m.system != nil { return "" }
-        var t = [m.text]
-        if let o = m.ort { t.append(o.name) }
-        if let u = m.umfrage { t.append(u.frage + " · " + u.antworten.map(\.text).joined(separator: " ")) }
-        if let d = m.dokument { t.append(d.name) }
-        return t.filter { !$0.isEmpty }.joined(separator: " · ")
-    }
     @ObservationIgnored var abgeglichen: [String: String] = [:]
     private(set) var laedt = true
     /// eigene Lesestellen einmal geladen: erst dann sind „ungelesen“ und die Linie „Neue Nachrichten“ verlässlich (Kaltstart über Mitteilung)
@@ -70,6 +61,7 @@ final class ChatModell {
             stoppen(ganz: !ich.isEmpty)
             ich = uid
             entwuerfe = ChatEntwurf.alle(ich: uid)
+            nichtGesendetLaden()
         }
         laedt = chats.isEmpty
         // Postausgang dieses Kontos (nach einem Kontowechsel; beim Start stößt ihn ChatHinweisSchicht an)
@@ -170,6 +162,7 @@ final class ChatModell {
         // nichts vom alten Konto stehen lassen (Verlauf, Suche, Entwürfe, nicht Gesendetes; Nachtprüfung 25.12.2026)
         lokal = [:]
         geladen = [:]
+        ChatSuchBestand.shared.leeren()
         entwuerfe = [:]
         fehlgeschlagen = [:]
         angenommen = []

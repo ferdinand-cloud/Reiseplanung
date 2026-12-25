@@ -6,6 +6,13 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 25.12.2026 · iPhone: ältere Nachrichten fehlten in der Ablage auf dem Gerät
+
+**Meldung:** Ferdinand 25.12. zur Suche: „immer alles. in der nativen app sollten auch alle nachrichten auf dem iphone sein“ – beim Nachprüfen gefunden.
+**Ursache (aus dem Code):** Der Abgleich holte nur Nachrichten nach der *neuesten* abgelegten. Wurde ein Chat vorher geöffnet, lagen dort nur die letzten 100; alles davor galt als vorhanden und kam nie. Dasselbe nach mehr als 100 verpassten Nachrichten, wenn das Nachfüllen abbrach.
+**Lösung:** Die Ablage merkt sich, bis wohin sie vom Anfang an lückenlos ist (`s`, `ChatAblage.lueckenlosBis`); der Abgleich lädt ab dort. Bestehende Ablagen ohne diese Angabe holt er einmal ganz. Die Suchen in Übersicht und Chat laufen auf diesem Bestand.
+**Test:** `ChatVerbesserungenTests.lueckenlosNurOhneLuecke`, `sucheFindetAlles`. Am Gerät noch zu prüfen.
+
 ## 25.12.2026 · iPhone-Chat: Tastatur auf, neueste Nachrichten nicht sichtbar
 
 **Meldung:** Ferdinand 25.12. 02:10: „Teilweise, wenn man auf die Tastatur geht in einem geöffneten Chat, sieht man nicht die neusten Nachrichten, sondern ist etwas weiter oben.“

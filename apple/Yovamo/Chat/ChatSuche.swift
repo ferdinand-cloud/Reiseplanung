@@ -53,26 +53,8 @@ import YovamoKern
         return treffer[i]
     }
 
-    /// Text einer Nachricht für die Suche (wie `chsText` im Web): Wörter, Abstimmung, Ort, Foto, Tag
-    static func text(_ m: ChatNachricht) -> String {
-        var t = [m.text]
-        if let u = m.umfrage { t.append(u.frage); t.append(u.antworten.map(\.text).joined(separator: " ")) }
-        if let o = m.ort { t.append(o.name) }
-        if let f = m.foto { t.append(f.name) }
-        if let d = m.tag { t.append(d.stopps.map(\.name).joined(separator: " ")) }
-        return t.filter { !$0.isEmpty }.joined(separator: " · ")
-    }
-
-    static func falten(_ s: String) -> String {
-        s.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
-    }
-
     /// Treffer in den (nicht ausgeblendeten) Nachrichten, neueste zuerst
-    static func finden(_ q: String, in nachrichten: [ChatNachricht]) -> [String] {
-        let f = falten(q.trimmingCharacters(in: .whitespaces))
-        guard !f.isEmpty else { return [] }
-        return nachrichten.reversed().filter { falten(text($0)).contains(f) }.map(\.id)
-    }
+    static func finden(_ q: String, in nachrichten: [ChatNachricht]) -> [String] { ChatSuchText.finden(q, in: nachrichten) }
 
     /// erste Nachricht ab dem Tag, sonst die letzte davor
     static func abTag(_ tag: Date, in nachrichten: [ChatNachricht]) -> (id: String, davor: Bool)? {
@@ -87,6 +69,8 @@ struct ChatSucheFeld: View {
     @Bindable var suche: ChatSuche
     let finden: (String) -> [String]
     let springen: (String) -> Void
+    /// fehlenden Verlauf nachholen (true = es kam etwas dazu, dann neu suchen)
+    var ganzHolen: () async -> Bool = { false }
     @FocusState private var fokus: Bool
 
     var body: some View {
@@ -112,6 +96,13 @@ struct ChatSucheFeld: View {
         .onChange(of: suche.text) { _, t in suche.setzen(finden(t)) }
         .onChange(of: fokus) { _, f in suche.feldAktiv = f }
         .onAppear { fokus = true }
+        .task {
+            guard await ganzHolen(), !Task.isCancelled else { return }
+            // schon gewählten Treffer behalten: ältere kommen nur hinten dazu
+            let i = suche.index, a = suche.aktuell
+            suche.setzen(finden(suche.text))
+            if let a, suche.treffer.firstIndex(of: a) == i { suche.index = i; suche.aktuell = a }
+        }
     }
 }
 

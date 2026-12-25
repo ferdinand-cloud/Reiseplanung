@@ -121,14 +121,38 @@ struct BlasenText: View {
     let gross: Bool
     /// fixierte Nachricht: Stecknadel vor der Uhrzeit (ChatFixiertMarke.swift)
     @Environment(\.nachrichtFixiert) private var fixiert
+    @Environment(\.openURL) private var oeffnen
+
+    /// Links unterstrichen in der Schriftfarbe der Blase, Antippen öffnet die Seite (Ferdinand 25.12.2026, wie Web `chLinkTxt`)
+    private func inhalt(_ verweise: [ChatVerweise.Verweis]) -> Text {
+        guard !verweise.isEmpty else { return Text(text) }
+        var a = AttributedString(), ab = text.startIndex
+        for v in verweise {
+            a += AttributedString(String(text[ab..<v.bereich.lowerBound]))
+            var l = AttributedString(String(text[v.bereich]))
+            l.link = v.url
+            l.underlineStyle = .single
+            a += l
+            ab = v.bereich.upperBound
+        }
+        a += AttributedString(String(text[ab...]))
+        return Text(a)
+    }
 
     var body: some View {
+        let verweise = ChatVerweise.finden(text)
         // unsichtbarer Platzhalter am Textende hält Platz für die Uhrzeit frei
-        (Text(text) + (Text("\u{2002}\u{2002}") + FixiertMarke.zeit(zeit, fixiert: fixiert)).font(.caption2.monospacedDigit()).foregroundStyle(Color.clear))
+        (inhalt(verweise) + (Text("\u{2002}\u{2002}") + FixiertMarke.zeit(zeit, fixiert: fixiert)).font(.caption2.monospacedDigit()).foregroundStyle(Color.clear))
             .font(.system(size: gross ? 19 : 16))
             .foregroundStyle(farbe)
-            // Vorlesen/Tests: nur der Text (Uhrzeit liest VoiceOver über die Nachrichteninfo)
+            .tint(farbe)
+            // Vorlesen/Tests: nur der Text (Uhrzeit liest VoiceOver über die Nachrichteninfo); Links als Aktionen
             .accessibilityLabel(text)
+            .accessibilityActions {
+                ForEach(Array(verweise.enumerated()), id: \.offset) { _, v in
+                    Button("\(v.url.host() ?? v.url.absoluteString) öffnen") { oeffnen(v.url) }
+                }
+            }
             .overlay(alignment: .bottomTrailing) {
                 if !zeit.isEmpty {
                     FixiertMarke.zeit(zeit, fixiert: fixiert)
