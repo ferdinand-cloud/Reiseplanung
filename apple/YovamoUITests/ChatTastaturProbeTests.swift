@@ -44,6 +44,12 @@ final class ChatTastaturProbeTests: XCTestCase {
             .max { $0.frame.maxY < $1.frame.maxY }
     }
 
+    /// Nachricht über ihren Anfang „Lang NNN:“ (ganzer Text ist als Abfrage zu lang, höchstens 128 Zeichen)
+    @MainActor private func lang(_ label: String) -> XCUIElement {
+        let kopf = String(label.prefix { $0 != ":" }) + ":"
+        return app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", kopf)).firstMatch
+    }
+
     @MainActor private func pruefe(_ ziel: XCUIElement, _ fall: String) {
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 4), "\(fall): Tastatur erscheint nicht")
         sleep(1)
@@ -76,7 +82,7 @@ final class ChatTastaturProbeTests: XCTestCase {
         guard let ziel = untersteLang() else { return XCTFail("keine Nachricht über dem Feld") }
         let label = ziel.label
         eingabe.tap()
-        pruefe(app.staticTexts[label].firstMatch, "hochgeschoben")
+        pruefe(lang(label), "hochgeschoben")
     }
 
     /// Probe 3: zurück in die Übersicht und wieder in den Chat, dann sofort ins Feld (zweites Öffnen desselben Chats)
@@ -128,6 +134,6 @@ final class ChatTastaturProbeTests: XCTestCase {
         guard let ziel = untersteLang() else { return XCTFail("keine Nachricht über dem Feld") }
         let label = ziel.label
         eingabe.tap()
-        pruefe(app.staticTexts[label].firstMatch, "nach-scrollen-oben")
+        pruefe(lang(label), "nach-scrollen-oben")
     }
 }
