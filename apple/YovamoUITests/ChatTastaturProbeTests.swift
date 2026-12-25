@@ -1,0 +1,97 @@
+import XCTest
+
+/// Probe (25.12.2026, nicht für main): Wege, die `ChatTastaturFaelleTests` nicht abdecken – gesucht ist ein Fall, der auf dem
+/// Stand von Build 1005 unter iOS 27.3 rot ist (Ferdinand: „die Tastatur geht über den Chat, man muss nach unten scrollen“).
+final class ChatTastaturProbeTests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+    }
+
+    @MainActor private func starten(_ vorschau: String) {
+        app = XCUIApplication()
+        app.launchArguments = ["-vorschau", vorschau]
+        app.launch()
+    }
+
+    @MainActor private var eingabe: XCUIElement {
+        let typen = [XCUIElement.ElementType.textField.rawValue, XCUIElement.ElementType.textView.rawValue]
+        return app.descendants(matching: .any)
+            .matching(NSPredicate(format: "elementType IN %@ AND identifier == %@", typen, "chat-eingabe")).firstMatch
+    }
+
+    @MainActor private func bild(_ name: String) {
+        let a = XCTAttachment(screenshot: app.screenshot())
+        a.name = name
+        a.lifetime = .keepAlways
+        add(a)
+    }
+
+    @MainActor private func zeileLudwig() -> XCUIElement {
+        XCTAssertTrue(app.navigationBars["Chats"].waitForExistence(timeout: 10), "Chat-Übersicht erscheint nicht")
+        var z = app.staticTexts["Ludwig"].firstMatch
+        if !z.waitForExistence(timeout: 3) { z = app.buttons["Ludwig"].firstMatch }
+        XCTAssertTrue(z.waitForExistence(timeout: 5), "Zeile „Ludwig“ fehlt")
+        return z
+    }
+
+    /// unterste ganz sichtbare „Lang …“-Nachricht über dem Feld
+    @MainActor private func untersteLang() -> XCUIElement? {
+        let feld = eingabe.frame.minY
+        let alle = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Lang '")).allElementsBoundByIndex
+        return alle.filter { $0.isHittable && $0.frame.maxY <= feld + 1 && $0.frame.minY > 120 }
+            .max { $0.frame.maxY < $1.frame.maxY }
+    }
+
+    @MainActor private func pruefe(_ ziel: XCUIElement, _ fall: String) {
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 4), "\(fall): Tastatur erscheint nicht")
+        sleep(1)
+        bild("probe-\(fall)")
+        XCTAssertTrue(ziel.exists && ziel.isHittable, "\(fall): Nachricht nach dem Öffnen der Tastatur nicht sichtbar")
+        XCTAssertLessThanOrEqual(ziel.frame.maxY, eingabe.frame.minY + 1, "\(fall): Nachricht liegt hinter dem Feld")
+    }
+
+    /// Probe 1: Tipp ins Feld sofort nach dem Öffnen (Chat fährt noch von rechts herein, Verlauf baut sich auf)
+    @MainActor func testProbeSofortNachOeffnen() {
+        starten("chat-lang")
+        zeileLudwig().tap()
+        XCTAssertTrue(eingabe.waitForExistence(timeout: 10), "Chat öffnet nicht")
+        eingabe.tap()
+        let letzte = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Lang 549:'")).firstMatch
+        pruefe(letzte, "sofort")
+    }
+
+    /// Probe 2: Verlauf ein Stück hochgeschoben (nicht ganz unten), dann Tipp ins Feld – die unterste sichtbare Nachricht
+    /// (die man beantworten will) muss über dem Feld bleiben
+    @MainActor func testProbeHochgeschoben() {
+        starten("chat-lang")
+        zeileLudwig().tap()
+        XCTAssertTrue(eingabe.waitForExistence(timeout: 10), "Chat öffnet nicht")
+        sleep(1)
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+        start.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.62)))
+        sleep(2)
+        bild("probe-hoch-vorher")
+        guard let ziel = untersteLang() else { return XCTFail("keine Nachricht über dem Feld") }
+        let label = ziel.label
+        eingabe.tap()
+        pruefe(app.staticTexts[label].firstMatch, "hochgeschoben")
+    }
+
+    /// Probe 3: zurück in die Übersicht und wieder in den Chat, dann sofort ins Feld (zweites Öffnen desselben Chats)
+    @MainActor func testProbeZweitesOeffnen() {
+        starten("chat-lang")
+        zeileLudwig().tap()
+        XCTAssertTrue(eingabe.waitForExistence(timeout: 10), "Chat öffnet nicht")
+        sleep(1)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        sleep(1)
+        zeileLudwig().tap()
+        XCTAssertTrue(eingabe.waitForExistence(timeout: 10), "Chat öffnet nicht (2)")
+        sleep(1)
+        eingabe.tap()
+        let letzte = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Lang 549:'")).firstMatch
+        pruefe(letzte, "zweites-oeffnen")
+    }
+}
