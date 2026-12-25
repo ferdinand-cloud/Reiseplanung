@@ -99,6 +99,13 @@ func chatVorschau(_ name: String) -> AnyView? {
         GespraechModell.vorschauSpaeter["g_lissabon"] = (0.15, ChatNachricht(id: "g9", felder: [
             "from": "u2", "t": "Gerade angekommen, bis gleich!", "at": Int64(Date().timeIntervalSince1970 * 1000)]))
         return AnyView(NavigationStack { GespraechAnsicht(cid: "g_lissabon", modell: m, reisen: []) })
+    case "chat-spaet-kommt":
+        // Oberflächentest Tastatur-Fall 13 (25.12.2026): wie oben, aber erst 1,5 s nach dem Antippen (nach allen Nachprüfungen)
+        // eine lange Nachricht – der Inhalt wächst unter der offenen Tastatur, das Ende muss über dem Feld bleiben
+        GespraechModell.vorschauSpaeter["g_lissabon"] = (1.5, ChatNachricht(id: "g9", felder: [
+            "from": "u2", "t": "Später Nachzügler: " + String(repeating: "Wir treffen uns am Bahnhof Rossio. ", count: 8),
+            "at": Int64(Date().timeIntervalSince1970 * 1000)]))
+        return AnyView(NavigationStack { GespraechAnsicht(cid: "g_lissabon", modell: m, reisen: []) })
     case "chat-mitteilung":
         // Oberflächentest Tastatur-Fall 10 (25.12.2026): Start direkt im Chat wie aus einer Mitteilung (springeZu = neueste),
         // Verlauf kommt nach 0,6 s wie vom Server (der Sprung hängt am Ende des Ladens)

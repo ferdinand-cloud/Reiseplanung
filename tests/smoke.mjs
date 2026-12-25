@@ -129,7 +129,9 @@ async function newPage(vp, safe){
   p.setDefaultTimeout(6000);
   errs = [];
   p.on("pageerror", e => errs.push(e.message));
-  await p.goto(URL0);
+  // Erste Seite ersetzen statt anhängen: ohne „about:blank“ im Verlauf kann die Zurück-Geste des Browsers unter Last nirgends hin
+  // (Test „Wischrichtung einheitlich“, CI 25.12.: Seite mitten im Test weg, trotz Startschalter)
+  await Promise.all([p.waitForURL(URL0, {waitUntil:"load", timeout:30000}), p.evaluate(u => { setTimeout(() => location.replace(u), 0); }, URL0)]);
   await p.waitForFunction(() => typeof window.__rp === "function" && window.__rp("mapReady"), null, { timeout: 20000 });
   await p.waitForTimeout(400);
   // Neuladen mitten im Test erkennen (CI: „window.__rp is not a function“ im Test „Wischrichtung“) – Adresse kommt in die Fehlermeldung
@@ -12127,8 +12129,8 @@ await test("Messenger-Prüfung (25.12.2026): Senden sperrt bei schlechtem Netz n
   ok(await rp(`__sent[0].al.length===1 && __sent[0].t==="Strand" && __sent[0].at >= __t0 && !(CHFAIL.u1_u_me||[]).length`), "Fotos nicht erneut gesendet: "+await rp(`JSON.stringify(__sent)`));
   ok(await rp(`__sets.filter(function(d){ return d.last && d.last.ph; }).pop().last.at===__sent[0].at`), "last.at ≠ at der Nachricht");
   // Sprachnachricht: steht sofort da, bleibt bei Fehler stehen, erneut senden
-  await rp(`__sent.length = 0; window.__fehl = true; vrSend("u1_u_me", new Blob(["TON"], {type:"audio/mp4"}), 3.2, [0.1, 0.5, 0.2]); true`);
-  ok(await rp(`!!document.querySelector("#chMsgs .ch-msg.pend .ch-vo")`), "Sprachnachricht steht nicht sofort im Verlauf");
+  const vo = await rp(`__sent.length = 0; window.__fehl = true; vrSend("u1_u_me", new Blob(["TON"], {type:"audio/mp4"}), 3.2, [0.1, 0.5, 0.2]); !!document.querySelector("#chMsgs .ch-msg.pend .ch-vo")`);   // im selben Aufruf prüfen: danach kann das Senden schon gescheitert sein (CI 25.12.)
+  ok(vo, "Sprachnachricht steht nicht sofort im Verlauf");
   await page.waitForFunction(() => window.__rp(`!!document.querySelector("#chMsgs .ch-msg.fail .ch-vo")`), null, {timeout:4000});
   await rp(`window.__fehl = false; true`); await page.tap("#chMsgs .ch-msg.fail .ch-fail");
   await page.waitForFunction(() => window.__rp(`__sent.some(function(m){ return m.vo; })`), null, {timeout:4000});
@@ -12873,8 +12875,8 @@ await test("Neue Story teilen: Leiste zeigt „Wird geteilt“, Fehler mit „Er
     var DB = {}, log = [], keep = {fbDb:fbDb, own:ST.own, prof:PROF, on:ST_ON}, out = {}, mode = "ok", PX = "data:image/jpeg;base64,"+btoa("JPEG");
     var ref = function(p){ return {id:p.split("/").pop(), path:p, collection:function(c){ return col(p+"/"+c); }, get:function(){ return Promise.resolve({exists:!!DB[p], data:function(){ return DB[p]; }}); }}; };
     var col = function(p){ var o = {doc:function(id){ return ref(p+"/"+(id || "auto"+Math.random())); }, get:function(){ return Promise.resolve({docs:[]}); }, onSnapshot:function(){ return function(){}; }}; o.where = o.orderBy = o.limit = function(){ return o; }; return o; };
-    fbDb = {collection:col, runTransaction:function(fn){ log.push(mode); if(mode==="weg") return Promise.reject({code:"unavailable"}); var L = [];
-      return Promise.resolve(fn({get:function(x){ return x.get(); }, set:function(x, v){ L.push([x.path, v]); }})).then(function(v){ L.forEach(function(e){ DB[e[0]] = e[1]; }); if(mode==="antwort") throw {code:"unavailable"}; return v; }); }};
+    fbDb = {collection:col, runTransaction:function(fn){ var L = [];   // gezählt werden nur Story-Versuche: im Hintergrund schreibt die App auch anderes (CI: „2 statt 1“)
+      return Promise.resolve(fn({get:function(x){ if(/^stories\\/u_me\\//.test(x.path)) log.push(mode); return mode==="weg" ? Promise.reject({code:"unavailable"}) : x.get(); }, set:function(x, v){ L.push([x.path, v]); }})).then(function(v){ L.forEach(function(e){ DB[e[0]] = e[1]; }); if(mode==="antwort") throw {code:"unavailable"}; return v; }); }};
     var st = function(){ return Object.keys(DB).filter(function(k){ return /^stories\\/u_me\\/items\\/[^/]+$/.test(k); }); };
     var wait = function(fn){ return new Promise(function(res){ var k = 0; (function w(){ if(fn() || ++k > 80) return res(); setTimeout(w, 25); })(); }); };
     var start = function(){ stNew(); STED.img = PX; STED.th = PX; stRender(); };
