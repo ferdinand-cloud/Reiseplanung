@@ -181,13 +181,28 @@ extension ChatModell {
     }
 
     /// Für mich löschen: mehrere auf einmal privat ausblenden (chcfg hide)
-    func nachrichtenVerbergen(_ cid: String, _ ids: [String]) {
+    func nachrichtenVerbergen(_ cid: String, _ ids: [String], fehlerText: String = "Löschen fehlgeschlagen") {
         guard !ids.isEmpty else { return }
-        einstellen(cid, ChatEinstellen.verbergen(ids), fehlerText: "Löschen fehlgeschlagen")
+        var felder = ChatEinstellen.verbergen(ids)
+        // war die letzte Nachricht dabei: in der Übersicht steht danach die davor (`hl`, Ferdinand 25.12.2026)
+        if let c = chat(cid), let h = ChatLogik.ersatz(c, geladen: geladen[cid] ?? [], einstellung: einstellung(c), weg: Set(ids),
+                                                       blockiert: Sicherheit.shared.blockiert, ich: ich, name: name) { felder["hl"] = h }
+        einstellen(cid, felder, fehlerText: fehlerText)
     }
 }
 
 extension GespraechModell {
+    /// Allen Geräten sagen, was gelöscht ist (`gel` am Chat, 25.12.2026): auch wer die Nachricht nicht mehr unter den neuesten 100 hat,
+    /// nimmt sie damit aus Verlauf, Zitaten, Suche und Ablage
+    private func geloeschtMerken(_ ids: [String], chat: Chat?) {
+        guard !ids.isEmpty, !Beispielschutz.an else { return }
+        var d: [String: Any] = [:]
+        for (k, v) in ChatLoeschen.gelFelder(ids, bisher: chat?.geloeschte ?? [:], at: ChatLogik.jetztMs()) {
+            if let v { d[k] = v } else { d[k] = FieldValue.delete() }
+        }
+        chatRef.updateData(d)
+    }
+
     /// Für alle löschen: eigene Nachrichten durch den Hinweis ersetzen, danach ihre Dateien in Storage löschen;
     /// war eine davon die letzte, zeigt die Übersicht „Nachricht gelöscht“. Fixierung einer gelöschten Nachricht fällt weg.
     func fuerAlleLoeschen(_ nachrichten: [ChatNachricht], chat: Chat?, ich: String) {
@@ -197,12 +212,14 @@ extension GespraechModell {
         ersetzen(eigene.map { ChatNachricht(id: $0.id, felder: ChatLoeschen.hinweis($0)) })
         guard FirebaseStart.an else { return }
         let cid = self.cid
+        geloeschtMerken(eigene.map(\.id), chat: chat)
         for m in eigene {
             let dateien = ChatLoeschen.dateien(m, cid: cid)
             msgs.document(m.id).setData(ChatLoeschen.hinweis(m)) { [weak self] fehler in
                 guard fehler == nil else {
                     MainActor.assumeIsolated {
                         self?.ersetzen([m])
+                        self?.chatRef.updateData(["gel.\(m.id)": FieldValue.delete()])
                         self?.setzeText("Löschen fehlgeschlagen")
                     }
                     return

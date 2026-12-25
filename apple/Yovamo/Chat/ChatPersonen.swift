@@ -116,7 +116,7 @@ struct PersonBild: View {
     static func ton(_ u: String) -> Double { ProfilBild.farbton(u) / 360 }
 }
 
-/// Bild eines Chats: Reisechat = Koffer, Gruppe = zwei Profilbilder versetzt, sonst die andere Person (`chGrpAv`)
+/// Bild eines Chats: eigenes Gruppenbild (25.12.2026, GruppenBild.swift), sonst Reisechat = Koffer, Gruppe = zwei Profilbilder versetzt, sonst die andere Person (`chGrpAv`)
 struct ChatBild: View {
     let chat: Chat
     let ich: String
@@ -124,6 +124,14 @@ struct ChatBild: View {
     var groesse: CGFloat = 52
 
     var body: some View {
+        if chat.bild.isEmpty {
+            ohneBild
+        } else {
+            GruppenBild(cid: chat.id, pic: chat.bild, groesse: groesse) { ohneBild }
+        }
+    }
+
+    @ViewBuilder private var ohneBild: some View {
         if chat.istReisechat {
             symbolKreis("suitcase")
         } else if chat.gruppe {

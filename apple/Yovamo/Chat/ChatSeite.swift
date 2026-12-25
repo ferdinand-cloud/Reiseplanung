@@ -123,8 +123,9 @@ struct ChatSeite: View {
         }
         .onlineHerzschlag(uid: uid)
         // Online-Punkt: Partner der sichtbaren Zweier-Chats beobachten
-        .onChange(of: modell.chats.filter { !$0.gruppe }.map { $0.partner(ich: uid) }, initial: true) { _, neu in
-            Online.shared.beobachten(Set(neu.filter { !$0.isEmpty && !Sicherheit.shared.istBlockiert($0) }))
+        // nur fixierte und die 30 neuesten (Ferdinand 25.12.2026, wie Web PRLMAX): jeder Horcher kostet Lesezugriffe
+        .onChange(of: Set(ChatLogik.onlinePartner(modell.chats, ich: uid) { modell.einstellung($0) }), initial: true) { _, neu in
+            Online.shared.beobachten(neu.filter { !Sicherheit.shared.istBlockiert($0) })
         }
         // Reisechats folgen der Reise: Mitreisende rein, Ausgetretene/Beobachter raus (rcSync)
         .onChange(of: "\(modell.chats.map { $0.id + $0.mitglieder.joined() }.joined())|\(reisen.reisen.map { $0.id + $0.mitglieder.joined() + $0.beobachter.joined() }.joined())") {
@@ -364,7 +365,7 @@ struct ChatListe: View {
         let je = Dictionary(chats.map { ($0.id, ($0, modell.einstellung($0))) }, uniquingKeysWith: { a, _ in a })
         return ChatSuchText.treffer(q, in: ChatSuchBestand.shared.eintraege) { x in
             guard let (c, e) = je[x.cid], !(c.gruppe && Sicherheit.shared.istBlockiert(x.von)) else { return false }
-            return !e.verborgen.contains(x.id) && !(e.geleert > 0 && x.at <= e.geleert)
+            return !e.verborgen.contains(x.id) && c.geloeschte[x.id] == nil && !(e.geleert > 0 && x.at <= e.geleert)
         }.compactMap { x in je[x.cid].map { Treffer(chat: $0.0, eintrag: x) } }
     }
 
@@ -469,7 +470,8 @@ struct ChatZeile: View {
     var body: some View {
         let un = modell.ungelesen(chat)
         let e = modell.einstellung(chat)
-        let v = ChatLogik.vorschau(chat, ich: modell.ich, geleert: e.geleert, name: modell.name)
+        let sicht = modell.sicht(chat)
+        let v = ChatLogik.vorschau(sicht, ich: modell.ich, geleert: e.geleert, name: modell.name)
         HStack(spacing: 12) {
             ChatBild(chat: chat, ich: modell.ich, personen: modell.personen, groesse: 54)
                 .overlay(alignment: .bottomTrailing) {
@@ -494,7 +496,7 @@ struct ChatZeile: View {
                             .accessibilityLabel("Favorit")
                     }
                     Spacer(minLength: 6)
-                    Text(ChatLogik.zeit(chat.letzte?.at ?? chat.at))
+                    Text(ChatLogik.zeit(sicht.letzte?.at ?? chat.at))
                         .font(.footnote)
                         .foregroundStyle(un ? Farbe.akzent : Farbe.leise)
                 }
@@ -513,7 +515,7 @@ struct ChatZeile: View {
                     } else {
                         let sym = v.symbol.map { Text("\(Image(systemName: $0)) ") } ?? Text(verbatim: "")
                         // Zweier-Chat, letzte von mir: Haken statt „Du:“ (wie WhatsApp, Ferdinand 14.12.2026)
-                        let h = UebersichtLesen.shared.haken(chat, modell: modell)
+                        let h = UebersichtLesen.shared.haken(sicht, modell: modell)
                         HStack(alignment: .firstTextBaseline, spacing: 4) {
                             if h != .keiner { HakenZeichen(haken: h).alignmentGuide(.firstTextBaseline) { d in d[.bottom] - 1 } }
                             Text("\(Text(verbatim: h != .keiner ? "" : v.wer).foregroundStyle(Farbe.leise))\(sym)\(Text(verbatim: v.text))")
@@ -528,6 +530,14 @@ struct ChatZeile: View {
                             .font(.caption)
                             .foregroundStyle(Farbe.leise)
                             .accessibilityLabel("Stumm")
+                    }
+                    if un, ChatErwaehnung.ungelesen(chat, ich: modell.ich, gelesenBis: modell.gelesenBis(chat)) {
+                        // mit @ erwähnt (25.12.2026, Web ch-erwm)
+                        Image(systemName: "at")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(Farbe.akzent)
+                            .padding(.top, 3)
+                            .accessibilityLabel("Du wurdest erwähnt")
                     }
                     if un {
                         // Kreis mit Anzahl wie WhatsApp (Web 08n, Ferdinand 19.12.2026)

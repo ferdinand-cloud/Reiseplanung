@@ -195,7 +195,8 @@ extension GespraechModell {
             }
             try Task.checkCancellation()
             let at = ChatLogik.jetztMs()
-            var m = ChatSenden.textNachricht(von: ich, text: a.text, at: at, antwortAuf: a.antwortAuf)
+            let erw = ChatModell.shared.erwaehnungen(cid, text: a.text)
+            var m = ChatSenden.textNachricht(von: ich, text: a.text, at: at, antwortAuf: a.antwortAuf, erwaehnt: erw)
             m["al"] = a.fotos.enumerated().map { i, f -> [String: Any] in
                 var e: [String: Any] = ["id": a.dateien[i], "th": f.vorschauURL, "w": f.breite, "h": f.hoehe, "st": 1]
                 if !f.bh.isEmpty { e["bh"] = f.bh }   // Blurhash (Speicherkonzept 17.12.2026)
@@ -206,7 +207,7 @@ extension GespraechModell {
             let b = Firestore.firestore().batch()
             b.setData(ChatSenden.chatFelder(cid: cid, ich: ich, meinName: a.ziel.meinName, partner: a.ziel.partner,
                                             partnerName: a.ziel.partnerName, at: at, letzteText: a.text,
-                                            ort: a.fotos.count == 1 ? "Foto" : "\(a.fotos.count) Fotos", foto: true),
+                                            ort: a.fotos.count == 1 ? "Foto" : "\(a.fotos.count) Fotos", foto: true, erwaehnt: erw),
                       forDocument: chatRef, merge: true)
             b.setData(m, forDocument: msgs.document(a.nachricht))
             // großes Bild für die Galerie gleich merken (sonst lädt das Vollbild die eben gesendete Datei wieder herunter)

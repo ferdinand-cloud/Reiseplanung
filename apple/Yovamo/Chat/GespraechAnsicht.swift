@@ -90,6 +90,9 @@ struct GespraechAnsicht: View {
     @State private var plusOffen = false
     /// Auswahl zum Löschen (ChatAuswahl.swift): nil = aus
     @State private var loeschAuswahl: Set<String>?
+    /// angesprungene Nachricht (Zitat, fixierte Nachricht, Suche) leuchtet kurz auf (Ferdinand 25.12.2026)
+    @State private var leuchtet: String?
+    @State private var leuchtAufgabe: Task<Void, Never>?
     /// Rückfrage „Nachricht löschen?“ als Bereich von unten
     @State private var loeschWahl: LoeschWahl?
     /// Wofür die Auswahl läuft: Löschen (IMG_3580), Weiterleiten (IMG_3579), ⋯ › Auswählen (beides), 20.12.2026
@@ -220,7 +223,7 @@ struct GespraechAnsicht: View {
         // Blasen (Foto öffnen, Halten …), die weiter wirken. `fokus` wird hier nur gesetzt, nie im body gelesen: sonst baute
         // jeder Fokuswechsel den ganzen Chat neu auf – genau beim ersten Tippen (Fehlerprotokoll 19.12.2026)
         // Suche: Tipp in den Chat beendet sie (Ferdinand 20.12.2026), Tastatur geht dabei zuerst weich weg (ChatSuche.beenden)
-        .simultaneousGesture(TapGesture().onEnded { fokus = false; if suche.an { suche.beenden() } })
+        .simultaneousGesture(TapGesture().onEnded { fokus = false; eingabeText.offen = nil; if suche.an { suche.beenden() } })
         .scrollPosition($position)
         .onScrollGeometryChange(for: CGFloat.self) { geo in
             // kurzer Verlauf (passt ganz ins Bild): kein Abstand nach unten
@@ -255,11 +258,7 @@ struct GespraechAnsicht: View {
         // dort lag der Knopf per offset außerhalb der safeAreaBar, und Tipps gingen an den Verlauf darunter (Knopf tat nichts).
         // Der Verlauf kennt die Höhe der Leiste als sicheren Bereich, unten ausgerichtet steht der Knopf direkt darüber.
         .overlay(alignment: .bottom) {
-            if untenZeigen {
-                NachUntenKnopf(neue: neueUnten(sichtbar)) { ganzNachUnten() }
-                    .padding(.bottom, 10)
-                    .transition(.scale(scale: 0.6).combined(with: .opacity))
-            }
+            ueberEingabe(c, sichtbar: sichtbar)
         }
         .safeAreaBar(edge: .top) {
             VStack(spacing: 8) {
@@ -381,11 +380,25 @@ struct GespraechAnsicht: View {
         return ablauf(blaetter(verlauf, c: c), c: c)
     }
 
+    /// Direkt über der Eingabe, über dem Verlauf (nichts rückt): „Nach unten“ und die Liste zum Erwähnen mit @
+    private func ueberEingabe(_ c: Chat?, sichtbar: [ChatNachricht]) -> some View {
+        ZStack(alignment: .bottom) {
+            if untenZeigen {
+                NachUntenKnopf(neue: neueUnten(sichtbar)) { ganzNachUnten() }
+                    .padding(.bottom, 10)
+                    .transition(.scale(scale: 0.6).combined(with: .opacity))
+            }
+            if let c, c.gruppe {
+                ErwaehnungsListe(eingabe: eingabeText, chat: c, modell: modell)
+            }
+        }
+    }
+
     /// ⋯-Tafel UNTER Kapsel und ⋯ (Ferdinand 20.12.2026, IMG_3555); eigene Funktion, damit die Kette prüfbar bleibt
     private func sucheNachrichten(_ c: Chat?) -> [ChatNachricht] {
         // Gruppen: was der Verlauf nicht zeigt (Blockierte), ist auch kein Treffer
         ChatGeteilt.sichtbar(g.bekannt, einstellung: c.map { modell.einstellung($0) } ?? ChatEinstellung())
-            .filter { c?.gruppe != true || !sicherheit.istBlockiert($0.von) }
+            .filter { (c?.gruppe != true || !sicherheit.istBlockiert($0.von)) && c?.geloeschte[$0.id] == nil }
     }
     private func sucheFinden(_ q: String, c: Chat?) -> [String] { ChatSuche.finden(q, in: sucheNachrichten(c)) }
     private func sucheSpringen(_ id: String) { zeigeNachricht(id) }
@@ -511,7 +524,9 @@ struct GespraechAnsicht: View {
             }
         }
         .sheet(isPresented: $umfrageNeu) { Group {
-            UmfrageNeu { frage, antworten, mehrere in umfrageSenden(frage, antworten, mehrere) }
+            UmfrageNeu(entwurf: modell.umfrageEntwuerfe[cid], merken: { modell.umfrageEntwuerfe[cid] = $0 }) { frage, antworten, mehrere in
+                umfrageSenden(frage, antworten, mehrere)
+            }
         }.blattGrund() }
         .navigationDestination(isPresented: $infoOffen) {
             ChatInfo(cid: cid, modell: modell, g: g, reisen: reisen, zurListe: zurListe) { id in
@@ -612,6 +627,7 @@ struct GespraechAnsicht: View {
             LetzteLage.merken { $0.chat = id }
             sicherheit.starten(uid: modell.ich)
             g.starten()
+            g.geloeschtesHolen(c?.geloeschte ?? [:])
             neuGeprueft = false
             neuMarkieren(spaet: false)
             if infoBeimStart && !neuGesetzt && modell.chat(cid) != nil { infoOffen = true }
@@ -622,8 +638,11 @@ struct GespraechAnsicht: View {
                 entwurfAntwortSetzen()
             }
             lesen()
+            if let c, !c.gruppe, !sicherheit.istBlockiert(c.partner(ich: modell.ich)) { Online.shared.offenerChat(c.partner(ich: modell.ich)) }
         }
+        .onChange(of: c?.geloeschte) { _, gel in g.geloeschtesHolen(gel ?? [:]) }
         .onDisappear {
+            Online.shared.offenerChat(nil)
             entwurfAufgabe?.cancel()
             modell.entwurf(cid, text: text, antwort: antwort?.id ?? entwurfAntwort)
             if modell.offenerChat == cid { modell.offenerChat = nil }
@@ -693,6 +712,19 @@ struct GespraechAnsicht: View {
         guard await zielLaden(mid) else { return }
         try? await Task.sleep(for: .milliseconds(150))
         withAnimation(.smooth(duration: 0.35)) { position.scrollTo(id: mid, anchor: .center) }
+        leuchten(mid)
+    }
+
+    /// Zeile kurz einfärben, damit man die angesprungene Nachricht findet (wie Web); der gewählte Suchtreffer hat schon seinen Rahmen
+    private func leuchten(_ id: String) {
+        leuchtAufgabe?.cancel()
+        guard suche.aktuell != id else { leuchtet = nil; return }
+        withAnimation(.easeOut(duration: 0.2)) { leuchtet = id }
+        leuchtAufgabe = Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(1300))
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.6)) { leuchtet = nil }
+        }
     }
 
     /// Eingabeleiste unten (der Knopf „Nach unten“ hängt seit 19.12.2026 am Verlauf, siehe dort).
@@ -794,6 +826,7 @@ struct GespraechAnsicht: View {
             guard await zielLaden(id) else { return }
             guard await verlaufRuht() else { return }
             withAnimation(.smooth(duration: 0.35)) { position.scrollTo(id: id, anchor: .center) }
+            leuchten(id)
             // LazyVStack schätzt Höhen weit entfernter Zeilen: nach der Bewegung einmal nachsetzen (steht sie schon, tut das nichts)
             try? await Task.sleep(for: .milliseconds(420))
             // Auf einem langsamen Gerät rollt der Verlauf hier noch: abwarten statt aufgeben. (OFFEN: unter iOS 26
@@ -978,9 +1011,9 @@ struct GespraechAnsicht: View {
         withAnimation(.smooth(duration: 0.3)) { position.scrollTo(edge: .bottom) }
     }
 
-    private func umfrageSenden(_ frage: String, _ antworten: [String], _ mehrere: Bool) {
-        guard let c = chat, let m = ChatTeilen.umfrageNachricht(von: modell.ich, frage: frage, antworten: antworten, mehrere: mehrere, at: ChatLogik.jetztMs()) else { return }
-        if Wortfilter.anstoessig(([frage] + antworten).joined(separator: " ")) { g.setzeText(Wortfilter.hinweis); return }
+    private func umfrageSenden(_ frage: String, _ antworten: [String], _ mehrere: Bool) -> Bool {
+        guard let c = chat, let m = ChatTeilen.umfrageNachricht(von: modell.ich, frage: frage, antworten: antworten, mehrere: mehrere, at: ChatLogik.jetztMs()) else { return false }
+        if Wortfilter.anstoessig(([frage] + antworten).joined(separator: " ")) { g.setzeText(Wortfilter.hinweis); return false }
         let partner = c.partner(ich: modell.ich)
         Task {
             _ = await g.sendenRoh(m, letzteText: ChatTeilen.umfrageLetzte(frage.trimmingCharacters(in: .whitespacesAndNewlines)), ich: modell.ich,
@@ -988,6 +1021,7 @@ struct GespraechAnsicht: View {
                                   partnerName: partner.isEmpty ? "" : modell.name(partner), merken: true)
         }
         withAnimation(.smooth(duration: 0.3)) { position.scrollTo(edge: .bottom) }
+        return true
     }
 
     private func sperrText(_ c: Chat?) -> String {
@@ -1467,7 +1501,7 @@ struct GespraechAnsicht: View {
         let eigen = m.von == modell.ich
         let fix = c?.fixiert?.id == m.id
         let haken = c.map { ChatLogik.haken(m, chat: $0, ich: modell.ich, gelesenVon: g.gelesenVon,
-                                            lesebestaetigungAn: modell.lesebestaetigungAn) } ?? .keiner
+                                            lesebestaetigungAn: modell.lesebestaetigungAn, beitritte: g.beitritte) } ?? .keiner
         return HaltenEbene(
             gehalten: h, eigen: eigen, eigeneReaktion: m.reaktionen[modell.ich],
             punkte: HaltenPunkt.fuer(m, eigen: eigen, kannSchreiben: kannSchreiben(c), fixiert: fix) { a in handeln(a, m) },
@@ -1529,6 +1563,12 @@ struct GespraechAnsicht: View {
             nachrichtInhalt(m, eigen: eigen, ende: ende, absender: absender, chat: c, letzteEigene: letzteEigene)
                 .allowsHitTesting(!waehlen)
         }
+        .background {
+            if leuchtet == m.id {
+                RoundedRectangle(cornerRadius: 14).fill(Farbe.akzent.opacity(0.16)).padding(.horizontal, -8).padding(.vertical, -3)
+                    .transition(.opacity)
+            }
+        }
         .contentShape(.rect)
         .gesture(TapGesture().onEnded { auswahlUmschalten(m.id) }, including: waehlen ? .all : .subviews)
         .accessibilityAddTraits(waehlen ? (an ? [.isButton, .isSelected] : .isButton) : [])
@@ -1542,12 +1582,13 @@ struct GespraechAnsicht: View {
                 kannSchreiben: kannSchreiben(c),
                 haken: g.wartend.contains(m.id) ? .wartet
                     : c.map { ChatLogik.haken(m, chat: $0, ich: modell.ich, gelesenVon: g.gelesenVon,
-                                              lesebestaetigungAn: modell.lesebestaetigungAn) } ?? .keiner,
+                                              lesebestaetigungAn: modell.lesebestaetigungAn, beitritte: g.beitritte) } ?? .keiner,
                 modell: modell,
                 aktion: { a in handeln(a, m) },
                 fixiert: c?.fixiert?.id == m.id,
                 status: m.id == letzteEigene,
                 zitatVorschau: m.antwortAuf.flatMap { g.nachricht($0.id)?.album.first?.vorschau },
+                zitatWeg: m.antwortAuf.map { c?.geloeschte[$0.id] != nil || g.nachricht($0.id)?.geloescht == true } ?? false,
                 gesucht: suche.aktuell == m.id
             )
             .equatable()
@@ -1757,7 +1798,11 @@ final class HaltenWeiche {
 }
 
 /// Eingabetext des Chats (Referenz statt @State-String, damit nur `EingabeZeile` davon abhängt)
-@Observable final class EingabeText { var wert = "" }
+@Observable final class EingabeText {
+    var wert = ""
+    /// angefangenes „@…“ an der Schreibstelle (nur `ErwaehnungsListe` liest das)
+    var offen: ChatErwaehnung.Offen?
+}
 
 /// Plus, Textfeld und Mikrofon/Senden. Eigene Ansicht mit eigener Abhängigkeit vom Text: Tippen (auch Emojis)
 /// zeichnet nur diese Zeile neu, nicht den Verlauf (Fehlerprotokoll 16.12.2026 „Emojis kommen verzögert an“).
@@ -1820,7 +1865,11 @@ struct EingabeZeile: View {
             }
         }
         .animation(.spring(duration: 0.3, bounce: 0.25), value: leer)
-        .onChange(of: eingabe.wert) { geaendert() }
+        .onChange(of: eingabe.wert) { alt, neu in
+            let o = ChatErwaehnung.offen(vorher: alt, jetzt: neu)
+            if o != eingabe.offen { eingabe.offen = o }
+            geaendert()
+        }
     }
 }
 

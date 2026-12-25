@@ -61,6 +61,7 @@ final class ChatAbgleich {
         zuletzt = Date()
         for c in chats {
             await nachrichten(cid: c.id, letzte: max(c.at, c.letzte?.at ?? 0))
+            await geloeschtes(c)
         }
         var rest = Self.dateienJeLauf
         for c in chats where rest > 0 && !wenigDaten {
@@ -79,6 +80,36 @@ final class ChatAbgleich {
             etwas = true
         }
         return etwas
+    }
+
+    /// Für alle Gelöschtes (`gel` am Chat) auch aus der Ablage nehmen, ohne dass der Chat geöffnet wird (Ferdinand 25.12.2026)
+    private func geloeschtes(_ c: Chat) async {
+        let cid = c.id, gel = Set(c.geloeschte.keys)
+        guard !gel.isEmpty else { return }
+        let da = await Task.detached(priority: .utility) { () -> [String: (von: String, at: Int64)] in
+            var o: [String: (von: String, at: Int64)] = [:]
+            for (id, f) in ChatAblage.lesen(cid) where gel.contains(id) && (f["del"] as? Bool) != true {
+                o[id] = (f["from"] as? String ?? "", (f["at"] as? NSNumber)?.int64Value ?? 0)
+            }
+            return o
+        }.value
+        guard !da.isEmpty else { return }
+        for id in await Self.geloeschte(cid: cid, ids: Array(da.keys)) {
+            guard let x = da[id] else { continue }
+            GespraechModell.inAblage(cid, id, ["from": x.von, "at": x.at, "del": true], nil)
+        }
+    }
+
+    /// Welche davon sind auf dem Server wirklich gelöscht? Der Eintrag am Chat allein genügt nicht: ihn kann jedes Mitglied schreiben,
+    /// die Nachricht selbst nur, wer sie geschickt hat.
+    static func geloeschte(cid: String, ids: [String]) async -> [String] {
+        let msgs = Firestore.firestore().collection("chats").document(cid).collection("msgs")
+        var weg: [String] = []
+        for id in ids {
+            guard let d = try? await msgs.document(id).getDocument(source: .server) else { continue }
+            if !d.exists || (d.data()?["del"] as? Bool) == true { weg.append(id) }
+        }
+        return weg
     }
 
     /// Neue Nachrichten eines Chats in die Ablage holen

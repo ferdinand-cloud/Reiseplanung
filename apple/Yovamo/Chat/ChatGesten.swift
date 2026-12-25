@@ -264,7 +264,7 @@ struct ChatHaltenVorschau: View {
             ScrollView {
                 VStack(spacing: 6) {
                     if liste.isEmpty {
-                        let v = ChatLogik.vorschau(chat, ich: modell.ich, geleert: e.geleert, name: modell.name)
+                        let v = ChatLogik.vorschau(modell.sicht(chat), ich: modell.ich, geleert: e.geleert, name: modell.name)
                         if v.text.isEmpty {
                             Text("Noch keine Nachrichten").font(.subheadline).foregroundStyle(Farbe.leise).padding(.top, 40)
                         } else {

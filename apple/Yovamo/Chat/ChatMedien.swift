@@ -71,6 +71,9 @@ final class ChatBilder {
         }
     }
 
+    /// großes Bild, falls es schon entpackt im Speicher liegt (Gruppenbild sofort zeigen)
+    func bereitGross(cid: String, foto: String) -> UIImage? { speicher.object(forKey: "\(cid)/\(foto)" as NSString) }
+
     /// Album-Kachel scharf, sobald das Foto auf dem Gerät liegt (Fehler 19.12.2026, IMG_3509: der Verlauf zeigte immer
     /// nur die 260-px-Vorschau `th`, auch wenn das große Foto längst geladen war). Quelle: Ablage auf dem Gerät, sonst einmal
     /// laden wie das Vollbild (`gross`, legt es dann ab). Verkleinert auf `kachelKante` (240 pt × 3), damit viele Fotos im

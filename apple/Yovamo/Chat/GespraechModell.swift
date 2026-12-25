@@ -19,8 +19,11 @@ final class GespraechModell {
         didSet {
             if ChatModell.shared.geladen[cid] != nachrichten { ChatModell.shared.geladen[cid] = nachrichten }
             stand &+= 1
+            beitritte = ChatLogik.beitritte(nachrichten)
         }
     }
+    /// wer laut Systemzeilen später dazukam (Haken alter Gruppennachrichten)
+    @ObservationIgnored private(set) var beitritte: [String: Int64] = [:]
     /// ältere Nachrichten aus der dauerhaften Ablage, die noch NICHT im Verlauf stehen (Ferdinand 20.12.2026: Chat mit
     /// 537 gespeicherten Nachrichten fror beim Öffnen ein – alle auf einmal im LazyVStack, unten verankert, kam das erste
     /// Layout nie zu Ende, Watchdog 0x8BADF00D). Beim Öffnen stehen höchstens `ChatLogik.seite` Nachrichten im Verlauf,
@@ -46,6 +49,38 @@ final class GespraechModell {
         let je = Dictionary(neu.map { ($0.id, $0) }, uniquingKeysWith: { $1 })
         nachrichten = nachrichten.map { je[$0.id] ?? $0 }
     }
+
+    /// Für alle Gelöschtes laut Chat-Dokument (`gel`): Was hier noch mit Inhalt liegt (Verlauf, Reserve, Ablage), beim Server nachsehen und
+    /// durch den Hinweis ersetzen. Der Horcher meldet nur die neuesten 100 (Ferdinand 25.12.2026, Messenger-Punkt 25)
+    func geloeschtesHolen(_ gel: [String: Int64]) {
+        guard FirebaseStart.an, !gel.isEmpty else { return }
+        let da = Dictionary(bekannt.map { ($0.id, $0.geloescht) }, uniquingKeysWith: { $1 })
+        let ids = gel.keys.filter { id in
+            !gelLaeuft.contains(id) && (da[id] == false || (ablage[id].map { ($0["del"] as? Bool) != true } ?? false))
+        }
+        guard !ids.isEmpty else { return }
+        gelLaeuft.formUnion(ids)
+        Task { [weak self, cid] in
+            let weg = await ChatAbgleich.geloeschte(cid: cid, ids: ids)
+            guard let self else { return }
+            self.gelLaeuft.subtract(ids)
+            var neu: [ChatNachricht] = []
+            for id in weg {
+                let von: String, at: Int64
+                if let m = self.bekannt.first(where: { $0.id == id }) { von = m.von; at = m.at }
+                else if let f = self.ablage[id] { von = f["from"] as? String ?? ""; at = ChatModell.ms(f["at"]) } else { continue }
+                let f: [String: Any] = ["from": von, "at": at, "del": true]
+                Self.inAblage(cid, id, f, self)
+                neu.append(ChatNachricht(id: id, felder: f))
+            }
+            guard !neu.isEmpty else { return }
+            let je = Dictionary(neu.map { ($0.id, $0) }, uniquingKeysWith: { $1 })
+            self.reserve = self.reserve.map { je[$0.id] ?? $0 }
+            if self.nachrichten.contains(where: { je[$0.id] != nil && !$0.geloescht }) { self.ersetzen(neu) }
+        }
+    }
+    @ObservationIgnored private var gelLaeuft: Set<String> = []
+
     private(set) var laedt = true
     private(set) var fehler: String?
     private(set) var aeltereMoeglich = true
@@ -374,11 +409,12 @@ final class GespraechModell {
             nachrichten.append(ChatNachricht(id: "bsp_\(at)", felder: ChatSenden.textNachricht(von: ich, text: t, at: at, antwortAuf: antwortAuf)))
             return true
         }
+        let erw = ChatModell.shared.erwaehnungen(cid, text: t)
         let b = Firestore.firestore().batch()
         b.setData(ChatSenden.chatFelder(cid: cid, ich: ich, meinName: meinName, partner: partner, partnerName: partnerName,
-                                        at: at, letzteText: t), forDocument: chatRef, merge: true)
+                                        at: at, letzteText: t, erwaehnt: erw), forDocument: chatRef, merge: true)
         let neu = kennung.map { msgs.document($0) } ?? msgs.document()
-        b.setData(ChatSenden.textNachricht(von: ich, text: t, at: at, antwortAuf: antwortAuf), forDocument: neu)
+        b.setData(ChatSenden.textNachricht(von: ich, text: t, at: at, antwortAuf: antwortAuf, erwaehnt: erw), forDocument: neu)
         if merken { unterwegs(.init(id: neu.documentID, text: t, antwortAuf: antwortAuf, at: at, laeuft: true)) }
         do {
             try await b.commit()
@@ -386,7 +422,7 @@ final class GespraechModell {
             if merken { gesendet(neu.documentID) }
             if ChatLogik.jetztMs() - at >= 8000 {
                 Self.spaetRaus(neu, chat: chatRef) { ChatSenden.chatFelder(cid: self.cid, ich: ich, meinName: meinName, partner: partner,
-                                                                           partnerName: partnerName, at: $0, letzteText: t) }
+                                                                           partnerName: partnerName, at: $0, letzteText: t, erwaehnt: erw) }
             }
             return true
         } catch {
