@@ -96,10 +96,17 @@ function chWatch(neu){
     chSeen();
     rdMigrate(); rdDeliver(); rdMembersChanged(); chGrpAdmFix(); cfgMigrate();
     chBadge(); if(chPage && !chOpen) renderCh(); setTimeout(rcSyncAll, 0);
-    if(chPage && chOpen) chMetaUpd();
+    qs.docChanges().forEach(function(ch){ if(ch.type==="removed") CHRAUS[ch.doc.id] = 1; else if(CHRAUS[ch.doc.id]){ delete CHRAUS[ch.doc.id]; chErrNeu(ch.doc.id); } });
+    if(chPage && chOpen){ chMetaUpd(); chRausUpd(); }
   }, function(){ CH.got = true; chUn = null; chBadge(); fbNeu("chats", function(){ if(!chUn) chWatch(true); }); }));
 }
 var chUn = null, chUnReg = false, CHTOAST = {};
+/* Aus der offenen Gruppe entfernt: Verlauf bleibt stehen, statt der Eingabe steht der Grund (wie iPhone); vorher tippte man weiter und bekam
+   erst beim Senden „keine Berechtigung“ (25.12.2026) */
+var CHRAUS = {};
+function chBlkUpd(){ var cv = document.querySelector("#chView .ch-conv"), c = chOpen && CH.byId[chOpen]; if(cv) cv.classList.toggle("blk", !!(c && !c.grp && isBlocked(chOther(c)))); }   // selbst blockiert: Schreiben gesperrt, mit Grund (wie iPhone)
+function chRausUpd(){ var cv = document.querySelector("#chView .ch-conv"), on = !!(chOpen && !chNewOn && CHRAUS[chOpen] && !CH.byId[chOpen]); if(!cv || cv.classList.contains("raus")===on) return;
+  cv.classList.toggle("raus", on); if(on){ if(VR) vrStop(false); var i = $("chIn"); if(i && document.activeElement===i) i.blur(); chiClose(true); } }
 /* Ziehen zum Aktualisieren (Chat-Liste und Gespräch) */
 function chRefresh(){
   return new Promise(function(res){
@@ -115,7 +122,7 @@ function chRefresh(){
   });
 }
 // Herunterziehen zum Aktualisieren: gemeinsamer Kreisel ptrAdd (26-effekte.js, BEWEGUNG.md Block 6 Nr. 6)
-function chStopAll(){ if(chMsgUnsub){ chMsgUnsub(); chMsgUnsub = null; } CH = {list:[], byId:{}, got:false}; CHMC = {}; CHPRE = {}; chPendId = null; chOpen = null; CHOLD = {}; CHFAIL = {}; CHPEND = {}; chBadge(); }
+function chStopAll(){ if(chMsgUnsub){ chMsgUnsub(); chMsgUnsub = null; } CH = {list:[], byId:{}, got:false}; CHMC = {}; CHPRE = {}; chPendId = null; chOpen = null; CHOLD = {}; CHFAIL = {}; CHPEND = {}; CHRAUS = {}; chBadge(); }
 function openChPage(cid, after, force){
   if(cid) pushClear(cid);
   // Chat mit unbekanntem Verlauf: erst laden, dann öffnen (kein leerer Chat, der sich danach füllt)
@@ -604,7 +611,7 @@ function renderCh0(full){
   }
   if(chNewOn) renderChNew();
   renderChMsgs(full ? true : undefined); renderChDraft(); renderChRe(); chCompUpd(); renderChPin();
-  var cvg = el.querySelector(".ch-conv"); if(cvg){ cvg.classList.toggle("gone", chGone(u)); cvg.classList.toggle("sel", !!CHSEL); } chSelBar(); chLookApply();
+  var cvg = el.querySelector(".ch-conv"); if(cvg){ cvg.classList.toggle("gone", chGone(u)); chRausUpd(); chBlkUpd(); cvg.classList.toggle("sel", !!CHSEL); } chSelBar(); chLookApply();
   var pk = $("chPick"); if(pk){ pk.hidden = !chPickOn; if(chPickOn) $("chPickRes").innerHTML = chPickHTML(); }
 }
 // Senden = Papierflieger (Ferdinand 07.12.2026, wie Schnellantwort und Story-Antwort), leicht nach links unten gerückt, damit er im Kreis mittig wirkt
@@ -817,6 +824,9 @@ function chAlHTML(m, extra){ if(chNurText() && !m.pend) return chAlTxtHTML(m, ex
     return "<button type=\"button\" class=\"ch-alc\" data-act=\"chalv\" data-k=\""+k+"\" data-i=\""+i+"\" aria-label=\"Foto "+(i+1)+" von "+n+" ansehen\""+(n===1 && it.w && it.h ? " style=\"aspect-ratio:"+Math.max(0.6, Math.min(1.8, it.w/it.h)).toFixed(3)+"\"" : "")+"><img src=\""+src+"\" alt=\"\">"+(i===3 && n > 4 ? "<b>+"+(n-4)+"</b>" : "")+"</button>"; }).join("")+(extra || "")+
     (m.pend ? "<span class=\"ch-up\" aria-label=\"Wird gesendet\"><i></i></span>" : "")+"</div>"; }
 function chAlView(mid, i){ var m = chMsgById(mid); if(!m || !m.al) return; chFvOpen(mid, i); }   // Fotoansicht wie WhatsApp (08l, 18.12.2026)
+/* Foto als data:-Adresse zum Weiterleiten, Teilen, Sichern … Aus Storage geladene Fotos liegen als blob:-Adresse vor, damit scheiterte das alles
+   mit „atob …“, sobald man das Foto einmal angesehen hatte oder es nicht selbst geschickt hatte (seit 13.12., behoben 25.12.2026) */
+function chAlDaten(key){ return chAlGet(key).then(function(u){ return u && u.slice(0, 5)==="blob:" ? fetch(u).then(function(r){ return r.blob(); }).then(blob2d) : u; }); }
 function chAlGet(key){ if(CHALF[key]) return Promise.resolve(CHALF[key]); if(!fbDb) return Promise.resolve(null); var p = key.split(":");
   if(CHALST[key]) return spLoad("chats/"+p[1]+"/img/"+p[2]).then(function(u){ CHALF[key] = u; return u; }, function(){ return null; });
   return fbDb.collection("chats").doc(p[1]).collection("msgs").doc(p[2]).get().then(function(d){ var v = d.exists && d.data(); if(!v || typeof v.img!=="string") return null; CHALF[key] = v.img; return v.img; }, function(){ return null; }); }

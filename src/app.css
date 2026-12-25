@@ -756,6 +756,10 @@ small.fl-off{display:block}
 .ag-out .ag-row b{color:var(--del)}
 .btn.ag-kill{margin-top:22px;padding:11px 12px}
 .ch-conv.gone .ch-comp,.ch-conv.gone .ch-draft,.ch-conv.gone .ch-pick{display:none !important}
+.ch-conv.raus .ch-comp,.ch-conv.raus .ch-draft,.ch-conv.raus .ch-pick,.ch-conv.raus .ch-rebar{display:none !important}
+.ch-conv.blk:not(.gone) .ch-comp,.ch-conv.blk .ch-draft,.ch-conv.blk .ch-pick,.ch-conv.blk .ch-rebar{display:none !important}
+.ch-conv.blk:not(.gone)::after{content:"Du hast diese Person blockiert.";display:block;text-align:center;padding:12px 16px calc(12px + var(--sab));font-size:13px;color:var(--muted)}
+.ch-conv.raus::after{content:"Du bist nicht mehr in dieser Gruppe.";display:block;text-align:center;padding:12px 16px calc(12px + var(--sab));font-size:13px;color:var(--muted)}
 .ch-conv.gone::after{content:"Dieses Konto wurde gelöscht.";display:block;text-align:center;padding:12px 16px calc(12px + var(--sab));font-size:13px;color:var(--muted)}
 .btn.ag-kill svg{width:16px;height:16px}
 .ad-card{text-align:left}

@@ -11,6 +11,7 @@ function blkWatch(){
     BLK.list = qs.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); }).sort(function(a, b){ return (b.at||0) - (a.at||0); });
     BLK.by = {}; BLK.list.forEach(function(x){ BLK.by[x.to] = 1; }); BLK.got = true;
     if(accView==="s-blk" && !$("acctPop").hidden) refreshSettings();
+    if(chPage && chOpen) chBlkUpd();
   }, function(){ BLK.got = true; });
 }
 function blkStop(){ if(blkUn){ blkUn(); blkUn = null; } BLK = {list:[], by:{}, got:false}; }
