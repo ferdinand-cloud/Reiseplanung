@@ -19,7 +19,7 @@ public enum ChatLoeschen {
     }
 
     public static func weiterleitbar(_ m: ChatNachricht) -> Bool {
-        !m.geloescht && (!m.album.isEmpty || ChatTeilen.weiterleitung(m) != nil)
+        !m.geloescht && m.einmal == nil && (!m.album.isEmpty || ChatTeilen.weiterleitung(m) != nil)
     }
 
     /// Gewählte in Chat-Reihenfolge (so werden sie weitergeleitet)
@@ -54,6 +54,7 @@ public enum ChatLoeschen {
         var p = m.album.filter(\.imSpeicher).map { "chats/\(cid)/img/\($0.id)" }
         if let v = m.sprache, v.imSpeicher { p.append("chats/\(cid)/vo/\(v.id)") }
         if let d = m.dokument { p.append("chats/\(cid)/docs/\(d.id)") }
+        if let e = m.einmal { p.append(ChatEinmal.pfad(cid: cid, id: e.id)) }
         return p
     }
 
