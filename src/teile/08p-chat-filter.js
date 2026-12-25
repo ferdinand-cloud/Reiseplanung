@@ -11,7 +11,8 @@
 var CHFC = "alle", CHFL = "";   // Kapsel (alle/unr/grp/trip) · Liste ("" | "fav" | "g:<Gruppen-ID>")
 var CHF_CAPS = [["alle", "Alle"], ["unr", "Ungelesen"], ["grp", "Gruppen"], ["trip", "Reisen"]];
 function chFav(c){ return !!cfgGet(c, "fav"); }
-function chFavSet(cid, on){ if(!CH.byId[cid]) return; chCfgDo(cid, {fav:on ? true : chFV()}, "Favorit nicht gespeichert"); toast(on ? "Zu Favoriten hinzugefügt" : "Aus Favoriten entfernt", false); }
+function chFavSet(cid, on){ if(!CH.byId[cid] && cid!==chOpen) return;   // neuer Chat ohne Nachricht: gilt schon (chcfg hängt nur an der Person)
+  chCfgDo(cid, {fav:on ? true : chFV()}, "Favorit nicht gespeichert"); toast(on ? "Zu Favoriten hinzugefügt" : "Aus Favoriten entfernt", false); }
 function chFlGroup(){ return CHFL.indexOf("g:")===0 ? fgGet(CHFL.slice(2)) : null; }
 function chFlName(){ if(CHFL==="fav") return "Favoriten"; var g = chFlGroup(); return g ? g.n : ""; }
 function chCapOk(c, k){ return k==="unr" ? chUnread(c) : k==="grp" ? !!c.grp && !c.trip : k==="trip" ? !!c.trip : true; }
@@ -19,7 +20,7 @@ function chListOk(c, l){ if(!l) return true; if(l==="fav") return chFav(c);
   var g = l.indexOf("g:")===0 ? fgGet(l.slice(2)) : null; if(!g || c.grp) return false; return fgMem(g).indexOf(chOther(c)) > -1; }
 function chFiltOn(){ if(CHFL.indexOf("g:")===0 && !chFlGroup()) CHFL = "";   // Gruppe inzwischen gelöscht: sonst leere Übersicht ohne sichtbaren Filter
   return CHFC!=="alle" || !!CHFL; }
-function chFiltList(){ return CH.list.filter(function(c){ return !chDelHid(c) && chCapOk(c, CHFC) && chListOk(c, CHFL); })
+function chFiltList(){ return CH.list.filter(function(c){ return !chDelHid(c) && !anRq(c) && chCapOk(c, CHFC) && chListOk(c, CHFL); })
   .sort(function(a, b){ return ((b.last||{}).at || b.at || 0) - ((a.last||{}).at || a.at || 0); }); }
 // Filter zurücksetzen (Reiter „Chats“ erneut antippen, Seite neu öffnen)
 function chFiltReset(){ CHFC = "alle"; CHFL = ""; }
@@ -31,7 +32,7 @@ function chFiltBarHTML(){ var nm = chFlName();
   return "<div class=\"chf-bar\"><div class=\"chf-caps\" role=\"group\" aria-label=\"Chats filtern\">"+first+CHF_CAPS.slice(1).map(function(x){ return cap(x[0], x[1]); }).join("")+"</div>"+
     "<button type=\"button\" class=\"chf-btn"+(CHFL ? " on" : "")+"\" data-act=\"chfmenu\" aria-haspopup=\"menu\" aria-label=\"Nach Favoriten oder Freundesgruppen filtern\">"+CHFICO+"</button></div>"; }
 function chFiltMenuHTML(){ var me = chMe(); if(!me) return "";
-  var cnt = function(l){ return CH.list.filter(function(c){ return !chDelHid(c) && chListOk(c, l); }).length; };
+  var cnt = function(l){ return CH.list.filter(function(c){ return !chDelHid(c) && !anRq(c) && chListOk(c, l); }).length; };
   var it = function(l, icn, t, fill){ var on = CHFL===l;
     return "<button type=\"button\" class=\"cfl-it\" data-act=\"chflist\" data-v=\""+esc(l)+"\" role=\"menuitemradio\" aria-checked=\""+on+"\"><span class=\"ai\">"+(fill ? icf(icn) : ic(icn))+"</span><span class=\"chf-t\">"+esc(t)+"</span>"+
       (on ? "<em class=\"chf-ok\">"+ic("ok")+"</em>" : l ? "<em class=\"chf-n\">"+cnt(l)+"</em>" : "")+"</button>"; };

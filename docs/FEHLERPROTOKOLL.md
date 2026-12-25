@@ -1924,3 +1924,6 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Gelöschtes Konto (v1238): Im Kopf stand unter „Gelöschter Nutzer“ weiter „online“ bzw. „zuletzt online …“, in der Übersicht der grüne Punkt (der Eintrag in `pres` überlebt das Löschen). Jetzt ausgeblendet (`chGone`).
 - Ortskarte im Chat (v1239): Mit vier Knöpfen (Merken, Einplanen, Lesezeichen, Karte) ragte der Kartenknopf über den Rand und war abgeschnitten. Jetzt breitere Karte und Umbruch auf schmalen Geräten.
 - Hinweis-Banner (v1239): Öffnete man den Chat im Moment, in dem die Nachricht kam, lag der Hinweis 5 s über dem offenen Chat. Jetzt erscheint er dann nicht.
+- Konto ohne Reise (v1240): Der `body` trägt dann selbst die Klasse `notrip`; die Regeln des Leer-Kastens (`.notrip p`, `.notrip .btn`, `display:grid`, Innenabstand) trafen dadurch die ganze App. Sichtbar z. B. im Chat-Design: Hinweistext klebte am Rand. Jetzt `div.notrip`.
+- Chat-Anfragen (v1240) standen im Filter „Ungelesen“ und zählten bei Favoriten/Gruppen mit, obwohl sie nur unter „Anfragen“ gehören (iPhone war richtig).
+- ⋯ › Stumm im neuen Chat ohne Nachricht (v1240) meldete „Ton wieder an“, ohne etwas zu tun; Favorit tat still nichts. Beides gilt jetzt sofort, wie am iPhone.

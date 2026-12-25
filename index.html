@@ -350,10 +350,11 @@ body.ro .jp-day.none{display:none}
 body.ro [data-act=sugtoggle],body.ro .sugs{display:none !important}
 body.ro .jp-t[readonly]{background:transparent}
 
-.notrip{display:grid;gap:12px;padding:6px 2px 20px}
-.notrip h2{margin:0;font:600 22.5px/1.1 var(--f-display)}
-.notrip p{margin:0;color:var(--muted);font-size:14.5px}
-.notrip .btn{justify-content:center;padding:12px 14px;font-size:15px}
+/* div davor: ohne Reise trägt auch der body die Klasse notrip, sonst träfen diese Regeln jeden Absatz und Knopf der App */
+div.notrip{display:grid;gap:12px;padding:6px 2px 20px}
+div.notrip h2{margin:0;font:600 22.5px/1.1 var(--f-display)}
+div.notrip p{margin:0;color:var(--muted);font-size:14.5px}
+div.notrip .btn{justify-content:center;padding:12px 14px;font-size:15px}
 body.gated .tabbar,body.kb-sheet .tabbar,body.notrip .tabs,body.notrip #rail,body.notrip .rail,body.notrip #tripBtn,body.notrip #srchBtn,body.notrip [data-act=opentrip]{display:none !important}
 /* Wunschliste: aufgeräumter Kopf und kompakte Zeilen */
 .wtop{display:flex;gap:8px;align-items:center}
@@ -19537,7 +19538,8 @@ function ncJump(c, l){ var hs = [].slice.call(c.querySelectorAll(".nc-lbl[data-n
 var CHFC = "alle", CHFL = "";   // Kapsel (alle/unr/grp/trip) · Liste ("" | "fav" | "g:<Gruppen-ID>")
 var CHF_CAPS = [["alle", "Alle"], ["unr", "Ungelesen"], ["grp", "Gruppen"], ["trip", "Reisen"]];
 function chFav(c){ return !!cfgGet(c, "fav"); }
-function chFavSet(cid, on){ if(!CH.byId[cid]) return; chCfgDo(cid, {fav:on ? true : chFV()}, "Favorit nicht gespeichert"); toast(on ? "Zu Favoriten hinzugefügt" : "Aus Favoriten entfernt", false); }
+function chFavSet(cid, on){ if(!CH.byId[cid] && cid!==chOpen) return;   // neuer Chat ohne Nachricht: gilt schon (chcfg hängt nur an der Person)
+  chCfgDo(cid, {fav:on ? true : chFV()}, "Favorit nicht gespeichert"); toast(on ? "Zu Favoriten hinzugefügt" : "Aus Favoriten entfernt", false); }
 function chFlGroup(){ return CHFL.indexOf("g:")===0 ? fgGet(CHFL.slice(2)) : null; }
 function chFlName(){ if(CHFL==="fav") return "Favoriten"; var g = chFlGroup(); return g ? g.n : ""; }
 function chCapOk(c, k){ return k==="unr" ? chUnread(c) : k==="grp" ? !!c.grp && !c.trip : k==="trip" ? !!c.trip : true; }
@@ -19545,7 +19547,7 @@ function chListOk(c, l){ if(!l) return true; if(l==="fav") return chFav(c);
   var g = l.indexOf("g:")===0 ? fgGet(l.slice(2)) : null; if(!g || c.grp) return false; return fgMem(g).indexOf(chOther(c)) > -1; }
 function chFiltOn(){ if(CHFL.indexOf("g:")===0 && !chFlGroup()) CHFL = "";   // Gruppe inzwischen gelöscht: sonst leere Übersicht ohne sichtbaren Filter
   return CHFC!=="alle" || !!CHFL; }
-function chFiltList(){ return CH.list.filter(function(c){ return !chDelHid(c) && chCapOk(c, CHFC) && chListOk(c, CHFL); })
+function chFiltList(){ return CH.list.filter(function(c){ return !chDelHid(c) && !anRq(c) && chCapOk(c, CHFC) && chListOk(c, CHFL); })
   .sort(function(a, b){ return ((b.last||{}).at || b.at || 0) - ((a.last||{}).at || a.at || 0); }); }
 // Filter zurücksetzen (Reiter „Chats“ erneut antippen, Seite neu öffnen)
 function chFiltReset(){ CHFC = "alle"; CHFL = ""; }
@@ -19557,7 +19559,7 @@ function chFiltBarHTML(){ var nm = chFlName();
   return "<div class=\"chf-bar\"><div class=\"chf-caps\" role=\"group\" aria-label=\"Chats filtern\">"+first+CHF_CAPS.slice(1).map(function(x){ return cap(x[0], x[1]); }).join("")+"</div>"+
     "<button type=\"button\" class=\"chf-btn"+(CHFL ? " on" : "")+"\" data-act=\"chfmenu\" aria-haspopup=\"menu\" aria-label=\"Nach Favoriten oder Freundesgruppen filtern\">"+CHFICO+"</button></div>"; }
 function chFiltMenuHTML(){ var me = chMe(); if(!me) return "";
-  var cnt = function(l){ return CH.list.filter(function(c){ return !chDelHid(c) && chListOk(c, l); }).length; };
+  var cnt = function(l){ return CH.list.filter(function(c){ return !chDelHid(c) && !anRq(c) && chListOk(c, l); }).length; };
   var it = function(l, icn, t, fill){ var on = CHFL===l;
     return "<button type=\"button\" class=\"cfl-it\" data-act=\"chflist\" data-v=\""+esc(l)+"\" role=\"menuitemradio\" aria-checked=\""+on+"\"><span class=\"ai\">"+(fill ? icf(icn) : ic(icn))+"</span><span class=\"chf-t\">"+esc(t)+"</span>"+
       (on ? "<em class=\"chf-ok\">"+ic("ok")+"</em>" : l ? "<em class=\"chf-n\">"+cnt(l)+"</em>" : "")+"</button>"; };
@@ -19618,10 +19620,10 @@ function chkMenu(btn){ if(!chOpen || chNewOn) return; var was = $("jpMenu"), sam
   var m = $("jpMenu"); if(m) m.setAttribute("aria-label", "Optionen für diesen Chat"); }
 function chkAct(a){ var cid = chOpen; if(!cid) return; var c = CH.byId[cid];
   if(a==="chksearch"){ chsStart(); return; }
-  if(a==="chkmute"){ chMuteSet(c, null, function(){}); toast(chMuted(c) ? "Stumm geschaltet" : "Ton wieder an", false); return; }
+  if(a==="chkmute"){ chMuteSet(c || {id:cid}); return; }
   if(a==="chkprof"){ pfoOpen(chPartner(cid)); return; }
   if(a==="chkinfo"){ chiOpen(); return; }
-  if(a==="chkfav"){ chFavSet(cid, !chFav(c || {})); return; }
+  if(a==="chkfav"){ chFavSet(cid, !chFav(c || {id:cid})); return; }
   if(a==="chksel"){ chSelStart(null, "alle"); return; }
   if(a==="chkadd"){ chkAddOpen(); return; } }
 /* „Zu Reise hinzufügen“: Bereich von unten mit den eigenen Reisen; Tipp → bekannter Bereich „Reise teilen“ (cxTripAsk) mit vorgewählter Einladung

@@ -22,10 +22,10 @@ function chkMenu(btn){ if(!chOpen || chNewOn) return; var was = $("jpMenu"), sam
   var m = $("jpMenu"); if(m) m.setAttribute("aria-label", "Optionen für diesen Chat"); }
 function chkAct(a){ var cid = chOpen; if(!cid) return; var c = CH.byId[cid];
   if(a==="chksearch"){ chsStart(); return; }
-  if(a==="chkmute"){ chMuteSet(c, null, function(){}); toast(chMuted(c) ? "Stumm geschaltet" : "Ton wieder an", false); return; }
+  if(a==="chkmute"){ chMuteSet(c || {id:cid}); return; }
   if(a==="chkprof"){ pfoOpen(chPartner(cid)); return; }
   if(a==="chkinfo"){ chiOpen(); return; }
-  if(a==="chkfav"){ chFavSet(cid, !chFav(c || {})); return; }
+  if(a==="chkfav"){ chFavSet(cid, !chFav(c || {id:cid})); return; }
   if(a==="chksel"){ chSelStart(null, "alle"); return; }
   if(a==="chkadd"){ chkAddOpen(); return; } }
 /* „Zu Reise hinzufügen“: Bereich von unten mit den eigenen Reisen; Tipp → bekannter Bereich „Reise teilen“ (cxTripAsk) mit vorgewählter Einladung

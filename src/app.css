@@ -329,10 +329,11 @@ body.ro .jp-day.none{display:none}
 body.ro [data-act=sugtoggle],body.ro .sugs{display:none !important}
 body.ro .jp-t[readonly]{background:transparent}
 
-.notrip{display:grid;gap:12px;padding:6px 2px 20px}
-.notrip h2{margin:0;font:600 22.5px/1.1 var(--f-display)}
-.notrip p{margin:0;color:var(--muted);font-size:14.5px}
-.notrip .btn{justify-content:center;padding:12px 14px;font-size:15px}
+/* div davor: ohne Reise trägt auch der body die Klasse notrip, sonst träfen diese Regeln jeden Absatz und Knopf der App */
+div.notrip{display:grid;gap:12px;padding:6px 2px 20px}
+div.notrip h2{margin:0;font:600 22.5px/1.1 var(--f-display)}
+div.notrip p{margin:0;color:var(--muted);font-size:14.5px}
+div.notrip .btn{justify-content:center;padding:12px 14px;font-size:15px}
 body.gated .tabbar,body.kb-sheet .tabbar,body.notrip .tabs,body.notrip #rail,body.notrip .rail,body.notrip #tripBtn,body.notrip #srchBtn,body.notrip [data-act=opentrip]{display:none !important}
 /* Wunschliste: aufgeräumter Kopf und kompakte Zeilen */
 .wtop{display:flex;gap:8px;align-items:center}
