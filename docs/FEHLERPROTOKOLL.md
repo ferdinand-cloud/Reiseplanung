@@ -1890,3 +1890,4 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Aus der offenen Gruppe entfernt oder die Person selbst blockiert (v1236): Eingabe blieb stehen, Senden endete mit „keine Berechtigung“. Jetzt steht der Grund statt der Eingabe (`chRausUpd`, `chBlkUpd`), wie am iPhone; nach Wiederaufnahme lädt der Verlauf von selbst.
 - Hinweis bei neuer Nachricht (v1237): Bei Fotos stand „Foto · Foto“ bzw. „Foto · 3 Fotos“; Kontakt, PDF, Reise und Tag trugen dort und in der Übersicht die Ortsnadel. Jetzt `chLastIc` mit passendem Symbol.
 - PDF (v1237): Wer ein großes PDF schloss und ein zweites öffnete, sah nach dem späten Laden das erste und teilte das falsche Dokument. Jetzt wird ein spätes Ergebnis verworfen.
+- Gelöschtes Konto (v1238): Im Kopf stand unter „Gelöschter Nutzer“ weiter „online“ bzw. „zuletzt online …“, in der Übersicht der grüne Punkt (der Eintrag in `pres` überlebt das Löschen). Jetzt ausgeblendet (`chGone`).
