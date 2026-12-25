@@ -1927,3 +1927,6 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Konto ohne Reise (v1240): Der `body` trägt dann selbst die Klasse `notrip`; die Regeln des Leer-Kastens (`.notrip p`, `.notrip .btn`, `display:grid`, Innenabstand) trafen dadurch die ganze App. Sichtbar z. B. im Chat-Design: Hinweistext klebte am Rand. Jetzt `div.notrip`.
 - Chat-Anfragen (v1240) standen im Filter „Ungelesen“ und zählten bei Favoriten/Gruppen mit, obwohl sie nur unter „Anfragen“ gehören (iPhone war richtig).
 - ⋯ › Stumm im neuen Chat ohne Nachricht (v1240) meldete „Ton wieder an“, ohne etwas zu tun; Favorit tat still nichts. Beides gilt jetzt sofort, wie am iPhone.
+- Neuer Chat (v1241): „online“ fehlte im Kopf, bis man den Chat neu öffnete. Der Server erlaubt das Lesen erst, wenn es den Chat gibt; der abgelehnte Horcher war danach tot. Jetzt verbindet er sich von selbst neu (`presPause`: dreimal bald, dann alle 5 min).
+- Nachrichten auswählen im Dunkelmodus (v1241): Der Haken war weiß auf weiß (Regel hing an `.dark`, die Klasse gibt es nicht).
+- Dateiname beim Teilen von Chat-Fotos hieß „jovamo-foto“ (v1241), jetzt „yovamo-foto“.

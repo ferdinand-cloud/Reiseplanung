@@ -12227,6 +12227,18 @@ await test("Ohne Reise: Gestaltung des Leer-Kastens trifft nicht die ganze App (
   const r = await page.evaluate(() => { const b = document.body, had = b.classList.contains("notrip"), p = document.createElement("p"); p.className = "chl-note"; b.appendChild(p); b.classList.remove("notrip"); const x = getComputedStyle(p).margin, d = getComputedStyle(b).display; b.classList.add("notrip"); const y = getComputedStyle(p).margin, e = getComputedStyle(b).display; b.classList.toggle("notrip", had); p.remove(); return [x, y, d, e]; });
   ok(r[0]===r[1] && r[2]===r[3], "Abstände ändern sich ohne Reise: "+r.join(" | "));
 });
+await test("Messenger-Prüfung (25.12.2026): neuer Chat – Online-Status kommt nach abgelehntem Lesen von selbst; Haken der Auswahl im Dunkelmodus sichtbar", async () => {
+  await seed();
+  await rp(`window.__M = [{id:"m1", from:"u1", t:"Hi", at:Date.now()-60000}]; ${CHMOCK} openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && chMsgs.length===1`), null, {timeout:4000});
+  await rp(`window.__pp = presPause; window.__db = fbDb; window.__n = 0; presPause = function(){ return 30; }; fbDb = {collection:function(){ return {doc:function(){ return {set:function(){ return Promise.resolve(); }, onSnapshot:function(ok, fail){ __n++; if(__n < 3) fail({code:"permission-denied"}); else ok({exists:true, data:function(){ return {t:Date.now(), v:true}; }}); return function(){}; }}; }}; }}; presWatch(true); true`);
+  await page.waitForFunction(() => window.__rp(`presText(PRS.d)==="online"`), null, {timeout:3000});
+  ok(await rp(`var x = __n===3 && __pp(1)===5000 && __pp(4)===300000; presPause = __pp; fbDb = __db; x`), "Wiederverbinden falsch");
+  await rp(`chSelStart(null, "alle"); chSelTog(document.querySelector("#chMsgs .ch-selr[data-sel]")); true`);
+  const f = await page.evaluate(async () => { const h = document.documentElement, alt = h.getAttribute("data-theme"), o = []; for(const m of ["light", "dark"]){ h.setAttribute("data-theme", m); const k = document.querySelector("#chMsgs .ch-selr.on .ch-sck"); k.style.transition = "none"; const s = getComputedStyle(k); o.push(s.color!==s.backgroundColor && s.color); } alt ? h.setAttribute("data-theme", alt) : h.removeAttribute("data-theme"); return o; });
+  ok(f[0]==="rgb(255, 255, 255)" && f[1] && f[1]!==f[0], "Haken nicht sichtbar: "+f.join(" | "));
+  await rp(`chSelEnd(); closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
+});
 await test("Messenger-Prüfung (25.12.2026): Ortskarte im Chat zeigt alle vier Knöpfe ganz, auch bei 320 px Breite", async () => {
   await seed();
   await rp(`window.__M = [{id:"m1", from:"u1", t:"", at:Date.now()-60000, place:{n:"Pantheon", c:"sight", addr:"Piazza della Rotonda", la:41.8986, lo:12.4769}}]; ${CHMOCK} openChPage("u1_u_me"); true`);

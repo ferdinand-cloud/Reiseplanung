@@ -3,7 +3,7 @@
    Drei Stufen: (1) Optionen als 4×2-Raster + darunter randlos die Vorschau (Fotos oder zuletzt gewählter Reiter), Nachrichtenfeld direkt
    über dem Panel; (2) hochgezogen bis ~40 % der Höhe: Optionen weichen einer Kopfzeile (Umschalter Fotos | Orte, × rechts), das Panel
    legt sich über das Nachrichtenfeld, noch kein Scrollen; (3) bis unter die Statusleiste, jetzt scrollbar, bei Orte mit Suche.
-   Fotos = neueste Fotos aus den eigenen Jovamo-Reisen (die Mediathek darf eine Web-App nicht lesen), Orte = zuletzt angesehen + Gemerkt.
+   Fotos = neueste Fotos aus den eigenen Yovamo-Reisen (die Mediathek darf eine Web-App nicht lesen), Orte = zuletzt angesehen + Gemerkt.
    Ein Tipp schickt Foto bzw. Ort sofort. Bewegung nach docs/BEWEGUNG.md: nur transform, 1050 px/s mit Apple-Kurve, Ziehen folgt dem Finger,
    Wisch-Schwelle wischGo. Das Nachrichtenfeld gleitet über chSetH (FLIP) auf das Panel, wie bei der Tastatur. */
 var CX = {on:false, st:0, tab:"ph", q:"", h:[0, 0, 0, 0], y:0, drag:null, t:0, gap:8, oh:0, pr:0};   // gap = Abstand zum Rand links/rechts/unten (wie WhatsApp)

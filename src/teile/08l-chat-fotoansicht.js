@@ -86,7 +86,7 @@ function chFvStern(mid){ var cid = chOpen, an = !chFvStars(cid)[mid], o = {}; if
   chFvUpd(); chiUpd(); toast(an ? "Mit Stern markiert" : "Stern entfernt", false); }
 /* ---------- Foto holen (Daten-URL) und als Datei ---------- */
 function chFvDaten(x){ return chAlDaten(x.key).then(function(d){ return d || x.it.th; }); }
-function chFvDatei(x){ return chFvDaten(x).then(function(d){ if(!d) throw new Error("Foto"); return new File([d2blob(d)], "jovamo-foto.jpg", {type:"image/jpeg"}); }); }
+function chFvDatei(x){ return chFvDaten(x).then(function(d){ if(!d) throw new Error("Foto"); return new File([d2blob(d)], "yovamo-foto.jpg", {type:"image/jpeg"}); }); }
 /* ---------- Weiterleiten: ein einzelnes Foto an einen Freund (Ort nur bei eigenen Fotos mit) ---------- */
 var CHFVW = null;
 function chFvFwd(x){ x = x || chFvCur(); if(!x) return; if(!FR.friends.length){ toast("Werdet zuerst Freunde (Freundschaftsanfrage)", false); return; }
@@ -128,7 +128,7 @@ function chFvTAkt(v){ var T0 = CHFVT; if(!T0) return; var x = T0.x;
   if(v==="zurueck"){ T0.schritt = T0.schritt==="ort" && T0.tid ? "ort" : ""; if(T0.schritt==="ort") T0.tid = ""; chFvTRender(); return; }
   if(v==="reise" || v==="ort" || v==="titel"){ T0.schritt = v; T0.tid = ""; chFvTRender(); return; }
   if(v==="fwd"){ closeCatPop(); CHFVT = null; chFvFwd(x); return; }
-  if(v==="speichern"){ chFvDaten(x).then(function(d){ if(!d) throw 0; var a = document.createElement("a"); a.href = d; a.download = "jovamo-foto.jpg"; document.body.appendChild(a); a.click(); a.remove(); }).catch(function(){ toast("Foto nicht verfügbar", false); }); return; }
+  if(v==="speichern"){ chFvDaten(x).then(function(d){ if(!d) throw 0; var a = document.createElement("a"); a.href = d; a.download = "yovamo-foto.jpg"; document.body.appendChild(a); a.click(); a.remove(); }).catch(function(){ toast("Foto nicht verfügbar", false); }); return; }
   if(v==="teilen"){ chFvDatei(x).then(function(f){ if(navigator.canShare && navigator.canShare({files:[f]})) return navigator.share({files:[f]}); throw new Error("x"); })
       .catch(function(e){ if(e && e.name==="AbortError") return; toast("Teilen ist in diesem Browser nicht möglich – nutze „Speichern“", false); }); return; }
   if(v==="kopieren"){ chFvKopieren(x); return; }

@@ -10144,8 +10144,7 @@ input.kst-rate{display:block;width:100%;height:46px;margin:0 0 10px;padding:0 16
 .ch-selr .ch-msg,.ch-selr .ch-msg *{pointer-events:none}
 .ch-sck{flex:0 0 26px;width:26px;height:26px;border-radius:50%;box-sizing:border-box;border:1.25px solid color-mix(in srgb,var(--ink) 38%,transparent);display:grid;place-items:center;color:#fff;transition:background .15s,border-color .15s}
 .ch-sck svg{width:16px;height:16px;opacity:0;transition:opacity .15s}
-.ch-selr.on .ch-sck{background:var(--ink);border-color:var(--ink)}
-.dark .ch-selr.on .ch-sck{color:#1C1C1E}
+.ch-selr.on .ch-sck{background:var(--ink);border-color:var(--ink);color:var(--sheet)}
 .ch-selr.on .ch-sck svg{opacity:1}
 .ch-selr.na .ch-sck{visibility:hidden}
 .ch-conv.sel .ch-from{margin-left:36px}
@@ -17928,12 +17927,15 @@ function presStart(){ if(PRS.started) return; PRS.started = true; presBeat(); fr
 // Status der anderen Person im offenen Zweier-Chat
 function presWatch(force, stop){
   var u = !stop && chPage && chOpen && !chNewOn && !chIsGrp(chOpen) ? chPartner(chOpen) : "";
-  if(!force && u===PRS.u) return; if(PRS.un){ try { PRS.un(); } catch(e){} PRS.un = null; } PRS.u = u; PRS.d = null; clearInterval(PRS.tick); PRS.tick = 0; presShow();
+  if(!force && u===PRS.u) return; if(u!==PRS.u) PRS.n = 0; clearTimeout(PRS.nt); if(PRS.un){ try { PRS.un(); } catch(e){} PRS.un = null; } PRS.u = u; PRS.d = null; clearInterval(PRS.tick); PRS.tick = 0; presShow();
   if(!u || !fbDb || !acct.user || !onOn()) return;
   try { PRS.un = fbDb.collection("pres").doc(u).onSnapshot(function(d){ if(PRS.u!==u) return; PRS.d = d.exists ? d.data() : null; presShow(); },
-    function(){ if(PRS.u===u){ PRS.d = null; presShow(); } }); } catch(e){ PRS.un = null; }
+    function(){ if(PRS.u!==u) return; PRS.d = null; presShow();
+      // Neuer Chat: der Server erlaubt das Lesen erst, wenn es den Chat gibt, und der Horcher ist nach dem Fehler tot → dreimal bald, danach alle 5 min neu
+      PRS.n = (PRS.n || 0) + 1; PRS.nt = setTimeout(function(){ if(PRS.u===u) presWatch(true); }, presPause(PRS.n)); }); } catch(e){ PRS.un = null; }
   PRS.tick = setInterval(presShow, 30000);
 }
+function presPause(n){ return n <= 3 ? 5000*n : 300000; }
 function presText(d){
   if(!d || !d.t) return ""; var now = Date.now();
   if(d.v && now - d.t < 90000) return "online";
@@ -17960,10 +17962,11 @@ function presListSync(){
   var want = {}, me = acct.user && acct.user.uid;
   if(chPage && me && fbDb && onOn()) CH.list.forEach(function(c){ if(c.grp || chDelHid(c)) return; var u = chOther(c); if(u && !chGone(u)) want[u] = 1; });
   Object.keys(PRL).forEach(function(u){ if(!want[u]){ try { if(PRL[u].un) PRL[u].un(); } catch(e){} delete PRL[u]; } });
-  Object.keys(want).forEach(function(u){ if(PRL[u] && !(PRL[u].err && Date.now() - PRL[u].err > 300000)) return;   // nach einem Lesefehler ist der Horcher tot: frühestens nach 5 min neu
-    var x = PRL[u] = {d:null, un:null};
+  Object.keys(want).forEach(function(u){ var n = PRL[u] && PRL[u].n || 0;
+    if(PRL[u] && !(PRL[u].err && Date.now() - PRL[u].err > presPause(n))) return;   // nach einem Lesefehler ist der Horcher tot: bald neu, dann alle 5 min
+    var x = PRL[u] = {d:null, un:null, n:n};
     try { x.un = fbDb.collection("pres").doc(u).onSnapshot(function(d){ if(PRL[u]!==x) return; var was = presOnline(u); x.d = d.exists ? d.data() : null; if(was!==presOnline(u)) presListRedraw(); },
-      function(){ if(PRL[u]===x){ x.d = null; x.err = Date.now(); presListRedraw(); } }); } catch(e){ x.un = null; } });
+      function(){ if(PRL[u]===x){ x.d = null; x.err = Date.now(); x.n++; presListRedraw(); } }); } catch(e){ x.un = null; } });
   presListRedraw(); clearInterval(PRLT); PRLT = Object.keys(PRL).length ? setInterval(function(){ if(!chPage){ presListSync(); return; } presListRedraw(); }, 30000) : 0;
 }
 // nur die Punkte tauschen, die Liste nicht neu aufbauen (kein Zucken)
@@ -18625,7 +18628,7 @@ document.addEventListener("selectstart", function(e){ if(CHFD) e.preventDefault(
    Drei Stufen: (1) Optionen als 4×2-Raster + darunter randlos die Vorschau (Fotos oder zuletzt gewählter Reiter), Nachrichtenfeld direkt
    über dem Panel; (2) hochgezogen bis ~40 % der Höhe: Optionen weichen einer Kopfzeile (Umschalter Fotos | Orte, × rechts), das Panel
    legt sich über das Nachrichtenfeld, noch kein Scrollen; (3) bis unter die Statusleiste, jetzt scrollbar, bei Orte mit Suche.
-   Fotos = neueste Fotos aus den eigenen Jovamo-Reisen (die Mediathek darf eine Web-App nicht lesen), Orte = zuletzt angesehen + Gemerkt.
+   Fotos = neueste Fotos aus den eigenen Yovamo-Reisen (die Mediathek darf eine Web-App nicht lesen), Orte = zuletzt angesehen + Gemerkt.
    Ein Tipp schickt Foto bzw. Ort sofort. Bewegung nach docs/BEWEGUNG.md: nur transform, 1050 px/s mit Apple-Kurve, Ziehen folgt dem Finger,
    Wisch-Schwelle wischGo. Das Nachrichtenfeld gleitet über chSetH (FLIP) auf das Panel, wie bei der Tastatur. */
 var CX = {on:false, st:0, tab:"ph", q:"", h:[0, 0, 0, 0], y:0, drag:null, t:0, gap:8, oh:0, pr:0};   // gap = Abstand zum Rand links/rechts/unten (wie WhatsApp)
@@ -19133,7 +19136,7 @@ function chFvStern(mid){ var cid = chOpen, an = !chFvStars(cid)[mid], o = {}; if
   chFvUpd(); chiUpd(); toast(an ? "Mit Stern markiert" : "Stern entfernt", false); }
 /* ---------- Foto holen (Daten-URL) und als Datei ---------- */
 function chFvDaten(x){ return chAlDaten(x.key).then(function(d){ return d || x.it.th; }); }
-function chFvDatei(x){ return chFvDaten(x).then(function(d){ if(!d) throw new Error("Foto"); return new File([d2blob(d)], "jovamo-foto.jpg", {type:"image/jpeg"}); }); }
+function chFvDatei(x){ return chFvDaten(x).then(function(d){ if(!d) throw new Error("Foto"); return new File([d2blob(d)], "yovamo-foto.jpg", {type:"image/jpeg"}); }); }
 /* ---------- Weiterleiten: ein einzelnes Foto an einen Freund (Ort nur bei eigenen Fotos mit) ---------- */
 var CHFVW = null;
 function chFvFwd(x){ x = x || chFvCur(); if(!x) return; if(!FR.friends.length){ toast("Werdet zuerst Freunde (Freundschaftsanfrage)", false); return; }
@@ -19175,7 +19178,7 @@ function chFvTAkt(v){ var T0 = CHFVT; if(!T0) return; var x = T0.x;
   if(v==="zurueck"){ T0.schritt = T0.schritt==="ort" && T0.tid ? "ort" : ""; if(T0.schritt==="ort") T0.tid = ""; chFvTRender(); return; }
   if(v==="reise" || v==="ort" || v==="titel"){ T0.schritt = v; T0.tid = ""; chFvTRender(); return; }
   if(v==="fwd"){ closeCatPop(); CHFVT = null; chFvFwd(x); return; }
-  if(v==="speichern"){ chFvDaten(x).then(function(d){ if(!d) throw 0; var a = document.createElement("a"); a.href = d; a.download = "jovamo-foto.jpg"; document.body.appendChild(a); a.click(); a.remove(); }).catch(function(){ toast("Foto nicht verfügbar", false); }); return; }
+  if(v==="speichern"){ chFvDaten(x).then(function(d){ if(!d) throw 0; var a = document.createElement("a"); a.href = d; a.download = "yovamo-foto.jpg"; document.body.appendChild(a); a.click(); a.remove(); }).catch(function(){ toast("Foto nicht verfügbar", false); }); return; }
   if(v==="teilen"){ chFvDatei(x).then(function(f){ if(navigator.canShare && navigator.canShare({files:[f]})) return navigator.share({files:[f]}); throw new Error("x"); })
       .catch(function(e){ if(e && e.name==="AbortError") return; toast("Teilen ist in diesem Browser nicht möglich – nutze „Speichern“", false); }); return; }
   if(v==="kopieren"){ chFvKopieren(x); return; }
@@ -19333,7 +19336,7 @@ function chSelShare(){ var ids = chSelIds(), cid = chOpen; if(!ids.length) retur
     if(navigator.share) return navigator.share({text:txt}).then(done, function(){});
     try { navigator.clipboard.writeText(txt).then(function(){ toast("Kopiert", false); done(); }, function(){ toast("Teilen nicht möglich", false); }); } catch(x){ toast("Teilen nicht möglich", false); } };
   if(!keys.length || !navigator.share || !navigator.canShare) return viaText();
-  Promise.all(keys.map(function(x, i){ return chAlDaten(x.k).then(function(d){ d = d || x.th; return d ? new File([d2blob(d)], "jovamo-foto-"+(i+1)+".jpg", {type:"image/jpeg"}) : null; }); }))
+  Promise.all(keys.map(function(x, i){ return chAlDaten(x.k).then(function(d){ d = d || x.th; return d ? new File([d2blob(d)], "yovamo-foto-"+(i+1)+".jpg", {type:"image/jpeg"}) : null; }); }))
   .then(function(F){ F = F.filter(Boolean); var o = {files:F}; if(txt) o.text = txt; if(!F.length || !navigator.canShare(o)) return viaText(); return navigator.share(o).then(done, function(){}); }); }
 /*@@ src/teile/08n-chat-ungelesen-zahl.js @@*/
 /* ---------- Anzahl ungelesener Nachrichten je Chat (Ferdinand 19.12.2026, Vorbild WhatsApp) ----------
@@ -42422,7 +42425,7 @@ function messText(e){
 }
 function messShare(list){
   var tx = list.map(messText).join("\n\n")+"\n\n"+JSON.stringify(list);
-  if(navigator.share) navigator.share({title:"Jovamo Messung", text:tx}).catch(function(){});
+  if(navigator.share) navigator.share({title:"Yovamo Messung", text:tx}).catch(function(){});
   else messCopy(tx);
 }
 function messCopy(tx){
