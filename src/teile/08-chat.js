@@ -1544,6 +1544,12 @@ function vpEl(){ if(VP.el) return VP.el; var a = VP.el = new Audio(); a.preload 
   a.addEventListener("ended", function(){ VP.mid = ""; VP.ok = false; vpUi(); });
   a.addEventListener("pause", vpUi); a.addEventListener("play", function(){ cancelAnimationFrame(VP.raf); (function lp(){ vpUi(); if(!a.paused && VP.mid) VP.raf = requestAnimationFrame(lp); })(); });
   return a; }
+// Tempo 1× / 1,5× / 2× (Ferdinand 25.12.2026, Messenger-Punkt 7): gilt für alle Sprachnachrichten und bleibt auf dem Gerät gemerkt
+var VPTEMPO = [1, 1.5, 2];
+function vpSpd(){ var v = 1; try { v = +localStorage.getItem("rp-vospd") || 1; } catch(e){} return VPTEMPO.indexOf(v) > -1 ? v : 1; }
+function vpSpdSet(a, v){ try { a.defaultPlaybackRate = v; a.playbackRate = v; } catch(e){} }   // default: sonst setzt eine neue src auf 1× zurück
+function vpSpdTxt(v){ return String(v).replace(".", ",")+"×"; }
+function vpSpdNext(){ var v = VPTEMPO[(VPTEMPO.indexOf(vpSpd()) + 1) % VPTEMPO.length]; try { localStorage.setItem("rp-vospd", v); } catch(e){} if(VP.el) vpSpdSet(VP.el, v); vpUi(); }
 function vpUnlock(){ if(VP.unl) return; VP.unl = true; var a = vpEl(); try { a.src = VPSIL; var p = a.play(); if(p && p.catch) p.catch(function(){}); } catch(e){} }
 function vpStop(){ if(VP.el && !VP.el.paused) try { VP.el.pause(); } catch(e){} VP.mid = ""; VP.ok = false; VP.ld = false; }
 function vpLoad(vo, cid){
@@ -1569,7 +1575,7 @@ function vpToggle(mid, f){
   vpLoad(m.vo, chOpen).then(function(url){
     if(VP.mid!==mid) return; VP.ld = false; VP.ok = true;
     var go = function(){ if(f) try { a.currentTime = f * vpDur(m); } catch(e){} };
-    a.src = url; if(f) a.addEventListener("loadedmetadata", go, {once:true});
+    a.src = url; vpSpdSet(a, vpSpd()); if(f) a.addEventListener("loadedmetadata", go, {once:true});
     var p = a.play(); if(p && p.catch) p.catch(function(){ VP.ok = false; VP.mid = ""; vpUi(); toast("Abspielen nicht möglich – bitte nochmal antippen", false); });
     vpUi();
   }, function(){ if(VP.mid===mid){ VP.mid = ""; VP.ld = false; vpUi(); } toast("Sprachnachricht konnte nicht geladen werden", false); });
@@ -1581,6 +1587,9 @@ function vpUi(){
   box.querySelectorAll(".ch-vo").forEach(function(el){
     var mid = el.getAttribute("data-mid"), cur = !!VP.mid && mid===VP.mid, on = cur && VP.ok && a && !a.paused;
     el.classList.toggle("pl", on); el.classList.toggle("ld", cur && VP.ld);
+    // solange sie dran ist (auch angehalten), steht statt des Bildes der Tempo-Knopf (wie WhatsApp)
+    var sp = el.querySelector(".ch-vsp"); if(sp && sp.hidden===cur){ sp.hidden = !cur; el.classList.toggle("cur", cur); }
+    if(cur && sp){ var st = vpSpdTxt(vpSpd()); if(sp.textContent!==st){ sp.textContent = st; sp.setAttribute("aria-label", "Tempo "+st+", ändern"); } }
     var bt = el.querySelector(".ch-vp"); if(bt) bt.setAttribute("aria-label", on ? "Sprachnachricht anhalten" : "Sprachnachricht abspielen");
     var d = +el.getAttribute("data-d") || 0, t = cur && VP.ok && a ? a.currentTime : 0, dd = cur && a && isFinite(a.duration) && a.duration > 0 ? a.duration : d, p = dd ? Math.min(1, t / dd) : 0;
     var bars = el.querySelectorAll(".ch-vw i"), k = Math.round(p * bars.length);
@@ -1595,7 +1604,7 @@ function chVoHTML(m, tm, inBox){ if(chNurText()) return chVoTxtHTML(m, tm);   //
   return "<div class=\"ch-bub ch-vo"+(inBox ? " inbox" : "")+"\" data-mid=\""+k+"\" data-d=\""+(+v.d || 0)+"\"><button type=\"button\" class=\"ch-vp\" data-act=\"chvoplay\" data-k=\""+k+"\" aria-label=\"Sprachnachricht abspielen\">"+icf("play", "vpl")+icf("pause", "vpa")+"</button>"+
     "<span class=\"ch-vcol\"><span class=\"ch-vw\" data-act=\"chvoseek\" data-k=\""+k+"\" role=\"slider\" aria-label=\"Stelle wählen\" aria-valuemin=\"0\" aria-valuemax=\""+Math.round(+v.d || 0)+"\">"+w.split("").map(function(c){ return "<i style=\"height:"+Math.round(16 + (+c) * 9.3)+"%\"></i>"; }).join("")+"<b class=\"ch-vdot\"></b></span>"+
     "<span class=\"ch-vinfo\"><small class=\"ch-vt\">"+vrFmt(v.d)+"</small>"+(tm || "")+"</span></span>"+
-    "<span class=\"ch-vav\">"+chAv(m.from, "ch-vavi")+"<i>"+ic("voice", "")+"</i></span></div>"; }
+    "<span class=\"ch-vav\">"+chAv(m.from, "ch-vavi")+"<i>"+ic("voice", "")+"</i><button type=\"button\" class=\"ch-vsp\" data-act=\"chvospd\" hidden></button></span></div>"; }
 // Aufnahme-Knopf: Zeiger-Ereignisse (Finger, Maus); kein Scrollen, kein Lupen-/Kopiermenü, Tastatur bleibt, wie sie ist
 document.addEventListener("pointerdown", function(e){ var b = e.target.closest && e.target.closest("#chView .ch-rec"); if(!b) return; e.preventDefault(); vrDown(e, b); }, true);
 document.addEventListener("pointermove", function(e){ if(VR && VR.pid===e.pointerId) vrMove(e); }, true);

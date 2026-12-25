@@ -7764,6 +7764,16 @@ await test("Chat: Sprachnachricht gedrückt halten, links abbrechen, oben festst
   await page.waitForTimeout(500);
   ok(await rp(`document.querySelector('${v}').classList.contains("pl") && document.querySelectorAll('${v} .ch-vw i.on').length > 0`), "Abspielen zeigt keinen Fortschritt");
   await shot("sprachnachricht-abspielen");
+  // Tempo (25.12.2026): Knopf statt Bild, 1× → 1,5× → 2× → 1×, gemerkt, die Wiedergabe läuft weiter
+  const tempo = () => rp(`JSON.stringify([document.querySelector('${v} .ch-vsp').textContent, VP.el.playbackRate, localStorage.getItem("rp-vospd")])`);
+  await rp(`VP.el.loop = true; true`);
+  ok(await rp(`(function(){ var L = [].filter.call(document.querySelectorAll("#chMsgs .ch-vsp"), function(b){ return !b.hidden; }); return L.length===1 && L[0].closest(".ch-msg").getAttribute("data-mid")==="m2" && getComputedStyle(L[0].parentNode.querySelector("i")).visibility==="hidden"; })()`), "Tempo-Knopf fehlt oder steht an einer anderen Sprachnachricht");
+  await page.tap(v+" .ch-vsp"); let tp = await tempo(); ok(tp==='["1,5×",1.5,"1.5"]', "Tempo 1,5×: "+tp);
+  await page.tap(v+" .ch-vsp"); tp = await tempo(); ok(tp==='["2×",2,"2"]', "Tempo 2×: "+tp);
+  await shot("sprachnachricht-tempo");
+  await page.tap(v+" .ch-vsp"); tp = await tempo(); ok(tp==='["1×",1,"1"]', "Tempo zurück auf 1×: "+tp);
+  ok(await rp(`!VP.el.paused`), "Tempo-Knopf hält die Wiedergabe an");
+  await rp(`VP.el.loop = false; true`);
   await page.tap(v+" .ch-vp"); await page.waitForTimeout(150);
   ok(await rp(`VP.el.paused && !document.querySelector('${v}').classList.contains("pl")`), "Anhalten geht nicht");
   ok(await rp(`chReText(chMsgs.filter(function(m){ return m.id==="m2"; })[0]).indexOf("Sprachnachricht")===0`), "Antworten-Zitat einer Sprachnachricht falsch");

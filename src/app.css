@@ -9831,6 +9831,12 @@ img.st-x{opacity:0}
 .ch-vav i{position:absolute;right:-4px;bottom:-2px;display:grid;place-items:center;width:19px;height:19px;border-radius:50%;background:var(--acglas),var(--accent);color:var(--onac,#fff)}
 .ch-msg.me .ch-vav i{background:#fff;color:var(--accent)}
 .ch-vav i svg{width:11px;height:11px}
+/* Tempo-Knopf an der Stelle des Bildes, solange die Nachricht läuft oder angehalten ist */
+.ch-vsp{all:unset;box-sizing:border-box;position:absolute;inset:0;isolation:isolate;display:grid;place-items:center;font-weight:600;font-size:13px;line-height:1;font-variant-numeric:tabular-nums;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ch-vsp[hidden]{display:none}
+.ch-vsp::before{content:"";position:absolute;inset:7px 0;border-radius:14px;background:currentColor;opacity:.16;z-index:-1}
+.ch-vsp:focus-visible::before{outline:2px solid currentColor;outline-offset:2px}
+.ch-vo.cur .ch-vavi,.ch-vo.cur .ch-vav i{visibility:hidden}
 /* ---------- Chat-Fotoansicht wie WhatsApp (08l, 18.12.2026): Leisten oben/unten, Tipp blendet sie aus (Foto auf Schwarz) ---------- */
 .chphview.fv{background:var(--bg);transition:background .3s ease}
 .chphview.fv.fvaus{background:#000}
