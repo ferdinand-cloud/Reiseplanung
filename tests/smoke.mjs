@@ -12268,6 +12268,32 @@ await test("Weiterleiten an mehrere Chats und Gruppen (25.12.2026): Liste mit Gr
   ok(W.length===2 && W[0].fwd===true && W[0].t==="Treffpunkt 10 Uhr" && !W[1].members && !W[1].names && W[1].last.t==="Treffpunkt 10 Uhr", "Gruppe falsch beschrieben: "+JSON.stringify(W));
   await rp(`fbDb.batch = __b0; delete window.__zu; closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
+await test("@-Erwähnung in Gruppen (25.12.2026): Liste beim Tippen, Einsetzen, mn/mnt beim Senden, Hervorheben, @ in der Übersicht, Hinweis trotz Stumm, Archiv bleibt still", async () => {
+  await seed();
+  await rp(`window.__M = [{id:"m1", from:"u1", t:"Hi @Ich", at:Date.now()-600000, mn:{u_me:"Ich"}}, {id:"m2", from:"u1", t:"https://x.de/@Ich <b>@Ich</b>", at:Date.now()-500000, mn:{u_me:"Ich"}}]; ${CHMOCK}
+    CHPROF.u1 = {name:"Anna"}; CHPROF.u2 = {name:"Anna Lena"};
+    CH.byId.gabc = {id:"gabc", grp:true, name:"Rom-Gruppe", members:["u_me","u1","u2"], admin:"u_me", at:5, last:{t:"x", from:"u1", at:5}}; CH.list = Object.keys(CH.byId).map(function(k){ return CH.byId[k]; }); openChPage("gabc"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="gabc" && document.querySelectorAll("#chMsgs .ch-msg").length===2`), null, {timeout:4000});
+  ok(await rp(`var H = document.querySelectorAll("#chMsgs .ch-mn"); H.length===2 && H[0].textContent==="@Ich" && !document.querySelector("#chMsgs a .ch-mn") && !document.querySelector("#chMsgs .ch-bub > b:not(.ch-mn)")`), "Erwähnung falsch hervorgehoben: "+await rp(`$("chMsgs").innerHTML.slice(0, 900)`));
+  await page.waitForTimeout(600);
+  await page.click("#chIn"); await page.waitForFunction(() => window.__rp(`!CHKB.anim`), null, {timeout:4000}); await page.waitForTimeout(300); await page.keyboard.type("Hey @an");
+  ok(await rp(`[].map.call(document.querySelectorAll(".ch-erwn"), function(x){ return x.textContent; }).join()==="Anna,Anna Lena"`), "Vorschläge falsch: "+await rp(`$("chErwBox").textContent`));
+  const B = await page.evaluate(() => { const a = document.querySelector(".ch-erw").getBoundingClientRect(), c = document.querySelector(".ch-comp").getBoundingClientRect(); return {frei:c.top - a.bottom, l:a.left, r:innerWidth - a.right}; });
+  ok(B.frei >= 0 && B.frei < 16 && B.l >= 0 && B.r >= 0, "Liste sitzt nicht über der Eingabe: "+JSON.stringify(B));
+  await shot("erwaehnen-liste");
+  await page.tap('.ch-erwr[data-u="u2"]');
+  ok(await rp(`$("chIn").value==="Hey @Anna Lena " && $("chErwBox").hidden && document.activeElement===$("chIn")`), "Einsetzen falsch: "+await rp(`$("chIn").value`));
+  await page.keyboard.type("mail@Anna.de"); ok(await rp(`$("chErwBox").hidden`), "Liste erscheint in einer E-Mail-Adresse");
+  await rp(`window.__bs = []; window.__b0 = fbDb.batch; fbDb.batch = function(){ return {set:function(r, o){ __bs.push(o); }, update:function(){}, commit:function(){ return Promise.resolve(); }}; }; chSend(); true`); await page.waitForTimeout(100);
+  const W = JSON.parse(await rp(`JSON.stringify(__bs)`));
+  ok(W.length===2 && JSON.stringify(W[1].mn)==='{"u2":"Anna Lena"}' && W[0].mnt.u2===W[1].at && Object.keys(W[0].mnt).length===1 && !W[0].members, "Erwähnung falsch geschrieben: "+JSON.stringify(W));
+  // Zweier-Chat: nie
+  ok(await rp(`erwIn("u1_u_me", "@Anna")===null && JSON.stringify(erwIn("gabc", "@anna, @Annabell"))==='{"u1":"anna"}'`), "Erkennung im Text falsch");
+  const r = JSON.parse(await rp(`(function(){ fbDb.batch = __b0; closeChPage(); var n = Date.now(), c = Object.assign({}, CH.byId.gabc, {last:{t:"@Ich", from:"u1", at:n}, mnt:{u_me:n}}), alt = Object.assign({}, c, {last:{t:"y", from:"u1", at:n + 5}});
+    return JSON.stringify({neu:erwNeu(c, c.last), alt:erwNeu(alt, alt.last), un:erwUn(alt), z:/ch-erwm/.test(chListRow(alt, 0)), eigen:erwUn(Object.assign({}, c, {last:{t:"z", from:"u_me", at:n + 9}}))}); })()`));
+  ok(r.neu && !r.alt && r.un && r.z && !r.eigen, "Merkmal in der Übersicht falsch: "+JSON.stringify(r));
+  await rp(`CH.byId = {}; CH.list = []; CHMC = {}; delete CHPROF.u1; delete CHPROF.u2; true`);
+});
 await test("Messenger-Prüfung (25.12.2026): gelöschtes Konto zeigt keinen Online-Status mehr", async () => {
   await seed();
   const r = JSON.parse(await rp(`(function(){ var a = PRS.u, b = PRS.d, x = {d:{t:Date.now(), v:true}}; PRS.u = "u1"; PRS.d = x.d; PRL.u1 = x; var p0 = CHPROF.u1, v = [/online/.test(presHeadHTML("u1")), presOnline("u1")];

@@ -2276,6 +2276,19 @@ body.chkb .top{transform:translateY(var(--chtop,0px))}
 .ch-sugt{display:flex;flex-direction:column;min-width:0}
 .ch-sugt b{font:600 14px/1.25 var(--f-body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ch-sugt small{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* @-Erwähnung: Liste über der Eingabe, liegt über dem Verlauf */
+.ch-erwb{position:relative;height:0;z-index:7}
+.ch-erwb[hidden]{display:none}
+.ch-erw{position:absolute;left:12px;right:12px;bottom:6px;max-height:min(236px,34vh);overflow-y:auto;overscroll-behavior:contain;padding:6px;border-radius:20px;background:var(--bg);box-shadow:0 0 0 .5px var(--line),0 10px 30px rgba(20,24,32,.16);animation:chErwIn .15s ease}
+@keyframes chErwIn{from{opacity:0}}
+.ch-erwr{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:4px 10px;border-radius:14px;cursor:pointer;font-size:15px;-webkit-tap-highlight-color:transparent}
+.ch-erwr .ch-av{width:32px;height:32px;flex:0 0 32px;font-size:14px}
+.ch-erwn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ch-erwr:active,.ch-erwr:hover{background:var(--fill)}
+@media (hover:hover){.ch-erwr.on{background:var(--fill)}}
+.ch-bub .ch-mn{font-weight:650;color:var(--accent)}
+.ch-msg.me .ch-bub .ch-mn{color:inherit}
+.ch-erwm{font:700 14px/1 var(--f-body);font-style:normal;color:var(--accent);flex:none}
 .ch-sugx{all:unset;width:30px;height:30px;flex:0 0 30px;display:grid;place-items:center;border-radius:50%;color:var(--muted);cursor:pointer}
 .ch-draft[hidden]{display:none}
 .ch-dr{position:relative;display:inline-block;max-width:100%}

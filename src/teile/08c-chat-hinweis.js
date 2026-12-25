@@ -63,7 +63,7 @@ function chEvSnip(m){ var t = m.t || (m.poll && m.poll.q) || (m.photo || m.al ? 
 function chEvSend(cid, ev){ var me = acct.user && acct.user.uid; if(!me || !fbDb || !cid) return; ev.from = me; ev.at = Date.now();
   try { var p = fbDb.collection("chats").doc(cid).update({ev:ev}); if(p && p.catch) p.catch(function(){}); } catch(e){} }
 function chEvSeen(cid, c, me){ var E = c && c.ev; if(!E || !E.at || E.to!==me || E.from===me || E.at < chStart || (CHEVT[cid]||0) >= E.at) return; CHEVT[cid] = E.at;
-  if(chPage && chOpen===cid) return; if(chMuted(c) || !ntOn("chat")) return;
+  if(chPage && chOpen===cid) return; if(chMuted(c) || chArc(c) || !ntOn("chat")) return;
   setTimeout(function(){ chBanShow(cid, CH.byId[cid] || Object.assign({id:cid}, c), {from:E.from, at:E.at, ev:E}); }, 200); }
 /* Schnellantwort: Text direkt in den Chat schicken, ohne ihn zu öffnen (gleiche Felder wie chSend) */
 function chBanSend(){
