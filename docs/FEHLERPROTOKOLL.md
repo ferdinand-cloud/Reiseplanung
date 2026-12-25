@@ -6,6 +6,13 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 25.12.2026 · Messenger-Nachtprüfung iPhone (Auftrag Ferdinand 25.12.2026)
+
+**Meldung:** Systematische Durchsicht von `apple/Yovamo/Chat`, keine Einzelmeldung. Funde aus dem Code; am Gerät noch nicht nachgestellt.
+**Ursachen und Lösungen:** Verlauf: Lücke nach über 100 neuen Nachrichten, Ende aus dem Zwischenspeicher, Ladekreis ohne Ende nach „Chat leeren“, unbestätigte Nachrichten dauerhaft abgelegt, Horcher nach Fehler tot · Springen: Zitat, Foto, Chat-Info und Alle Medien luden nicht nach · Senden: nicht Gesendetes nur bis zum Verlassen des Chats, Sprachnachricht bei Fehler verloren und Senden solange gesperrt, Doppelversand beim HD-Umschalten, Einmal-Foto bei Fehler verloren, angefangener Text von der Bildunterschrift überschrieben, PDF mit Zeit vor dem Hochladen · Ton: Aufnahme nach 2 Minuten verworfen (Web sendet sie), andere Apps blieben nach dem Abspielen stumm, Verlassen des Chats gab die Tonsitzung der laufenden Nachricht frei · Konto: beim Abmelden blieb der Chat-Zustand stehen, Postausgang nicht nach Konto getrennt · Hinweise: Banner für alte Nachrichten beim Start, Banner für den offenen Chat nach Rückkehr aus einem Banner-Chat, keine Meldung bei Abstimmung · Anzeige: Suche der Übersicht fand Gelöschtes, „Neue Nachrichten“ beim Kaltstart falsch, Name weg bei Profilfehler, entfernt aus Gruppe hieß „Dieses Konto wurde gelöscht“, langer Gruppenname, Foto-Vollbild lud endlos.
+**Commit/Version:** Zweig `iphone/chat-nachtpruefung`.
+**Test:** Kern `ChatOeffnenTests` (4 neue), `ChatEreignisTests.stimmeMeldenWieWeb`; Rest von Hand am iPhone.
+
 ## 25.12.2026 · Messenger-Nachtprüfung Web (Auftrag Ferdinand 25.12.2026)
 
 **Meldung:** Systematische Durchsicht des Web-Chats (08*.js), keine Einzelmeldung. Fehler im Code gefunden und mit Test nachgestellt.
@@ -1850,6 +1857,17 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Ursache: kein App-Fehler. Auf dem ausgelasteten Prüfrechner kamen die Fingerbewegungen so langsam an, dass zu Recht kein Schwung gemessen wurde (mit 12-facher Bremse nachgestellt).
 - Lösung: Test schickt beide Wische mit festen Zeitstempeln.
 
+## 25.12.2026 – iPhone-Chat, Nachtprüfung Teil 2 (Durchsicht der Nebenseiten, am Gerät nicht nachgestellt)
+- „Tipps holen“: Ging die Nachricht an einen Freund nicht raus und man tippte noch einmal auf Senden, bekamen alle anderen sie doppelt. Jetzt geht sie nur noch an die, die sie nicht bekommen haben; blockierte Personen stehen nicht mehr zur Wahl.
+- Online-Punkt und Haken in der Übersicht: Nach einem Lesefehler (z. B. Status beim Gegenüber gerade aus) blieb die Person bis zum Neustart der App ohne Status, weil der tote Horcher seinen Platz behielt. Jetzt wird er freigegeben und beim nächsten Öffnen neu verbunden; beim Kontowechsel wird alles beendet.
+- Chat-Design: Nach dem Wechsel des eigenen Hintergrundfotos blieb das alte stehen; ein nicht ladbares Foto gab keine Meldung; Foto wurde dreifach zu groß gezeichnet.
+- Neue Abstimmung: Entfernen der letzten Antwortzeile konnte abstürzen (Zugriff hinter dem Ende der Liste).
+
+## 25.12.2026 – iPhone-Chat, Nachtprüfung Teil 3 (eigene Korrekturen gegengelesen, Rest durchgesehen; am Gerät nicht nachgestellt)
+- Meldungen aus dem offenen Chat (weitergeleitet, Nachricht nicht mehr da, Einmalansicht schon geöffnet, Aufnahme nach 2 Minuten gesendet) erschienen erst beim Zurückgehen in die Übersicht. Jetzt dort, wo man gerade ist (`ChatMeldung`).
+- Entwurf: Text gesendet und den Chat innerhalb von 0,6 s verlassen → der gesendete Text blieb auf dem Gerät gespeichert und stand nach dem Neustart wieder im Feld. Test: `gesendeterTextBleibtNichtAlsEntwurf`.
+- „Für alle löschen“ bei älteren Nachrichten (vor den neuesten 100): Auf dem eigenen iPhone kam der alte Inhalt beim nächsten Öffnen aus der Ablage zurück. Jetzt wird die Ablage mitgeschrieben; lehnt der Server ab, steht die Nachricht wieder da und es gibt eine Meldung.
+- Sprachnachricht: Startete die Aufnahme nicht, blieb die Tonsitzung an (Musik anderer Apps blieb stumm). „Nicht mehr blockieren“ meldet jetzt einen Fehler.
 ## 25.12.2026 – Chat (Web), Nachtprüfung Teil 3 (v1227)
 - Plus › Ort/Foto: Doppeltipp schickte alles zweimal, solange das Vorschaubild lud; nach einem Chatwechsel in dieser Zeit ging es in den falschen Chat. Jetzt einmal und nur in den Chat, in dem getippt wurde (`cxSendOnce`).
 - Plus › Kontakt: Dieselbe Suche fand beim zweiten Öffnen niemanden mehr (gemerktes Suchwort nicht zurückgesetzt).
@@ -1880,3 +1898,7 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Festgestellte Sprachaufnahme: Bei einem Anruf oder beim Wechsel aus der App lief die Uhr weiter; nach 2 Minuten ging die Aufnahme ungefragt raus, sofort beim Zurückkommen. Jetzt hält sie an (`vrHalt`), das Mikrofon wird frei, Senden oder Verwerfen entscheidet die Person; die Dauer zählt die Unterbrechung nicht mit.
 - Roter Aufnahmepunkt lag seit 17.12. am Rand der Leiste statt neben der Zeit, und der Punkt an der Abspielstelle blinkte: zwei Regeln für `.ch-vdot`. Die Aufnahme heißt jetzt `.ch-vrdot`.
 - Test: „Messenger-Prüfung: unterbrochene Aufnahme …“ (mit nachgebautem Mikrofon; echter Anruf nicht nachgestellt).
+
+## 25.12.2026 – Chat (iPhone), Nachtprüfung Teil 4
+- Nach einem Lesefehler von Firestore standen Chat-Liste, Stumm/Archiv und Lesestellen, bis man die Chat-Seite neu öffnete; dabei war die Liste kurz leer. Jetzt neue Anmeldung mit wachsendem Abstand (`ChatModell.neuVerbinden`), die Liste bleibt stehen. Nicht am Gerät nachgestellt.
+- Lesezeiten: ohne Netz überschrieb das Lesen die eigene Liste (`setData` ohne `merge`), wie im Web (dort im Test nachgestellt).

@@ -65,6 +65,8 @@ public struct FixierteNachricht: Sendable, Hashable {
     public let id: String
     public let text: String
     public let von: String
+    /// Zeit der Fixierung (0 = alte Fixierung ohne Zeit); vor „Chat leeren“ fixiert = bei mir ausgeblendet (wie Web)
+    public var at: Int64 = 0
 }
 
 /// `chats/{chatId}` – ein Chat (Zweier-Chat, Gruppe oder Reisechat)
@@ -115,7 +117,7 @@ public struct Chat: Identifiable, Sendable, Hashable {
         // zeichnet Übersicht und Verlauf nicht neu (Fehlerprotokoll 16.12.2026 „Emojis kommen verzögert an“)
         tippt = ChatFeld.zeiten(d["typ"]).filter { $0.key != ich }
         if let p = d["pin"] as? [String: Any], let pid = p["id"] as? String, !pid.isEmpty {
-            fixiert = FixierteNachricht(id: pid, text: ChatFeld.text(p["t"]), von: ChatFeld.text(p["from"]))
+            fixiert = FixierteNachricht(id: pid, text: ChatFeld.text(p["t"]), von: ChatFeld.text(p["from"]), at: ChatFeld.ms(p["at"]))
         } else {
             fixiert = nil
         }

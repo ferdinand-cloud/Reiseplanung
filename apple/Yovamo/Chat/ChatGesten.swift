@@ -184,9 +184,11 @@ nonisolated struct ChatEntwurf: Codable, Equatable, Sendable {
 extension ChatModell {
     /// Entwurf setzen oder (leer, ohne Antwort) entfernen
     func entwurf(_ cid: String, text: String, antwort: String?) {
-        guard !ich.isEmpty, let neu = ChatEntwurf.mit(entwuerfe, cid: cid, text: text, antwort: antwort) else { return }
-        entwuerfe = neu
-        ChatEntwurf.speichern(neu, ich: ich)
+        guard !ich.isEmpty else { return }
+        if let neu = ChatEntwurf.mit(entwuerfe, cid: cid, text: text, antwort: antwort) { entwuerfe = neu }
+        // Gerät immer mit abgleichen: dort steht oft schon ein neuerer Zwischenstand (`entwurfSichern`). Sonst blieb der Text einer
+        // gerade gesendeten Nachricht gespeichert und stand nach dem Neustart wieder als Entwurf da (Nachtprüfung 25.12.2026)
+        entwurfSichern(cid, text: text, antwort: antwort)
     }
 
     /// Entwurf während des Tippens nur auf dem Gerät sichern, ohne den beobachteten Wert `entwuerfe` zu ändern.
