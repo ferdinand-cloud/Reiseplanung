@@ -490,7 +490,8 @@ final class ChatAblaufTests: XCTestCase {
         }
     }
 
-    /// Halten › Info öffnet die Nachrichteninfo als Seite von rechts (Entwurf A, Ferdinand 19.12.2026); ‹ führt zurück in den Chat
+    /// Halten › Info öffnet die Nachrichteninfo als Seite von rechts (Entwurf A, Ferdinand 19.12.2026); ‹ führt zurück in den Chat;
+    /// die Haken stehen weiter an den eigenen Nachrichten (25.12.2026)
     @MainActor func testNachrichtInfoSeite() throws {
         starten()
         oeffne("anna")
@@ -510,6 +511,11 @@ final class ChatAblaufTests: XCTestCase {
         sleep(1)
         XCTAssertFalse(zurueck.exists, "Nachrichteninfo schließt nicht")
         XCTAssertTrue(eingabe.exists, "Chat ist nach der Nachrichteninfo nicht mehr offen")
+        // Haken bleiben an den eigenen Nachrichten (Ferdinand 25.12.2026): nicht nur „Gelesen“ unter der letzten eigenen, sondern
+        // unter jeder eigenen Folge (hier zusätzlich an der Ortskarte „Katz Deli“) – die Nachrichteninfo ersetzt sie nicht
+        app.swipeDown(velocity: .slow); sleep(1)
+        let haken = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Gesendet' OR label CONTAINS 'Zugestellt' OR label CONTAINS 'Gelesen'"))
+        XCTAssertGreaterThanOrEqual(haken.count, 2, "Haken fehlen an den eigenen Nachrichten")
     }
 
     /// Chatkopf wie WhatsApp (Ferdinand 20.12.2026, Entwurf C1): Name in einer Glaskapsel, rechts ⋯ statt Video/Anruf.
