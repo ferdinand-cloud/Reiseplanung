@@ -12017,6 +12017,27 @@ await test("Messenger-Prüfung (25.12.2026): Doppeltipp auf Ort/Foto im Plus sch
   await rp(`chCommit = window.__cc0; chPlaceFrom = window.__pf0; cxCtQuery = window.__cq0; closeChPage(); true`);
 });
 
+await test("Messenger-Prüfung (25.12.2026): Reaktion in der Fotoansicht bleibt nach neuem Stand vom Server richtig markiert", async () => {
+  await seed();
+  const TH = "data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==";
+  await rp(`window.__M = [{id:"m1", from:"u1", t:"", at:Date.now()-900000, al:[{id:"f1", th:"${TH}", w:10, h:10}]}]; CHALF["ca:u1_u_me:f1"] = "${TH}"; ${CHMOCK} openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`document.querySelectorAll("#chMsgs .ch-msg").length===1`), null, {timeout:4000});
+  await rp(`chFvOpen("m1", 0); true`); await page.waitForTimeout(300);
+  const an = () => rp(`[].map.call(document.querySelectorAll("#chPhView .chfv-rx.on"), function(x){ return x.getAttribute("data-e"); }).join()`);
+  const e = await rp(`CHFV_RX[0]`), tipp = () => rp(`document.querySelector("#chPhView .chfv-rx[data-e]").click(); true`);
+  await tipp(); ok(await an()===e, "Reaktion nicht markiert: "+await an());
+  // Server bestätigt: der Verlauf besteht danach aus neuen Objekten
+  await rp(`__M[0].rx = {u_me:CHFV_RX[0]}; __snap(); true`); await page.waitForTimeout(150);
+  await tipp(); ok(await an()==="", "entfernte Reaktion bleibt markiert: "+await an());
+  await rp(`chFvZu(); true`);
+  // Online-Punkt: Horcher nach Lesefehler tot → nach 5 Minuten beim nächsten Abgleich neu, nicht sofort (Lesekosten)
+  const o = await rp(`(function(){ var db0 = fbDb, n = 0, fail = null; fbDb = {collection:function(){ return {doc:function(){ return {onSnapshot:function(a, b){ n++; fail = b; return function(){}; }}; }}; }};
+    Object.keys(PRL).forEach(function(k){ delete PRL[k]; }); presListSync(); var a = n; fail({code:"permission-denied"}); presListSync(); var b = n; PRL.u1.err -= 400000; presListSync(); var c = n;
+    Object.keys(PRL).forEach(function(k){ delete PRL[k]; }); fbDb = db0; return [a, b, c].join(); })()`);
+  ok(o==="1,1,2", "Online-Horcher nach Fehler: "+o);
+  await rp(`closeChPage(); true`);
+});
+
 await test("Messenger-Prüfung (25.12.2026): Senden sperrt bei schlechtem Netz nicht; Fotos und Sprachnachricht bleiben bei Fehler mit rotem ! stehen und gehen erneut raus, Zeitstempel erst beim Schreiben", async () => {
   await seed();
   await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-600000}]; ${CHMOCK} openChPage("u1_u_me"); true`);

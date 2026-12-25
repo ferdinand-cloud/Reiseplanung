@@ -280,5 +280,5 @@ function chLookPhoto(){ var i = $("chlPhIn"); if(!i) return; var cid = CHI && CH
       c.width = c.height = 0;
       var loc = lsSet("rp-chbg-"+cid, d); if(!loc) try { localStorage.removeItem("rp-chbg-"+cid); } catch(e){}
       chLkPhUp(cid, d).then(function(){}, function(){ if(!loc) toast("Foto konnte nicht gespeichert werden", false); else toast("Foto nur auf diesem Gerät gespeichert", false); });
-      if(!loc && !acct.user){ toast("Foto zu groß für den Speicher", false); return; } chLookSet({bg:"foto"}); }; im.src = r.result; }; r.readAsDataURL(f); };
+      if(!loc && !acct.user){ toast("Foto zu groß für den Speicher", false); return; } chLookSet({bg:"foto"}); }; im.onerror = function(){ toast("Foto ließ sich nicht laden", false); }; im.src = r.result; }; r.readAsDataURL(f); };
   i.value = ""; i.click(); }

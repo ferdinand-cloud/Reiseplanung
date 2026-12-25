@@ -1855,3 +1855,8 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Plus › Kontakt: Dieselbe Suche fand beim zweiten Öffnen niemanden mehr (gemerktes Suchwort nicht zurückgesetzt).
 - Filter auf eine Freundesgruppe, die inzwischen gelöscht ist: Übersicht blieb leer, ohne sichtbaren Filter. Neue Gruppe: Freundesgruppe wählen hält jetzt die Höchstzahl ein.
 - Test: „Messenger-Prüfung: Doppeltipp auf Ort/Foto …“ (vorher rot: Ort zweimal geschickt).
+
+## 25.12.2026 – Chat (Web), Nachtprüfung Teil 4 (v1228)
+- Fotoansicht: Eine wieder entfernte Reaktion blieb unten markiert, sobald der Server den Verlauf neu geliefert hatte (Ansicht hielt die alten Nachrichten-Objekte). Test: „Messenger-Prüfung: Reaktion in der Fotoansicht …“ (vorher rot).
+- Online-Punkt in der Übersicht: Nach einem Lesefehler blieb die Person bis zum Neuladen ohne Punkt (wie iPhone Teil 2). Jetzt nach 5 Minuten beim nächsten Abgleich neu.
+- Chat-Design: nicht ladbares Hintergrundfoto gab keine Meldung.
