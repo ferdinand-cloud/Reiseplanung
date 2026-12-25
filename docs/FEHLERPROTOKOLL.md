@@ -6,6 +6,13 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 25.12.2026 · iPhone: ältere Nachrichten fehlten in der Ablage auf dem Gerät
+
+**Meldung:** Ferdinand 25.12. zur Suche: „immer alles. in der nativen app sollten auch alle nachrichten auf dem iphone sein“ – beim Nachprüfen gefunden.
+**Ursache (aus dem Code):** Der Abgleich holte nur Nachrichten nach der *neuesten* abgelegten. Wurde ein Chat vorher geöffnet, lagen dort nur die letzten 100; alles davor galt als vorhanden und kam nie. Dasselbe nach mehr als 100 verpassten Nachrichten, wenn das Nachfüllen abbrach.
+**Lösung:** Die Ablage merkt sich, bis wohin sie vom Anfang an lückenlos ist (`s`, `ChatAblage.lueckenlosBis`); der Abgleich lädt ab dort. Bestehende Ablagen ohne diese Angabe holt er einmal ganz. Die Suchen in Übersicht und Chat laufen auf diesem Bestand.
+**Test:** `ChatVerbesserungenTests.lueckenlosNurOhneLuecke`, `sucheFindetAlles`. Am Gerät noch zu prüfen.
+
 ## 25.12.2026 · iPhone-Chat: Tastatur auf, neueste Nachrichten nicht sichtbar
 
 **Meldung:** Ferdinand 25.12. 02:10: „Teilweise, wenn man auf die Tastatur geht in einem geöffneten Chat, sieht man nicht die neusten Nachrichten, sondern ist etwas weiter oben.“
@@ -1960,6 +1967,7 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Lange Verläufe im Chat zäh (v1243, gemessen mit 700 Nachrichten und vierfach gebremstem Prozessor): (1) `.sh-card:has(> .sh-foot) > *` ließ den Browser bei jeder Änderung an der Seite alle Elemente neu gestalten (betraf die ganze App) → Klasse `shf` (footPlace). (2) Knopf „Nach unten“ schrieb in jedem Bild beim Rollen seinen Zähler neu und löste damit `nbSync` samt Neuberechnung aus → nur bei Änderung schreiben. (3) Eingabe maß bei jedem Buchstaben mit `height:auto` nach → nur wenn sich die Zeilenzahl ändern kann. Rollen 7 → 37 Bilder/s, Neuberechnung je Buchstabe 2 × 190 ms → keine.
 - iPhone-Chat (25.12.2026, per Durchsicht/Oberflächentest, am Gerät nicht nachgestellt): Farben richten sich nach dem Chat-Hintergrund statt nach dem Dunkelmodus (`chatFarben`, wie Web v1242). **OFFEN:** Tipp auf „Fixiert“ während der Verlauf rollt: Auf GitHub (iOS 26) bleibt die Nachricht am unteren Rand stehen statt in der Mitte (Test `testFixierteNachrichtSofortAuchBeimRollen` rot, auch in main); auf dem Mac grün. Längeres Warten (`verlaufRuht`) half nicht.
 - Viele Chats (v1243): Mit 60 Chats meldeten sich beim Öffnen der Übersicht 120 Zuhörer (Profil, Online) auf einmal an; die Nachrichten eines danach geöffneten Chats kamen am Testserver erst nach gut 4 s (bei 200 Chats über 10 s), jetzt nach etwa 1 s. Es sind höchstens 8 unbeantwortete Anmeldungen gleichzeitig (`pfReihe`).
+- iPhone-Chat, Aufnahme einer Sprachnachricht (25.12.2026): Ein Tipp auf den Namen oben verwarf die laufende Aufnahme, weil `onDisappear` auch beim Darüberschieben einer Seite kommt. Jetzt hält sie an und lässt sich fortsetzen. Die Grenze von 2 Minuten misst die App selbst; `record(forDuration:)` passt nicht zu Pausen. Am Gerät noch zu prüfen.
 - Kleine Messenger-Punkte (v1248, Ferdinand „Alle bauen“): Text einer für alle gelöschten Nachricht blieb im Zitat und in der Suche lesbar (jetzt `chats.gel`); blaue Haken wurden grau, sobald jemand in die Gruppe kam (jetzt zählen nur damalige Mitglieder); die Übersicht zeigte die nur für mich gelöschte Nachricht weiter (`chcfg.hl`); Nachrichten Blockierter in Gruppen waren im Web sichtbar; derselbe Tag im Such-Kalender löste kein zweites Mal aus (Feld wird geleert); PDF und Abstimmung gingen bei einem Fehler verloren (rotes !); beim Konto-Löschen blieb der Online-Eintrag stehen. Tests „Kleine Messenger-Punkte“, „Online-Status (25.12.2026)“.
 
 ## 25.12.2026 – iPhone-App: Knöpfe außerhalb des Chats vorsorglich auf ganzer Fläche antippbar (Fehler nicht nachgestellt)

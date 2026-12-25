@@ -119,16 +119,51 @@ struct BlasenText: View {
     let zeit: String
     let farbe: Color
     let gross: Bool
+    /// Namen der mit @ Erwähnten: „@Name“ steht halbfett (25.12.2026)
+    var erwaehnt: [String] = []
     /// fixierte Nachricht: Stecknadel vor der Uhrzeit (ChatFixiertMarke.swift)
     @Environment(\.nachrichtFixiert) private var fixiert
+    @Environment(\.openURL) private var oeffnen
+
+    /// Links unterstrichen in der Schriftfarbe der Blase, Antippen öffnet die Seite (Ferdinand 25.12.2026, wie Web `chLinkTxt`)
+    private func inhalt(_ verweise: [ChatVerweise.Verweis]) -> Text {
+        // „@Name“ nie innerhalb eines Links
+        let namen = erwaehnt.isEmpty ? [] : ChatErwaehnung.stellen(text, namen: erwaehnt).filter { n in !verweise.contains { $0.bereich.overlaps(n) } }
+        guard !verweise.isEmpty || !namen.isEmpty else { return Text(text) }
+        var teile: [(bereich: Range<String.Index>, url: URL?)] = verweise.map { ($0.bereich, $0.url) }
+        teile += namen.map { ($0, nil) }
+        teile.sort { $0.bereich.lowerBound < $1.bereich.lowerBound }
+        var a = AttributedString(), ab = text.startIndex
+        for v in teile {
+            a += AttributedString(String(text[ab..<v.bereich.lowerBound]))
+            var l = AttributedString(String(text[v.bereich]))
+            if let u = v.url {
+                l.link = u
+                l.underlineStyle = .single
+            } else {
+                l.font = .system(size: gross ? 19 : 16, weight: .semibold)
+            }
+            a += l
+            ab = v.bereich.upperBound
+        }
+        a += AttributedString(String(text[ab...]))
+        return Text(a)
+    }
 
     var body: some View {
+        let verweise = ChatVerweise.finden(text)
         // unsichtbarer Platzhalter am Textende hält Platz für die Uhrzeit frei
-        (Text(text) + (Text("\u{2002}\u{2002}") + FixiertMarke.zeit(zeit, fixiert: fixiert)).font(.caption2.monospacedDigit()).foregroundStyle(Color.clear))
+        (inhalt(verweise) + (Text("\u{2002}\u{2002}") + FixiertMarke.zeit(zeit, fixiert: fixiert)).font(.caption2.monospacedDigit()).foregroundStyle(Color.clear))
             .font(.system(size: gross ? 19 : 16))
             .foregroundStyle(farbe)
-            // Vorlesen/Tests: nur der Text (Uhrzeit liest VoiceOver über die Nachrichteninfo)
+            .tint(farbe)
+            // Vorlesen/Tests: nur der Text (Uhrzeit liest VoiceOver über die Nachrichteninfo); Links als Aktionen
             .accessibilityLabel(text)
+            .accessibilityActions {
+                ForEach(Array(verweise.enumerated()), id: \.offset) { _, v in
+                    Button("\(v.url.host() ?? v.url.absoluteString) öffnen") { oeffnen(v.url) }
+                }
+            }
             .overlay(alignment: .bottomTrailing) {
                 if !zeit.isEmpty {
                     FixiertMarke.zeit(zeit, fixiert: fixiert)
@@ -153,6 +188,7 @@ struct InhaltsBlase: View {
     var cid = ""
     var sprache: AnyView?
     var text = ""
+    var erwaehnt: [String] = []
     var zeit = ""
     /// über dem Album (Ladekreis beim Senden)
     var ueberAlbum: AnyView?
@@ -187,7 +223,7 @@ struct InhaltsBlase: View {
             }
             if let sprache { sprache }
             if !text.isEmpty {
-                BlasenText(text: text, zeit: zeit, farbe: schrift, gross: aussehen.gross)
+                BlasenText(text: text, zeit: zeit, farbe: schrift, gross: aussehen.gross, erwaehnt: erwaehnt)
                     .padding(.horizontal, rahmen > 0 ? 9 : 13)
                     .padding(.top, rahmen > 0 ? 2 : (fotoBuendig ? 6 : 8))
                     .padding(.bottom, rahmen > 0 ? 5 : 8)

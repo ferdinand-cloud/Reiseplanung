@@ -2,12 +2,25 @@ import SwiftUI
 import YovamoKern
 
 /// Neue Abstimmung als Bereich von unten (chPollNew): Frage, Antworten (mind. 2, höchstens 10), Mehrfachauswahl; Senden unten volle Breite
+/// angefangene Abstimmung: Frage, Antworten, mehrere erlaubt
+struct UmfrageEntwurf {
+    var frage = ""
+    var antworten = ["", ""]
+    var mehrere = false
+    var leer: Bool { ([frage] + antworten).allSatisfy { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } }
+}
+
 struct UmfrageNeu: View {
-    let senden: (String, [String], Bool) -> Void
+    /// halb ausgefüllt weggewischt: beim nächsten Öffnen im selben Chat steht alles noch da (Ferdinand 25.12.2026)
+    var entwurf: UmfrageEntwurf?
+    var merken: (UmfrageEntwurf?) -> Void = { _ in }
+    /// false = nicht gesendet (Wortfilter): Eingaben bleiben
+    let senden: (String, [String], Bool) -> Bool
     @Environment(\.dismiss) private var schliessen
     @State private var frage = ""
     @State private var antworten = ["", ""]
     @State private var mehrere = false
+    @State private var gesendet = false
     @FocusState private var fokus: Int?
 
     /// `$antworten[i]` liest beim Entfernen der letzten Zeile noch einmal hinter dem Ende (Absturz) → mit Prüfung
@@ -62,7 +75,7 @@ struct UmfrageNeu: View {
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark").foregroundStyle(Farbe.text) }.tint(Farbe.text) } }
             .safeAreaBar(edge: .bottom) {
                 Button {
-                    senden(frage, antworten, mehrere)
+                    gesendet = senden(frage, antworten, mehrere)
                     schliessen()
                 } label: {
                     Text("Senden").frame(maxWidth: .infinity).padding(.vertical, 6)
@@ -72,7 +85,14 @@ struct UmfrageNeu: View {
                 .padding(.horizontal, 16)
                 .padding(.bottom, 8)
             }
-            .onAppear { fokus = -1 }
+            .onAppear {
+                if let e = entwurf { frage = e.frage; antworten = e.antworten; mehrere = e.mehrere }
+                fokus = -1
+            }
+            .onDisappear {
+                let e = UmfrageEntwurf(frage: frage, antworten: antworten, mehrere: mehrere)
+                merken(gesendet || e.leer ? nil : e)
+            }
         }
     }
 }

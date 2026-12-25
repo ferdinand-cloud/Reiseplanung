@@ -141,7 +141,7 @@ func chatVorschau(_ name: String) -> AnyView? {
         })
     case "chat-abstimmung-neu":
         return AnyView(NavigationStack { GespraechAnsicht(cid: "u1_u_me", modell: m, reisen: []) }
-            .sheet(isPresented: .constant(true)) { UmfrageNeu { _, _, _ in } })
+            .sheet(isPresented: .constant(true)) { UmfrageNeu { _, _, _ in true } })
     case "chat-reise-teilen":
         let k = ChatBeispiel.reise
         return AnyView(NavigationStack { GespraechAnsicht(cid: "u1_u_me", modell: m, reisen: [k]) }

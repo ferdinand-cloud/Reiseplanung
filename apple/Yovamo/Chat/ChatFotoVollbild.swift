@@ -100,14 +100,8 @@ struct ChatFotoVollbild: View {
         }
         .sheet(isPresented: $weiterleitenOffen) {
             if let e {
-                WeiterleitenWahl(modell: modell) { u in
-                    Task {
-                        do {
-                            try await modell.fotosWeiterleiten(e.nachricht, aus: cid, an: u, nur: [e.bild])
-                            try? await Task.sleep(for: .milliseconds(500))   // erst den Bereich schließen lassen, dann melden
-                            modell.hinweis = "An \(modell.name(u)) weitergeleitet"
-                        } catch { modell.hinweis = "Weiterleiten fehlgeschlagen" }
-                    }
+                WeiterleitenWahl(modell: modell, reisen: reisen) { ziele in
+                    modell.weiterleiten([e.nachricht], aus: cid, an: ziele, reisen: reisen, nur: [e.bild])
                 }
             }
         }

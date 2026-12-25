@@ -16,4 +16,16 @@ public enum ChatSprachWelle {
             return w[a..<b].max() ?? 0
         }
     }
+
+    // MARK: Tempo beim Abspielen (Web `VPTEMPO`/`vpSpdNext`)
+
+    public static let tempi: [Double] = [1, 1.5, 2]
+    /// gemerkter Wert, Unbekanntes = 1×
+    public static func tempo(_ gemerkt: Double) -> Double { tempi.contains(gemerkt) ? gemerkt : 1 }
+    public static func naechstesTempo(_ t: Double) -> Double {
+        tempi[((tempi.firstIndex(of: t) ?? 0) + 1) % tempi.count]
+    }
+    public static func tempoText(_ t: Double) -> String {
+        (t == t.rounded() ? String(Int(t)) : String(t).replacingOccurrences(of: ".", with: ",")) + "×"
+    }
 }

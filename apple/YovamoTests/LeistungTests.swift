@@ -12,7 +12,10 @@ struct LeistungTests {
     static let png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC"
 
     @Test func chatBildNachVorbereitenSofortDa() async {
-        let url = String(Self.png.dropFirst("data:image/png;base64,".count))   // reines Base64, eigener Schlüssel
+        // jedes Mal ein anderes Bild: bei einer Wiederholung im selben Prozess läge ein festes schon im Speicher
+        let farbe = UIColor(red: .random(in: 0...1), green: .random(in: 0...1), blue: .random(in: 0...1), alpha: 1)
+        let bild = UIGraphicsImageRenderer(size: CGSize(width: 1, height: 1)).image { farbe.setFill(); $0.fill(CGRect(x: 0, y: 0, width: 1, height: 1)) }
+        let url = "data:image/png;base64," + (bild.pngData()?.base64EncodedString() ?? "")
         #expect(ChatBilder.shared.bereit(url) == nil)
         await ChatBilder.shared.vorbereiten([url])
         #expect(ChatBilder.shared.bereit(url) != nil)

@@ -76,7 +76,7 @@ public struct Chat: Identifiable, Sendable, Hashable {
     /// uid → Name zum Zeitpunkt des Anlegens (Rückfall, wenn das Profil fehlt)
     public let namen: [String: String]
     public let at: Int64
-    public let letzte: ChatLetzte?
+    public private(set) var letzte: ChatLetzte?
     public let gruppe: Bool
     public let name: String
     public let admin: String
@@ -96,6 +96,17 @@ public struct Chat: Identifiable, Sendable, Hashable {
     public let anfrage: ChatAnfrage?
     /// Letzte Reaktion/Stimme auf eine Nachricht (`ev`, 18.12.2026) – für den Hinweis an die Verfasserin
     public let ereignis: ChatEreignis?
+    /// eigenes Gruppenbild (`pic`, 25.12.2026) = Kennung des Dokuments `msgs/{pic}` mit `{from, img}`, leer = ohne
+    public let bild: String
+    /// zuletzt mit @ erwähnt (`mnt.{uid}` = Zeit der Nachricht, nur Gruppen, 25.12.2026)
+    public let erwaehnt: [String: Int64]
+    /// für alle gelöschte Nachrichten (`gel.{Nachricht}` = Zeit, höchstens 200, 25.12.2026)
+    public let geloeschte: [String: Int64]
+    /// später Dazugekommene (`jn.{uid}` = Beitritt, 25.12.2026): zählen für ältere Nachrichten beim Lesestatus nicht mit
+    public let beitritt: [String: Int64]
+
+    /// derselbe Chat mit anderer Vorschau (nur für mich gelöschte letzte Nachricht, blockierte Personen)
+    public func mit(letzte neu: ChatLetzte?) -> Chat { var c = self; c.letzte = neu; return c }
 
     public init(id: String, felder d: [String: Any], ich: String) {
         self.id = id
@@ -131,6 +142,10 @@ public struct Chat: Identifiable, Sendable, Hashable {
         altEinstellung = alt
         anfrage = ChatAnfrage(d["rq"], ich: ich)
         ereignis = ChatEreignis(d["ev"])
+        bild = gruppe ? ChatFeld.text(d["pic"]) : ""
+        erwaehnt = ChatFeld.zeiten(d["mnt"])
+        geloeschte = ChatFeld.zeiten(d["gel"])
+        beitritt = ChatFeld.zeiten(d["jn"])
     }
 
     /// Anfrage an mich (`anRq`): steht unter „Anfragen“ statt in der Liste, bis ich annehme oder antworte
@@ -196,6 +211,8 @@ public struct ChatEinstellung: Sendable, Hashable {
     public var favorit = false
     /// Eigener Mitteilungston für diesen Chat (`ton`, seit 25.12.2026), leer = Ton des Geräts
     public var ton = ""
+    /// Vorschau, nachdem die letzte Nachricht nur für mich gelöscht wurde (`hl`, 25.12.2026)
+    public var ersatz: LetzteErsatz?
 
     public init() {}
 
@@ -212,6 +229,7 @@ public struct ChatEinstellung: Sendable, Hashable {
         markiert = Set(ChatFeld.karte(d["star"]).compactMap { ChatFeld.wahr($0.value) ? $0.key : nil })
         favorit = ChatFeld.wahr(d["fav"])
         ton = ChatFeld.text(d["ton"])
+        ersatz = LetzteErsatz(d["hl"])
     }
 
     /// Neue Einstellung (chcfg) vor der alten im Chat-Dokument, wie `cfgGet`/`cfgOld`
@@ -223,6 +241,17 @@ public struct ChatEinstellung: Sendable, Hashable {
         e.verborgen.formUnion(alt.verborgen)
         if e.aussehen == nil { e.aussehen = alt.aussehen }
         return e
+    }
+}
+
+/// `chcfg.hl` = {at, v}: gilt nur, solange die letzte Nachricht des Chats die von `at` ist; `v` = die davor, null = keine
+public struct LetzteErsatz: Sendable, Hashable {
+    public let at: Int64
+    public let vorschau: ChatLetzte?
+    public init?(_ v: Any?) {
+        guard let d = v as? [String: Any], ChatFeld.ms(d["at"]) > 0 else { return nil }
+        at = ChatFeld.ms(d["at"])
+        vorschau = ChatLetzte(d["v"])
     }
 }
 
@@ -254,11 +283,14 @@ public struct ChatNachricht: Identifiable, Sendable, Hashable {
     public let weitergeleitet: Bool
     /// für alle gelöscht (`del`, 19.12.2026): nur noch `{from, at, del:true}`, die Blase zeigt den Hinweis
     public let geloescht: Bool
+    /// mit @ erwähnte Mitglieder (`mn`: uid → Name, wie er im Text steht, 25.12.2026)
+    public let erwaehnungen: [String: String]
     /// uid → Emoji
     public let reaktionen: [String: String]
-    /// Rohdaten von `photo` und `day` (Weiterleiten schickt sie unverändert wie chFwdTo)
+    /// Rohdaten von `photo`, `day` und `trip` (Weiterleiten schickt sie unverändert wie chFwdTo)
     public let fotoRoh: JSONWert?
     public let tagRoh: JSONWert?
+    public let reiseRoh: JSONWert?
 
     public init(id: String, felder d: [String: Any]) {
         self.id = id
@@ -283,6 +315,7 @@ public struct ChatNachricht: Identifiable, Sendable, Hashable {
         sprache = Sprachnachricht(d["vo"])
         ankunft = Ankunft(d["eta"])
         reise = GeteilteReise(d["trip"])
+        reiseRoh = reise == nil ? nil : JSONWert(beliebig: d["trip"])
         kontakt = GeteilterKontakt(d["ct"])
         dokument = ChatDokument(d["doc"])
         einmal = EinmalFoto(d["eo"], geoeffnet: d["ev"])
@@ -291,6 +324,9 @@ public struct ChatNachricht: Identifiable, Sendable, Hashable {
         story = StoryAntwort(d["sr"])
         weitergeleitet = ChatFeld.wahr(d["fwd"])
         geloescht = ChatFeld.wahr(d["del"])
+        var mn: [String: String] = [:]
+        for (u, n) in ChatFeld.karte(d["mn"]) { if let s = n as? String, !s.isEmpty { mn[u] = s } }
+        erwaehnungen = mn
         var rx: [String: String] = [:]
         for (u, e) in ChatFeld.karte(d["rx"]) { if let s = e as? String, !s.isEmpty { rx[u] = s } }
         reaktionen = rx
@@ -552,6 +588,10 @@ public struct Ankunft: Sendable, Hashable {
         guard let d = v as? [String: Any], !d.isEmpty else { return nil }
         ziel = ChatFeld.text(d["n"]); at = ChatFeld.ms(d["at"]); art = ChatFeld.text(d["mode"]); zustand = ChatFeld.text(d["st"])
     }
+
+    /// Zustand für die Anzeige: Eine Stunde nach der Ankunftszeit gilt „unterwegs“ als beendet – die App des Absenders meldet
+    /// das Ende nicht, wenn sie vorher geschlossen wurde (Ferdinand 25.12.2026, wie Web)
+    public func anzeige(jetzt: Int64) -> String { zustand == "go" && at > 0 && jetzt > at + 3_600_000 ? "end" : zustand }
 }
 
 /// Geteilte Reise (`trip`)

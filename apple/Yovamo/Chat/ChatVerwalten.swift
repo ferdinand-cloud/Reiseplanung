@@ -39,6 +39,7 @@ extension ChatModell {
             // Favorit (fehlte: Kreis schaltete erst nach der Server-Meldung um, Mac-Prüfer 20.12.2026)
             case "fav": e.favorit = (v as? Bool) ?? false
             case "ton": e.ton = (v as? String) ?? ""
+            case "hl": e.ersatz = LetzteErsatz(v)
             default: break
             }
         }
@@ -81,7 +82,7 @@ extension ChatModell {
         einstellen(c.id, ChatEinstellen.leeren(at: ChatLogik.jetztMs(), loeschen: loeschen),
                    fehlerText: loeschen ? "Löschen fehlgeschlagen" : "Leeren fehlgeschlagen")
     }
-    func nachrichtVerbergen(_ cid: String, _ mid: String) { einstellen(cid, ChatEinstellen.verbergen(mid)) }
+    func nachrichtVerbergen(_ cid: String, _ mid: String) { nachrichtenVerbergen(cid, [mid], fehlerText: "Ändern fehlgeschlagen") }
     /// Stern an einer Nachricht (Fotoansicht, Halten-Menü); wiederzufinden in der Chat-Info › Markierte Nachrichten
     func markieren(_ cid: String, _ mid: String, _ an: Bool) {
         einstellen(cid, ChatEinstellen.markieren(mid, an), fehlerText: an ? "Stern nicht gesetzt" : "Stern nicht entfernt")
@@ -143,12 +144,26 @@ extension ChatModell {
         try await systemSchreiben(c.id, art: "ren", name: n.isEmpty ? (c.istReisechat ? "Reise" : "Gruppe") : n, dazu: ["name": n])
     }
 
+    /// Eigenes Gruppenbild (Ferdinand 25.12.2026, Web `chGpSetzen`): erst das Bild als eigenes, unveränderliches Dokument bei den
+    /// Nachrichten (`{from, img}` ohne Zeit, darum nie im Verlauf), dann die Systemzeile mit `pic` = seiner Kennung. nil = entfernen
+    func gruppenbild(_ c: Chat, _ jpeg: Data?) async throws {
+        try Beispielschutz.pruefen()
+        guard let jpeg else {
+            try await systemSchreiben(c.id, art: "pic", name: "weg", dazu: ["pic": FieldValue.delete()])
+            return
+        }
+        let ref = db.collection("chats").document(c.id).collection("msgs").document("gp" + ChatGruppen.neueId().prefix(20))
+        try await ref.setData(["from": ich, "img": "data:image/jpeg;base64," + jpeg.base64EncodedString()])
+        ChatBilder.shared.merkeGross(cid: c.id, foto: ref.documentID, jpeg: jpeg)
+        try await systemSchreiben(c.id, art: "pic", dazu: ["pic": ref.documentID])
+    }
+
     func gruppeHinzufuegen(_ c: Chat, _ u: String) async throws {
         guard !c.mitglieder.contains(u) else { return }
         guard c.mitglieder.count < ChatGruppen.mitgliederMax else { hinweis = "Höchstens \(ChatGruppen.mitgliederMax) Mitglieder"; return }
         var namen = c.namen
         namen[u] = name(u)
-        try await systemSchreiben(c.id, art: "add", personen: [u], dazu: ["members": c.mitglieder + [u], "names": namen])
+        try await systemSchreiben(c.id, art: "add", personen: [u], dazu: ["members": c.mitglieder + [u], "names": namen, "jn": [u: ChatLogik.jetztMs()]])
     }
 
     func gruppeEntfernen(_ c: Chat, _ u: String) async throws {
@@ -194,6 +209,8 @@ extension ChatModell {
         } catch let e as NSError where e.domain == FirestoreErrorDomain && e.code == FirestoreErrorCode.Code.permissionDenied.rawValue {
             // Chat besteht, ich bin (noch) nicht drin
             try await ref.updateData(["members": FieldValue.arrayUnion([ich]), "names.\(ich)": personen.personen[ich]?.name ?? ""])
+            // Beitritt für den Lesestatus älterer Nachrichten; eigenes Update, weil die Regeln beim Selbstaufnehmen nur die Mitglieder zulassen
+            try? await ref.updateData(["jn.\(ich)": ChatLogik.jetztMs()])
             return cid
         }
     }
@@ -218,7 +235,9 @@ extension ChatModell {
         var namen = c.namen
         for u in soll where (namen[u] ?? "").isEmpty { namen[u] = u == ich ? (personen.personen[ich]?.name ?? "") : name(u) }
         let cid = c.id
-        db.collection("chats").document(cid).updateData(["members": soll, "names": namen]) { [weak self] f in
+        var felder: [String: Any] = ["members": soll, "names": namen]
+        for u in soll where !c.mitglieder.contains(u) { felder["jn.\(u)"] = ChatLogik.jetztMs() }
+        db.collection("chats").document(cid).updateData(felder) { [weak self] f in
             guard f != nil else { return }
             MainActor.assumeIsolated { self?.abgeglichen[cid] = nil }
         }
@@ -243,22 +262,6 @@ extension ChatModell {
                                         partnerName: partner.isEmpty ? "" : name(partner), at: at, letzteText: letzteText, ort: ort),
                   forDocument: db.collection("chats").document(cid), merge: true)
         b.setData(m, forDocument: db.collection("chats").document(cid).collection("msgs").document())
-        try await b.commit()
-    }
-
-    /// Weiterleiten an einen Freund (`chFwdTo`): neue Nachricht im Zweier-Chat, legt ihn bei Bedarf an
-    func weiterleiten(_ m: ChatNachricht, an u: String) async throws {
-        try Beispielschutz.pruefen()
-        guard !ich.isEmpty, let w = ChatTeilen.weiterleitung(m) else { throw NSError(domain: "Chat", code: 2) }
-        let cid = ChatKennung.zweier(ich, u)
-        let at = ChatLogik.jetztMs()
-        var n = w.nachricht
-        n["from"] = ich; n["at"] = at
-        let b = db.batch()
-        b.setData(ChatSenden.chatFelder(cid: cid, ich: ich, meinName: personen.personen[ich]?.name ?? "", partner: u,
-                                        partnerName: name(u), at: at, letzteText: m.text, ort: w.ort),
-                  forDocument: db.collection("chats").document(cid), merge: true)
-        b.setData(n, forDocument: db.collection("chats").document(cid).collection("msgs").document())
         try await b.commit()
     }
 

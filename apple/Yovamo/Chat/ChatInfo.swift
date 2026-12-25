@@ -214,7 +214,11 @@ struct ChatInfo: View {
     @ViewBuilder private func kopfAbschnitt(_ c: Chat, partner: String, gemeinsam: Int, reise: ReiseKopf?, laeuft: Bool, heute: String, stumm: Bool) -> some View {
     Section {
         VStack(spacing: 6) {
-            ChatBild(chat: c, ich: modell.ich, personen: modell.personen, groesse: 96)
+            if c.gruppe && c.mitglieder.contains(modell.ich) {
+                GruppenBildWahl(chat: c, modell: modell) { fehler = $0 }
+            } else {
+                ChatBild(chat: c, ich: modell.ich, personen: modell.personen, groesse: 96)
+            }
             Text(modell.titel(c, reisen: reisen)).font(.title2.weight(.semibold)).multilineTextAlignment(.center)
                 .padding(.top, 6)
             Text(untertitel(c, partner: partner, gemeinsam: gemeinsam, reise: reise)).font(.subheadline).foregroundStyle(Farbe.leise)
