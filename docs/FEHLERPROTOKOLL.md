@@ -6,6 +6,20 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 25.12.2026 · Story nach „Teilen“ nicht zu sehen, dadurch doppelt hochgeladen (Teil Web)
+
+**Meldung:** Ferdinand 25.12. (iPhone-App, Build 1005): „Beim Drücken auf Story teilen erscheint dann nicht die Story nach dem Laden. Und man weiß nicht, ob die Story jetzt hochgeladen wurde oder nicht. Deswegen habe ich gerade eine doppelt hochgeladen.“
+**Ursache (aus dem Code, Web mitgeprüft):** Im Web drehte zwar der Ring am eigenen Kreis, der Text blieb aber „Deine Story“. Jeder Versuch bekam eine neue Kennung, und `batch.commit()` wartet ohne Netz still und schreibt später trotzdem: Ein zweiter Versuch nach einem Funkloch ergab eine zweite Story. Fehler standen nur kurz als Meldung da. Die iPhone-App hat dieselbe Schwäche und zusätzlich gar keine Erfolgsanzeige (eigener Eintrag auf Zweig `iphone/story-teilen`).
+**Lösung (Web):** Kennung je Entwurf fest (`stSid`), Schreiben in einer Transaktion, die eine schon angekommene Story erkennt; ohne Netz sofort ein Fehler statt stillem Warten, nach 60 s ohne Ergebnis ebenso. Am Kreis steht „Wird geteilt“, bei Fehler kommt der Entwurf mit Grund und „Erneut versuchen“ zurück; während des Teilens lässt sich keine neue Story beginnen. Markierte werden danach je Person einzeln eingetragen (Regel-Grenze 20 Zugriffe). Grenze: Ein Neuladen der Seite während des Teilens verliert im Web den Entwurf.
+**Commit/Version:** v1255. **Test:** „Neue Story teilen: Leiste zeigt „Wird geteilt“ …“. Schon doppelt geteilte Stories bleiben unangetastet.
+
+## 25.12.2026 · Web: im Menü abgewählte Person blieb als @Sticker auf dem Story-Foto
+
+**Meldung:** Beim Prüfen der iPhone-Meldung „Person auf dem Foto ist nicht im Menü markiert“ im Web gefunden (dort gibt es nur Sticker für schon im Menü Gewählte, der gemeldete Fall selbst tritt nicht auf).
+**Ursache (aus dem Code):** Der Sticker speicherte nur den Namen, nicht die Person. `tgSave` änderte nur `STED.tg`; Sticker und fertig gerechnetes Bild blieben.
+**Lösung:** Sticker trägt die Kennung `u`; `sfUntag` nimmt beim Abwählen die Sticker der Person weg und rechnet das Bild neu (wie Instagram: Sticker = Markierung). Nur den Sticker löschen lässt die Menü-Auswahl stehen.
+**Commit/Version:** v1251. **Test:** „Neue Story: Person im Menü abwählen nimmt ihren Sticker vom Foto …“.
+
 ## 25.12.2026 · iPhone: ältere Nachrichten fehlten in der Ablage auf dem Gerät
 
 **Meldung:** Ferdinand 25.12. zur Suche: „immer alles. in der nativen app sollten auch alle nachrichten auf dem iphone sein“ – beim Nachprüfen gefunden.
@@ -1974,3 +1988,8 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Vermutete Ursache wie im Chat: `.buttonStyle(.plain)` ohne eigene Fläche, antippbar ist dann nur das Gezeichnete. Von 40 Knöpfen aus der Textsuche hatten 19 diese Bauweise, 21 hatten schon eine Fläche; dazu 9 weitere Stellen gleicher Bauweise (u. a. Tavi auf der Karte, Knöpfe rechts am Foto, runde Knöpfe der Zielseite).
 - Vorsorglich geändert: `FlaechenStil` bzw. `.contentShape` am Etikett. Test: `KnopfFlaecheTests` (prüft nur die Quellen, nicht das Antippen).
 - **Nicht nachgestellt:** Am MacBook (Simulator iPhone 18 Pro, iOS 27.2) reagierten die geprüften Knöpfe auch im Stand davor (main 4e0ee2d53) in der Mitte und 3 pt innerhalb jeder Kante. Mit der Änderung ebenso, Aussehen pixelgleich; beim × der Story wuchs die VoiceOver-Fläche von 14×14 auf 40×40. Ob der Fehler am iPhone bestand, ist offen. Ungeprüft: Papierflieger und Stift an einer Gruppe im Tagesplan, runde Knöpfe der Navigation, Herz am Kommentar.
+
+## 25.12.2026 – iPhone-Chat: Häkchen an den Nachrichten fehlen (Build 1005)
+- Symptom (Ferdinand am iPhone): Seit Linksziehen im Zweier-Chat die Nachrichteninfo öffnet, stehen keine Häkchen mehr an den Nachrichten.
+- Ursache: In der iPhone-App standen Haken je Nachricht nur in der Lesezeit-Spalte beim Linkswischen (seit 19.12.), dauerhaft nur „Gelesen/Zugestellt/Gesendet“ unter der letzten eigenen Nachricht. Mit der Spalte (6b731c2) fielen sie weg. Web nicht betroffen: dort stehen die Haken unter der letzten Blase jeder eigenen Folge (`rdTickHTML`).
+- Lösung: iPhone zeigt die Haken wie das Web unter jeder eigenen Folge (`HakenZeichen` in `NachrichtZeile`), die Nachrichteninfo bleibt zusätzlich. Tests: Web „Nachricht zur Mitte ziehen“ (Haken neben der Nachrichteninfo, dazu langsameres kurzes Ziehen gegen Schwung), iPhone `testNachrichtInfoSeite`.

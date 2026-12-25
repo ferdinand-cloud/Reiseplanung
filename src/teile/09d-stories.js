@@ -73,7 +73,7 @@ function stRowList(){ var P = stPeople().filter(function(u){ return (ST.by[u]||[
 function stRowHTML(){
   if(!acct.user) return ""; var own = stOwnLive(), ownSeen = stSeenAll(own);
   var h = "<div class=\"st-row\" role=\"list\" aria-label=\"Stories\"><div class=\"st-c st-me"+(own.length ? (ownSeen ? " has seen" : " has") : "")+"\" role=\"listitem\"><button type=\"button\" class=\"st-ring\" data-act=\""+(own.length ? "stopen" : "stnew")+"\" data-u=\""+esc(acct.user.uid)+"\" aria-label=\""+(own.length ? "Deine Story ansehen" : "Story erstellen")+"\"><em>"+avHTML("st-av")+"</em></button>"+
-    "<button type=\"button\" class=\"st-plus\" data-act=\"stnew\" aria-label=\"Neue Story\">"+ic("plus")+"</button><i>Deine Story</i></div>";
+    "<button type=\"button\" class=\"st-plus\" data-act=\"stnew\" aria-label=\"Neue Story\">"+ic("plus")+"</button><i>"+(STUP ? "Wird geteilt" : "Deine Story")+"</i></div>";
   stRowList().forEach(function(x){ h += "<div class=\"st-c"+(x.seen ? " seen" : x.cf ? " cf" : "")+"\" role=\"listitem\"><button type=\"button\" class=\"st-ring\" data-act=\"stopen\" data-u=\""+esc(x.u)+"\" aria-label=\"Story von "+esc(chName(x.u))+(x.seen ? "" : ", neu")+"\"><em>"+chAv(x.u, "st-av")+"</em></button><i>"+esc(chName(x.u))+"</i></div>"; });
   return h+"</div>"; }
 function stRowRender(){ var el = $("stRowBox"); if(el) el.innerHTML = stRowHTML(); }
@@ -247,7 +247,7 @@ function stIdxWrite(extra){ if(!fbDb || !acct.user) return Promise.resolve(); va
 /* ---------- Erstellen: Bereich von unten, Reiter Kamera/Mediathek · Aus meinen Reisen ---------- */
 function stEl(){ var el = $("stPop"); if(!el){ el = document.createElement("div"); el.id = "stPop"; el.className = "stpg"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Neue Story"); el.hidden = true; document.body.appendChild(el); } return el; }
 function stCreator(){ return !!(PROF && PROF.creator===true); }
-function stNew(){ if(!acct.user){ toast("Bitte anmelden", false); return; } closeMenus(); closeJpMore();
+function stNew(){ if(!acct.user){ toast("Bitte anmelden", false); return; } if(STED && STED.busy && STED.sid){ toast("Deine Story wird noch geteilt", false); return; } closeMenus(); closeJpMore();
   STED = {tab:"cam", so:lsGet("rp-stso") || "z", trip:"", day:"", tx:"", img:"", file:null, ph:null, src:null, pl:null, tr:"", lv:stCreator() ? "a" : "f", g:"", plq:"", plOpen:false, txOpen:false, visOpen:false, busy:false, ed:null, out:"", oth:""}; stRender(); }
 function stEdClose(now){ var el = $("stPop"); if(STED && STED.fs) sfClose(true); STED = null; if(!el || el.hidden) return; el.classList.remove("on");
   if(now || reduceMotion){ el.hidden = true; el.innerHTML = ""; return; } clearTimeout(el.__t); el.__t = setTimeout(function(){ if(!STED){ el.hidden = true; el.innerHTML = ""; } }, 520); }
@@ -266,7 +266,7 @@ function stRender(){
       return "<button type=\"button\" role=\"tab\" aria-selected=\""+on+"\" class=\""+(on ? "on" : "")+"\" data-act=\"sttab\" data-v=\""+v[0]+"\">"+ic(v[1])+"<span>"+v[2]+"</span></button>"; }).join("")+"</div>";
     h += U.busy ? "<p class=\"note sn-hint\">Foto wird geladen …</p>" : U.tab==="trip" ? snTripHTML(U) : snCamHTML(U);
   } else h += snPrevHTML(U)+snSetHTML(U);
-  var foot = has ? "<div class=\"sn-foot\"><button type=\"button\" class=\"sn-go\" data-act=\"stpost\""+(U.busy ? " disabled" : "")+">"+(U.busy ? "Teilt …" : "Teilen")+"</button></div>" : "";
+  var foot = has ? "<div class=\"sn-foot\">"+(U.err ? "<p class=\"sn-err\" role=\"alert\">"+esc(U.err)+"</p>" : "")+"<button type=\"button\" class=\"sn-go\" data-act=\"stpost\""+(U.busy ? " disabled" : "")+">"+(U.busy ? "Teilt …" : U.err ? "Erneut versuchen" : "Teilen")+"</button></div>" : "";
   var first = el.hidden; el.innerHTML = top+"<div class=\"stpg-body st-card"+(has ? " sn-step2" : " sn-step1")+"\">"+h+"</div>"+foot+"<input id=\"stFile\" type=\"file\" accept=\"image/*\" hidden><input id=\"stCam\" type=\"file\" accept=\"image/*\" capture=\"environment\" hidden>";
   if(first){ clearTimeout(el.__t); el.hidden = false; if(reduceMotion) el.classList.add("on"); else { void el.offsetWidth; requestAnimationFrame(function(){ el.classList.add("on"); }); } }
   card = el.querySelector(".stpg-body"); if(card){ card.scrollTop = st0; if(!has) card.addEventListener("scroll", function(){ if(STED && !STED.img) STED.gridTop = card.scrollTop; }, {passive:true}); }
@@ -289,32 +289,50 @@ function stTripPick(k){ var x = hlUnkey(k); if(!STED || !hlOk(x)) return; STED.b
     var p = hlPlace(x), t = S.trips[x.t] || {}; STED.img = r[0].d; STED.th = r[1].d; STED.busy = false;
     STED.pl = isFinite(p.la) ? {n:p.n||"Ort", c:p.c||"sight", la:p.la, lo:p.lo, addr:p.addr||"", tr:t.name||""} : null; STED.tr = t.name || ""; stRender(); sfAuto(); },
     function(){ if(STED){ STED.busy = false; stRender(); } toast("Foto konnte nicht geladen werden", false); }); }
+// Kennung wie Firestore (20 Zeichen). Sie steht je Entwurf fest: ein erneuter Versuch trifft dieselbe Story, nie eine zweite (Ferdinand 25.12.2026)
+function stSid(){ var A = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789", r = crypto.getRandomValues(new Uint8Array(20)), s = ""; r.forEach(function(n){ s += A[n % 62]; }); return s; }
+var ST_MAXMS = 60000;   // ohne Antwort so lange, dann „nicht geteilt“ (Storage versucht es sonst 10 Minuten still weiter)
+function stFail(U, msg){ if(STED!==U){ toast("Story nicht geteilt: "+msg, false); return; } U.busy = false; U.err = "Nicht geteilt: "+msg; stRender(); }
 function stPost(){ var U = STED; if(!U || !U.img || U.busy || !fbDb || !acct.user) return;
   // Bearbeitet (oder Querformat mit Farbverlauf-Rand), aber noch nicht zusammengerechnet: erst rechnen, dann teilen
-  if(!U.out && U.ed && sfEdited(U.ed, SFSRC && SFSRC.src===U.img ? SFSRC.base : null)){ U.busy = true; stRender(); sfCompose().then(function(r){ if(!STED) return; STED.busy = false; if(r){ STED.out = r.d; STED.oth = r.th; } stPost(); }); return; }
+  if(!U.out && U.ed && sfEdited(U.ed, SFSRC && SFSRC.src===U.img ? SFSRC.base : null)){ U.busy = true; stRender(); sfCompose().then(function(r){ if(STED!==U) return; U.busy = false; if(r){ U.out = r.d; U.oth = r.th; } stPost(); }); return; }
   var IMG = U.out || U.img, TH = U.out ? (U.oth || U.th) : U.th;
-  var me = acct.user.uid, now = Date.now(), exp = now + stDur()*3600000, ref = stCol(me).doc(), g = U.lv==="g" ? ((Array.isArray(FG) ? FG : []).filter(function(x){ return x.id===U.g; })[0]) : null;
+  var me = acct.user.uid, now = Date.now(), exp = now + stDur()*3600000, g = U.lv==="g" ? ((Array.isArray(FG) ? FG : []).filter(function(x){ return x.id===U.g; })[0]) : null;
   if(U.lv==="g" && !g){ toast("Wähle eine Gruppe", false); return; }
   var pl = U.pl ? {n:U.pl.n, c:U.pl.c, la:U.pl.la, lo:U.pl.lo, addr:U.pl.addr||""} : null;
-  var tx = String(U.tx||"").trim().slice(0, 200); if(ugcStop(tx)) return; var d = {by:me, lv:U.lv, at:now, tx:tx, exp:stTs(exp), th:TH||"", pl:pl, tr:(U.pl && U.pl.tr) || U.tr || "", name:(PROF && PROF.name)||""};
+  var tx = String(U.tx||"").trim().slice(0, 200); if(ugcStop(tx)) return;
+  if(!navigator.onLine){ stFail(U, "kein Internet. Dein Entwurf bleibt hier."); return; }
+  if(!U.sid) U.sid = stSid();
+  var ref = stCol(me).doc(U.sid), sid = U.sid, d = {by:me, lv:U.lv, at:now, tx:tx, exp:stTs(exp), th:TH||"", pl:pl, tr:(U.pl && U.pl.tr) || U.tr || "", name:(PROF && PROF.name)||""};
   if(U.fw===false) d.fw = false;
   if(g) d.to = g.m.slice(0, 200);
   if(g && g.id==="enge") d.cf = true;   // Enge Freunde (19.12.2026): Merkmal für die Anzeige „Enge Freunde“, gelesen wird weiter über lv "g" + to
   var tgs = (U.tg || []).slice(0, 20); if(tgs.length) d.tg = tgs;
-  var x = {id:ref.id, tx:tx, by:me, lv:U.lv, cf:!!d.cf, to:d.to||[], at:now, exp:exp, th:d.th, pl:pl, tr:d.tr, name:d.name, tg:tgs};
-  U.busy = true; stRender();
+  var x = {id:sid, tx:tx, by:me, lv:U.lv, cf:!!d.cf, to:d.to||[], at:now, exp:exp, th:d.th, pl:pl, tr:d.tr, name:d.name, tg:tgs};
+  U.busy = true; U.err = ""; stRender();
   // seit 13.12.2026: Bild als Datei stories/{ich}/{sid} in Storage; Sichtbarkeit zusätzlich in den Metadaten (Storage-Regeln (4) lesen höchstens 2 Dokumente)
   var md = {by:me, lv:U.lv, exp:String(exp)}; if(d.to) md.to = d.to.join(","); if(tgs.length) md.tg = tgs.join(",");
-  (spOn() ? spPut("stories/"+me+"/"+ref.id, d2blob(IMG), {contentType:"image/jpeg", customMetadata:md}).then(function(){ return true; },
+  var over = false, clock = setTimeout(function(){ if(over) return; over = true; stFail(U, "keine Antwort vom Server."); }, ST_MAXMS);
+  (spOn() ? spPut("stories/"+me+"/"+sid, d2blob(IMG), {contentType:"image/jpeg", customMetadata:md}).then(function(){ return true; },
     function(e){ errNote("Storage-Upload Story: "+((e && (e.code||e.message))||e), e && e.stack, "storage"); return false; }) : Promise.resolve(false)).then(function(viaSt){
-  if(viaSt){ d.st = 1; STSP[ref.id] = 1; }
-  var b = fbDb.batch(); b.set(ref, d); if(!viaSt) b.set(ref.collection("img").doc("0"), {d:IMG});
-  b.set(fbDb.collection("stidx").doc(me), {l:stOwnLive().concat([x]).map(function(y){ return {s:y.id, exp:stTs(y.exp), lv:y.lv}; })});
-  // Markierte (Regeln (19)): Eintrag in ihrem Verzeichnis tagIn (Mitteilung + Push „hat dich in einer Story markiert“)
-  tgs.forEach(function(u){ b.set(fbDb.collection("tagIn").doc(u).collection("items").doc("s_"+me+"_"+ref.id), {k:"s", t:me, p:ref.id, by:me, byn:String(d.name||"").slice(0, 60), pl:String((pl && pl.n) || "").slice(0, 120), at:now, sh:false}); });
-  STIMG[ref.id] = IMG; CVTH[ref.id] = d.th;
-  b.commit().then(function(){ if(!stOwnGet(x.id)) ST.own.unshift(x); stEdClose(); stRowRender(); toast("Story geteilt · "+stDur()+" h sichtbar", false); },
-    function(e){ if(viaSt) spDel("stories/"+me+"/"+ref.id).catch(function(){}); if(STED){ STED.busy = false; stRender(); } toast("Story nicht geteilt: "+((e && e.code)==="permission-denied" ? "keine Berechtigung (Firestore-Regeln)" : (e && e.message) || "Fehler"), false); }); }); }
+    if(viaSt) d.st = 1;
+    // Transaktion statt Batch: scheitert ohne Netz sofort (ein Batch wartete still und kam später doch an = doppelte Story)
+    // und legt nichts an, wenn ein früherer Versuch schon angekommen ist
+    return fbDb.runTransaction(function(t){ var idx = fbDb.collection("stidx").doc(me);
+      return t.get(ref).then(function(old){ if(old.exists) return old.data() || {};
+        return t.get(idx).then(function(ix){ var L = ix.exists && Array.isArray((ix.data()||{}).l) ? ix.data().l.filter(function(e){ return e && e.s!==sid && stMs(e.exp) > now; }) : [];
+          t.set(ref, d); if(!viaSt) t.set(ref.collection("img").doc("0"), {d:IMG});
+          t.set(idx, {l:L.concat([{s:sid, exp:stTs(exp), lv:U.lv}])});
+          return null; }); }); });
+  }).then(function(old){ clearTimeout(clock); over = true;
+    // Markierte (Regeln (19)): Eintrag in ihrem Verzeichnis tagIn (Mitteilung + Push „hat dich in einer Story markiert“), je Person einzeln
+    // (die Regeln schlagen je Person nach, ein gemeinsames Schreiben stößt an die Grenze von 20 Zugriffen, Fehler 08.12.); feste Kennung = nie doppelt
+    tgs.forEach(function(u){ fbDb.collection("tagIn").doc(u).collection("items").doc("s_"+me+"_"+sid).set({k:"s", t:me, p:sid, by:me, byn:String(d.name||"").slice(0, 60), pl:String((pl && pl.n) || "").slice(0, 120), at:now, sh:false}).catch(function(){}); });
+    if(old ? old.st : d.st) STSP[sid] = 1; if(old){ x.at = +old.at || x.at; x.exp = stMs(old.exp) || x.exp; }
+    STIMG[sid] = IMG; CVTH[sid] = d.th;
+    if(!stOwnGet(sid)) ST.own.unshift(x); if(STED===U) stEdClose(); stRowRender(); toast("Story geteilt · "+stDur()+" h sichtbar", false); },
+  function(e){ clearTimeout(clock); if(over) return; over = true;   // Bild bleibt liegen: der nächste Versuch überschreibt dieselbe Datei
+    stFail(U, (e && e.code)==="permission-denied" ? "keine Berechtigung." : "keine Verbindung zum Server."); }); }
 /* ---------- Archiv (nur für dich): alle eigenen Stories, auch abgelaufene ---------- */
 function stArOpen(){ if(!acct.user) return; STAR = true; stArRender(); }
 function stArClose(){ STAR = false; var el = $("stArPop"); if(el){ el.hidden = true; el.innerHTML = ""; el.classList.remove("sh-on"); } if($("acctPop").hidden && $("tripPop").hidden) document.body.classList.remove("glass"); }
@@ -332,7 +350,7 @@ function stAct(a, t){
     case "stclose": stEdClose(); break;
     case "sttab": if(STED){ STED.tab = t.getAttribute("data-v"); if(STED.tab==="trip" && STED.img && !STED.pl){ STED.img = ""; } stRender(); } break;
     case "stpick": var fi = $("stFile"); if(fi) fi.click(); break;
-    case "stunpick": if(STED){ STED.img = ""; STED.pl = null; STED.tr = ""; STED.src = null; STED.ed = null; STED.out = ""; STED.oth = ""; STED.plOpen = STED.txOpen = STED.visOpen = false; stRender(); } break;
+    case "stunpick": if(STED){ STED.img = ""; STED.sid = ""; STED.err = ""; STED.pl = null; STED.tr = ""; STED.src = null; STED.ed = null; STED.out = ""; STED.oth = ""; STED.plOpen = STED.txOpen = STED.visOpen = false; stRender(); } break;
     case "stcam": var fc = $("stCam"); if(fc) fc.click(); break;
     case "stphpick": stTripPick(t.getAttribute("data-k")); break;
     case "stsort": jpPopover("stsort", t, snSortMenu(), "stsort"); break;

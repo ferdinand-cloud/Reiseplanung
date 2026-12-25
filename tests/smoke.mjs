@@ -1574,7 +1574,7 @@ await test("Restliche Bilder in Storage (13.12.2026): Chat-Fotos, Sprachnachrich
       delete:function(){ W.push(["del", path]); return Promise.resolve(); }, get:function(){ return Promise.resolve({exists:false, data:function(){ return null; }}); }, onSnapshot:function(){ return function(){}; }}; };
     var col = function(path){ var o = {doc:function(id){ return ref(path+"/"+(id || "auto"+(++n))); }, where:function(){ return o; }, orderBy:function(){ return o; }, limit:function(){ return o; },
       get:function(){ return Promise.resolve({docs:[], empty:true, size:0, forEach:function(){}}); }, onSnapshot:function(){ return function(){}; }}; return o; };
-    fbDb = {collection:function(c){ return col(c); }, batch:function(){ var L = []; return {set:function(r, v){ L.push(["set", r.path, v]); }, update:function(r, v){ L.push(["upd", r.path, v]); }, delete:function(r){ L.push(["del", r.path]); },
+    fbDb = {runTransaction:function(fn){ var L = []; return Promise.resolve(fn({get:function(r){ return r.get(); }, set:function(r, v){ L.push([r, v]); }})).then(function(x){ L.forEach(function(e){ W.push(["set", e[0].path, e[1]]); }); return x; }); }, collection:function(c){ return col(c); }, batch:function(){ var L = []; return {set:function(r, v){ L.push(["set", r.path, v]); }, update:function(r, v){ L.push(["upd", r.path, v]); }, delete:function(r){ L.push(["del", r.path]); },
       commit:function(){ W.push.apply(W, L); return Promise.resolve(); }}; }};
     var restore = function(){ fbDb = keep.fbDb; window.rpStorage = keep.rs; fstGet = keep.fg; PROF = keep.prof; chCommit = keep.cc; ST_ON = false; };
     var d0 = "data:image/jpeg;base64,"+btoa("JPEG-"+"y".repeat(300)), out = {};
@@ -2401,8 +2401,8 @@ await test("Chat: Nachricht zur Mitte ziehen markiert sie zum Antworten, Zitat s
   b = await box("m27"); x = b.r - 15;
   await tStart(x, b.y); for(const d of [6, 14, 30, 60]) await tMove(x - d, b.y + 1);
   ok(await rp(`var e = $("chInfo"); !!CHI && CHI.v==="rdinfo" && CHI.mid==="m27" && !e.hidden && e.getBoundingClientRect().left > innerWidth - 62 && e.getBoundingClientRect().left < innerWidth - 20 && !document.querySelector("#chMsgs .ch-lz")`), "Zweier-Chat: Nachrichteninfo folgt dem Finger nicht: "+await rp(`var e = $("chInfo"); JSON.stringify([CHI, e && e.getBoundingClientRect().left])`));
-  await tEnd(); await page.waitForTimeout(700);
-  ok(await rp(`!CHI && $("chInfo").hidden`), "Zweier-Chat: kurz gezogene Nachrichteninfo fährt nicht zurück");
+  await page.waitForTimeout(400); await tEnd(); await page.waitForTimeout(700);   // langsam: kein Schwung, nur die kurze Strecke zählt
+  ok(await rp(`!CHI && $("chInfo").hidden`), "Zweier-Chat: kurz gezogene Nachrichteninfo fährt nicht zurück: "+await rp(`var e = $("chInfo"); JSON.stringify([CHI && CHI.v, e && e.hidden, e && e.className, e && e.style.transform])`));
   b = await box("m27"); x = b.r - 15;
   await tStart(x, b.y); for(const d of [6, 14, 60, 120, 180, 230]) await tMove(x - d, b.y + 1); await tEnd(); await page.waitForTimeout(700);
   ok(await rp(`var e = $("chInfo"); !!CHI && CHI.v==="rdinfo" && e.classList.contains("on") && Math.round(e.getBoundingClientRect().left)===0 && e.textContent.indexOf("Gelesen von") > -1 && e.querySelector(".rdi-row .rdi-t").textContent===rdUhr(__lz)`), "Zweier-Chat: Nachrichteninfo mit Lesezeit bleibt nach dem Wischen nicht stehen: "+await rp(`($("chInfo") || {}).textContent`));
@@ -2411,12 +2411,14 @@ await test("Chat: Nachricht zur Mitte ziehen markiert sie zum Antworten, Zitat s
   b = await box("m28"); x = b.r - 15;
   await tStart(x, b.y); for(const d of [6, 14, 30, 60]) await tMove(x - d, b.y + 1); await tEnd(); await page.waitForTimeout(300);
   ok(await rp(`!CHI && !chRe && chOpen==="u1_u_me" && !document.querySelector("#chMsgs .ch-lz")`), "Zweier-Chat: fremde Nachricht nach links löst etwas aus");
+  // Haken bleiben an den eigenen Nachrichten, die Nachrichteninfo ersetzt sie nicht (Ferdinand 25.12.2026)
+  ok(await rp(`var t = document.querySelector("#chMsgs .ch-msg.me .ch-bt .ch-rd"); !!t && t.getBoundingClientRect().width > 0`), "Zweier-Chat: Haken an eigenen Nachrichten fehlen neben der Nachrichteninfo");
   // Gruppe: eigene Nachricht nach links ziehen zieht die Nachrichteninfo als Seite von rechts herein; kurz gezogen fährt sie zurück
   await rp(`CH.byId.u1_u_me = Object.assign({}, CH.byId.u1_u_me, {grp:true}); true`);
   b = await box("m27"); x = b.r - 15;
   await tStart(x, b.y); for(const d of [6, 14, 30, 60]) await tMove(x - d, b.y + 1);
   ok(await rp(`var e = $("chInfo"); !!CHI && CHI.v==="rdinfo" && CHI.mid==="m27" && !e.hidden && e.getBoundingClientRect().left > innerWidth - 62 && e.getBoundingClientRect().left < innerWidth - 20 && !$("chMsgs").classList.contains("lz")`), "Nachrichteninfo folgt dem Finger nicht: "+await rp(`var e = $("chInfo"); JSON.stringify([CHI, e && e.getBoundingClientRect().left])`));
-  await tEnd(); await page.waitForTimeout(700);
+  await page.waitForTimeout(400); await tEnd(); await page.waitForTimeout(700);   // langsam: kein Schwung, nur die kurze Strecke zählt
   ok(await rp(`!CHI && $("chInfo").hidden`), "Kurz gezogene Nachrichteninfo fährt nicht zurück");
   b = await box("m27"); x = b.r - 15;
   await tStart(x, b.y); for(const d of [6, 14, 60, 120, 180, 230]) await tMove(x - d, b.y + 1); await tEnd(); await page.waitForTimeout(700);
@@ -2471,7 +2473,7 @@ await test("Chat: Nachricht gedrückt halten – Reaktionen, Antworten, Fixieren
   // keine iOS-Textauswahl: Verlauf, Menü und (solange offen) die ganze Seite nicht markierbar, Auswahlbeginn wird verhindert
   ok(await rp(`var us = function(q){ var e = document.querySelector(q); return getComputedStyle(e).webkitUserSelect || getComputedStyle(e).userSelect; };
     var ev = new Event("selectstart", {bubbles:true, cancelable:true}); document.querySelector("#chAct .cha-menu button").dispatchEvent(ev);
-    us("#chMsgs .ch-bub")==="none" && us("#chMsgs .ch-tm")==="none" && us("#chAct .cha-menu button span")==="none" && us(".top")==="none" && document.body.classList.contains("chact") && ev.defaultPrevented && String(getSelection())===""`), "Gedrückthalten erlaubt Textauswahl");
+    us("#chMsgs .ch-bub")==="none" && us("#chMsgs .ch-bt")==="none" && us("#chAct .cha-menu button span")==="none" && us(".top")==="none" && document.body.classList.contains("chact") && ev.defaultPrevented && String(getSelection())===""`), "Gedrückthalten erlaubt Textauswahl");
   // Herz: gespeichert als rx.u_me, klein an der Nachricht; Antippen der Reaktion entfernt sie
   await cha("rx"); await page.waitForTimeout(300);
   ok(await rp(`!$("chAct") && document.querySelector('#chMsgs .ch-msg[data-mid="m28"]').style.visibility===""`), "Menü schließt nach Reaktion nicht");
@@ -12561,7 +12563,7 @@ await test("Chat: Lesebestätigungen (Haken gesendet/zugestellt/gelesen, gegense
   await rp(`window.__rdcb = {}; window.__rdset = []; PROF = Object.assign({}, PROF || {}, {pv:{}}); window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-120000}, {id:"m2", from:"u_me", t:"Hi Anna", at:Date.now()-60000}]; ${CHMOCK} CH.byId.u1_u_me = Object.assign({}, CH.byId.u1_u_me, {read:{}, dl:{}, last:{from:"u1", at:Date.now()-120000, t:"Hallo"}}); CH.list = [CH.byId.u1_u_me]; RDME = {}; openChPage("u1_u_me"); true`);
   await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && document.querySelectorAll("#chMsgs .ch-msg").length===2`), null, {timeout:4000});
   // gesendet: ein Haken; fremde Nachricht ohne Haken
-  ok(await rp(`!!document.querySelector('#chMsgs .ch-msg[data-mid="m2"] .ch-tm .ch-rd.s1') && !document.querySelector('#chMsgs .ch-msg[data-mid="m1"] .ch-rd')`), "Haken „gesendet“ fehlt");
+  ok(await rp(`!!document.querySelector('#chMsgs .ch-msg[data-mid="m2"] .ch-bt .ch-rd.s1') && !document.querySelector('#chMsgs .ch-msg[data-mid="m1"] .ch-rd')`), "Haken „gesendet“ fehlt");
   // Öffnen markiert gelesen: privat (chread) und geteilt (rd), nicht mehr offen im Chat-Dokument (read.)
   ok(await rp(`__sets.some(function(d){ return d.m && d.m.u1_u_me > 0; }) && __rdset.some(function(x){ return x[0]==="u1_u_me" && x[1]==="u_me" && x[2].r > 0; })`), "Gelesen nicht privat/geteilt gespeichert: "+await rp(`JSON.stringify(__sets)`));
   ok(await rp(`!__upd.some(function(x){ return Object.keys(x[1]).some(function(k){ return /^read\./.test(k) && x[1][k] > 0; }); })`), "read.* wird noch offen geschrieben");
@@ -12865,6 +12867,42 @@ await test("Story-Plus wie Instagram: runder Knopf unten rechts am eigenen Bild,
   await rp(`stClose(true); ST.own = []; true`);
 });
 
+await test("Neue Story teilen: Leiste zeigt „Wird geteilt“, Fehler mit „Erneut versuchen“, nie eine zweite Story (Doppeltipp, neuer Versuch, schon angekommen, ohne Netz)", async () => {
+  await seed();
+  const r = await rp(`(function(){
+    var DB = {}, log = [], keep = {fbDb:fbDb, own:ST.own, prof:PROF, on:ST_ON}, out = {}, mode = "ok", PX = "data:image/jpeg;base64,"+btoa("JPEG");
+    var ref = function(p){ return {id:p.split("/").pop(), path:p, collection:function(c){ return col(p+"/"+c); }, get:function(){ return Promise.resolve({exists:!!DB[p], data:function(){ return DB[p]; }}); }}; };
+    var col = function(p){ var o = {doc:function(id){ return ref(p+"/"+(id || "auto"+Math.random())); }, get:function(){ return Promise.resolve({docs:[]}); }, onSnapshot:function(){ return function(){}; }}; o.where = o.orderBy = o.limit = function(){ return o; }; return o; };
+    fbDb = {collection:col, runTransaction:function(fn){ log.push(mode); if(mode==="weg") return Promise.reject({code:"unavailable"}); var L = [];
+      return Promise.resolve(fn({get:function(x){ return x.get(); }, set:function(x, v){ L.push([x.path, v]); }})).then(function(v){ L.forEach(function(e){ DB[e[0]] = e[1]; }); if(mode==="antwort") throw {code:"unavailable"}; return v; }); }};
+    var st = function(){ return Object.keys(DB).filter(function(k){ return /^stories\\/u_me\\/items\\/[^/]+$/.test(k); }); };
+    var wait = function(fn){ return new Promise(function(res){ var k = 0; (function w(){ if(fn() || ++k > 80) return res(); setTimeout(w, 25); })(); }); };
+    var start = function(){ stNew(); STED.img = PX; STED.th = PX; stRender(); };
+    var txt = function(){ var b = document.querySelector("#stPop .sn-go"), e = document.querySelector("#stPop .sn-err"); return [b && b.textContent, b && b.disabled, e && e.textContent, $("stPop").classList.contains("fx-stgone")]; };
+    var u0 = acct.user; ST_ON = false; acct.user = {uid:"u_me"}; PROF = {name:"me"}; ST.own = []; DB["stidx/u_me"] = {l:[{s:"alt", exp:Date.now()+3600e3, lv:"f"}]};
+    var box = $("stRowBox") || document.body.appendChild(Object.assign(document.createElement("div"), {id:"stRowBox"})); stRowRender();
+    // 1) Server weg: Entwurf bleibt, Hinweis und „Erneut versuchen“
+    start(); mode = "weg"; stPost(); stPost();
+    out.lauf = document.querySelector("#stRowBox .st-me > i").textContent; stNew(); out.keineZweite = STED.img===PX && STED.busy;
+    return wait(function(){ return STED && !STED.busy; }).then(function(){ out.weg = txt(); out.versuche1 = log.length; out.sid = STED.sid; out.name1 = document.querySelector("#stRowBox .st-me > i").textContent;
+      // 2) geschrieben, aber die Antwort geht verloren
+      mode = "antwort"; stPost(); return wait(function(){ return STED && !STED.busy; }); }).then(function(){ out.nachAntwort = st().length;
+      // 3) neuer Versuch findet die Story und legt keine zweite an
+      mode = "ok"; stPost(); return wait(function(){ return !STED; }); }).then(function(){ out.stories = st(); out.idx = DB["stidx/u_me"].l.map(function(e){ return e.s; }); out.own = ST.own.map(function(x){ return x.id; });
+      // 4) ohne Netz: sofort Hinweis, kein Schreibversuch
+      start(); var n = log.length; Object.defineProperty(navigator, "onLine", {configurable:true, get:function(){ return false; }}); stPost(); delete navigator.onLine; out.offline = txt(); out.offN = log.length - n; stEdClose(true); })
+      .then(function(){ fbDb = keep.fbDb; ST.own = keep.own; PROF = keep.prof; ST_ON = keep.on; acct.user = u0; return out; }, function(e){ fbDb = keep.fbDb; ST_ON = keep.on; acct.user = u0; return {err:String(e && e.message || e)}; });
+  })()`);
+  ok(!r.err, "Fehler: "+r.err);
+  ok(r.lauf==="Wird geteilt" && r.name1==="Deine Story", "Leiste zeigt das Teilen nicht: "+JSON.stringify(r));
+  ok(r.keineZweite, "Plus während des Teilens fängt eine zweite Story an");
+  ok(r.versuche1===1, "Doppeltipp: "+r.versuche1+" Schreibversuche statt 1");
+  ok(r.weg[0]==="Erneut versuchen" && !r.weg[1] && /^Nicht geteilt/.test(r.weg[2]||"") && !r.weg[3], "Fehler nicht klar gezeigt: "+JSON.stringify(r.weg));
+  ok(r.nachAntwort===1 && r.stories.length===1 && r.stories[0].endsWith("/"+r.sid) && r.own.join()===r.sid, "Neuer Versuch legt eine zweite Story an: "+JSON.stringify(r));
+  ok(r.idx.join()==="alt,"+r.sid, "Verzeichnis falsch: "+r.idx);
+  ok(r.offline[0]==="Erneut versuchen" && /kein Internet/.test(r.offline[2]||"") && r.offN===0, "Ohne Netz falsch: "+JSON.stringify(r.offline));
+});
+
 await test("Stories: Leiste im Entdecken (Freunde/Abos, neu zuerst), ansehen im Vollbild ohne Rand mit Ort/Text/Antwort/Herz, erstellen als Vollbildseite (Text, Zurückwischen) aus Mediathek, eigene Story mit Gesehen/Highlight, Dauer 24/48 h", async () => {
   await seed();
   await rp(`(function(){ window.__sets = []; window.__sent = [];
@@ -12872,7 +12910,7 @@ await test("Stories: Leiste im Entdecken (Freunde/Abos, neu zuerst), ansehen im 
     var D = function(v){ return {exists:!!v, data:function(){ return v; }}; };
     var mk = function(path){ return {doc:function(id){ var p = path+"/"+(id||"auto"); return {id:id||"s_new", get:function(){ return Promise.resolve(D(/img\\/0$/.test(p) ? {d:PX} : null)); }, set:function(d){ __sets.push([p, d]); return Promise.resolve(); }, delete:function(){ return Promise.resolve(); }, collection:function(n){ return mk(p+"/"+n); }}; },
       orderBy:function(){ return this; }, limit:function(){ return this; }, where:function(){ return this; }, get:function(){ return Promise.resolve({docs:[]}); }, onSnapshot:function(){ return function(){}; }}; };
-    fbDb = {runTransaction:function(){ return new Promise(function(){}); }, collection:function(n){ return mk(n); }, batch:function(){ return {set:function(r, d){ __sets.push([r && r.id, d]); if(d && d.from && d.at) __sent.push(d); }, commit:function(){ return Promise.resolve(); }}; }};
+    fbDb = {runTransaction:function(fn){ var L = []; return Promise.resolve(fn({get:function(r){ return r.get(); }, set:function(r, v){ L.push([r, v]); }})).then(function(x){ L.forEach(function(e){ __sets.push([e[0].id, e[1]]); }); return x; }); }, collection:function(n){ return mk(n); }, batch:function(){ return {set:function(r, d){ __sets.push([r && r.id, d]); if(d && d.from && d.at) __sent.push(d); }, commit:function(){ return Promise.resolve(); }}; }};
     FR.friends = [{uid:"u1", name:"Anna"}, {uid:"u2", name:"Bert"}]; CHPROF.u1 = {name:"Anna"}; CHPROF.u2 = {name:"Bert"}; PROF = {name:"tester"};
     var now = Date.now();
     ST.by = {u1:[{id:"s1", by:"u1", lv:"f", to:[], at:now-3600000, exp:now+3600000*40, th:PX, pl:{n:"Joe's Pizza", c:"essen", la:40.7305, lo:-74.0021}, tr:"New York", name:"Anna", tx:"Bester Slice der Stadt"}],
@@ -12982,7 +13020,7 @@ await test("Neue Story Runde 3 (19.12.2026): Raster mit Kamera/Mediathek, Sortie
     var D = function(v){ return {exists:!!v, data:function(){ return v; }}; };
     var mk = function(path){ return {doc:function(id){ var p = path+"/"+(id||"auto"); return {id:id||"s_new", get:function(){ return Promise.resolve(D(null)); }, set:function(d){ __sets.push([p, d]); return Promise.resolve(); }, delete:function(){ return Promise.resolve(); }, collection:function(n){ return mk(p+"/"+n); }}; },
       orderBy:function(){ return this; }, limit:function(){ return this; }, where:function(){ return this; }, get:function(){ return Promise.resolve({docs:[]}); }, onSnapshot:function(){ return function(){}; }}; };
-    fbDb = {runTransaction:function(){ return new Promise(function(){}); }, collection:function(n){ return mk(n); }, batch:function(){ return {set:function(r, d){ __sets.push([r && r.id, d]); }, commit:function(){ return Promise.resolve(); }}; }};
+    fbDb = {runTransaction:function(fn){ var L = []; return Promise.resolve(fn({get:function(r){ return r.get(); }, set:function(r, v){ L.push([r, v]); }})).then(function(x){ L.forEach(function(e){ __sets.push([e[0].id, e[1]]); }); return x; }); }, collection:function(n){ return mk(n); }, batch:function(){ return {set:function(r, d){ __sets.push([r && r.id, d]); }, commit:function(){ return Promise.resolve(); }}; }};
     FR.friends = [{uid:"u1", name:"Hannah"}]; CHPROF.u1 = {name:"Hannah"}; PROF = {name:"tester"}; ST.own = []; ST.by = {}; ST.at = Date.now();
     var c = document.createElement("canvas"); c.width = 300; c.height = 400; var g = c.getContext("2d"); g.fillStyle = "#FF0000"; g.fillRect(0, 0, 300, 200); g.fillStyle = "#0000FF"; g.fillRect(0, 200, 300, 200);
     var IMG = c.toDataURL("image/png"), now = Date.now(), td = todayKey(), dd = function(k, n){ return new Date(parseD(k).getTime() + n*864e5).toISOString().slice(0, 10); };
@@ -13064,6 +13102,35 @@ await test("Neue Story Runde 3 (19.12.2026): Raster mit Kamera/Mediathek, Sortie
   await rp(`stNew(); STED.img = PHC[__ph.A]; STED.ed = {items:[{k:"t", tx:"A", st:0, al:"c", col:"#FFFFFF", x:.5, y:.4, s:1, r:0}]}; stRender(); sfOpen(); STED.ed.items.push({k:"t", tx:"B", x:.5, y:.5, s:1, r:0}); true`);
   await page.tap("#stFs [data-act=sfx]"); await page.waitForTimeout(80);
   ok(await rp(`!STED.fs && STED.ed.items.length===1 && $("stFs").hidden`), "× verwirft nicht");
+  await rp(`stEdClose(true); true`);
+});
+await test("Neue Story: Person im Menü abwählen nimmt ihren Sticker vom Foto, andere Sticker bleiben, Bild wird neu gerechnet; Sticker löschen lässt die Menü-Auswahl stehen (25.12.2026)", async () => {
+  await seed();
+  await rp(`acct.user = {uid:"u_me", email:"me@test.de", emailVerified:true}; PROF = {name:"ferdinand"};
+    var mk = function(){ var o = {collection:function(){ return mk(); }, doc:function(){ return mk(); }, where:function(){ return o; }, orderBy:function(){ return o; }, limit:function(){ return o; }, onSnapshot:function(){ return function(){}; },
+      get:function(){ return Promise.resolve({docs:[], exists:false, data:function(){ return null; }}); }, set:function(){ return Promise.resolve(); }, update:function(){ return Promise.resolve(); }, delete:function(){ return Promise.resolve(); }}; return o; };
+    fbDb = Object.assign(mk(), {runTransaction:function(){ return new Promise(function(){}); }, batch:function(){ return {set:function(){}, update:function(){}, delete:function(){}, commit:function(){ return Promise.resolve(); }}; }});
+    FR.friends = [{uid:"u_anna", name:"anna"}, {uid:"u_ben", name:"ben"}];
+    var c = document.createElement("canvas"); c.width = 540; c.height = 960; var g = c.getContext("2d"); g.fillStyle = "#336699"; g.fillRect(0, 0, 540, 960);
+    stNew(); STED.img = c.toDataURL("image/jpeg", .8); STED.th = STED.img; STED.tg = ["u_anna", "u_ben"]; stRender(); sfOpen(); true`);
+  await page.waitForSelector("#stFs [data-act=sfstk]");
+  for(const n of ["anna", "ben"]){
+    await page.tap("#stFs [data-act=sfstk]"); await page.waitForSelector("#stFs .sf-stkp");
+    await page.locator("#stFs .sf-stkp button", {hasText:n}).tap(); await page.waitForTimeout(80); }
+  ok(await rp(`STED.ed.items.map(function(i){ return i.u; }).join()==="u_anna,u_ben"`), "Sticker kennt die Person nicht: "+await rp(`JSON.stringify(STED.ed.items)`));
+  await page.tap("#stFs [data-act=sfok]"); await page.waitForFunction(() => window.__rp(`!!(STED && !STED.fs && STED.out)`), null, {timeout:4000});
+  await rp(`window.__out1 = STED.out; true`);
+  // anna im Menü abwählen
+  await page.tap("#stPop [data-act=tgpick]"); await page.waitForSelector("#catPop [data-act=tgtog][data-uid=u_anna].on");
+  await page.waitForTimeout(500);
+  await page.tap("#catPop [data-act=tgtog][data-uid=u_anna]"); await page.tap("#catPop [data-act=tgsave]");
+  await page.waitForFunction(() => window.__rp(`$("catPop").hidden && !TGP`), null, {timeout:4000});
+  ok(await rp(`STED.tg.join()==="u_ben" && STED.ed.items.length===1 && STED.ed.items[0].u==="u_ben"`), "Abwählen im Menü lässt den Sticker stehen: "+await rp(`JSON.stringify([STED.tg, STED.ed.items])`));
+  ok(await rp(`!!STED.out && STED.out!==window.__out1 && $("stPop").querySelector(".sn-prev img").src===STED.out`), "Bild ohne den Sticker nicht neu gerechnet");
+  // Sticker löschen: ben wurde im Menü gewählt und bleibt markiert
+  await rp(`sfOpen(); STED.ed.items = []; true`); await page.waitForSelector("#stFs [data-act=sfok]");
+  await page.tap("#stFs [data-act=sfok]"); await page.waitForFunction(() => window.__rp(`!STED.fs`), null, {timeout:4000});
+  ok(await rp(`STED.tg.join()==="u_ben" && /ben/.test($("stPop").querySelector("[data-act=tgpick]").textContent)`), "Menü-Auswahl geht mit dem Sticker verloren");
   await rp(`stEdClose(true); true`);
 });
 await test("Neue Story Vollbild Teil 2 (19.12.2026): Querformat mit Farbverlauf-Rand, Ausschnitt verschieben/zoomen, Drehen, Spiegeln, Licht und Filter, Zeichnen, Unscharf, Rückgängig", async () => {
@@ -13188,7 +13255,7 @@ await test("Chat-Design je Chat (Entwurf A): Chat-Info › Chat-Design, Hintergr
   if(process.env.SHOTS) await page.screenshot({path:process.env.SHOTS+"/chat-design-chat.png"});
   // Lesbarkeit auf Foto-Hintergrund: Eingabe/Plus/Mikrofon und kleine Texte hinterlegt (Ferdinand 08.12.)
   const F = JSON.parse(await rp(`var c = document.createElement("canvas"); c.width = 300; c.height = 600; var g = c.getContext("2d"), gr = g.createLinearGradient(0, 0, 300, 600); gr.addColorStop(0, "#3b6fa8"); gr.addColorStop(.5, "#e0b46a"); gr.addColorStop(1, "#2d4a30"); g.fillStyle = gr; g.fillRect(0, 0, 300, 600);
-    localStorage.setItem("rp-chbg-u1_u_me", c.toDataURL("image/jpeg", .7)); CHMC.u1_u_me.push({id:"m3", from:"u1", t:"Klar, bis gleich", at:Date.now()-10000, re:{id:"m2", from:"u_me", t:"Hi!"}}); chMsgs = CHMC.u1_u_me.slice();
+    localStorage.setItem("rp-chbg-u1_u_me", c.toDataURL("image/jpeg", .7)); CHMC.u1_u_me.push({id:"m3", from:"u1", t:"Klar, bis gleich", at:Date.now()-10000, re:{id:"m2", from:"u_me", t:"Hi!"}}, {id:"m4", from:"u1", place:{n:"Café", lat:52.5, lng:13.4}, at:Date.now()-9000}); chMsgs = CHMC.u1_u_me.slice();
     CHI = {cid:"u1_u_me", v:"look"}; chLookSet({bg:"foto", pat:false}); CHI = null; renderCh(true);
     var cs = function(q){ var e = document.querySelector(q); return e ? getComputedStyle(e).backgroundColor : "fehlt"; };
     JSON.stringify({v:$("chView").className, ta:cs("#chView .ch-comp textarea"), att:cs("#chView .ch-comp .ch-att"), tm:cs("#chMsgs .ch-tm"), day:cs("#chMsgs .ch-day")})`));
@@ -13617,14 +13684,21 @@ await test("Chat-Info: Name antippen öffnet Seite von rechts – Kreise, Geteil
   ok(await rp(`var c = CH.byId.u1_u_me; c.last = {t:"Neu", from:"u1", at:Date.now()+5}; renderCh(); !!document.querySelector('#chView [data-act=chopen][data-v="u1_u_me"]')`), "Gelöschter Chat kommt bei neuer Nachricht nicht wieder: "+await rp(`JSON.stringify([chPage, chOpen, CH.list.length, CH.byId.u1_u_me.del, CH.byId.u1_u_me.last, $("chView").innerHTML.slice(0,300)])`));
   await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
-await test("Chat: Sprechblasen wie WhatsApp – letzte Blase einer Gruppe mit Zipfel zur Seite des Absenders", async () => {
+await test("Chat: Sprechblasen „Weiche Folge“ – kein Zipfel, kleine Ecken zur Absenderseite in einer Folge, Häkchen in jeder eigenen Blase", async () => {
   await seed();
-  await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-60000}, {id:"m2", from:"u1", t:"Wie geht's?", at:Date.now()-50000}, {id:"m3", from:"u_me", t:"Gut, danke!", at:Date.now()-40000}]; ${CHMOCK} openChPage("u1_u_me"); true`);
-  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && document.querySelectorAll("#chMsgs .ch-msg").length===3`), null, {timeout:4000});
-  const z = await page.evaluate(() => { const f = (id) => { const b = document.querySelector('#chMsgs .ch-msg[data-mid="'+id+'"] .ch-bub'), a = getComputedStyle(b, "::after"), r = b.getBoundingClientRect();
-    return {c:a.content, l:a.left, bg:a.backgroundColor, bb:getComputedStyle(b).backgroundColor, x:r.left, w:r.width}; }; return {m1:f("m1"), m2:f("m2"), m3:f("m3")}; });
-  ok(z.m1.c==="none" && z.m2.c!=="none" && z.m3.c!=="none", "Zipfel nicht nur an der letzten Blase einer Gruppe: "+JSON.stringify(z));
-  ok(z.m2.bg===z.m2.bb && z.m3.bg===z.m3.bb && z.m2.l==="-7px" && z.m3.l!=="-7px", "Zipfel falsche Farbe/Seite: "+JSON.stringify(z));
+  await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-60000}, {id:"m2", from:"u1", t:"Wie geht's?", at:Date.now()-50000}, {id:"m3", from:"u_me", t:"Gut, danke!", at:Date.now()-40000}, {id:"m4", from:"u_me", t:"Und dir?", at:Date.now()-39000}, {id:"m5", from:"u_me", t:"Bis gleich", at:Date.now()-38000}]; ${CHMOCK} openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && document.querySelectorAll("#chMsgs .ch-msg").length===5`), null, {timeout:4000});
+  const z = await page.evaluate(() => { const f = (id) => { const b = document.querySelector('#chMsgs .ch-msg[data-mid="'+id+'"] .ch-bub'), c = getComputedStyle(b), rd = b.querySelector(".ch-bt .ch-rd"), r = b.getBoundingClientRect(), rr = rd && rd.getBoundingClientRect();
+    return {a:getComputedStyle(b, "::after").content, tl:c.borderTopLeftRadius, tr:c.borderTopRightRadius, bl:c.borderBottomLeftRadius, br:c.borderBottomRightRadius,
+      rd:!!rd && rr.width > 8 && rr.height > 5 && rr.right <= r.right && rr.bottom <= r.bottom && rr.left >= r.left, rdc:rd ? getComputedStyle(rd).color : "", fg:c.color}; };
+    return {m1:f("m1"), m2:f("m2"), m3:f("m3"), m4:f("m4"), m5:f("m5"), unten:document.querySelectorAll("#chMsgs .ch-msg>.ch-tm .ch-rd").length}; });
+  ok(["m1", "m2", "m3", "m4", "m5"].every(k => z[k].a==="none"), "Es gibt noch einen Zipfel: "+JSON.stringify(z));
+  // fremde Folge links: erste Blase unten links klein, letzte oben links klein, außen immer 20 px
+  ok(z.m1.tl==="20px" && z.m1.bl==="6px" && z.m2.tl==="6px" && z.m2.bl==="20px" && z.m1.tr==="20px" && z.m2.br==="20px", "Ecken der fremden Folge falsch: "+JSON.stringify(z));
+  // eigene Folge rechts: erste, mittlere, letzte
+  ok(z.m3.tr==="20px" && z.m3.br==="6px" && z.m4.tr==="6px" && z.m4.br==="6px" && z.m5.tr==="6px" && z.m5.br==="20px" && z.m4.tl==="20px" && z.m4.bl==="20px", "Ecken der eigenen Folge falsch: "+JSON.stringify(z));
+  // Häkchen neben der Uhrzeit in JEDER eigenen Blase (nicht nur unter der letzten), sichtbar und in der Blase; fremde ohne
+  ok(z.m3.rd && z.m4.rd && z.m5.rd && !z.m1.rd && !z.m2.rd && z.unten===0, "Häkchen nicht in jeder eigenen Blase: "+JSON.stringify(z));
   await page.waitForTimeout(700); await shot("chat-sprechblasen");
   await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
@@ -13671,8 +13745,8 @@ await test("Chat: Fotos vom Gerät als Album – Auswahl, Entwurf, Senden (Fotos
     !!b && !!b.querySelector(".ch-al") && /^\\d\\d:\\d\\d$/.test(b.querySelector(".ch-cap .ch-bt").textContent) && b.querySelector(".ch-cap").textContent.indexOf("Unser Tag")===0 && !!c && /^\\d\\d:\\d\\d$/.test(c.textContent) && !document.querySelector('#chMsgs .ch-msg[data-mid="m3"] > .ch-tm')`), "Fotos/Text/Uhrzeit nicht in einer Blase");
   // Ohne Rahmen wie WhatsApp (19.12.2026): nur Foto ohne Blase, Foto mit Text bündig oben und an den Seiten
   const FR = JSON.parse(await rp(`var o = document.querySelector('#chMsgs .ch-msg[data-mid="m3"] > .ch-bub'), t = document.querySelector('#chMsgs .ch-msg[data-mid="m2"] > .ch-bub'), cs = getComputedStyle(o), ta = t.querySelector(".ch-al").getBoundingClientRect(), tb = t.getBoundingClientRect();
-    JSON.stringify({fo:o.classList.contains("ch-fo"), bg:cs.backgroundColor, pad:cs.paddingTop, fb:t.classList.contains("ch-fb"), dt:Math.round(ta.top - tb.top), dl:Math.round(ta.left - tb.left), dw:Math.round(tb.width - ta.width), zipfel:getComputedStyle(o, "::after").display})`));
-  ok(FR.fo && FR.bg==="rgba(0, 0, 0, 0)" && FR.pad==="0px" && FR.fb && FR.dt===0 && FR.dl===0 && FR.dw===0 && (FR.zipfel==="none" || !document.querySelector('#chMsgs .ch-msg.tail[data-mid="m3"]')), "Foto hat noch einen Rahmen: "+JSON.stringify(FR));
+    JSON.stringify({fo:o.classList.contains("ch-fo"), bg:cs.backgroundColor, pad:cs.paddingTop, fb:t.classList.contains("ch-fb"), dt:Math.round(ta.top - tb.top), dl:Math.round(ta.left - tb.left), dw:Math.round(tb.width - ta.width), zipfel:getComputedStyle(o, "::after").content})`));
+  ok(FR.fo && FR.bg==="rgba(0, 0, 0, 0)" && FR.pad==="0px" && FR.fb && FR.dt===0 && FR.dl===0 && FR.dw===0 && FR.zipfel==="none", "Foto hat noch einen Rahmen: "+JSON.stringify(FR));
   // Fotos sofort (Ferdinand 17.12.2026): gleich nach dem Senden steht die Blase mit Ladekreis im Verlauf, nach dem Speichern verschwindet sie
   const P = JSON.parse(await rp(`chDraft = {al:[{d:__sent[0] && "", th:__sent[__sent.length-1].al[0].th, w:900, h:1600}]}; chDraft.al[0].d = chDraft.al[0].th; chAlSend("");
     var e = document.querySelector("#chMsgs .ch-msg.pend.me"); JSON.stringify({ok:!!e && !!e.querySelector(".ch-al .ch-up") && !!e.querySelector(".ch-bto svg"), last:e===[].slice.call(document.querySelectorAll("#chMsgs .ch-msg")).pop(), h:e && e.querySelector(".ch-alc").getBoundingClientRect().height, w:e && e.querySelector(".ch-alc").getBoundingClientRect().width, bh:e && e.querySelector(".ch-box").getBoundingClientRect().height})`));
@@ -13682,6 +13756,31 @@ await test("Chat: Fotos vom Gerät als Album – Auswahl, Entwurf, Senden (Fotos
   await page.tap('#chMsgs .ch-msg[data-mid="m2"] .ch-alc >> nth=1'); await page.waitForTimeout(400);
   ok(await rp(`!$("chPhView").hidden && !!CHGAL.o.fv && CHGAL.list[CHGAL.i]==="ca:u1_u_me:"+__M.filter(function(m){ return m.id==="m2"; })[0].al[1].id && CHGAL.list.length >= 10 && /^data:image\\/jpeg/.test(document.querySelector("#chPvImg").src) && document.querySelector("#chPvImg").naturalWidth===1600`), "Galerie zeigt das große Foto nicht");
   await rp(`chFvZu(); closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
+});
+await test("Chat: einzelne Emojis groß ohne Blase und bewegt (25.12.2026) – 1 bis 3, Uhrzeit-Kapsel, Haken, Antippen, mit Text oder Zitat normal", async () => {
+  await seed();
+  await rp(`var n = Date.now(); window.__M = [{id:"e1", from:"u1", t:"🥰", at:n-9000}, {id:"e2", from:"u1", t:"👍🏽 ❤️", at:n-8000}, {id:"e3", from:"u1", t:"👨‍👩‍👧🇩🇪🎉", at:n-7000}, {id:"e4", from:"u1", t:"😂😂😂😂", at:n-6000},
+    {id:"e5", from:"u1", t:"Schön 😍", at:n-5000}, {id:"e6", from:"u1", t:"12", at:n-4000}, {id:"e7", from:"u1", t:"😍", at:n-3000, re:{id:"e5", from:"u1", t:"Schön"}}, {id:"e8", from:"u_me", t:"❤️", at:n-2000}]; ${CHMOCK} openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && document.querySelectorAll("#chMsgs .ch-msg").length===8`), null, {timeout:4000});
+  const E = JSON.parse(await rp(`JSON.stringify([].map.call(document.querySelectorAll("#chMsgs .ch-msg"), function(m){ var b = m.querySelector(".ch-bub"), g = b.querySelector(".ch-emob"), z = b.querySelector(".ch-bt"), cs = getComputedStyle(b);
+    return {n:g ? g.children.length : 0, fs:g ? parseFloat(getComputedStyle(g).fontSize) : 0, klar:cs.backgroundColor==="rgba(0, 0, 0, 0)", zipfel:getComputedStyle(b, "::after").content!=="none", zeit:z && /^\\d\\d:\\d\\d$/.test(z.textContent), kapsel:z && getComputedStyle(z).backgroundColor!=="rgba(0, 0, 0, 0)", unten:!!g && z.getBoundingClientRect().top >= g.getBoundingClientRect().bottom, lbl:g && g.getAttribute("aria-label")}; }))`));
+  ok([1, 2, 3, 0, 0, 0, 0, 1].every((n, i) => E[i].n===n), "Falsche Nachrichten groß: "+JSON.stringify(E.map(x => x.n)));
+  ok(E[0].fs > E[1].fs && E[1].fs > E[2].fs && E[2].fs > 30, "Größen nicht gestuft: "+JSON.stringify(E.map(x => x.fs)));
+  ok([0, 1, 2, 7].every(i => E[i].klar && !E[i].zipfel && E[i].zeit && E[i].kapsel && E[i].unten && E[i].lbl) && !E[3].klar, "Blase, Kapsel oder Name falsch: "+JSON.stringify(E));
+  ok(await rp(`!!document.querySelector('#chMsgs .ch-msg[data-mid="e8"] .ch-emo > .ch-bt .ch-rd svg')`), "Haken in der Kapsel unter dem eigenen Emoji fehlt");
+  await shot("chat-emoji-gross");
+  const laeuft = id => rp(`[].some.call(document.querySelectorAll('#chMsgs .ch-msg[data-mid="${id}"] .ch-emob span'), function(s){ return s.getAnimations().length > 0; })`);
+  // läuft einmal, startet beim Neuaufbau des Verlaufs nicht neu, Antippen spielt erneut
+  await page.waitForFunction(() => window.__rp(`CHEMOS.at.e8!==undefined`), null, {timeout:4000});
+  const at0 = await rp(`renderChMsgs(); CHEMOS.at.e8`); await page.waitForTimeout(100);
+  ok(await rp(`CHEMOS.at.e8`)===at0, "Bewegung startet beim Neuaufbau neu");
+  await page.waitForFunction(() => window.__rp(`![].some.call(document.querySelectorAll("#chMsgs .ch-emob span"), function(s){ return s.getAnimations().length; })`), null, {timeout:6000});
+  await rp(`renderChMsgs(); true`); await page.waitForTimeout(100); ok(!await laeuft("e8"), "Bewegung läuft nach Neuaufbau noch einmal");
+  await page.tap('#chMsgs .ch-msg[data-mid="e8"] .ch-emob'); ok(await laeuft("e8"), "Antippen spielt die Bewegung nicht");
+  // „Bewegung reduzieren“: nichts bewegt sich
+  await rp(`window.__rm = reduceMotion; reduceMotion = true; renderChMsgs(); true`); await page.tap('#chMsgs .ch-msg[data-mid="e8"] .ch-emob');
+  ok(!await laeuft("e8"), "Bewegt sich trotz „Bewegung reduzieren“"); await rp(`reduceMotion = window.__rm; true`);
+  await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
 await test("Chat-Fotoansicht wie WhatsApp (18.12.2026): alle Chat-Fotos, Leisten per Tipp, Kopf Absender/Zeit, ⋯-Menü, Vorschauleiste, Stern, Antworten, Teilen-Bereich, Ort beim Senden", async () => {
   await seed();

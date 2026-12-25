@@ -5746,16 +5746,22 @@ body.mapspace .k2dock .k2t small{color:#6e6e73}
 #jpMenu .frm-end{color:var(--danger,#C25450)}
 .ag-row .abo-b{margin-left:6px}
 .fr-more svg{width:20px;height:20px}
-/* Sprechblasen wie WhatsApp (Ferdinand 07.12.2026): letzte Blase einer Gruppe mit Zipfel unten zur Seite des Absenders,
-   eigene in Akzentblau rechts, fremde hell links. Der Zipfel erbt die Farbe der Blase (Maske). */
-.ch-msg>.ch-bub{position:relative;border-radius:18px}
-.ch-msg.tail>.ch-bub{border-bottom-left-radius:6px}
-.ch-msg.me.tail>.ch-bub{border-bottom-left-radius:18px;border-bottom-right-radius:6px}
-.ch-msg.tail>.ch-bub::after{content:"";position:absolute;bottom:0;left:-7px;width:13px;height:15px;background:inherit;pointer-events:none;
-  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 15'%3E%3Cpath d='M13 0v15H5C2.5 15 .6 14.6 0 14c3.2-.6 6.2-3.4 6.8-8.5V0z'/%3E%3C/svg%3E") center/100% 100% no-repeat;
-  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 15'%3E%3Cpath d='M13 0v15H5C2.5 15 .6 14.6 0 14c3.2-.6 6.2-3.4 6.8-8.5V0z'/%3E%3C/svg%3E") center/100% 100% no-repeat}
-.ch-msg.me.tail>.ch-bub::after{left:auto;right:-7px;transform:scaleX(-1)}
-.ch-msg:not(.me)>.ch-bub{background:color-mix(in srgb,var(--ink) 7%,var(--sheet))}   /* deckend, damit der Zipfel keine dunklere Naht bildet */
+/* Sprechblasen „Weiche Folge“ (Ferdinand 25.12.2026, Entwurf A; ersetzt den Zipfel vom 07.12.2026): kein Zipfel, Ecken 20 px,
+   in einer Folge sind die Ecken zur Absenderseite klein (6 px): bfv = hat Vorgänger, bfn = hat Nachfolger in der Folge.
+   Eigene in Akzentblau rechts, fremde hell links. Uhrzeit und Häkchen stehen in jeder eigenen Blase (.ch-bt .ch-rd). */
+.ch-msg>.ch-bub,.ch-msg>.ch-eo{position:relative;border-radius:20px}
+.ch-msg.bfn:not(.me)>.ch-bub,.ch-msg.bfn:not(.me)>.ch-eo{border-bottom-left-radius:6px}
+.ch-msg.bfv:not(.me)>.ch-bub,.ch-msg.bfv:not(.me)>.ch-eo{border-top-left-radius:6px}
+.ch-msg.me.bfn>.ch-bub,.ch-msg.me.bfn>.ch-eo{border-bottom-right-radius:6px}
+.ch-msg.me.bfv>.ch-bub,.ch-msg.me.bfv>.ch-eo{border-top-right-radius:6px}
+.ch-msg.bfe{margin-bottom:-2px}
+.ch-msg:not(.me)>.ch-bub{background:color-mix(in srgb,var(--ink) 7%,var(--sheet))}
+/* Häkchen neben der Uhrzeit in der Blase: gesendet/zugestellt in Schriftfarbe der Blase, gelesen hellblau (dunkles Design: tiefblau, aus --onac gemischt) */
+.ch-bt .ch-rd{width:15px;height:10px;margin-left:3px;vertical-align:-1px;color:inherit}
+.ch-bt .ch-rd svg{width:100%;height:100%;vertical-align:0}
+.ch-bt .ch-rd.s3{color:color-mix(in srgb,var(--onac,#fff) 45%,#1E9BFF)}
+.ch-bto .ch-rd.s3,#chView.conv.chlk-me .ch-msg.me .ch-bt .ch-rd.s3,.chl-pv.chlk-me .ch-msg.me .ch-bt .ch-rd.s3{color:#A6E1FF}
+.ch-tm.ch-tmk:has(.ch-rd){display:inline-flex;align-items:center;gap:3px}
 /* REGEL (Ferdinand 07.12.): Seiten lassen sich nie seitlich verschieben. Ausnahmen nur gewollte Querlisten (scroll-snap x, z. B. Fotos) und die Karte. */
 .ag-card,.chi{overflow-x:hidden;overscroll-behavior-x:none}
 /* Ebene selbst nie Scroll-Container (sonst ist sie während des Hereinschiebens seitlich verschiebbar): nur abschneiden */
@@ -9802,22 +9808,35 @@ img.st-x{opacity:0}
 
 /* Chat wie WhatsApp (Ferdinand 17.12.2026): Zitat, Fotos, Sprachnachricht und Text in EINER Blase, Uhrzeit in jeder Blase,
    Fotos randlos mit Zeit im Bild, Ladekreis auf noch nicht gesendeten Fotos */
-.ch-bt{float:right;position:relative;top:.42em;margin:0 -3px 0 10px;font-size:11px;line-height:1.35;opacity:.68;white-space:nowrap;font-variant-numeric:tabular-nums;-webkit-user-select:none;user-select:none}
+.ch-bt{float:right;position:relative;top:.42em;margin:0 -3px 0 10px;font-size:11px;line-height:1.35;color:color-mix(in srgb,currentColor 68%,transparent);white-space:nowrap;font-variant-numeric:tabular-nums;-webkit-user-select:none;user-select:none}
 .ch-bt svg{width:11px;height:11px;vertical-align:-1px}
 .ch-btpin{font-style:normal;margin-right:3px}.ch-btpin svg{width:10px;height:10px;vertical-align:-1px}
 .ch-box{display:flex;flex-direction:column;padding:4px;min-width:140px}
 .ch-box.ch-bal{width:248px;max-width:100%}
-.ch-box>.ch-al{width:100%;border-radius:14px}
+.ch-box>.ch-al{width:100%;border-radius:16px}
 .ch-box>.ch-rq+.ch-al{margin-top:0}
 .ch-cap{padding:5px 8px 3px}
 /* Fotos ohne Rahmen wie WhatsApp (Ferdinand 19.12.2026, IMG_3507/3508): nur Foto = keine Blase, kein Zipfel;
    Foto mit Bildunterschrift = Foto bündig oben und an den Seiten, Text darunter. Rahmen 4 px nur noch mit Zitat/Sprache */
 .ch-msg>.ch-bub.ch-fo{padding:0;background:none!important;box-shadow:none}
-.ch-msg.tail>.ch-bub.ch-fo::after{display:none}
-.ch-msg>.ch-bub.ch-fo>.ch-al{border-radius:18px}
+.ch-msg>.ch-bub.ch-fo>.ch-al{border-radius:inherit}
 .ch-msg>.ch-bub.ch-fb{padding:0}
-.ch-msg>.ch-bub.ch-fb>.ch-al{border-radius:18px 18px 0 0}
+.ch-msg>.ch-bub.ch-fb>.ch-al{border-radius:inherit;border-bottom-left-radius:0;border-bottom-right-radius:0}
 .ch-msg>.ch-bub.ch-fb>.ch-cap{padding:6px 12px 8px}
+/* Einzelne Emojis groß ohne Blase (Ferdinand 25.12.2026, wie WhatsApp), Uhrzeit in einer Kapsel in Blasenfarbe darunter (08w-chat-emoji.js) */
+.ch-msg>.ch-bub.ch-emo{display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding:4px 0 0;background:none!important;box-shadow:none}
+.ch-msg.me>.ch-bub.ch-emo{align-items:flex-end}
+.ch-msg+.ch-msg>.ch-bub.ch-emo{margin-top:8px}
+.ch-emob{display:flex;gap:4px;margin:0;padding:0;border:0;background:none;color:var(--ink);font-family:"Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji",sans-serif;font-size:64px;line-height:1.16;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.ch-emo.n2 .ch-emob{font-size:50px}.ch-emo.n3 .ch-emob{font-size:38px}
+.ch-emob>span{display:block}
+.ch-emo>.ch-bt{float:none;top:0;margin:0;padding:3px 9px;border-radius:11px;opacity:1;color:color-mix(in srgb,var(--ink) 68%,transparent);background:color-mix(in srgb,var(--ink) 7%,var(--sheet))}
+.ch-msg.me>.ch-emo>.ch-bt{color:var(--onac,#fff);background:var(--acglas),var(--accent)}
+#chView.conv.chlk-bg .ch-msg:not(.me)>.ch-emo>.ch-bt{background:#fff}
+#chView.conv.chlk-dk .ch-msg:not(.me)>.ch-emo>.ch-bt{background:#3D424D;color:rgba(242,242,247,.8)}
+#chView.conv.chlk-me .ch-msg.me>.ch-emo>.ch-bt{background:var(--chlme);color:#fff}
+#chView.conv .ch-msg.chs-cur>.ch-bub.ch-emo{box-shadow:none}
+.ch-msg.chs-cur>.ch-emo>.ch-bt{box-shadow:0 0 0 2.5px color-mix(in srgb,var(--accent) 55%,transparent)}
 .ch-al{position:relative}
 .ch-bto{position:absolute;right:9px;bottom:7px;top:auto;float:none;margin:0;color:#fff;opacity:1;text-shadow:0 1px 3px rgba(0,0,0,.55);z-index:1;pointer-events:none}
 .ch-up{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.18);pointer-events:none;z-index:2}
@@ -10068,6 +10087,7 @@ input.kst-rate{display:block;width:100%;height:46px;margin:0 0 10px;padding:0 16
 .sn-isl .st-txf{margin:0 14px 12px}
 .sn-foot{position:absolute;left:0;right:0;bottom:0;padding:18px 16px calc(var(--sab) + 12px);background:linear-gradient(transparent,var(--sheet) 16px);z-index:2}
 .sn-go{all:unset;cursor:pointer;display:block;width:100%;box-sizing:border-box;text-align:center;padding:15px;border-radius:26px;background:var(--acglas),var(--accent,#467B95);color:var(--onac,#fff);font:600 16.5px/1.2 var(--f-body)}
+.sn-err{margin:0 0 10px;text-align:center;font:400 14px/1.35 var(--f-body);color:#C4584F}
 .sn-go:disabled{opacity:.6;cursor:default}
 #jpMenu:is([data-kind=stsort],[data-kind=sttrip]){z-index:8700}
 #jpMenu:is([data-kind=stsort],[data-kind=sttrip]) .cm-t small{display:block;font:400 12.5px/1.3 var(--f-body);color:var(--muted)}
