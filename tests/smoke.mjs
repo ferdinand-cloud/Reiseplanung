@@ -11973,6 +11973,69 @@ const CHMOCK = `window.__sent = []; window.__upd = []; window.__sets = []; windo
         onSnapshot:function(cb){ if(n!=="msgs") return function(){}; window.__snap = function(){ cb(qs(ql(q))); }; setTimeout(__snap, 0); return function(){}; }}; return q; }}; }; return top; }};
     FR.friends = [{uid:"u1", name:"Anna"}, {uid:"u2", name:"Bert"}, {uid:"u3", name:"Clara"}]; CHPROF.u1 = {name:"Anna"}; CHPROF.u2 = {name:"Bert"}; CHPROF.u3 = {name:"Clara"};
     CH.byId = {u1_u_me:{id:"u1_u_me", members:["u1","u_me"], at:1000, names:{u1:"Anna"}, read:{u_me:Date.now()}, last:{t:"Hallo", from:"u1", at:1000}}}; CH.list = [CH.byId.u1_u_me]; CH.got = true;`;
+// Nachtprüfung Messenger (25.12.2026)
+await test("Messenger-Prüfung (25.12.2026): Senden sperrt bei schlechtem Netz nicht; Fotos und Sprachnachricht bleiben bei Fehler mit rotem ! stehen und gehen erneut raus, Zeitstempel erst beim Schreiben", async () => {
+  await seed();
+  await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-600000}]; ${CHMOCK} openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && document.querySelectorAll("#chMsgs .ch-msg").length===1`), null, {timeout:4000});
+  // Server antwortet nie: zweite Nachricht geht trotzdem raus
+  await rp(`window.__cc = chCommit; window.__q = []; chCommit = function(cid, m){ __q.push(m.t); return new Promise(function(){}); }; $("chIn").value = "eins"; chSend(); $("chIn").value = "zwei"; chSend(); true`);
+  ok(await rp(`__q.join()==="eins,zwei" && $("chIn").value===""`), "Zweite Nachricht hängt an der ersten: "+await rp(`__q.join()`));
+  // Fotos: Schreiben scheitert → Blase mit Foto und !, erneut senden klappt; at = Zeitpunkt des Schreibens
+  const TH = "data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==";
+  await rp(`chCommit = __cc; window.__b0 = fbDb.batch; window.__fehl = true; fbDb.batch = function(){ var b = __b0(); if(__fehl) b.commit = function(){ __sent.length = 0; return Promise.reject({code:"unavailable"}); }; return b; };
+    chDraft = {al:[{d:"${TH}", th:"${TH}", w:10, h:10}]}; renderChDraft(); $("chIn").value = "neuer Text"; chAlSend("Strand"); $("chIn").value = "neuer Text"; true`);
+  await page.waitForFunction(() => window.__rp(`!!document.querySelector("#chMsgs .ch-msg.fail .ch-al") && !document.querySelector("#chMsgs .ch-msg.pend")`), null, {timeout:4000});
+  ok(await rp(`/Strand/.test(document.querySelector("#chMsgs .ch-msg.fail").textContent) && $("chIn").value==="neuer Text"`), "Bildtext nach Fehler verloren");
+  await rp(`window.__fehl = false; window.__t0 = Date.now(); true`); await page.tap("#chMsgs .ch-fail");
+  await page.waitForFunction(() => window.__rp(`__sent.length===1`), null, {timeout:4000});
+  ok(await rp(`__sent[0].al.length===1 && __sent[0].t==="Strand" && __sent[0].at >= __t0 && !(CHFAIL.u1_u_me||[]).length`), "Fotos nicht erneut gesendet: "+await rp(`JSON.stringify(__sent)`));
+  ok(await rp(`__sets.filter(function(d){ return d.last && d.last.ph; }).pop().last.at===__sent[0].at`), "last.at ≠ at der Nachricht");
+  // Sprachnachricht: steht sofort da, bleibt bei Fehler stehen, erneut senden
+  await rp(`__sent.length = 0; window.__fehl = true; vrSend("u1_u_me", new Blob(["TON"], {type:"audio/mp4"}), 3.2, [0.1, 0.5, 0.2]); true`);
+  ok(await rp(`!!document.querySelector("#chMsgs .ch-msg.pend .ch-vo")`), "Sprachnachricht steht nicht sofort im Verlauf");
+  await page.waitForFunction(() => window.__rp(`!!document.querySelector("#chMsgs .ch-msg.fail .ch-vo")`), null, {timeout:4000});
+  await rp(`window.__fehl = false; true`); await page.tap("#chMsgs .ch-msg.fail .ch-fail");
+  await page.waitForFunction(() => window.__rp(`__sent.some(function(m){ return m.vo; })`), null, {timeout:4000});
+  ok(await rp(`var m = __sent.filter(function(m){ return m.vo; })[0]; m.vo.n===1 && m.vo.d===3.2 && __sets.some(function(d){ return d.aud; }) && !(CHFAIL.u1_u_me||[]).length`), "Sprachnachricht nicht erneut gesendet");
+  // Abmelden räumt nicht Gesendetes weg
+  await rp(`CHFAIL.x = [{k:"f1", msg:{}}]; chStopAll(); true`); ok(await rp(`!Object.keys(CHFAIL).length && !Object.keys(CHPEND).length && !Object.keys(CHOLD).length`), "Nicht Gesendetes bleibt nach dem Abmelden");
+  await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
+});
+await test("Messenger-Prüfung (25.12.2026): keine Lücke im Verlauf, Sprung zu älterer Nachricht lädt nach, Geleertes und Gelöschtes nicht auffindbar, Fixierung bleibt für andere", async () => {
+  await seed();
+  // Lücke: gemerkter Verlauf bis 50, Server liefert die letzten 100 ab 201
+  await rp(`${"window.__M = [];"} ${CHMOCK} true`);
+  const G = JSON.parse(await rp(`var L = function(a, b){ var o = []; for(var i = a; i <= b; i++) o.push({id:"n"+i, from:"u1", t:"N"+i, at:i}); return o; };
+    CHMC.c1 = L(1, 50); CHOLD.c1 = false; var a = chMerge("c1", L(201, 300)); var ol = CHOLD.c1;
+    CHMC.c1 = L(101, 200); var b = chMerge("c1", L(150, 249)); CHMC.c1 = L(1, 50); var c = chMerge("c1", [], true); delete CHOLD.c2; chMerge("c2", L(1, 3), true); var c2 = CHOLD.c2; chMerge("c2", L(1, 3)); 
+    JSON.stringify({a:[a[0].at, a.length], ol:ol===undefined, b:[b[0].at, b.length], c:c.length, c2:c2===undefined, c3:CHOLD.c2===false})`));
+  ok(G.a[0]===201 && G.a[1]===100 && G.ol, "Lücke im Verlauf bleibt: "+JSON.stringify(G));
+  ok(G.b[0]===101 && G.b[1]===149 && G.c===50 && G.c2 && G.c3, "Zusammenführen falsch: "+JSON.stringify(G));
+  // Zitat auf eine Nachricht vor den geladenen 100
+  await rp(`__M = []; for(var i = 1; i <= 260; i++) __M.push({id:"o"+i, from:i%2 ? "u1" : "u_me", t:"Zeile "+i, at:1000+i}); __M[259].re = {id:"o20", from:"u_me", t:"Zeile 20"};
+    var c0 = fbDb.collection; fbDb.collection = function(n){ var top = c0(n), d0 = top.doc; if(n==="chats") top.doc = function(cid){ var r = d0(cid), k0 = r.collection; r.collection = function(x){ var q = k0(x); if(x!=="msgs") return q;
+      var md = q.doc; q.doc = function(id){ var o = md(id); o.get = function(){ var m = __M.filter(function(y){ return y.id===id; })[0]; return Promise.resolve({exists:!!m, data:function(){ return m; }}); }; return o; };
+      q.startAt = function(v){ q.__s = v; return q; }; var g0 = q.get; q.get = function(){ if(q.__s==null) return g0.apply(q, arguments); return Promise.resolve({docs:__M.filter(function(m){ return m.at >= q.__s && m.at < q.__a[1]; }).map(function(m){ return {id:m.id, data:function(){ return m; }}; })}); };
+      return q; }; return r; }; return top; };
+    CHOLD = {}; CHMC = {}; openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && chMsgs.length===100`), null, {timeout:4000});
+  await page.tap('#chMsgs .ch-msg[data-mid="o260"] [data-act=chrejump]');
+  await page.waitForFunction(() => window.__rp(`var b = $("chMsgs").getBoundingClientRect(), e = document.querySelector('#chMsgs .ch-msg[data-mid="o20"]'), r = e && e.getBoundingClientRect(); !!r && r.top > b.top && r.bottom < b.bottom`), null, {timeout:6000});
+  ok(await rp(`chMsgs.every(function(m, i){ return !i || m.at===chMsgs[i-1].at+1; })`), "Nachgeladener Verlauf hat Lücken");
+  // Übersichts-Suche und Vorschau: für mich gelöscht bzw. geleert taucht nicht mehr auf
+  const S = JSON.parse(await rp(`CHMC.u1_u_me = [{id:"a", from:"u1", t:"Geheimwort alt", at:10}, {id:"b", from:"u1", t:"Geheimwort weg", at:30}, {id:"c", from:"u1", t:"Geheimwort da", at:40}, {id:"d", from:"u1", t:"", at:41, vo:{id:"v", d:5}}, {id:"e", from:"u1", t:"", at:42, al:[{id:"f", th:""}]}];
+    CFG.u1_u_me = {clr:20, hide:{b:true}}; var h = chSearchHTML("geheimwort"), p = chPvMsgs("u1_u_me"); JSON.stringify({a:/data-m="a"/.test(h), b:/data-m="b"/.test(h), c:/data-m="c"/.test(h), pb:/weg/.test(p), pv:/Sprachnachricht/.test(p) && /Foto/.test(p) && !/>Ort</.test(p)})`));
+  ok(!S.a && !S.b && S.c && !S.pb && S.pv, "Gelöschtes auffindbar oder Vorschau falsch: "+JSON.stringify(S));
+  // Fixierte Nachricht für mich löschen: Leiste weg, aber kein Schreiben an die gemeinsame Fixierung
+  await rp(`CFG = {}; CH.byId.u1_u_me.pin = {id:"o250", t:"Zeile 250", from:"u_me", by:"u1", at:5000}; chMetaUpd(); __upd.length = 0; true`);
+  ok(await rp(`!$("chPinBox").hidden`), "Fixiert-Leiste fehlt");
+  await rp(`chHide(["o250"]); true`);
+  ok(await rp(`$("chPinBox").hidden && !!CH.byId.u1_u_me.pin && !__upd.some(function(u){ return "pin" in (u[1]||{}); })`), "Für mich löschen hebt die Fixierung für alle auf: "+await rp(`JSON.stringify(__upd)`));
+  // Weiterleiten: Kontakt nimmt seinen Inhalt mit, Einladung ist nicht wählbar
+  ok(await rp(`chFwdMsg({ct:{u:"u2", n:"Bert"}}, "u_me", 5).ct.n==="Bert" && !chFwdOk({trip:{role:"member"}}) && chFwdOk({trip:{role:"view"}}) && chFwdOk({doc:{id:"d"}}) && !chFwdOk({eta:{}})`), "Weiterleiten verliert Kontakt/PDF/Reise");
+  await rp(`closeChPage(); CFG = {}; CH.byId = {}; CH.list = []; CHMC = {}; CHOLD = {}; true`);
+});
 await test("Chat: Gruppe mit 3 Freunden – erst mit 2 anlegen, dann einzeln hinzufügen (Regeln 24)", async () => {
   await seed();
   await rp(`window.__M = []; ${CHMOCK} openChPage(); true`);
