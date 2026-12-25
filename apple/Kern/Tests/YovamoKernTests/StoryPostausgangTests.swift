@@ -1,0 +1,60 @@
+import Foundation
+import Testing
+@testable import YovamoKern
+
+/// Story teilen: nie doppelt, nie verloren (Ferdinand 25.12.2026)
+@Suite struct StoryPostausgangTests {
+    private func auftrag(_ id: String = "s1", ich: String = "u", um: Double = 1000) -> StoryAuftrag { StoryAuftrag(id: id, ich: ich, um: um) }
+
+    @Test func doppeltippLegtNurEineAn() {
+        var p = StoryPostausgang()
+        #expect(p.aufnehmen(auftrag()))
+        #expect(!p.aufnehmen(auftrag()))
+        #expect(p.auftraege.count == 1)
+    }
+
+    @Test func laufenderVersuchStartetNichtNochmal() {
+        var p = StoryPostausgang()
+        _ = p.aufnehmen(auftrag())
+        #expect(p.beginnen("s1", jetzt: 2000) == nil)
+        p.setzen("s1", .fehler)
+        let a = p.beginnen("s1", jetzt: 2000)
+        #expect(a?.id == "s1" && a?.um == 2000 && a?.ablauf == 2000 + 48 * 3_600_000)
+        #expect(p.beginnen("s1", jetzt: 3000) == nil)
+    }
+
+    @Test func nachNeustartGehtEsWeiter() throws {
+        var p = StoryPostausgang()
+        var a = auftrag()
+        a.text = "Abendlicht"; a.markiert = ["anna"]
+        a.ort = .init(name: "Brücke", kategorie: "sight", breite: 1, laenge: 2, adresse: "")
+        _ = p.aufnehmen(a)
+        let neu = StoryPostausgang(try JSONDecoder().decode([StoryAuftrag].self, from: JSONEncoder().encode(p.auftraege)))
+        #expect(neu["s1"]?.zustand == .wartet)
+        #expect(neu["s1"]?.text == "Abendlicht" && neu["s1"]?.ort == a.ort && neu["s1"]?.markiert == ["anna"])
+        #expect(neu.vonSelbst(ich: "u", jetzt: 5000) == ["s1"])
+    }
+
+    @Test func vonSelbstNurEigenesFrischesUndErlaubtes() {
+        var p = StoryPostausgang()
+        for a in [auftrag("fremd", ich: "x"), auftrag("abgelehnt"), auftrag("fehler"), auftrag("alt", um: -30 * 3_600_000)] { _ = p.aufnehmen(a) }
+        p.setzen("fremd", .fehler); p.setzen("abgelehnt", .abgelehnt); p.setzen("fehler", .fehler); p.setzen("alt", .fehler)
+        #expect(p.vonSelbst(ich: "u", jetzt: 2000) == ["fehler"])
+    }
+
+    @Test func fehlerStehtVorLaufendem() {
+        var p = StoryPostausgang()
+        for id in ["a", "b", "c"] { _ = p.aufnehmen(auftrag(id)) }
+        p.setzen("a", .fertig); p.setzen("b", .fehler)
+        #expect(p.anzeige(ich: "u")?.id == "b")
+        p.entfernen("b")
+        #expect(p.anzeige(ich: "u")?.id == "c")
+        #expect(p.anzeige(ich: "x") == nil)
+    }
+
+    @Test func kennungPasstZuDenRegeln() {
+        let l = (0..<200).map { _ in StoryPostausgang.kennung() }
+        #expect(Set(l).count == 200)
+        #expect(l.allSatisfy { $0.count == 20 && $0.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber) } })
+    }
+}
