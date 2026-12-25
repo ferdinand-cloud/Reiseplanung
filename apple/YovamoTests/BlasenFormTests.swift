@@ -2,35 +2,34 @@ import Testing
 import SwiftUI
 @testable import Yovamo
 
-/// Zipfel der Nachrichtenblase (Ferdinand 25.12.2026): Kante ohne Stufe zwischen Blase und Zipfel
-@Suite("Chat: Blase und Zipfel ohne Stufe")
+/// Blasenform „Weiche Folge“ (Ferdinand 25.12.2026, Entwurf A): kein Zipfel, in einer Folge kleine Ecken zur Seite des Absenders
+@Suite("Chat: Blasenform Weiche Folge")
 struct BlasenFormTests {
-    @Test(arguments: [true, false], [CGSize(width: 90, height: 36), CGSize(width: 248, height: 80), CGSize(width: 180, height: 300)])
-    func kanteOhneStufe(eigen: Bool, groesse: CGSize) {
-        let r = CGRect(origin: CGPoint(x: 20, y: 20), size: groesse)
-        let form = BlasenForm(eigen: eigen, zipfel: true).path(in: r)
-        let innen: CGFloat = eigen ? -1 : 1
-        let seite = eigen ? r.maxX : r.minX
-        // unten: von der Spitze bis zur Mitte bis an den Rand gefüllt
-        for d in stride(from: CGFloat(0.5), to: r.width / 2, by: 0.5) {
-            #expect(form.contains(CGPoint(x: seite + innen * d, y: r.maxY - 0.1)), "Lücke unten, \(d) pt vom Rand")
-        }
-        // Seite: von unten bis zur Mitte bis an den Rand gefüllt
-        for d in stride(from: CGFloat(0.5), to: r.height / 2, by: 0.5) {
-            #expect(form.contains(CGPoint(x: seite + innen * 0.1, y: r.maxY - d)), "Lücke an der Seite, \(d) pt von unten")
-        }
-        // Zipfel ragt nach außen, die übrigen drei Ecken bleiben rund
-        #expect(form.contains(CGPoint(x: seite - innen * 2, y: r.maxY - 0.2)))
-        let gegenueber = eigen ? r.minX + 1 : r.maxX - 1
-        #expect(!form.contains(CGPoint(x: gegenueber, y: r.maxY - 1)))
-        #expect(!form.contains(CGPoint(x: gegenueber, y: r.minY + 1)))
-        #expect(!form.contains(CGPoint(x: seite + innen, y: r.minY + 1)))
+    /// Punkt 3 pt von beiden Kanten einer Ecke: liegt nur bei kleiner Ecke (6 pt) in der Form, bei großer (20 pt) außerhalb
+    private func inEcke(_ form: Path, _ r: CGRect, rechts: Bool, unten: Bool) -> Bool {
+        form.contains(CGPoint(x: rechts ? r.maxX - 3 : r.minX + 3, y: unten ? r.maxY - 3 : r.minY + 3))
     }
 
-    @Test func ohneZipfelBleibtRund() {
-        let r = CGRect(x: 0, y: 0, width: 120, height: 60)
-        let form = BlasenForm(eigen: true, zipfel: false).path(in: r)
-        #expect(!form.contains(CGPoint(x: 119, y: 59)))
-        #expect(form.boundingRect.maxX <= 120.01)
+    @Test(arguments: [true, false], [CGSize(width: 90, height: 36), CGSize(width: 248, height: 80), CGSize(width: 180, height: 300)])
+    func einzelneBlaseRundumRund(eigen: Bool, groesse: CGSize) {
+        let r = CGRect(origin: CGPoint(x: 20, y: 20), size: groesse)
+        let form = BlasenForm(eigen: eigen).path(in: r)
+        for rechts in [true, false] { for unten in [true, false] { #expect(!inEcke(form, r, rechts: rechts, unten: unten)) } }
+        // kein Zipfel: nichts ragt über den Rahmen
+        let b = form.boundingRect
+        #expect(b.minX >= r.minX - 0.01 && b.maxX <= r.maxX + 0.01 && b.minY >= r.minY - 0.01 && b.maxY <= r.maxY + 0.01)
+        #expect(form.contains(CGPoint(x: r.midX, y: r.midY)))
+    }
+
+    @Test(arguments: [true, false], [BlasenFolge(vor: false, nach: true), BlasenFolge(vor: true, nach: true), BlasenFolge(vor: true, nach: false)])
+    func folgeKleineEckenZurAbsenderseite(eigen: Bool, folge: BlasenFolge) {
+        let r = CGRect(x: 10, y: 10, width: 200, height: 80)
+        let form = BlasenForm(eigen: eigen, folge: folge).path(in: r)
+        // Seite des Absenders: eigene rechts, fremde links
+        #expect(inEcke(form, r, rechts: eigen, unten: false) == folge.vor)
+        #expect(inEcke(form, r, rechts: eigen, unten: true) == folge.nach)
+        // die andere Seite bleibt immer groß gerundet
+        #expect(!inEcke(form, r, rechts: !eigen, unten: false))
+        #expect(!inEcke(form, r, rechts: !eigen, unten: true))
     }
 }
