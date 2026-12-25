@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { meldenswert, empfaenger, stumm, inhalt, abo, bremsStufe, rate, absender, ABSENDER, schonGelesen, nachricht, MAX_NUTZLAST, aktiv, MAX_EMPF, MAX_PRO_MIN, neueReaktion, reaktionInhalt } from "../lib/push-logik.js";
+import { art, meldenswert, empfaenger, stumm, inhalt, abo, bremsStufe, rate, absender, ABSENDER, schonGelesen, nachricht, MAX_NUTZLAST, aktiv, MAX_EMPF, MAX_PRO_MIN, neueReaktion, reaktionInhalt } from "../lib/push-logik.js";
 
 const T = 1_800_000_000_000;
 test("meldenswert: normale Nachricht ja, Teile/System/alt nein", () => {
@@ -129,4 +129,18 @@ test("reaktionInhalt: Titel wie Chat, Text wie Hinweis in der App, rx = 1", () =
   assert.equal(np.body, "Hat auf deine Nachricht reagiert"); assert.equal(np.np, 1);
   const j = JSON.parse(nachricht(o));
   assert.equal(j.notification.data.rx, 1); assert.match(j.notification.navigate, /\?chat=a_b$/);
+});
+
+test("Reise, Kontakt und PDF stehen mit Namen in der Mitteilung (25.12.2026)", () => {
+  assert.equal(art({ t: "", trip: { n: "Rom" } }), "Reise · Rom");
+  assert.equal(art({ t: "", ct: { u: "x", n: "Anna" } }), "Kontakt · Anna");
+  assert.equal(art({ t: "", doc: { n: "Ticket.pdf" } }), "PDF · Ticket.pdf");
+});
+
+test("ohne Netz geschriebene Nachricht meldet sich nach dem Funkloch, alte und nachgeholte nicht (25.12.2026)", () => {
+  const j = 1e12, min = 60000;
+  assert.equal(meldenswert({ from: "a", at: j - 60 * min }, j, j - 1000), true);       // vor 1 h getippt, eben angekommen
+  assert.equal(meldenswert({ from: "a", at: j - 60 * min }, j, j - 30 * min), false);  // Ereignis verspätet nachgeholt
+  assert.equal(meldenswert({ from: "a", at: j - 60 * min }, j), false);
+  assert.equal(meldenswert({ from: "a", at: j - 48 * 60 * min }, j, j - 1000), false); // älter als ein Tag
 });
