@@ -130,8 +130,33 @@ final class PushAppDelegate: NSObject, UIApplicationDelegate, UNUserNotification
         // vor dem Ende des Starts setzen, sonst geht der Tipp auf eine Mitteilung beim Kaltstart verloren (Apple-Doku)
         UNUserNotificationCenter.current().delegate = self
         PushAntworten.anmelden()   // „Antworten“ an Chat-Mitteilungen (wie WhatsApp, Profil/PushAntworten.swift)
+        #if DEBUG
+        Self.testMitteilung()
+        #endif
         return true
     }
+
+    #if DEBUG
+    /// Nur Oberflächentests (`PushAblaufTests`): `-testpush <go> <cid oder „-“>` zeigt nach 6 s eine örtliche Mitteilung mit denselben
+    /// Angaben wie der Server. Antippen läuft bei iOS denselben Weg wie bei einer Push-Mitteilung.
+    private static func testMitteilung() {
+        let a = ProcessInfo.processInfo.arguments
+        guard let i = a.firstIndex(of: "-testpush"), i + 2 < a.count else { return }
+        let go = a[i + 1], cid = a[i + 2] == "-" ? "" : a[i + 2]
+        Task.detached { await zeigen(go: go, cid: cid) }
+    }
+
+    nonisolated private static func zeigen(go: String, cid: String) async {
+        let z = UNUserNotificationCenter.current()
+        guard (try? await z.requestAuthorization(options: [.alert, .sound])) == true else { return }
+        let c = UNMutableNotificationContent()
+        c.title = "Testmitteilung"
+        c.body = "Antippen"
+        c.userInfo = cid.isEmpty ? ["go": go] : ["go": go, "cid": cid]
+        try? await z.add(UNNotificationRequest(identifier: "test-" + UUID().uuidString, content: c,
+                                               trigger: UNTimeIntervalNotificationTrigger(timeInterval: 6, repeats: false)))
+    }
+    #endif
 
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         PushGeraet.shared.erhalten(deviceToken)
