@@ -2401,8 +2401,8 @@ await test("Chat: Nachricht zur Mitte ziehen markiert sie zum Antworten, Zitat s
   b = await box("m27"); x = b.r - 15;
   await tStart(x, b.y); for(const d of [6, 14, 30, 60]) await tMove(x - d, b.y + 1);
   ok(await rp(`var e = $("chInfo"); !!CHI && CHI.v==="rdinfo" && CHI.mid==="m27" && !e.hidden && e.getBoundingClientRect().left > innerWidth - 62 && e.getBoundingClientRect().left < innerWidth - 20 && !document.querySelector("#chMsgs .ch-lz")`), "Zweier-Chat: Nachrichteninfo folgt dem Finger nicht: "+await rp(`var e = $("chInfo"); JSON.stringify([CHI, e && e.getBoundingClientRect().left])`));
-  await tEnd(); await page.waitForTimeout(700);
-  ok(await rp(`!CHI && $("chInfo").hidden`), "Zweier-Chat: kurz gezogene Nachrichteninfo fährt nicht zurück");
+  await page.waitForTimeout(400); await tEnd(); await page.waitForTimeout(700);   // langsam: kein Schwung, nur die kurze Strecke zählt
+  ok(await rp(`!CHI && $("chInfo").hidden`), "Zweier-Chat: kurz gezogene Nachrichteninfo fährt nicht zurück: "+await rp(`var e = $("chInfo"); JSON.stringify([CHI && CHI.v, e && e.hidden, e && e.className, e && e.style.transform])`));
   b = await box("m27"); x = b.r - 15;
   await tStart(x, b.y); for(const d of [6, 14, 60, 120, 180, 230]) await tMove(x - d, b.y + 1); await tEnd(); await page.waitForTimeout(700);
   ok(await rp(`var e = $("chInfo"); !!CHI && CHI.v==="rdinfo" && e.classList.contains("on") && Math.round(e.getBoundingClientRect().left)===0 && e.textContent.indexOf("Gelesen von") > -1 && e.querySelector(".rdi-row .rdi-t").textContent===rdUhr(__lz)`), "Zweier-Chat: Nachrichteninfo mit Lesezeit bleibt nach dem Wischen nicht stehen: "+await rp(`($("chInfo") || {}).textContent`));
@@ -2411,12 +2411,14 @@ await test("Chat: Nachricht zur Mitte ziehen markiert sie zum Antworten, Zitat s
   b = await box("m28"); x = b.r - 15;
   await tStart(x, b.y); for(const d of [6, 14, 30, 60]) await tMove(x - d, b.y + 1); await tEnd(); await page.waitForTimeout(300);
   ok(await rp(`!CHI && !chRe && chOpen==="u1_u_me" && !document.querySelector("#chMsgs .ch-lz")`), "Zweier-Chat: fremde Nachricht nach links löst etwas aus");
+  // Haken bleiben an den eigenen Nachrichten, die Nachrichteninfo ersetzt sie nicht (Ferdinand 25.12.2026)
+  ok(await rp(`var t = document.querySelector("#chMsgs .ch-msg.me.tail .ch-tm .ch-rd"); !!t && t.getBoundingClientRect().width > 0`), "Zweier-Chat: Haken an eigenen Nachrichten fehlen neben der Nachrichteninfo");
   // Gruppe: eigene Nachricht nach links ziehen zieht die Nachrichteninfo als Seite von rechts herein; kurz gezogen fährt sie zurück
   await rp(`CH.byId.u1_u_me = Object.assign({}, CH.byId.u1_u_me, {grp:true}); true`);
   b = await box("m27"); x = b.r - 15;
   await tStart(x, b.y); for(const d of [6, 14, 30, 60]) await tMove(x - d, b.y + 1);
   ok(await rp(`var e = $("chInfo"); !!CHI && CHI.v==="rdinfo" && CHI.mid==="m27" && !e.hidden && e.getBoundingClientRect().left > innerWidth - 62 && e.getBoundingClientRect().left < innerWidth - 20 && !$("chMsgs").classList.contains("lz")`), "Nachrichteninfo folgt dem Finger nicht: "+await rp(`var e = $("chInfo"); JSON.stringify([CHI, e && e.getBoundingClientRect().left])`));
-  await tEnd(); await page.waitForTimeout(700);
+  await page.waitForTimeout(400); await tEnd(); await page.waitForTimeout(700);   // langsam: kein Schwung, nur die kurze Strecke zählt
   ok(await rp(`!CHI && $("chInfo").hidden`), "Kurz gezogene Nachrichteninfo fährt nicht zurück");
   b = await box("m27"); x = b.r - 15;
   await tStart(x, b.y); for(const d of [6, 14, 60, 120, 180, 230]) await tMove(x - d, b.y + 1); await tEnd(); await page.waitForTimeout(700);
@@ -13066,6 +13068,35 @@ await test("Neue Story Runde 3 (19.12.2026): Raster mit Kamera/Mediathek, Sortie
   ok(await rp(`!STED.fs && STED.ed.items.length===1 && $("stFs").hidden`), "× verwirft nicht");
   await rp(`stEdClose(true); true`);
 });
+await test("Neue Story: Person im Menü abwählen nimmt ihren Sticker vom Foto, andere Sticker bleiben, Bild wird neu gerechnet; Sticker löschen lässt die Menü-Auswahl stehen (25.12.2026)", async () => {
+  await seed();
+  await rp(`acct.user = {uid:"u_me", email:"me@test.de", emailVerified:true}; PROF = {name:"ferdinand"};
+    var mk = function(){ var o = {collection:function(){ return mk(); }, doc:function(){ return mk(); }, where:function(){ return o; }, orderBy:function(){ return o; }, limit:function(){ return o; }, onSnapshot:function(){ return function(){}; },
+      get:function(){ return Promise.resolve({docs:[], exists:false, data:function(){ return null; }}); }, set:function(){ return Promise.resolve(); }, update:function(){ return Promise.resolve(); }, delete:function(){ return Promise.resolve(); }}; return o; };
+    fbDb = Object.assign(mk(), {runTransaction:function(){ return new Promise(function(){}); }, batch:function(){ return {set:function(){}, update:function(){}, delete:function(){}, commit:function(){ return Promise.resolve(); }}; }});
+    FR.friends = [{uid:"u_anna", name:"anna"}, {uid:"u_ben", name:"ben"}];
+    var c = document.createElement("canvas"); c.width = 540; c.height = 960; var g = c.getContext("2d"); g.fillStyle = "#336699"; g.fillRect(0, 0, 540, 960);
+    stNew(); STED.img = c.toDataURL("image/jpeg", .8); STED.th = STED.img; STED.tg = ["u_anna", "u_ben"]; stRender(); sfOpen(); true`);
+  await page.waitForSelector("#stFs [data-act=sfstk]");
+  for(const n of ["anna", "ben"]){
+    await page.tap("#stFs [data-act=sfstk]"); await page.waitForSelector("#stFs .sf-stkp");
+    await page.locator("#stFs .sf-stkp button", {hasText:n}).tap(); await page.waitForTimeout(80); }
+  ok(await rp(`STED.ed.items.map(function(i){ return i.u; }).join()==="u_anna,u_ben"`), "Sticker kennt die Person nicht: "+await rp(`JSON.stringify(STED.ed.items)`));
+  await page.tap("#stFs [data-act=sfok]"); await page.waitForFunction(() => window.__rp(`!!(STED && !STED.fs && STED.out)`), null, {timeout:4000});
+  await rp(`window.__out1 = STED.out; true`);
+  // anna im Menü abwählen
+  await page.tap("#stPop [data-act=tgpick]"); await page.waitForSelector("#catPop [data-act=tgtog][data-uid=u_anna].on");
+  await page.waitForTimeout(500);
+  await page.tap("#catPop [data-act=tgtog][data-uid=u_anna]"); await page.tap("#catPop [data-act=tgsave]");
+  await page.waitForFunction(() => window.__rp(`$("catPop").hidden && !TGP`), null, {timeout:4000});
+  ok(await rp(`STED.tg.join()==="u_ben" && STED.ed.items.length===1 && STED.ed.items[0].u==="u_ben"`), "Abwählen im Menü lässt den Sticker stehen: "+await rp(`JSON.stringify([STED.tg, STED.ed.items])`));
+  ok(await rp(`!!STED.out && STED.out!==window.__out1 && $("stPop").querySelector(".sn-prev img").src===STED.out`), "Bild ohne den Sticker nicht neu gerechnet");
+  // Sticker löschen: ben wurde im Menü gewählt und bleibt markiert
+  await rp(`sfOpen(); STED.ed.items = []; true`); await page.waitForSelector("#stFs [data-act=sfok]");
+  await page.tap("#stFs [data-act=sfok]"); await page.waitForFunction(() => window.__rp(`!STED.fs`), null, {timeout:4000});
+  ok(await rp(`STED.tg.join()==="u_ben" && /ben/.test($("stPop").querySelector("[data-act=tgpick]").textContent)`), "Menü-Auswahl geht mit dem Sticker verloren");
+  await rp(`stEdClose(true); true`);
+});
 await test("Neue Story Vollbild Teil 2 (19.12.2026): Querformat mit Farbverlauf-Rand, Ausschnitt verschieben/zoomen, Drehen, Spiegeln, Licht und Filter, Zeichnen, Unscharf, Rückgängig", async () => {
   await seed();
   await rp(`(function(){ window.__sets = [];
@@ -13625,6 +13656,8 @@ await test("Chat: Sprechblasen wie WhatsApp – letzte Blase einer Gruppe mit Zi
     return {c:a.content, l:a.left, bg:a.backgroundColor, bb:getComputedStyle(b).backgroundColor, x:r.left, w:r.width}; }; return {m1:f("m1"), m2:f("m2"), m3:f("m3")}; });
   ok(z.m1.c==="none" && z.m2.c!=="none" && z.m3.c!=="none", "Zipfel nicht nur an der letzten Blase einer Gruppe: "+JSON.stringify(z));
   ok(z.m2.bg===z.m2.bb && z.m3.bg===z.m3.bb && z.m2.l==="-7px" && z.m3.l!=="-7px", "Zipfel falsche Farbe/Seite: "+JSON.stringify(z));
+  const zk = await page.evaluate(() => { const a = getComputedStyle(document.querySelector('#chMsgs .ch-msg[data-mid="m2"] .ch-bub'), "::after"); return {l:a.left, m:decodeURIComponent(a.webkitMaskImage || a.maskImage)}; });
+  ok(-parseFloat(zk.l)===+(/([\d.]+)-8\.5V0z/.exec(zk.m) || [])[1], "Zipfel endet nicht genau auf der Blasenkante (Stufe): "+JSON.stringify(zk));
   await page.waitForTimeout(700); await shot("chat-sprechblasen");
   await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
