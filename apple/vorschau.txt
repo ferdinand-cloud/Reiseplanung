@@ -56,6 +56,7 @@ planer-reisen
 chat-liste
 chat-verlauf
 chat-gruppe
+chat-emoji
 chat-info
 chat-info-gruppe
 chat-info-reisechat

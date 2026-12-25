@@ -821,6 +821,23 @@ final class ChatAblaufTests: XCTestCase {
         XCTAssertLessThan(blase.frame.midX, app.frame.midX, "Blase steht nicht links (fremd)")
     }
 
+    /// Einzelne Emojis groß ohne Blase (Ferdinand 25.12.2026): 1–3 groß und gestuft, vier oder mit Text normal
+    @MainActor func testEinzelneEmojisGross() {
+        app = XCUIApplication()
+        app.launchArguments = ["-vorschau", "chat-emoji"]
+        app.launch()
+        XCTAssertTrue(eingabe.waitForExistence(timeout: 10), "Chat öffnet nicht")
+        sleep(3)
+        bild("emoji-1-gross")
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Schön 😍")).firstMatch.exists, "Nachricht mit Text fehlt")
+        let gross = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "🥰")).firstMatch
+        XCTAssertTrue(gross.waitForExistence(timeout: 4), "großes Emoji fehlt")
+        XCTAssertGreaterThan(gross.frame.height, 70, "Emoji steht nicht groß")
+        gross.tap()
+        bild("emoji-2-angetippt")
+        XCTAssertTrue(eingabe.exists, "Antippen verlässt den Chat")
+    }
+
     /// Hochscrollen bis an den Anfang lädt ältere Nachrichten: was man gerade liest, bleibt stehen (kein Sprung)
     @MainActor func testAeltereLadenOhneSprung() {
         starten()

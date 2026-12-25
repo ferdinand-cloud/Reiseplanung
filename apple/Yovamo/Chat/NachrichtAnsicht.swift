@@ -136,7 +136,10 @@ struct NachrichtZeile: View, Equatable {
                     }
                 }
             }
-            if eine && (m.antwortAuf != nil || !m.album.isEmpty || m.sprache != nil || !m.text.isEmpty) {
+            if let e = ChatGrossEmoji.liste(m) {
+                // nur 1–3 Emojis: groß ohne Blase, bewegt (GrossEmoji.swift)
+                GrossEmojiBlase(emojis: e, nachricht: m.id, zeit: zeit, eigen: eigen, gesucht: gesucht)
+            } else if eine && (m.antwortAuf != nil || !m.album.isEmpty || m.sprache != nil || !m.text.isEmpty) {
                 inhaltsBlase
             }
             if !eine && !m.album.isEmpty { AlbumRaster(bilder: m.album, cid: cid) { aktion(.album($0)) } }

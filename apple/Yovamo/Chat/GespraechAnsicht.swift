@@ -23,6 +23,8 @@ struct GespraechAnsicht: View {
     /// ⋯-Menü im Kopf (ChatKopfMenue): Suche, Profil, Tavi, „Zu Reise hinzufügen“ (Reise teilen mit vorgewählter Einladung)
     /// Suche im Chat wie WhatsApp (ChatSuche.swift): Feld oben statt Kopf, ↑/↓ + Kalender unten
     @State private var suche = ChatSuche()
+    /// große Emojis bewegen sich einmal je Öffnen des Chats (GrossEmoji.swift)
+    @State private var grossEmojiGespielt = GrossEmojiGespielt()
     @State private var profilUid: String?
     @State private var taviOffen = false
     /// ⋯-Tafel unter dem Kopf (ChatKopfMenue.swift)
@@ -317,6 +319,7 @@ struct GespraechAnsicht: View {
         .toolbarColorScheme((e.aussehen?.schemaDunkel).map { $0 ? .dark : .light }, for: .navigationBar)
         // immer dieselbe Schließung weitergeben (neue Schließung je Neuzeichnen = jede Blase gilt als geändert)
         .environment(\.nachrichtHalten, haltenWeiche.tun)
+        .environment(\.grossEmojiGespielt, grossEmojiGespielt)
         .fullScreenCover(item: $gehalten) { h in
             haltenEbene(h, chat: c)
                 .environment(\.chatAussehen, e.aussehen ?? ChatAussehen())
