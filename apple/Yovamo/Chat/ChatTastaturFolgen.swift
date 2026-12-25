@@ -20,10 +20,15 @@ struct VerlaufUnten: Equatable {
 /// steht jetzt nicht mehr dort (SwiftUI kann eine eigene Stelle nachträglich setzen), einmal kurz ans Ende.
 @MainActor
 final class TastaturFolger {
-    private weak var sv: UIScrollView?
+    private weak var svGemeldet: UIScrollView?
+    /// Ablage der UIScrollView aus dem Verlauf (`RollFinder`): auch vor der ersten Geometrie-Meldung verfügbar
+    var flaeche: RollFlaeche?
+    private var sv: UIScrollView? { svGemeldet ?? flaeche?.scroll }
     private var aktiv = true
     /// Abstand zum Ende, zuletzt gemessen, als sich die sichtbare Höhe NICHT geändert hat (also vor der Tastatur)
     private var restRuhig: CGFloat = 0
+    /// Abstand zum Ende, zuletzt gemeldet (für den Fall ohne gefundene UIScrollView)
+    private var restJetzt: CGFloat = 0
     /// beim Öffnen der Tastatur unten gewesen → nach der Bewegung sicher ans Ende
     private var unten: Date?
     private var nachpruefen: Task<Void, Never>?
@@ -39,11 +44,12 @@ final class TastaturFolger {
 
     /// Geometrie des Verlaufs hat sich geändert (onScrollGeometryChange)
     func geaendert(_ alt: VerlaufUnten, _ neu: VerlaufUnten, sv: UIScrollView?, aktiv: Bool) {
-        self.sv = sv
+        if let sv { svGemeldet = sv }
         self.aktiv = aktiv
+        restJetzt = neu.rest
         let kleiner = alt.sichtbar - neu.sichtbar
         if abs(kleiner) < 0.5 { restRuhig = neu.rest; return }
-        guard aktiv, let sv, !sv.isTracking, kleiner > 0, alt.sichtbar > 0 else {
+        guard aktiv, let sv = sv ?? self.sv, !sv.isTracking, kleiner > 0, alt.sichtbar > 0 else {
             TastaturProtokoll.neu("g \(Int(alt.sichtbar))→\(Int(neu.sichtbar)) rest \(Int(alt.rest))→\(Int(neu.rest)) übersprungen")
             return
         }
@@ -84,7 +90,14 @@ final class TastaturFolger {
     }
 
     private func ansEndeFalls(_ wann: String) {
-        guard aktiv, let sv, !sv.isTracking else { return }
+        guard aktiv else { return }
+        // UIScrollView (noch) nicht gefunden, z. B. Chat gerade erst geöffnet: nach der gemeldeten Geometrie über SwiftUI ans Ende
+        guard let sv else {
+            TastaturProtokoll.neu("\(wann) ohne UIScrollView rest \(Int(restJetzt))")
+            if restJetzt > 2 { ansEnde?() }
+            return
+        }
+        guard !sv.isTracking else { return }
         let ende = NachUntenGleiter.ende(sv), y = sv.contentOffset.y
         TastaturProtokoll.neu("\(wann) y \(Int(y)) ende \(Int(ende))")
         guard ende - y > 2 else { return }

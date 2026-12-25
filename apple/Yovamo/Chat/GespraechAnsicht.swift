@@ -613,6 +613,7 @@ struct GespraechAnsicht: View {
         folgen(v, c: c)
         .onAppear {
             haltenWeiche.ziel = { m, r in ohneAnimation { gehalten = GehalteneNachricht(nachricht: m, rahmen: r) } }
+            tastaturFolger.flaeche = rollFlaeche
             tastaturFolger.ansEnde = { withAnimation(.smooth(duration: 0.25)) { position.scrollTo(edge: .bottom) } }
             // zweites Erscheinen ohne Verlassen = abgebrochenes Zurückwischen: stand der Verlauf unten, unten lassen
             if erschienen {
