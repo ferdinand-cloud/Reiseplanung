@@ -13068,6 +13068,35 @@ await test("Neue Story Runde 3 (19.12.2026): Raster mit Kamera/Mediathek, Sortie
   ok(await rp(`!STED.fs && STED.ed.items.length===1 && $("stFs").hidden`), "× verwirft nicht");
   await rp(`stEdClose(true); true`);
 });
+await test("Neue Story: Person im Menü abwählen nimmt ihren Sticker vom Foto, andere Sticker bleiben, Bild wird neu gerechnet; Sticker löschen lässt die Menü-Auswahl stehen (25.12.2026)", async () => {
+  await seed();
+  await rp(`acct.user = {uid:"u_me", email:"me@test.de", emailVerified:true}; PROF = {name:"ferdinand"};
+    var mk = function(){ var o = {collection:function(){ return mk(); }, doc:function(){ return mk(); }, where:function(){ return o; }, orderBy:function(){ return o; }, limit:function(){ return o; }, onSnapshot:function(){ return function(){}; },
+      get:function(){ return Promise.resolve({docs:[], exists:false, data:function(){ return null; }}); }, set:function(){ return Promise.resolve(); }, update:function(){ return Promise.resolve(); }, delete:function(){ return Promise.resolve(); }}; return o; };
+    fbDb = Object.assign(mk(), {runTransaction:function(){ return new Promise(function(){}); }, batch:function(){ return {set:function(){}, update:function(){}, delete:function(){}, commit:function(){ return Promise.resolve(); }}; }});
+    FR.friends = [{uid:"u_anna", name:"anna"}, {uid:"u_ben", name:"ben"}];
+    var c = document.createElement("canvas"); c.width = 540; c.height = 960; var g = c.getContext("2d"); g.fillStyle = "#336699"; g.fillRect(0, 0, 540, 960);
+    stNew(); STED.img = c.toDataURL("image/jpeg", .8); STED.th = STED.img; STED.tg = ["u_anna", "u_ben"]; stRender(); sfOpen(); true`);
+  await page.waitForSelector("#stFs [data-act=sfstk]");
+  for(const n of ["anna", "ben"]){
+    await page.tap("#stFs [data-act=sfstk]"); await page.waitForSelector("#stFs .sf-stkp");
+    await page.locator("#stFs .sf-stkp button", {hasText:n}).tap(); await page.waitForTimeout(80); }
+  ok(await rp(`STED.ed.items.map(function(i){ return i.u; }).join()==="u_anna,u_ben"`), "Sticker kennt die Person nicht: "+await rp(`JSON.stringify(STED.ed.items)`));
+  await page.tap("#stFs [data-act=sfok]"); await page.waitForFunction(() => window.__rp(`!!(STED && !STED.fs && STED.out)`), null, {timeout:4000});
+  await rp(`window.__out1 = STED.out; true`);
+  // anna im Menü abwählen
+  await page.tap("#stPop [data-act=tgpick]"); await page.waitForSelector("#catPop [data-act=tgtog][data-uid=u_anna].on");
+  await page.waitForTimeout(500);
+  await page.tap("#catPop [data-act=tgtog][data-uid=u_anna]"); await page.tap("#catPop [data-act=tgsave]");
+  await page.waitForFunction(() => window.__rp(`$("catPop").hidden && !TGP`), null, {timeout:4000});
+  ok(await rp(`STED.tg.join()==="u_ben" && STED.ed.items.length===1 && STED.ed.items[0].u==="u_ben"`), "Abwählen im Menü lässt den Sticker stehen: "+await rp(`JSON.stringify([STED.tg, STED.ed.items])`));
+  ok(await rp(`!!STED.out && STED.out!==window.__out1 && $("stPop").querySelector(".sn-prev img").src===STED.out`), "Bild ohne den Sticker nicht neu gerechnet");
+  // Sticker löschen: ben wurde im Menü gewählt und bleibt markiert
+  await rp(`sfOpen(); STED.ed.items = []; true`); await page.waitForSelector("#stFs [data-act=sfok]");
+  await page.tap("#stFs [data-act=sfok]"); await page.waitForFunction(() => window.__rp(`!STED.fs`), null, {timeout:4000});
+  ok(await rp(`STED.tg.join()==="u_ben" && /ben/.test($("stPop").querySelector("[data-act=tgpick]").textContent)`), "Menü-Auswahl geht mit dem Sticker verloren");
+  await rp(`stEdClose(true); true`);
+});
 await test("Neue Story Vollbild Teil 2 (19.12.2026): Querformat mit Farbverlauf-Rand, Ausschnitt verschieben/zoomen, Drehen, Spiegeln, Licht und Filter, Zeichnen, Unscharf, Rückgängig", async () => {
   await seed();
   await rp(`(function(){ window.__sets = [];
