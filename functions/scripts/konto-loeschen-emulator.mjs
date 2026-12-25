@@ -16,7 +16,7 @@ const get = async (p) => (await db.doc(p).get()).data();
 await Promise.all([
   set("profiles/me", { name: "Ich", nameLower: "ich", photo: "data:x" }), set("usernames/ich", { uid: "me" }),
   set("profiles/a", { name: "Anna", nameLower: "anna" }), set("usernames/anna", { uid: "a" }),
-  set("push/me", { off: {} }), set("push/me/subs/g1", { ep: "x" }), set("push/a/subs/g1", { ep: "y" }),
+  set("push/me", { off: {} }), set("pres/me", { t: 5, v: false }), set("pres/a", { t: 5, v: false }), set("push/me/subs/g1", { ep: "x" }), set("push/a/subs/g1", { ep: "y" }),
   // eigene Reise allein, eigene gemeinsame Reise, fremde Reise, Einladung
   set("trips/allein", { owner: "me", members: ["me"], json: "{\"x\":1}", updatedAt: 1 }), set("trips/allein/priv/data", { json: "{}" }),
   set("trips/gem", { owner: "me", members: ["me", "a"], admins: ["me"], memberEmails: { me: "ich@x.de", a: "a@x.de" }, json: "{}" }),
@@ -55,7 +55,7 @@ assert.deepEqual(einl.invites, ["b@x.de"]); assert.deepEqual(einl.viewInvites, [
 assert.equal(await da("follows/me_a"), false); assert.equal(await da("follows/a_me"), false); assert.equal(await da("follows/a_b"), true);
 assert.equal(await da("friendReqs/r1"), false);
 assert.equal(await da("fl/a/von/me"), false); assert.equal(await da("fl/a/von/b"), true); assert.equal(await da("flcfg/me"), false);
-assert.equal(await da("push/me"), false); assert.equal(await da("push/me/subs/g1"), false); assert.equal(await da("push/a/subs/g1"), true);
+assert.equal(await da("push/me"), false); assert.equal(await da("pres/me"), false); assert.equal(await da("pres/a"), true); assert.equal(await da("push/me/subs/g1"), false); assert.equal(await da("push/a/subs/g1"), true);
 // Beiträge, Abos, Ankündigungen
 assert.equal((await get("pub/me_1")).name, DELN); assert.equal((await get("pub/me_1")).n, "Café"); assert.equal((await get("pub/a_1")).name, "Anna");
 assert.equal(await da("abos/me"), false); assert.equal(await da("subs/cr/by/me"), false); assert.equal(await da("subs/cr/by/a"), true);

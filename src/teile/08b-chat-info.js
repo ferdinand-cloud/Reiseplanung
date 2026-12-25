@@ -49,7 +49,7 @@ function chiInfoHTML(){ var c = CH.byId[CHI.cid] || {id:CHI.cid, members:[]}, gr
   var cir = function(icn, label, act, on){ return "<button type=\"button\" class=\"chi-c"+(on ? " on" : "")+"\" data-act=\""+act+"\"><span>"+ic(icn)+"</span>"+esc(label)+"</button>"; };
   return "<div class=\"chi-bg"+(bg ? "" : " none")+"\""+(bg ? " style=\"--chibg:url('"+bg.replace(/'/g, "%27")+"')\"" : " style=\"--avh:"+chHue(u || CHI.cid)+"\"")+" aria-hidden=\"true\"></div>"+
     "<div class=\"chi-top\"><button type=\"button\" class=\"chi-x\" data-act=\"chiback\" aria-label=\"Zurück zum Chat\">"+ic("back")+"</button></div>"+
-    "<div class=\"chi-hd\">"+(grp ? chGrpAv(c, "chi-av") : "<span class=\"pfo-lk\""+pfoA(u)+">"+chAv(u, "chi-av")+"</span>")+"<b class=\"chi-nm\">"+esc(nm)+"</b><small>"+esc(sub)+"</small></div>"+
+    "<div class=\"chi-hd\">"+(grp ? "<span class=\"chi-gp\">"+chGrpAv(c, "chi-av")+"<button type=\"button\" class=\"chi-gpb\" data-act=\"chgrppic\" aria-label=\"Gruppenbild ändern\">"+ic("camera")+"</button></span>" : "<span class=\"pfo-lk\""+pfoA(u)+">"+chAv(u, "chi-av")+"</span>")+"<b class=\"chi-nm\">"+esc(nm)+"</b><small>"+esc(sub)+"</small></div>"+
     "<div class=\"chi-cs\">"+(rtt ? cir("map", "Karte", "chitripmap")+cir("cal", "Planer", "chitripplan") : "")+cir("search", "Suchen", "chisearch")+(grp ? "" : cir("user", "Profil", "chiprof"))+(c.trip ? "" : cir("star", "Favorit", "chifav", chFav(c)))+cir(mu ? "mute" : "bell", mu ? "Stumm" : "Stumm", "chimute", mu)+"</div>"+
     "<div class=\"chi-isl\">"+chiRow("camera", "Fotos", chiPhotos().length, "chishared", " data-tab=\"ph\"")+chiRow("pin", "Orte", chPlsList().length, "chishared", " data-tab=\"pl\"")+
       chiRow("link", "Links", chiLinks().length, "chishared", " data-tab=\"ln\"")+chiRow("cal", "Tage", chiDays().length, "chishared", " data-tab=\"dy\"")+chiRow("star", "Markierte Nachrichten", chiStarList().length, "chistar")+"</div>"+
@@ -147,18 +147,22 @@ function chiClear(del){ var me = chMe(), cid = CHI && CHI.cid, c = CH.byId[cid];
 var CHS = null;   // {q, hits:[Nachricht, neueste zuerst], i}
 /* Suche im Chat wie WhatsApp (Ferdinand 20.12.2026, IMG_3564): kein eigenes Fenster/keine Trefferliste. Oben Suchfeld + × statt Kopf,
    unten über der Tastatur ↑/↓-Kapsel (älterer/neuerer Treffer) und Kalender (zum Tag springen). Suchen-Taste springt zum neuesten Treffer. */
-function chsText(m){ return [m.t, m.poll && m.poll.q, m.poll && m.poll.o.map(function(o){ return o.t; }).join(" "), m.place && m.place.n, m.photo && m.photo.n, m.day && m.day.st.map(function(s){ return s.n; }).join(" ")].filter(Boolean).join(" · "); }
+function chsText(m){ return [m.t, m.poll && m.poll.q, m.poll && m.poll.o.map(function(o){ return o.t; }).join(" "), m.place && m.place.n, m.photo && m.photo.n, m.day && m.day.st.map(function(s){ return s.n; }).join(" "), m.doc && m.doc.n, m.ct && m.ct.n, m.trip && m.trip.n].filter(Boolean).join(" · "); }
 function chsStart(){ if(!chOpen) return; chiClose(true); CHS = {q:"", hits:[], i:-1};
   var hd = document.querySelector("#chView .ch-head"); if(!hd) return; hd.classList.add("srch");
   hd.innerHTML = "<label class=\"chs-f\">"+ic("search")+"<input type=\"text\" id=\"chsIn\" class=\"chs-in\" placeholder=\"Suchen\" aria-label=\"Im Chat suchen\" autocomplete=\"off\" autocorrect=\"off\" spellcheck=\"false\" enterkeyhint=\"search\"></label><button type=\"button\" class=\"chs-x\" data-act=\"chsx\" aria-label=\"Suche beenden\">"+ic("close")+"</button>";
   var cv = document.querySelector("#chView .ch-conv"); if(cv) cv.classList.add("chs-on");
   chsBar(); var i = $("chsIn"); if(i){ i.addEventListener("input", function(){ chsSet(i.value); });
     i.addEventListener("keydown", function(e){ if(e.key==="Enter"){ e.preventDefault(); chsBlur(i); if(CHS && CHS.hits.length) chsGo(0); } });
-    try { i.focus({preventScroll:true}); } catch(e){ i.focus(); } } }
+    try { i.focus({preventScroll:true}); } catch(e){ i.focus(); } }
+  // ältere Nachrichten vom Gerät bzw. Server dazunehmen; ein schon gewählter Treffer bleibt gewählt (Ältere kommen nur hinten dazu)
+  var cid = chOpen; chVsLoad(cid).then(function(){ if(!CHS || chOpen!==cid || !CHS.q.trim()) return; var h = CHS.hits[CHS.i], i = CHS.i, L = chsHits(CHS.q); CHS.hits = L; CHS.i = h && L[i] && L[i].id===h.id ? i : -1; chsBar(); }); }
+// Treffer im ganzen Verlauf des offenen Chats, neueste zuerst
+function chsHits(v){ var q = norm(v.trim()); return q ? chVsList(CH.byId[chOpen] || {id:chOpen}, chMsgs).filter(function(x){ return chVsHit(x, q); }).reverse() : []; }
 /* Tastatur schließen, BEVOR der Verlauf springt: chVV setzt beim Schließen die Endlage und hob den Sprung sonst wieder auf – die Suchen-Taste
    blieb am Ende des Chats stehen (25.12.2026, wie beim Zitat) */
 function chsBlur(i){ if(!i) return; try { i.blur(); } catch(x){} if(typeof chVV==="function") chVV(); }
-function chsSet(v){ if(!CHS) return; CHS.q = v; var q = norm(v.trim()); CHS.hits = q ? chiMsgs().filter(function(m){ return norm(chsText(m)).indexOf(q) > -1; }).reverse() : []; CHS.i = -1; chsMarkOff(); chsBar(); }
+function chsSet(v){ if(!CHS) return; CHS.q = v; CHS.hits = chsHits(v); CHS.i = -1; chsMarkOff(); chsBar(); }
 function chsMarkOff(){ var box = $("chMsgs"); if(!box) return; box.querySelectorAll(".ch-msg.chs-cur").forEach(function(e){ e.classList.remove("chs-cur"); });
   box.querySelectorAll("mark.ch-hl").forEach(function(k){ var p = k.parentNode; while(k.firstChild) p.insertBefore(k.firstChild, k); p.removeChild(k); p.normalize(); }); }
 /* Treffer zeigen: Rahmen um die Blase, Suchwort markieren – nur im Text, Foto, Zitat und Uhrzeit bleiben unberührt (vorher wurde der ganze
@@ -173,7 +177,7 @@ function chsBar(){ var cv = document.querySelector("#chView .ch-conv"), bar = $(
   if(!bar){ bar = document.createElement("div"); bar.id = "chsBar"; bar.className = "chs-bar";
     bar.innerHTML = "<div class=\"chs-ud\"><button type=\"button\" class=\"chs-b\" data-act=\"chsnext\" data-d=\"1\" aria-label=\"Älterer Treffer\">"+ic("up")+"</button><button type=\"button\" class=\"chs-b\" data-act=\"chsnext\" data-d=\"-1\" aria-label=\"Neuerer Treffer\">"+ic("down")+"</button></div><span class=\"chs-n\"></span>"+
       "<label class=\"chs-cal\" aria-label=\"Nach Datum suchen\">"+ic("calsrch")+"<input type=\"date\" id=\"chsDate\" tabindex=\"-1\"></label>";
-    cv.appendChild(bar); var d = bar.querySelector("#chsDate"); d.addEventListener("change", function(){ chsDay(d.value); });
+    cv.appendChild(bar); var d = bar.querySelector("#chsDate"); d.addEventListener("change", function(){ var v = d.value; if(!v) return; d.value = ""; chsDay(v); });   // danach leer: derselbe Tag springt beim zweiten Mal wieder (25.12.2026)
     // Kalender: Datumsauswahl direkt öffnen (Safari ab 16.4: showPicker), sonst wirkt der Tipp aufs unsichtbare Feld darüber
     bar.querySelector(".chs-cal").addEventListener("click", function(e){ if(e.target===d) return; e.preventDefault(); try { d.showPicker(); } catch(x){ d.focus(); d.click(); } }); }
   var n = CHS.hits.length, i = CHS.i, q = CHS.q.trim(), bs = bar.querySelectorAll(".chs-b");
@@ -187,7 +191,7 @@ document.addEventListener("click", function(e){ if(!CHS || !e.target || !e.targe
 // ↑ ohne gewählten Treffer = neuester Treffer
 function chsStep(d){ if(!CHS || !CHS.hits.length) return; chsGo(CHS.i < 0 ? 0 : CHS.i + d); }
 // Kalender: erste Nachricht ab diesem Tag (sonst die letzte davor)
-function chsDay(v){ if(!v) return; var p = v.split("-"), t = new Date(+p[0], +p[1]-1, +p[2]).getTime(), L = chiMsgs(); if(!L.length) return;
+function chsDay(v){ if(!v) return; var p = v.split("-"), t = new Date(+p[0], +p[1]-1, +p[2]).getTime(), L = chVsList(CH.byId[chOpen] || {id:chOpen}, chMsgs); if(!L.length) return;
   var m = null; for(var k = 0; k < L.length; k++){ if((L[k].at||0) >= t){ m = L[k]; break; } }
   if(!m){ m = L[L.length-1]; toast("Keine Nachrichten ab diesem Tag", false); }
   chsBlur($("chsIn")); chsMarkOff(); if(CHS) CHS.i = -1; chsBar(); chReJump(m.id); }

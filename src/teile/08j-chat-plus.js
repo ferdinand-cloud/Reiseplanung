@@ -316,14 +316,18 @@ function cxDocSend(f){ var me = acct.user && acct.user.uid, cid = chOpen; if(!me
   if(f.size > CXDOC_MAX - 1){ toast("Das PDF ist größer als 10 MB", false); return; }
   var id = "d"+Date.now().toString(36)+Math.random().toString(36).slice(2, 8), r = cxDocRef(cid, id);
   if(!r){ toast("Dokumente gehen nur mit Anmeldung und Internet", false); return; }
-  toast("PDF wird hochgeladen …", false);
-  window.rpStorage.uploadBytes(r, f, {contentType:"application/pdf", customMetadata:{by:me}}).then(function(){
-    var msg = {from:me, t:"", at:Date.now(), doc:{id:id, n:String(f.name || "Dokument.pdf").slice(0, 120), sz:f.size}};
-    return chCommit(cid, msg).catch(function(e){ chFailAdd(cid, msg, e); }); },
-    function(e){ toast("Hochladen fehlgeschlagen"+((e && e.code)==="storage/unauthorized" ? " (keine Berechtigung)" : ""), false); }); }
+  cxDocGo(cid, {from:me, t:"", at:Date.now(), doc:{id:id, n:String(f.name || "Dokument.pdf").slice(0, 120), sz:f.size}}, {f:f}); }
+/* Hochladen und schreiben, auch für „erneut senden“ (x = {f:Datei, up:1 wenn schon oben}). Solange steht die Karte mit Ladekreis im Chat wie bei
+   Fotos; scheitert es, bleibt sie mit rotem ! stehen (Ferdinand 25.12.2026) */
+function cxDocGo(cid, msg, x){ var r = cxDocRef(cid, msg.doc.id), mdoc = fbDb ? chMsgsCol(cid).doc() : null, pid = mdoc ? mdoc.id : "p-"+msg.doc.id;
+  if(!r){ chFailAdd(cid, msg, null, {doc:x}); return; }
+  (CHPEND[cid] = CHPEND[cid] || []).push(Object.assign({id:pid, pend:1}, msg)); if(chOpen===cid) renderChMsgs(true);
+  (x.up ? Promise.resolve() : window.rpStorage.uploadBytes(r, x.f, {contentType:"application/pdf", customMetadata:{by:msg.from}}).then(function(){ x.up = 1; }))
+    .then(function(){ msg.at = Date.now(); return chCommit(cid, msg, mdoc); })
+    .then(function(){ chPendDel(cid, pid); }, function(e){ chPendDel(cid, pid); chFailAdd(cid, msg, e && e.code==="storage/unauthorized" ? {code:"permission-denied"} : e, {doc:x}); }); }
 function cxSize(b){ return b >= 1048576 ? (b / 1048576).toFixed(1).replace(".", ",")+" MB" : Math.max(1, Math.round(b / 1024))+" KB"; }
 var CHDOC = {};
-function chDocCard(d, key){ return "<button type=\"button\" class=\"ch-pl ch-doc\" data-act=\"chdoc\" data-k=\""+key+"\"><span class=\"ch-doci\">"+cxIc("doc")+"<em>PDF</em></span>"+
+function chDocCard(d, key, pend){ return "<button type=\"button\" class=\"ch-pl ch-doc\" data-act=\"chdoc\" data-k=\""+key+"\"><span class=\"ch-doci\">"+cxIc("doc")+"<em>PDF</em>"+(pend ? "<span class=\"ch-up\" aria-label=\"Wird gesendet\"><i></i></span>" : "")+"</span>"+
   "<span class=\"ch-plb\"><b>"+esc(d.n || "Dokument.pdf")+"</b><small>PDF · "+cxSize(d.sz || 0)+"</small></span></button>"; }
 // Anzeige: Bereich von unten (fast Vollbild), Seiten als Bilder, nur sichtbare werden gezeichnet; Teilen-Knopf links neben × (Sichern in Dateien usw.)
 var CXPDF = {lib:null, doc:null, blob:null, n:"", io:null};
