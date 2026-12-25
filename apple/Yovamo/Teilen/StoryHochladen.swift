@@ -110,8 +110,10 @@ final class StoryHochladen {
     /// eigene Fassung für die Beispielreise im Rundgang (Beispielschutz)
     static var shared: StoryHochladen { Beispielschutz.an ? beispiel : echt }
     private static let echt = StoryHochladen(ordner: Vorschau.name == nil ? StoryHochladen.standardOrdner : nil,
-                                             weg: Vorschau.name == nil ? { try await StorySenden.senden($0, jpeg: $1, fortschritt: $2) } : StoryHochladen.vorschauWeg)
+                                             weg: Vorschau.name == nil ? StoryHochladen.serverWeg : StoryHochladen.vorschauWeg)
     private static let beispiel = StoryHochladen(ordner: nil, weg: { _, _, _ in throw Beispielschutz.Fehler() })
+
+    private static let serverWeg: Weg = { a, jpeg, fortschritt in try await StorySenden.senden(a, jpeg: jpeg, fortschritt: fortschritt) }
 
     private(set) var liste: StoryPostausgang
     /// Anteil 0…1 je Kennung
@@ -400,6 +402,14 @@ struct StoryUnterwegsKreis: View {
 
     private var fehler: Bool { auftrag.zustand == .fehler || auftrag.zustand == .abgelehnt }
 
+    private var fuellung: CGFloat {
+        switch auftrag.zustand {
+        case .fehler, .abgelehnt, .fertig: 1
+        case .wartet: 0
+        case .laeuft: CGFloat(max(0.04, anteil))
+        }
+    }
+
     static func text(_ a: StoryAuftrag) -> String {
         switch a.zustand {
         case .laeuft: "Wird geteilt"
@@ -417,7 +427,7 @@ struct StoryUnterwegsKreis: View {
             .overlay {
                 Circle().stroke(Farbe.leise.opacity(0.3), lineWidth: 2.5)
                 Circle()
-                    .trim(from: 0, to: fehler || auftrag.zustand == .fertig ? 1 : auftrag.zustand == .wartet ? 0 : max(0.04, anteil))
+                    .trim(from: 0, to: fuellung)
                     .stroke(fehler ? AnyShapeStyle(Farbe.loeschen) : AnyShapeStyle(Farbe.akzent), style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                     .animation(Bewegung.ruhig, value: anteil)

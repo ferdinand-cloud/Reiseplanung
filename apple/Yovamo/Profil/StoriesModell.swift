@@ -1,6 +1,7 @@
 import SwiftUI
 import Observation
 import FirebaseFirestore
+import YovamoKern
 
 // Zuständig: Thread „Fotos und Profil in der iPhone-App bauen“.
 // Stories wie die Web-App (09d-stories.js, Entscheidungen 07.12.2026): je Person ein Zuhörer auf `stidx/{uid}` (kleines Verzeichnis

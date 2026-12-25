@@ -8,19 +8,21 @@ import Testing
 
     @Test func doppeltippLegtNurEineAn() {
         var p = StoryPostausgang()
-        #expect(p.aufnehmen(auftrag()))
-        #expect(!p.aufnehmen(auftrag()))
+        let erster = p.aufnehmen(auftrag()), zweiter = p.aufnehmen(auftrag())
+        #expect(erster && !zweiter)
         #expect(p.auftraege.count == 1)
     }
 
     @Test func laufenderVersuchStartetNichtNochmal() {
         var p = StoryPostausgang()
         _ = p.aufnehmen(auftrag())
-        #expect(p.beginnen("s1", jetzt: 2000) == nil)
+        let nochmal = p.beginnen("s1", jetzt: 2000)
+        #expect(nochmal == nil)
         p.setzen("s1", .fehler)
         let a = p.beginnen("s1", jetzt: 2000)
         #expect(a?.id == "s1" && a?.um == 2000 && a?.ablauf == 2000 + 48 * 3_600_000)
-        #expect(p.beginnen("s1", jetzt: 3000) == nil)
+        let dritter = p.beginnen("s1", jetzt: 3000)
+        #expect(dritter == nil)
     }
 
     @Test func nachNeustartGehtEsWeiter() throws {
