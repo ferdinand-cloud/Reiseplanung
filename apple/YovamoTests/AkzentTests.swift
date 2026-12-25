@@ -1,6 +1,7 @@
 import Testing
 import SwiftUI
 import UIKit
+import YovamoKern
 @testable import Yovamo
 
 /// Akzent „Logo dunkel“ im Stil Apple-Glas (Ferdinand 19.12.2026), Werte abgestimmt mit der Web-App.
@@ -18,6 +19,14 @@ struct AkzentTests {
         #expect(hex(Farbe.akzent, dunkel: true) == 0x86B4CB)
         #expect(hex(Farbe.aufAkzent, dunkel: false) == 0xFFFFFF)
         #expect(hex(Farbe.aufAkzent, dunkel: true) == 0x10151F)
+    }
+
+    /// Eigene Chat-Blase (Standard = Akzent): im Dunkelmodus ist der Akzent hell, weiße Schrift hätte nur 2,2:1 (25.12.2026)
+    @Test func schriftAufEigenerBlase() {
+        #expect(hex(ChatAussehen().aufEigen, dunkel: false) == 0xFFFFFF)
+        #expect(hex(ChatAussehen().aufEigen, dunkel: true) == 0x10151F)
+        #expect(hex(ChatAussehen().hakenGelesen, dunkel: false) == 0xA6E1FF)
+        #expect(hex(ChatAussehen().hakenGelesen, dunkel: true) == 0x003C8F)
     }
 
     @Test func verlaufWieWeb() {

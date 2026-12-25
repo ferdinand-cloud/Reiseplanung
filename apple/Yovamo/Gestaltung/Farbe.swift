@@ -13,8 +13,8 @@ nonisolated enum Farbe {
     static let akzent = dyn(hell: akzentHex.hell, dunkel: akzentHex.dunkel)
     /// Schrift/Symbol auf gefülltem Akzent: hell weiß, dunkel fast schwarz (der helle Ton trägt keine weiße Schrift)
     static let aufAkzent = dyn(hell: 0xFFFFFF, dunkel: 0x10151F)
-    /// Gelesen-Häkchen in der eigenen Chat-Blase (Akzent): hell hellblau, dunkel tiefblau (die Blase ist dort hell)
-    static let hakenAufAkzent = dyn(hell: 0xA6E1FF, dunkel: 0x0B4F78)
+    /// Gelesen-Häkchen in der eigenen Chat-Blase (Akzent): hell hellblau, dunkel tiefblau (die Blase ist dort hell; 4,6:1, klar blau neben den dunklen Häkchen)
+    static let hakenAufAkzent = dyn(hell: 0xA6E1FF, dunkel: 0x003C8F)
     /// Verlauf einer gefüllten Akzentfläche (wie Web, abgestimmt 19.12.2026): oben Ton + 13 % Weiß, unten Ton + 13 % Schwarz
     /// (hell #5E8CA3 → #3D6B82, dunkel #96BED2 → #759DB1). Schein und Schatten legt `AkzentGlas` darüber.
     static var akzentVerlauf: LinearGradient {

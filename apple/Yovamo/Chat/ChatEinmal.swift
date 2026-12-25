@@ -123,7 +123,7 @@ struct EinmalBlase: View {
 
     private var offen: Bool { zustand == .oeffnen }
     private var vorbei: Bool { zustand == .geoeffnet || zustand == .vonAllenGeoeffnet }
-    private var farbe: Color { eigen || aussehen.hintergrund.dunkel ? .white : Farbe.text }
+    private var farbe: Color { eigen ? aussehen.aufEigen : (aussehen.hintergrund.dunkel ? .white : Farbe.text) }
 
     var body: some View {
         Button(action: tippen) {
@@ -141,7 +141,7 @@ struct EinmalBlase: View {
                     .font(.body.weight(offen ? .semibold : .regular))
                     .italic(vorbei)
                 Spacer(minLength: 12)
-                ZeitMitHaken(zeit: zeit, farbe: farbe.opacity(vorbei ? 0.5 : 0.7), gelesen: aussehen.hakenGelesen).font(.caption2.monospacedDigit())
+                ZeitMitHaken(zeit: zeit, farbe: farbe.opacity(vorbei ? 0.5 : 0.75), gelesen: aussehen.hakenGelesen).font(.caption2.monospacedDigit())
             }
             .foregroundStyle(farbe.opacity(vorbei ? 0.7 : 1))
             .padding(.horizontal, 13)

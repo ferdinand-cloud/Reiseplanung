@@ -53,7 +53,7 @@ struct GrossEmojiBlase: View {
             .accessibilityLabel(emojis.joined(separator: " "))
             .accessibilityIdentifier("chat-emoji-gross")
             // Uhrzeit und Häkchen wie in jeder Blase (ChatBlase.swift)
-            ZeitMitHaken(zeit: zeit, farbe: hell ? Color.white.opacity(0.85) : Farbe.leise, gelesen: aussehen.hakenGelesen)
+            ZeitMitHaken(zeit: zeit, farbe: eigen ? aussehen.aufEigen.opacity(0.85) : (hell ? Color.white.opacity(0.85) : Farbe.leise), gelesen: aussehen.hakenGelesen)
                 .font(.caption2.monospacedDigit())
                 .padding(.horizontal, 9)
                 .padding(.vertical, 3)

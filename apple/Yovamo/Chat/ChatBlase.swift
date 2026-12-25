@@ -57,9 +57,13 @@ struct ZeitMitHaken: View {
 
 /// App-Farbe außerhalb von ChatAussehen holen (dort verdeckt ChatAussehen.Farbe das App-enum Farbe, siehe ChatInfoSeiten)
 private var yovamoHakenAufAkzent: Color { Farbe.hakenAufAkzent }
+private var yovamoAufAkzent: Color { Farbe.aufAkzent }
 
 extension ChatAussehen {
     /// Gelesen-Häkchen auf der eigenen Blase: hellblau; die Standardblase ist im dunklen Design hell, dort tiefblau
+    /// Schrift und Symbole auf der eigenen Blase: Standardblase (Akzent) hell weiß, im Dunkelmodus fast schwarz, weil der
+    /// Akzent dort hell ist (weiß hätte nur 2,2:1); eigene Blasenfarben aus dem Chat-Design tragen weiß
+    var aufEigen: Color { blase.hex.isEmpty ? yovamoAufAkzent : .white }
     var hakenGelesen: Color { blase.hex.isEmpty ? yovamoHakenAufAkzent : Color(hex: 0xA6E1FF) }
 }
 
@@ -97,10 +101,11 @@ struct ZitatKasten: View {
     let eigen: Bool
     var vorschau: String?
     var dunkel = false
+    @Environment(\.chatAussehen) private var aussehen
 
     var body: some View {
-        let farbe: Color = eigen ? .white : Farbe.akzent
-        let schrift: Color = eigen || dunkel ? .white : Farbe.text
+        let farbe: Color = eigen ? aussehen.aufEigen : Farbe.akzent
+        let schrift: Color = eigen ? aussehen.aufEigen : (dunkel ? .white : Farbe.text)
         HStack(spacing: 0) {
             Rectangle().fill(farbe).frame(width: 4)
             VStack(alignment: .leading, spacing: 1) {
@@ -206,7 +211,7 @@ struct BlasenText: View {
             }
             .overlay(alignment: .bottomTrailing) {
                 if !zeit.isEmpty {
-                    ZeitMitHaken(zeit: zeit, farbe: farbe.opacity(0.7), gelesen: aussehen.hakenGelesen)
+                    ZeitMitHaken(zeit: zeit, farbe: farbe.opacity(0.75), gelesen: aussehen.hakenGelesen)
                         .font(.caption2.monospacedDigit())
                         .offset(y: 3)
                         .accessibilityHidden(true)
@@ -243,7 +248,7 @@ struct InhaltsBlase: View {
         let rahmen: CGFloat = zitatTitel != nil || sprache != nil ? 4 : 0
         let nurFoto = art == .nurFoto
         let fotoBuendig = art == .buendig
-        let schrift: Color = eigen || aussehen.hintergrund.dunkel ? .white : Farbe.text
+        let schrift: Color = eigen ? aussehen.aufEigen : (aussehen.hintergrund.dunkel ? .white : Farbe.text)
         let farbe: Color = eigen ? aussehen.blasenFarbe : (aussehen.hintergrund.dunkel ? Color.white.opacity(0.14) : Farbe.feld)
         let form = BlasenForm(eigen: eigen, folge: folge)
         let inhalt = BlasenStapel(abstand: fotoBuendig ? 0 : 4) {

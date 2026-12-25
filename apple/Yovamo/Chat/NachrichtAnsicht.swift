@@ -173,7 +173,7 @@ struct NachrichtZeile: View, Equatable {
             if !eine, let v = m.sprache { SprachBlase(cid: cid, nachricht: m.id, vo: v, eigen: eigen, von: m.von, name: modell.name(m.von), zeit: zeit, personen: modell.personen,
                                                                   mehr: { halten?(m, rahmenSpeicher.rahmen) }) }
             if !eine && !m.text.isEmpty {
-                BlasenText(text: m.text, zeit: zeit, farbe: eigen || aussehen.hintergrund.dunkel ? .white : Farbe.text, gross: aussehen.gross,
+                BlasenText(text: m.text, zeit: zeit, farbe: eigen ? aussehen.aufEigen : (aussehen.hintergrund.dunkel ? .white : Farbe.text), gross: aussehen.gross,
                            erwaehnt: Array(m.erwaehnungen.values))
                     .padding(.horizontal, 13)
                     .padding(.vertical, 8)
@@ -965,8 +965,8 @@ struct SprachBlase: View {
 
     var body: some View {
         let aktiv = spieler.aktuell == nachricht
-        let farbe: Color = eigen || aussehen.hintergrund.dunkel ? .white : Farbe.text
-        let welle: Color = eigen ? .white : Farbe.akzent
+        let farbe: Color = eigen ? aussehen.aufEigen : (aussehen.hintergrund.dunkel ? .white : Farbe.text)
+        let welle: Color = eigen ? aussehen.aufEigen : Farbe.akzent
         let anteil = aktiv && spieler.dauer > 0 ? min(1, spieler.zeit / spieler.dauer) : 0
         // feste Balkenzahl: jede Sprachnachricht gleich breit, Bild rechts rutscht nie über Welle und Uhrzeit (19.12.2026)
         let balken = ChatSprachWelle.angepasst(vo.welle)
@@ -1042,7 +1042,7 @@ struct SprachBlase: View {
                     .overlay(alignment: .bottomLeading) {
                         Image(systemName: "mic.fill")
                             .font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(aktiv ? Farbe.akzent : (eigen ? .white : Farbe.akzent))
+                            .foregroundStyle(aktiv ? Farbe.akzent : (eigen ? aussehen.aufEigen : Farbe.akzent))
                             .padding(3)
                             .background(eigen ? aussehen.blasenFarbe : Farbe.feld, in: .circle)
                             .offset(x: -2, y: 2)

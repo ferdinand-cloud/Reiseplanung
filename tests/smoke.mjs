@@ -20732,9 +20732,20 @@ await test("Kontrast Dunkelmodus: Schrift auf Akzent (eigene Chat-Blase, Haken, 
     chSubMsgs = function(cid){ chMsgs = (CHMC[cid] || []).slice(); renderChMsgs(true); }; openChPage(); chOpenConv("u1_u_me"); true`);
   await page.waitForFunction(() => window.__rp(`!!document.querySelector('#chMsgs .ch-msg.me .ch-bub')`), null, {timeout:4000});
   let k = await kontrast("#chMsgs .ch-msg.me .ch-bub"); ok(k >= 4.5, "Eigene Chat-Blase dunkel: "+k.toFixed(2)+":1");
+  // Uhrzeit und Häkchen in der eigenen Blase (Weiche Folge): gemalte Farbe über der Blase messen, auch halb durchsichtige
+  const aufBlase = () => rp(`(function(){ var cv = document.createElement("canvas"); cv.width = cv.height = 1; var x = cv.getContext("2d", {willReadFrequently:true});
+    function px(farben){ x.clearRect(0, 0, 1, 1); farben.forEach(function(f){ x.fillStyle = f; x.fillRect(0, 0, 1, 1); }); return x.getImageData(0, 0, 1, 1).data; }
+    function L(d){ function f(v){ v /= 255; return v <= .03928 ? v/12.92 : Math.pow((v+.055)/1.055, 2.4); } return .2126*f(d[0]) + .7152*f(d[1]) + .0722*f(d[2]); }
+    var b = document.querySelector("#chMsgs .ch-msg.me .ch-bub"), bg = getComputedStyle(b).backgroundColor, t = b.querySelector(".ch-bt"), h = t.querySelector(".ch-rd");
+    function k(el){ var a = L(px([bg, getComputedStyle(el).color])), c = L(px([bg])); return (Math.max(a, c) + .05) / (Math.min(a, c) + .05); }
+    var o = {zeit:k(t), haken:k(h)}; h.classList.add("s3"); o.gelesen = k(h); h.classList.remove("s3"); return o; })()`);
+  let ab = await aufBlase();
+  ok(ab.zeit >= 4.5 && ab.haken >= 4.5 && ab.gelesen >= 4.5, "Uhrzeit/Häkchen in der eigenen Blase dunkel zu schwach: "+JSON.stringify(ab));
   await shot("kontrast-dunkel-chat");
   await page.emulateMedia({colorScheme:"light"}); await page.waitForTimeout(200);
   ok(await rp(`getComputedStyle(document.querySelector("#chMsgs .ch-msg.me .ch-bub")).color`)==="rgb(255, 255, 255)", "Eigene Chat-Blase hell nicht mehr weiß");
+  // hell trägt der Akzent selbst mit reinem Weiß nur 4,6:1 – Uhrzeit und Häkchen (Nebenangaben, Symbole) mindestens 3:1
+  ab = await aufBlase(); ok(ab.zeit >= 3.3 && ab.haken >= 3.3 && ab.gelesen >= 3.2, "Uhrzeit/Häkchen in der eigenen Blase hell zu schwach: "+JSON.stringify(ab));
   await page.emulateMedia({colorScheme:"dark"}); await rp(`closeChPage(); accGo("s-app"); openSettings(); true`); await page.waitForTimeout(700);
   const sg = await rp(`(function(){ var b = document.querySelector('#acctPop .ag-seg button[aria-checked="true"]'); if(!b) return null; var t = getComputedStyle(b.parentNode).backgroundColor, s = getComputedStyle(b).backgroundColor; return [s, t]; })()`);
   ok(sg && sg[0]==="rgb(99, 99, 102)", "Gewähltes Feld im Umschalter (Konto › App und Karte) dunkel nicht hellgrau: "+JSON.stringify(sg));
