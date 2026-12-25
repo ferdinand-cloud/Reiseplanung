@@ -22,14 +22,20 @@ public struct StoryAuftrag: Codable, Sendable, Identifiable, Equatable {
     public enum Zustand: String, Codable, Sendable {
         /// wird gerade hochgeladen
         case laeuft
-        /// kein Netz oder App beendet: geht von selbst weiter
+        /// kein Netz oder App im Hintergrund beendet: geht von selbst weiter
         case wartet
         /// fehlgeschlagen, erneuter Versuch von Hand oder sobald wieder Netz da ist
         case fehler
         /// Server lehnt ab (Rechte): nur von Hand erneut
         case abgelehnt
+        /// die App endete mitten im Versuch, ohne vorher in den Hintergrund zu gehen (Absturz): nur von Hand erneut,
+        /// sonst könnte ein Auftrag die App bei jedem Start wieder abstürzen lassen
+        case unterbrochen
         /// beim Server angekommen
         case fertig
+
+        /// „Nicht geteilt“: die Person entscheidet (Erneut versuchen · Verwerfen)
+        public var nichtGeteilt: Bool { self == .fehler || self == .abgelehnt || self == .unterbrochen }
     }
 
     public let id: String
@@ -65,14 +71,27 @@ public struct StoryAuftrag: Codable, Sendable, Identifiable, Equatable {
 public struct StoryPostausgang: Sendable, Equatable {
     public private(set) var auftraege: [StoryAuftrag]
 
-    /// Nach dem Start: was mitten im Hochladen war, wartet wieder
+    /// Nach dem Start: `laeuft` steht nur dann noch in der Ablage, wenn die App im Vordergrund mitten im Versuch endete
+    /// (beim Wechsel in den Hintergrund legt die App `wartet` ab, siehe `ablage`)
     public init(_ gespeichert: [StoryAuftrag] = []) {
         auftraege = gespeichert.filter { $0.zustand != .fertig }.map {
             var a = $0
-            if a.zustand == .laeuft { a.zustand = .wartet }
+            if a.zustand == .laeuft { a.zustand = .unterbrochen }
             return a
         }
         .sorted { $0.um < $1.um }
+    }
+
+    /// Laufende Aufträge, wie sie auf dem Gerät stehen sollen. Im Hintergrund darf iOS die App jederzeit beenden, das ist kein Absturz.
+    public func ablage(imHintergrund: Bool) -> [StoryAuftrag] {
+        auftraege.filter { $0.zustand == .laeuft }.map { Self.ablage($0, imHintergrund: imHintergrund) }
+    }
+
+    public static func ablage(_ a: StoryAuftrag, imHintergrund: Bool) -> StoryAuftrag {
+        guard imHintergrund, a.zustand == .laeuft else { return a }
+        var b = a
+        b.zustand = .wartet
+        return b
     }
 
     /// Kennung wie Firestore: 20 Zeichen A–Z, a–z, 0–9 (Storage-Regel: [A-Za-z0-9_-])
@@ -118,7 +137,7 @@ public struct StoryPostausgang: Sendable, Equatable {
     /// Was am eigenen Kreis steht: Fehler zuerst, dann laufendes Hochladen, Warten, zuletzt eben Fertiges
     public func anzeige(ich: String) -> StoryAuftrag? {
         let l = auftraege.filter { $0.ich == ich }
-        for z in [StoryAuftrag.Zustand.abgelehnt, .fehler, .laeuft, .wartet, .fertig] {
+        for z in [StoryAuftrag.Zustand.abgelehnt, .unterbrochen, .fehler, .laeuft, .wartet, .fertig] {
             if let a = l.last(where: { $0.zustand == z }) { return a }
         }
         return nil

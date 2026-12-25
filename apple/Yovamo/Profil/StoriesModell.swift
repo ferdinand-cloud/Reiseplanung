@@ -236,7 +236,7 @@ struct StoriesLeiste: View {
 
     /// eigener Kreis, solange eine Story geteilt wird (Ferdinand 25.12.2026)
     private func unterwegsKreis(_ u: StoryAuftrag, eigene: [StoryEintrag]) -> some View {
-        let fehler = u.zustand == .fehler || u.zustand == .abgelehnt
+        let fehler = u.zustand.nichtGeteilt
         let text = StoryUnterwegsKreis.text(u)
         let anteil = StoryHochladen.shared.fortschritt[u.id] ?? 0
         return Button {
