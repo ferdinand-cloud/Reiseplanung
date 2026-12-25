@@ -12275,6 +12275,23 @@ await test("Messenger-Prüfung (25.12.2026): lange Verläufe und viele Chats –
   ok(r[0]===8 && r[1]===7, "Zuhörer nicht der Reihe nach: "+r);
   await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
+await test("Links in Nachrichten antippen (25.12.2026): http und www werden Links, Satzzeichen und E-Mail nicht, nichts wird ausgeführt", async () => {
+  await seed();
+  await rp(`window.__M = [{id:"m1", from:"u1", t:"Schau https://www.example.com/a_(b)?x=1&y=2, oder (www.yovamo.com).", at:Date.now()-60000}, {id:"m2", from:"u1", t:"mail@www.test.de www. http:// <b>https://x.de/\\"onclick=1</b>", at:Date.now()-50000}]; ${CHMOCK} openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && chMsgs.length===2`), null, {timeout:4000}); await page.waitForTimeout(700);
+  const r = await page.evaluate(() => ["m1", "m2"].map(id => { const e = document.querySelector('#chMsgs .ch-msg[data-mid="'+id+'"] .ch-bub'); return {t:e.textContent, b:e.querySelectorAll("b").length, L:[...e.querySelectorAll("a")].map(a => [a.getAttribute("href"), a.textContent, a.target, a.rel.includes("noopener"), a.attributes.length])}; }));
+  ok(JSON.stringify(r[0].L.map(x => x.slice(0, 2)))===JSON.stringify([["https://www.example.com/a_(b)?x=1&y=2", "https://www.example.com/a_(b)?x=1&y=2"], ["https://www.yovamo.com", "www.yovamo.com"]]), "Links falsch: "+JSON.stringify(r[0].L));
+  ok(r[0].t.startsWith("Schau https://www.example.com/a_(b)?x=1&y=2, oder (www.yovamo.com)."), "Text verändert: "+r[0].t);
+  ok(r[1].L.length===1 && r[1].L[0][0]==="https://x.de/" && r[1].b===0 && r[1].L[0][4]===4, "Zweite Nachricht: "+JSON.stringify(r[1]));
+  // antippen öffnet die Seite in einem neuen Fenster, der Chat bleibt; in der Auswahl zählt der Tipp für die Nachricht
+  await page.evaluate(() => { window.__auf = []; document.addEventListener("click", e => { const a = e.target.closest && e.target.closest("a.ch-lnk"); if(a){ __auf.push([a.href, e.defaultPrevented]); e.preventDefault(); } }); });
+  await page.tap('#chMsgs [data-mid="m1"] a.ch-lnk'); await page.waitForTimeout(400);
+  const a = await page.evaluate(() => __auf); ok(a.length===1 && a[0][1]===false, "Tipp auf den Link öffnet nichts: "+JSON.stringify(a));
+  ok(await rp(`chOpen==="u1_u_me"`), "Chat ist nach dem Tipp zu");
+  await rp(`chSelStart("m2", "fwd"); true`); await page.waitForTimeout(400);
+  ok(await page.evaluate(() => getComputedStyle(document.querySelector('#chMsgs a.ch-lnk')).pointerEvents)==="none", "In der Auswahl ist der Link noch antippbar");
+  await rp(`chSelEnd(); closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
+});
 await test("Messenger-Prüfung (25.12.2026): Ortskarte im Chat zeigt alle vier Knöpfe ganz, auch bei 320 px Breite", async () => {
   await seed();
   await rp(`window.__M = [{id:"m1", from:"u1", t:"", at:Date.now()-60000, place:{n:"Pantheon", c:"sight", addr:"Piazza della Rotonda", la:41.8986, lo:12.4769}}]; ${CHMOCK} openChPage("u1_u_me"); true`);
