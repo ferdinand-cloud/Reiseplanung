@@ -58,9 +58,9 @@ public struct ChatAussehen: Sendable, Hashable {
         f("foto", "Eigenes Foto"),
     ]
     public static let blasen: [Farbe] = [
-        f("", "Blau"), f("meer", "Taubenblau", "#5B8BD0"), f("indigo", "Indigo", "#6672C1"), f("petrol", "Petrol", "#3F8E92"), f("wald", "Salbei", "#6FA58A"),
-        f("oliv", "Oliv", "#7F8B4E"), f("senf", "Senf", "#BE9440"), f("sand", "Terrakotta", "#C98A5E"), f("koralle", "Koralle", "#D0705F"),
-        f("rose", "Rosé", "#C9799A"), f("abend", "Flieder", "#A97BB5"), f("pflaume", "Pflaume", "#86557F"), f("grau", "Grau", "#7C8088"), f("graphit", "Graphit", "#3A3B40"),
+        f("", "Blau"), f("meer", "Taubenblau", "#4E78B3"), f("indigo", "Indigo", "#6470BE"), f("petrol", "Petrol", "#398185"), f("wald", "Salbei", "#557F6A"),
+        f("oliv", "Oliv", "#707B45"), f("senf", "Senf", "#917131"), f("sand", "Terrakotta", "#9C6B49"), f("koralle", "Koralle", "#B15F51"),
+        f("rose", "Rosé", "#A4637E"), f("abend", "Flieder", "#8F6899"), f("pflaume", "Pflaume", "#86557F"), f("grau", "Grau", "#73767E"), f("graphit", "Graphit", "#3A3B40"),
     ]
     /// Größe des eigenen Hintergrundfotos (`CHLKMAX`)
     public static let fotoMax = 420_000

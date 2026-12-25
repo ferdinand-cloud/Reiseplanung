@@ -1,7 +1,24 @@
+import Foundation
 import Testing
 @testable import YovamoKern
 
 @Suite struct ChatAussehenTests {
+    /// Weiße Schrift muss auf jeder eigenen Blasenfarbe lesbar sein (mindestens 4,5:1; Ferdinand 25.12.2026, Wahl „Dunklerer Ton“)
+    @Test func blasenfarbenTragenWeisseSchrift() {
+        func hell(_ hex: String) -> Double {
+            let v = UInt32(hex.dropFirst(), radix: 16) ?? 0
+            func k(_ s: UInt32) -> Double {
+                let c = Double((v >> s) & 0xFF) / 255
+                return c <= 0.03928 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
+            }
+            return 0.2126 * k(16) + 0.7152 * k(8) + 0.0722 * k(0)
+        }
+        for f in ChatAussehen.blasen where !f.hex.isEmpty {
+            let kontrast = 1.05 / (hell(f.hex) + 0.05)
+            #expect(kontrast >= 4.5, "\(f.n) \(f.hex): \(kontrast)")
+        }
+    }
+
     @Test func standardUndName() {
         #expect(ChatAussehen().istStandard)
         #expect(ChatAussehen().name == "Standard")
