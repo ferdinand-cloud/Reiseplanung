@@ -60,9 +60,8 @@ struct ChatSeite: View {
                             .accessibilityLabel("Neuer Chat")
                     }
                 }
-                .alert(modell.hinweis ?? "", isPresented: Binding(get: { modell.hinweis != nil }, set: { if !$0 { modell.hinweis = nil } })) {
-                    Button("OK", role: .cancel) {}
-                }
+                // nur, wenn die Übersicht wirklich oben liegt; im offenen Chat meldet ihn der Chat selbst
+                .modifier(ChatMeldung(modell: modell, aktiv: pfad.isEmpty))
                 .profilZiele(uid: uid)
                 .sheet(isPresented: $neuerChat) {
                     NeuerChatBlatt(modell: modell) { cid in pfad = NavigationPath([ChatZiel.chat(cid)]) }
@@ -84,11 +83,13 @@ struct ChatSeite: View {
                             .environment(\.chatOeffnen) { schieben($0) }
                             .navigationTitle("Archiviert")
                             .navigationBarTitleDisplayMode(.inline)
+                            .modifier(ChatMeldung(modell: modell, aktiv: pfad.count == 1))
                     case .anfragen:
                         ChatListe(modell: modell, reisen: reisen.reisen, suche: "", archiv: false, anfragen: true)
                             .environment(\.chatOeffnen) { schieben($0) }
                             .navigationTitle("Anfragen")
                             .navigationBarTitleDisplayMode(.inline)
+                            .modifier(ChatMeldung(modell: modell, aktiv: pfad.count == 1))
                     case .einstellungen:
                         ChatEinstellungenSeite(modell: modell) { pfad.append($0) }
                     case .freundesgruppen:
@@ -660,4 +661,19 @@ struct ChatZielHuelle<Inhalt: View>: View, Equatable {
     @ViewBuilder let inhalt: ([ReiseKopf]) -> Inhalt
     var body: some View { inhalt(reisen) }
     nonisolated static func == (a: Self, b: Self) -> Bool { a.cid == b.cid && a.reisen == b.reisen }
+}
+
+/// Kurze Meldung (`ChatModell.hinweis`) dort zeigen, wo die Person gerade ist: Übersicht, offener Chat oder Foto-Vollbild.
+/// Vorher hing sie nur an der Übersicht und erschien nach Aktionen im Chat erst beim Zurückgehen (Nachtprüfung 25.12.2026).
+/// Eigener Modifier, damit eine Meldung nicht den ganzen Verlauf neu baut.
+struct ChatMeldung: ViewModifier {
+    let modell: ChatModell
+    var aktiv = true
+
+    func body(content: Content) -> some View {
+        content.alert(modell.hinweis ?? "", isPresented: Binding(get: { aktiv && modell.hinweis != nil },
+                                                                 set: { if !$0 && aktiv { modell.hinweis = nil } })) {
+            Button("OK", role: .cancel) {}
+        }
+    }
 }

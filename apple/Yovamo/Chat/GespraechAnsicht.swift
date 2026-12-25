@@ -408,6 +408,7 @@ struct GespraechAnsicht: View {
     private func blaetter<V: View>(_ v: V, c: Chat?) -> some View {
         v
         .meldenAblauf($meldung)
+        .modifier(ChatMeldung(modell: modell, aktiv: fotoAnsicht == nil))
         .photosPicker(isPresented: $fotoWahl, selection: $auswahl, maxSelectionCount: max(1, ChatSenden.albumMax - fotos.count), matching: .images)
         .sheet(isPresented: $reiseTeilen, onDismiss: { reiseEinladen = false }) {
             ReiseTeilenWahl(reisen: reisen, ich: modell.ich, chatMitglieder: c?.mitglieder ?? cid.split(separator: "_").map(String.init),
@@ -431,6 +432,7 @@ struct GespraechAnsicht: View {
                 Task {
                     do {
                         try await modell.nachrichtenWeiterleiten(w.nachrichten, aus: cid, an: u)
+                        try? await Task.sleep(for: .milliseconds(500))   // erst den Bereich schließen lassen, dann melden
                         modell.hinweis = (w.nachrichten.count == 1 ? "An " : "\(w.nachrichten.count) Nachrichten an ") + "\(modell.name(u)) weitergeleitet"
                     }
                     catch { modell.hinweis = "Weiterleiten fehlgeschlagen" }

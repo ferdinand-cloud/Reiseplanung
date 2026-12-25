@@ -257,6 +257,14 @@ final class GespraechModell {
         }
     }
 
+    /// Eine Nachricht sofort dauerhaft ablegen (auch wenn der Chat inzwischen zu ist, dann ist `g` nil)
+    static func inAblage(_ cid: String, _ id: String, _ felder: [String: Any], _ g: GespraechModell?) {
+        let f = ChatAblage.felderSicher(felder)
+        g?.ablage[id] = f
+        guard let daten = try? JSONSerialization.data(withJSONObject: [id: f]) else { return }
+        Task.detached(priority: .utility) { ChatAblage.zusammenfuehren(cid, daten: daten) }
+    }
+
     /// Gelesene Stellen der anderen beobachten (nur bei eigenen Lesebestätigungen an)
     func lesestellen(mitglieder: [String], ich: String, an: Bool) {
         guard FirebaseStart.an else { return }

@@ -345,7 +345,7 @@ final class SprachAufnahme {
                 AVEncoderAudioQualityKey: AVAudioQuality.medium.rawValue
             ])
             r.isMeteringEnabled = true
-            guard r.record(forDuration: Self.maxDauer) else { fehler = "Aufnahme ließ sich nicht starten"; return }
+            guard r.record(forDuration: Self.maxDauer) else { TonSitzung.beenden(); fehler = "Aufnahme ließ sich nicht starten"; return }
             recorder = r
             datei = url
             pegel = []
@@ -356,6 +356,7 @@ final class SprachAufnahme {
                 MainActor.assumeIsolated { self?.messen() }
             }
         } catch {
+            TonSitzung.beenden()   // sonst bliebe Musik anderer Apps stumm
             fehler = "Aufnahme ließ sich nicht starten"
         }
     }

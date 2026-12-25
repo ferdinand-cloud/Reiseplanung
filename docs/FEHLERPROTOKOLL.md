@@ -1862,3 +1862,9 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Online-Punkt und Haken in der Übersicht: Nach einem Lesefehler (z. B. Status beim Gegenüber gerade aus) blieb die Person bis zum Neustart der App ohne Status, weil der tote Horcher seinen Platz behielt. Jetzt wird er freigegeben und beim nächsten Öffnen neu verbunden; beim Kontowechsel wird alles beendet.
 - Chat-Design: Nach dem Wechsel des eigenen Hintergrundfotos blieb das alte stehen; ein nicht ladbares Foto gab keine Meldung; Foto wurde dreifach zu groß gezeichnet.
 - Neue Abstimmung: Entfernen der letzten Antwortzeile konnte abstürzen (Zugriff hinter dem Ende der Liste).
+
+## 25.12.2026 – iPhone-Chat, Nachtprüfung Teil 3 (eigene Korrekturen gegengelesen, Rest durchgesehen; am Gerät nicht nachgestellt)
+- Meldungen aus dem offenen Chat (weitergeleitet, Nachricht nicht mehr da, Einmalansicht schon geöffnet, Aufnahme nach 2 Minuten gesendet) erschienen erst beim Zurückgehen in die Übersicht. Jetzt dort, wo man gerade ist (`ChatMeldung`).
+- Entwurf: Text gesendet und den Chat innerhalb von 0,6 s verlassen → der gesendete Text blieb auf dem Gerät gespeichert und stand nach dem Neustart wieder im Feld. Test: `gesendeterTextBleibtNichtAlsEntwurf`.
+- „Für alle löschen“ bei älteren Nachrichten (vor den neuesten 100): Auf dem eigenen iPhone kam der alte Inhalt beim nächsten Öffnen aus der Ablage zurück. Jetzt wird die Ablage mitgeschrieben; lehnt der Server ab, steht die Nachricht wieder da und es gibt eine Meldung.
+- Sprachnachricht: Startete die Aufnahme nicht, blieb die Tonsitzung an (Musik anderer Apps blieb stumm). „Nicht mehr blockieren“ meldet jetzt einen Fehler.
