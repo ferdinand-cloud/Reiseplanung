@@ -319,6 +319,10 @@ service cloud.firestore {
               || exists(/databases/$(database)/documents/planIn/$(other())/items/$(request.auth.uid + '_' + request.resource.data.rq.p)));
       }
       function rqOk()    { return !chg().hasAny(['rq']) || (!('rq' in request.resource.data) && resource.data.rq.get('by', '') != request.auth.uid); }
+      // VORSCHLAG (31), wartet auf Ferdinands Freigabe: Blockiert einer den anderen, ändert niemand mehr das gemeinsame Zweier-Chat-Dokument
+      // (letzte Nachricht, Fixierung, Namen). Nachrichten selbst waren schon gesperrt. Frei bleiben: eigene Altlasten löschen, Anfrage-Merkmal
+      // entfernen und „tippt“ (typ, alle 4 s: sonst zwei Nachschlagungen je Tastendruck-Takt; die Apps zeigen es bei Blockierten nicht).
+      function blkOk()   { return chg().hasOnly(['typ', 'read', 'mute', 'clr', 'del', 'hide', 'look', 'rq']) || !blockedEither(other()); }
       function privOk()  { return ownDelOnly('mute') && ownDelOnly('clr') && ownDelOnly('del') && ownDelOnly('hide') && ownDelOnly('look'); }
       // (24) Mitglied einer Gruppe, die ich anlege oder verwalte: ich selbst oder ein Freund, und niemand von beiden hat den anderen blockiert
       // Freundschaft hier nur mit get (fehlt follows, bricht get ab = verboten): isFriendOf braucht je Richtung exists + get = 2 Aufrufe,
@@ -353,7 +357,7 @@ service cloud.firestore {
                         && grpOk(request.resource.data.members[0])
                         && grpOk(request.resource.data.members[1])
                         && grpOk(request.resource.data.members[2])));
-      allow update: if readOk() && privOk() && rqOk() && ((!isGrp() && inChat() && request.resource.data.members == resource.data.members)
+      allow update: if readOk() && privOk() && rqOk() && ((!isGrp() && inChat() && request.resource.data.members == resource.data.members && blkOk())
                     || (isTrip() && signedIn() && chg().hasOnly(['members', 'names'])
                         && request.auth.uid in mates(resource.data.trip)
                         && newM().hasOnly(mates(resource.data.trip))
