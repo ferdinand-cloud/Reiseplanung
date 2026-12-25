@@ -12173,6 +12173,12 @@ await test("Messenger-Prüfung (25.12.2026): Suche im Chat lässt Foto, Zitat un
   ok(await page.evaluate(() => { const r = document.querySelector('#chMsgs [data-mid="n20"]').getBoundingClientRect(); return r.top > 80 && r.bottom < innerHeight - 80; }), "Suchen-Taste springt nicht zum Treffer");
   await rp(`chsEnd(); closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
+await test("Messenger-Prüfung (25.12.2026): Nachricht aus dem Funkloch zählt ab dem Rausgehen (sonst bei der anderen Person sofort gelesen), Reihenfolge bleibt", async () => {
+  await seed();
+  const r = JSON.parse(await rp(`(function(){ var db0 = fbDb, L = []; fbDb = {batch:function(){ return {update:function(r, d){ L.push([r, d.at]); }, set:function(r, d, o){ L.push([r, d.at, d.last.at, d.last.t, !!o.merge]); }, commit:function(){ return Promise.resolve(); }}; }};
+    var t = Date.now(); chSpaet("c", "frisch", {from:"u_me", t:"frisch", at:t - 300}); chSpaet("c", "m1", {from:"u_me", t:"eins", at:t - 60000}); chSpaet("c", "m2", {from:"u_me", t:"zwei", at:t - 50000}); fbDb = db0; return JSON.stringify({t:t, L:L}); })()`));
+  ok(r.L.length===4 && r.L[0][0]==="m1" && r.L[2][0]==="m2" && r.L[0][1] >= r.t && r.L[2][1] > r.L[0][1] && r.L[3][1]===r.L[2][1] && r.L[3][2]===r.L[2][1] && r.L[3][3]==="zwei" && r.L[3][4], "Zeitpunkt nach Funkloch falsch: "+JSON.stringify(r));
+});
 await test("Messenger-Prüfung (25.12.2026): keine Lücke im Verlauf, Sprung zu älterer Nachricht lädt nach, Geleertes und Gelöschtes nicht auffindbar, Fixierung bleibt für andere", async () => {
   await seed();
   // Lücke: gemerkter Verlauf bis 50, Server liefert die letzten 100 ab 201
