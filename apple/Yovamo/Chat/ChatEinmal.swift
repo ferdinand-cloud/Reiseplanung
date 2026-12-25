@@ -119,6 +119,7 @@ struct EinmalBlase: View {
     let zeit: String
     let tippen: () -> Void
     @Environment(\.chatAussehen) private var aussehen
+    @Environment(\.blasenFolge) private var folge
 
     private var offen: Bool { zustand == .oeffnen }
     private var vorbei: Bool { zustand == .geoeffnet || zustand == .vonAllenGeoeffnet }
@@ -140,15 +141,15 @@ struct EinmalBlase: View {
                     .font(.body.weight(offen ? .semibold : .regular))
                     .italic(vorbei)
                 Spacer(minLength: 12)
-                Text(zeit).font(.caption2.monospacedDigit()).opacity(0.7)
+                ZeitMitHaken(zeit: zeit, farbe: farbe.opacity(vorbei ? 0.5 : 0.7), gelesen: aussehen.hakenGelesen).font(.caption2.monospacedDigit())
             }
             .foregroundStyle(farbe.opacity(vorbei ? 0.7 : 1))
             .padding(.horizontal, 13)
             .padding(.vertical, 10)
             .frame(minWidth: 170)
             .background(eigen ? aussehen.blasenFarbe : (aussehen.hintergrund.dunkel ? Color.white.opacity(0.14) : Farbe.feld),
-                        in: .rect(cornerRadius: 18))
-            .contentShape(.rect(cornerRadius: 18))
+                        in: BlasenForm(eigen: eigen, folge: folge))
+            .contentShape(BlasenForm(eigen: eigen, folge: folge))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(eigen ? "Foto zur Einmalansicht, \(ChatEinmal.blasenText(zustand))" : offen ? "Foto zur Einmalansicht öffnen" : "Foto zur Einmalansicht, geöffnet")

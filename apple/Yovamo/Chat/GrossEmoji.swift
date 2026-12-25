@@ -33,7 +33,6 @@ struct GrossEmojiBlase: View {
     let eigen: Bool
     var gesucht = false
     @Environment(\.chatAussehen) private var aussehen
-    @Environment(\.nachrichtFixiert) private var fixiert
     @Environment(\.grossEmojiGespielt) private var gespielt
     @Environment(\.accessibilityReduceMotion) private var wenigBewegung
     @State private var start = GrossEmojiStart()
@@ -53,9 +52,9 @@ struct GrossEmojiBlase: View {
             .buttonStyle(.plain)
             .accessibilityLabel(emojis.joined(separator: " "))
             .accessibilityIdentifier("chat-emoji-gross")
-            FixiertMarke.zeit(zeit, fixiert: fixiert)
+            // Uhrzeit und Häkchen wie in jeder Blase (ChatBlase.swift)
+            ZeitMitHaken(zeit: zeit, farbe: hell ? Color.white.opacity(0.85) : Farbe.leise, gelesen: aussehen.hakenGelesen)
                 .font(.caption2.monospacedDigit())
-                .foregroundStyle(hell ? Color.white.opacity(0.85) : Farbe.leise)
                 .padding(.horizontal, 9)
                 .padding(.vertical, 3)
                 .background(eigen ? aussehen.blasenFarbe : (aussehen.hintergrund.dunkel ? Color.white.opacity(0.14) : Farbe.feld), in: .capsule)
