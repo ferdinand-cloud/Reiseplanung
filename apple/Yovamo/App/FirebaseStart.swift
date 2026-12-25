@@ -3,6 +3,7 @@ import FirebaseCore
 import FirebaseAppCheck
 import FirebaseAuth
 import FirebaseFirestore
+import FirebaseStorage
 
 /// Startet Firebase nur, wenn die Konfigurationsdatei im App-Paket liegt.
 /// So baut und testet die GitHub-Action die App auch ohne diese Datei.
@@ -20,6 +21,9 @@ enum FirebaseStart {
 
     static func konfigurieren() {
         guard !bereit else { return }
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["YOVAMO_EMULATOR"] == "1" { emulatorEinrichten(); return }
+        #endif
         guard Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil else { return }
         #if DEBUG
         // Simulator und Xcode-Bauten: Debug-Anbieter. Das Token steht beim Start in der Xcode-Konsole
@@ -43,6 +47,27 @@ enum FirebaseStart {
         bereit = true
     }
 }
+
+#if DEBUG
+extension FirebaseStart {
+    static let emulatorProjekt = "demo-rp"
+
+    /// Prüfstand (25.12.2026): Schreibwege der App gegen die Firebase-Emulatoren mit den echten Regeln aus `regeln/`, ohne echtes Konto.
+    /// „demo-“-Projekte erreichen nie einen echten Server. `bereit` bleibt falsch, die App selbst benutzt Firebase also nicht;
+    /// nur Tests rufen Schreibwege direkt auf (YovamoTests/StoryEmulatorTests).
+    static func emulatorEinrichten() {
+        guard FirebaseApp.app() == nil else { return }
+        let o = FirebaseOptions(googleAppID: "1:123456789012:ios:1234567890abcdef", gcmSenderID: "123456789012")
+        o.projectID = emulatorProjekt
+        o.apiKey = "AIzaSyEmulatorEmulatorEmulatorEmulator0"
+        o.storageBucket = "\(emulatorProjekt).appspot.com"
+        FirebaseApp.configure(options: o)
+        Auth.auth().useEmulator(withHost: "127.0.0.1", port: 9099)
+        FirebaseFirestore.Firestore.firestore().useEmulator(withHost: "127.0.0.1", port: 8085)
+        FirebaseStorage.Storage.storage().useEmulator(withHost: "127.0.0.1", port: 9199)
+    }
+}
+#endif
 
 /// Wer ist angemeldet? Für Ansichten (`body` und berechnete Werte), die auch ohne eingerichtetes Firebase laufen:
 /// `Auth.auth()` stürzt ohne `GoogleService-Info.plist` ab (Vorschau und Oberflächentests auf GitHub, 25.12.2026).
