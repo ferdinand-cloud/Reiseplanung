@@ -21,9 +21,11 @@ struct TippsHolenBlatt: View {
     @State private var suche = ""
     @State private var sendet = false
     @State private var fehler: String?
+    /// schon verschickt: beim erneuten Senden nach einem Fehler bekommt niemand die Nachricht doppelt (Nachtprüfung 25.12.2026)
+    @State private var fertigAn: Set<String> = []
     private let modell = ChatModell.shared
 
-    private var freunde: [String] { FreundeModell.shared.kreis.freunde }
+    private var freunde: [String] { FreundeModell.shared.kreis.freunde.filter { !Sicherheit.shared.istBlockiert($0) } }
     private var gruppen: [Freundesgruppe] {
         let f = Set(freunde)
         return AnkuendigenModell.shared.gruppen.compactMap { g in
@@ -31,7 +33,8 @@ struct TippsHolenBlatt: View {
             return m.isEmpty ? nil : Freundesgruppe(id: g.id, name: g.name, mitglieder: m)
         }
     }
-    private var empfaenger: [String] {
+    private var empfaenger: [String] { gewaehlte.filter { !fertigAn.contains($0) } }
+    private var gewaehlte: [String] {
         switch wen {
         case .alle: return freunde
         case .gruppen: return Array(Set(gruppen.filter { gruppenWahl.contains($0.id) }.flatMap(\.mitglieder))).sorted()
@@ -166,8 +169,8 @@ struct TippsHolenBlatt: View {
         defer { sendet = false }
         var fehlt = 0
         for u in empfaenger {
-            do { _ = try await modell.ersteNachricht(an: u, text: t) } catch { fehlt += 1 }
+            do { _ = try await modell.ersteNachricht(an: u, text: t); fertigAn.insert(u) } catch { fehlt += 1 }
         }
-        if fehlt > 0 { fehler = "An \(fehlt) \(fehlt == 1 ? "Freund" : "Freunde") nicht gesendet." } else { schliessen() }
+        if fehlt > 0 { fehler = "An \(fehlt) \(fehlt == 1 ? "Freund" : "Freunde") nicht gesendet. Erneutes Senden geht nur noch dorthin." } else { schliessen() }
     }
 }

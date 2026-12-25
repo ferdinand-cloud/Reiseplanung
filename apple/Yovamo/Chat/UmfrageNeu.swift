@@ -10,6 +10,12 @@ struct UmfrageNeu: View {
     @State private var mehrere = false
     @FocusState private var fokus: Int?
 
+    /// `$antworten[i]` liest beim Entfernen der letzten Zeile noch einmal hinter dem Ende (Absturz) → mit Prüfung
+    private func antwort(_ i: Int) -> Binding<String> {
+        Binding(get: { antworten.indices.contains(i) ? antworten[i] : "" },
+                set: { if antworten.indices.contains(i) { antworten[i] = $0 } })
+    }
+
     private var ok: Bool {
         !frage.trimmingCharacters(in: .whitespaces).isEmpty && antworten.filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }.count >= 2
     }
@@ -26,7 +32,7 @@ struct UmfrageNeu: View {
                         HStack(spacing: 12) {
                             Text("\(i + 1)").font(.footnote.weight(.semibold)).foregroundStyle(Farbe.akzent)
                                 .frame(width: 24, height: 24).background(Farbe.akzent.opacity(0.12), in: Circle())
-                            TextField("Text oder Name eines Orts", text: $antworten[i])
+                            TextField("Text oder Name eines Orts", text: antwort(i))
                                 .focused($fokus, equals: i)
                         }
                     }

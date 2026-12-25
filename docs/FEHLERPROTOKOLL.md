@@ -1856,3 +1856,9 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 ## 25.12.2026 – Klicktest „Seitenwischen“ rot im Volllauf (35c8f17)
 - Ursache: kein App-Fehler. Auf dem ausgelasteten Prüfrechner kamen die Fingerbewegungen so langsam an, dass zu Recht kein Schwung gemessen wurde (mit 12-facher Bremse nachgestellt).
 - Lösung: Test schickt beide Wische mit festen Zeitstempeln.
+
+## 25.12.2026 – iPhone-Chat, Nachtprüfung Teil 2 (Durchsicht der Nebenseiten, am Gerät nicht nachgestellt)
+- „Tipps holen“: Ging die Nachricht an einen Freund nicht raus und man tippte noch einmal auf Senden, bekamen alle anderen sie doppelt. Jetzt geht sie nur noch an die, die sie nicht bekommen haben; blockierte Personen stehen nicht mehr zur Wahl.
+- Online-Punkt und Haken in der Übersicht: Nach einem Lesefehler (z. B. Status beim Gegenüber gerade aus) blieb die Person bis zum Neustart der App ohne Status, weil der tote Horcher seinen Platz behielt. Jetzt wird er freigegeben und beim nächsten Öffnen neu verbunden; beim Kontowechsel wird alles beendet.
+- Chat-Design: Nach dem Wechsel des eigenen Hintergrundfotos blieb das alte stehen; ein nicht ladbares Foto gab keine Meldung; Foto wurde dreifach zu groß gezeichnet.
+- Neue Abstimmung: Entfernen der letzten Antwortzeile konnte abstürzen (Zugriff hinter dem Ende der Liste).

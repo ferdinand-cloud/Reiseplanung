@@ -153,6 +153,8 @@ final class ChatModell {
         abgeglichen = [:]
         offenerChat = nil
         SprachSpieler.shared.stopp()
+        Online.shared.stoppen()
+        UebersichtLesen.shared.stoppen()
     }
 
     // MARK: Abfragen
