@@ -29,7 +29,7 @@ enum PushAntworten {
     /// Schritt), ohne geladene Chatliste: der Chat besteht schon (sonst gäbe es keine Mitteilung), Mitglieder bleiben.
     static func senden(cid: String, text: String) async {
         let t = ChatSenden.bereinigt(text)
-        guard !cid.isEmpty, !t.isEmpty, FirebaseStart.bereit else { return }
+        guard !cid.isEmpty, !t.isEmpty, FirebaseStart.an else { return }   // FirebaseStart.an schließt die Beispielreise aus
         if Wortfilter.anstoessig(t) { await fehler(cid: cid, grund: Wortfilter.hinweis); return }
         // iOS lässt die App im Hintergrund nur kurz laufen: Zeit erbitten, bis Firestore bestätigt hat
         let zeit = Hintergrundzeit()
