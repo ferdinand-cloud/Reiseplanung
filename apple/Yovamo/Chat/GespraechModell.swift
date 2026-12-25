@@ -344,6 +344,7 @@ final class GespraechModell {
     /// (wie Web `chSpaet`, Nachtprüfung 25.12.2026).
     private static var spaetZuletzt: Int64 = 0
     private static func spaetRaus(_ nachricht: DocumentReference, chat: DocumentReference, felder: (Int64) -> [String: Any]) {
+        guard !Beispielschutz.an else { return }
         spaetZuletzt = max(ChatLogik.jetztMs(), spaetZuletzt + 1)
         let b = Firestore.firestore().batch()
         b.updateData(["at": spaetZuletzt], forDocument: nachricht)

@@ -48,7 +48,7 @@ final class ChatHinweis {
             if erster || l.at <= alt || self.alt(l.at) || l.von == modell.ich || l.von.isEmpty { continue }
             if modell.offenerChat == c.id || modell.einstellung(c).stumm == true { continue }
             if !MitteilungsArt.an("chat") { continue }   // Fotos/Profil-Thread: Einstellungen › Mitteilungen › Chat aus (Web ntOn("chat"))
-            let text = l.text.isEmpty ? (l.foto ? (l.ort.isEmpty ? "Foto" : "Foto · \(l.ort)") : (l.ort.isEmpty ? "Neue Nachricht" : l.ort)) : l.text
+            let text = l.text.isEmpty ? (l.foto ? (l.ort.isEmpty ? "Foto" : l.ort.contains("Foto") ? l.ort : "Foto · \(l.ort)") : (l.ort.isEmpty ? "Neue Nachricht" : l.ort)) : l.text
             let e = Eintrag(cid: c.id, von: l.von, text: text, at: l.at)
             withAnimation(.spring(duration: 0.4, bounce: 0.15)) {
                 if aufgeklappt, aktuell != nil { oben = e } else { aktuell = e; aufgeklappt = false }
