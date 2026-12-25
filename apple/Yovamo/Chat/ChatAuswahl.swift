@@ -207,8 +207,17 @@ extension GespraechModell {
         let cid = self.cid
         for m in eigene {
             let dateien = ChatLoeschen.dateien(m, cid: cid)
-            msgs.document(m.id).setData(ChatLoeschen.hinweis(m)) { fehler in
-                guard fehler == nil else { return }
+            msgs.document(m.id).setData(ChatLoeschen.hinweis(m)) { [weak self] fehler in
+                guard fehler == nil else {
+                    MainActor.assumeIsolated {
+                        self?.ersetzen([m])
+                        self?.setzeText("Löschen fehlgeschlagen")
+                    }
+                    return
+                }
+                // auch in der Ablage: Nachrichten vor dem neuesten Fenster meldet der Horcher nicht, ihr alter Inhalt käme sonst
+                // beim nächsten Öffnen aus der Ablage zurück (Nachtprüfung 25.12.2026)
+                MainActor.assumeIsolated { GespraechModell.inAblage(cid, m.id, ChatLoeschen.hinweis(m), self) }
                 for p in dateien { Storage.storage().reference(withPath: p).delete { _ in } }
             }
         }

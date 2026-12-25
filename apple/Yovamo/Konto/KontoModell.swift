@@ -23,6 +23,9 @@ final class KontoModell {
         guard FirebaseStart.bereit, horcher == nil else { laedt = false; return }
         horcher = Auth.auth().addStateDidChangeListener { [weak self] _, nutzer in
             MainActor.assumeIsolated {
+                // abgemeldet: Chat-Horcher beenden und leeren – sie sterben sonst mit einem Fehler, und nach dem Anmelden mit
+                // demselben Konto kam keine Nachricht mehr an (Nachtprüfung 25.12.2026)
+                if nutzer == nil && FirebaseStart.an { ChatModell.shared.stoppen() }
                 self?.uid = nutzer?.uid
                 self?.email = nutzer?.email
                 self?.bestaetigt = nutzer?.isEmailVerified ?? true

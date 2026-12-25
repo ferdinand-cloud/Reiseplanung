@@ -27,9 +27,17 @@ final class UebersichtLesen {
                 .addSnapshotListener { [weak self] d, f in
                     MainActor.assumeIsolated {
                         self?.gelesen[cid] = f != nil ? -1 : ChatModell.ms(d?.data()?["r"])
+                        // nach einem Fehler ist der Horcher tot: freigeben, damit die nächste Änderung der Liste neu verbindet
+                        if f != nil { self?.horcher[cid]?.remove(); self?.horcher[cid] = nil }
                     }
                 }
         }
+    }
+
+    /// Abmelden/Kontowechsel
+    func stoppen() {
+        horcher.values.forEach { $0.remove() }
+        horcher = [:]; gelesen = [:]
     }
 
     func haken(_ c: Chat, modell: ChatModell) -> ChatLogik.Haken {

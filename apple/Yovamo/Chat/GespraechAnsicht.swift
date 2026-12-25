@@ -30,15 +30,11 @@ struct GespraechAnsicht: View {
     @State private var reiseEinladen = false
     @State private var neuAb: Int64?
     @State private var zeilenSpeicher = ZeilenSpeicher()
-    /// wie weit der Verlauf zum Uhrzeit-Zeigen nach links gezogen ist
-    @State private var zeitZug: CGFloat = 0
     /// gehaltene Nachricht: Halten-Ebene wie WhatsApp (NachrichtHalten.swift)
     @State private var gehalten: GehalteneNachricht?
     /// wann die Halten-Ebene zuletzt zuging (Tipps kurz danach gehören noch zum Halten)
     @State private var haltenEnde = Date.distantPast
     @State private var haltenWeiche = HaltenWeiche()
-    /// Platz für zwei Haken + Uhrzeit, an anderen Tagen mit Wochentag („Sa. 7:12“)
-    private static let zeitBreite: CGFloat = 76
     @State private var entwurfAufgabe: Task<Void, Never>?
     @State private var neuGesetzt = false
     @State private var position = ScrollPosition(idType: String.self)
@@ -75,7 +71,11 @@ struct GespraechAnsicht: View {
     /// Startwert des Schalters (Entscheidung Ferdinand 18.12.2026 offen: bis dahin aus, „Privat ist privat“)
     static let ortStandard = false
     @State private var fotosLaden = false
-    @State private var sendet = false
+    /// Text, der vor einer Bildunterschrift aus dem Plus-Bereich im Feld stand
+    @State private var entwurfDanach: String?
+    /// Chat war schon da: fehlt er jetzt, wurde ich aus der Gruppe entfernt
+    @State private var warDabei = false
+    @State private var neuGeprueft = false
     @State private var aufnahme = SprachAufnahme()
     @State private var meldung: Meldung?
     /// Uhr für „schreibt …“ (alle 2 s; statt TimelineView, siehe Absturz AsyncRenderer 13.12.)
@@ -158,7 +158,7 @@ struct GespraechAnsicht: View {
         let letzteEigene = sichtbar.last { $0.von == modell.ich && $0.system == nil && !$0.geloescht }?.id
         let verlauf = ScrollView {
             LazyVStack(spacing: 3) {
-                if g.aeltereMoeglich && !g.nachrichten.isEmpty {
+                if g.aeltereMoeglich, let erste = g.nachrichten.first, ChatLogik.aeltereSichtbar(aelteste: erste.at, geleert: e.geleert) {
                     ProgressView()
                         .padding(12)
                         // erst nachladen, wenn der Nutzer selbst gerollt hat: beim Öffnen legt der LazyVStack den Ladekreis oben
@@ -187,8 +187,16 @@ struct GespraechAnsicht: View {
                 }
                 // Fotos, die gerade hochladen: sofort sichtbar mit Ladekreis (WhatsApp, 17.12.2026)
                 ForEach(g.ausstehend) { a in ausstehendZeile(a) }
-                ForEach(g.fehlgeschlagen) { f in fehlZeile(f, c: c) }
+                ForEach(g.offeneFehlgeschlagene) { f in fehlZeile(f, c: c) }
+                // „Tippt …“ wie WhatsApp (Ferdinand 25.12.2026): drei hüpfende Punkte als letzte Blase (TipptBlase.swift)
+                if let c, !tipptGerade.isEmpty {
+                    TipptBlase(namen: c.gruppe ? tipptGerade.map(modell.name).joined(separator: ", ") : "")
+                        .padding(.top, 4)
+                        .id("tippt")
+                        .transition(.tipptBlase)
+                }
             }
+            .animation(.spring(duration: 0.32, bounce: 0.3), value: tipptGerade)
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
             .scrollTargetLayout()
@@ -206,15 +214,8 @@ struct GespraechAnsicht: View {
         // von selbst die harte Kante – über Fotos eine harte waagerechte Linie
         .scrollEdgeEffectStyle(.soft, for: .bottom)
         .overlay(alignment: .top) { KopfSchleier() }
-        // Zweier-Chat: Wischen nach links zeigt neben jeder Nachricht, wann sie gelesen bzw. zugestellt wurde
-        // (Haken + Uhrzeit, Ferdinand 19.12.2026; vorher die Sendezeit), Loslassen federt zurück.
-        // Gruppen: aus – dort öffnet die einzelne eigene Nachricht die Nachrichteninfo (InfoWischen)
-        .gesture(SeitlichZiehen(richtung: -1, aktiv: !gruppe && loeschAuswahl == nil, aenderung: { x in
-            let w = max(0, -x), s = Self.zeitBreite
-            zeitZug = w <= s ? w : s + (w - s) * 0.2
-        }, ende: { _ in
-            withAnimation(.spring(duration: 0.35, bounce: 0.15)) { zeitZug = 0 }
-        }))
+        // Wischen nach links: eigene Nachricht öffnet die Nachrichteninfo, im Zweier-Chat wie in Gruppen (InfoWischen an der Zeile;
+        // Ferdinand 25.12.2026 – ersetzt die Spalte mit Haken und Uhrzeit vom 19.12.2026)
         // Tipp in den Verlauf schließt die Tastatur wie bei WhatsApp (Ferdinand 19.12.2026). Gleichzeitig mit den Gesten der
         // Blasen (Foto öffnen, Halten …), die weiter wirken. `fokus` wird hier nur gesetzt, nie im body gelesen: sonst baute
         // jeder Fokuswechsel den ganzen Chat neu auf – genau beim ersten Tippen (Fehlerprotokoll 19.12.2026)
@@ -266,7 +267,7 @@ struct GespraechAnsicht: View {
                 ChatSucheFeld(suche: suche, finden: { sucheFinden($0, c: c) }, springen: { sucheSpringen($0) })
                     .transition(.opacity)
             }
-            if let p = c?.fixiert, !e.verborgen.contains(p.id) {
+            if let p = c?.fixiert, !e.verborgen.contains(p.id), !(p.at > 0 && p.at <= e.geleert) {
                 Button {
                     // wirkt auch, solange der Verlauf noch rollt (Ferdinand 19.12.2026, wie WhatsApp) – siehe zeigeNachricht
                     zeigeNachricht(p.id)
@@ -352,7 +353,8 @@ struct GespraechAnsicht: View {
                 // fixedSize: sonst kürzt die Leiste den Namen auf null Breite (nur das Bild blieb sichtbar, Vergleich 13.12.)
                 // Glas am Button selbst, nicht am Etikett – sonst zählt nur der Inhalt als Tippfläche (FALLEN 11)
                 Button { if modell.chat(cid) != nil { infoOffen = true } } label: {
-                    kopf(c).fixedSize()
+                    // höchstens so breit, dass Zurück und ⋯ Platz behalten (langer Gruppenname lief unter ⋯)
+                    HoechstBreite(224) { kopf(c) }
                         .padding(.leading, 4).padding(.trailing, 16)
                         .frame(height: 44)
                         .contentShape(Capsule())
@@ -403,6 +405,7 @@ struct GespraechAnsicht: View {
     private func blaetter<V: View>(_ v: V, c: Chat?) -> some View {
         v
         .meldenAblauf($meldung)
+        .modifier(ChatMeldung(modell: modell, aktiv: fotoAnsicht == nil))
         .photosPicker(isPresented: $fotoWahl, selection: $auswahl, maxSelectionCount: max(1, ChatSenden.albumMax - fotos.count), matching: .images)
         .sheet(isPresented: $reiseTeilen, onDismiss: { reiseEinladen = false }) {
             ReiseTeilenWahl(reisen: reisen, ich: modell.ich, chatMitglieder: c?.mitglieder ?? cid.split(separator: "_").map(String.init),
@@ -426,6 +429,7 @@ struct GespraechAnsicht: View {
                 Task {
                     do {
                         try await modell.nachrichtenWeiterleiten(w.nachrichten, aus: cid, an: u)
+                        try? await Task.sleep(for: .milliseconds(500))   // erst den Bereich schließen lassen, dann melden
                         modell.hinweis = (w.nachrichten.count == 1 ? "An " : "\(w.nachrichten.count) Nachrichten an ") + "\(modell.name(u)) weitergeleitet"
                     }
                     catch { modell.hinweis = "Weiterleiten fehlgeschlagen" }
@@ -454,7 +458,11 @@ struct GespraechAnsicht: View {
                     case .auswahl(let i): await fotosUebernehmen(i)
                     }
                     guard !fotos.isEmpty else { return }
-                    if !unterschrift.isEmpty { text = unterschrift }
+                    // angefangener Text bleibt erhalten und steht nach dem Senden wieder im Feld
+                    if !unterschrift.isEmpty {
+                        if !text.isEmpty { entwurfDanach = text }
+                        text = unterschrift
+                    }
                     if bearbeiten {
                         // erst nach dem Schließen des Bereichs öffnen (zwei Bereiche gleichzeitig zeigt iOS nicht)
                         try? await Task.sleep(for: .milliseconds(150))
@@ -510,7 +518,7 @@ struct GespraechAnsicht: View {
                 infoOffen = false
                 Task {
                     try? await Task.sleep(for: .milliseconds(450))
-                    withAnimation(Bewegung.bereich) { position.scrollTo(id: id, anchor: .center) }
+                    zeigeNachricht(id)
                 }
             }
             // Chat-Info › Suchen: zurück in den Chat und dort suchen (wie WhatsApp, 20.12.2026)
@@ -561,7 +569,7 @@ struct GespraechAnsicht: View {
                 alleMedien = false
                 Task {
                     try? await Task.sleep(for: .milliseconds(450))
-                    withAnimation(Bewegung.bereich) { position.scrollTo(id: id, anchor: .center) }
+                    zeigeNachricht(id)
                 }
             }
         }
@@ -604,7 +612,8 @@ struct GespraechAnsicht: View {
             LetzteLage.merken { $0.chat = id }
             sicherheit.starten(uid: modell.ich)
             g.starten()
-            if let c, modell.ungelesen(c) { neuAb = modell.gelesenBis(c) }
+            neuGeprueft = false
+            neuMarkieren(spaet: false)
             if infoBeimStart && !neuGesetzt && modell.chat(cid) != nil { infoOffen = true }
             // Entwurf je Chat zurückholen (chDrLoad)
             if let d = modell.entwuerfe[cid] {
@@ -625,8 +634,15 @@ struct GespraechAnsicht: View {
             g.stoppen()
             // Sprachnachricht läuft weiter; oben erscheint die Leiste (SprachLeiste in ChatHinweis.swift, Ferdinand 14.12.2026)
         }
-        .onChange(of: c?.letzte?.at) { lesen() }
-        .onChange(of: phase) { if phase == .active { lesen() } else { g.tippenStopp(ich: modell.ich) } }
+        .onChange(of: c?.letzte?.at) { neuMarkieren(); lesen() }
+        .onChange(of: modell.gelesenDa) { neuMarkieren(); lesen() }
+        // Chat ist da (Kaltstart, neuer Chat): Verlauf laden, falls der erste Versuch scheiterte
+        .onChange(of: modell.chat(cid) != nil, initial: true) { _, da in if da { warDabei = true; g.starten() } }
+        .onChange(of: aufnahme.vonSelbstBeendet) {
+            spracheSenden(chat)
+            modell.hinweis = "Höchstens 2 Minuten – Sprachnachricht gesendet"
+        }
+        .onChange(of: phase) { if phase == .active { g.starten(); lesen() } else { g.tippenStopp(ich: modell.ich) } }
         .onChange(of: auswahl) { Task { await fotosUebernehmen(auswahl) } }
         .task(id: "\(c?.mitglieder.joined() ?? "")|\(modell.lesebestaetigungAn)") {
             g.lesestellen(mitglieder: c?.mitglieder ?? cid.split(separator: "_").map(String.init),
@@ -634,14 +650,47 @@ struct GespraechAnsicht: View {
         }
     }
 
-    /// Treffer der Suche: ältere Seiten nachladen, bis die Nachricht da ist (höchstens 10), dann mittig zeigen
-    private func zuNachricht(_ mid: String) async {
-        var n = 0
-        while !g.nachrichten.contains(where: { $0.id == mid }) && g.aeltereMoeglich && n < 10 {
+    /// Linie „Neue Nachrichten“ einmal je Öffnen setzen – erst wenn Chat und eigene Lesestelle geladen sind (Kaltstart über eine
+    /// Mitteilung: vorher keine Linie bzw. ganz oben)
+    private func neuMarkieren(spaet: Bool = true) {
+        guard !neuGeprueft, modell.gelesenDa || !FirebaseStart.an, let c = modell.chat(cid) else { return }
+        neuGeprueft = true
+        guard modell.ungelesen(c) else { return }
+        neuAb = modell.gelesenBis(c)
+        // Verlauf stand schon: jetzt noch zur Linie, solange niemand selbst gerollt hat
+        guard spaet, neuGesetzt, springeZu == nil, !selbstGerollt else { return }
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(60))
+            position.scrollTo(id: "neu", anchor: .top)
+        }
+    }
+
+    /// Ältere Seiten nachladen, bis die Nachricht im Verlauf steht (höchstens 10). false = nicht (mehr) da, dann mit Hinweis
+    private func zielLaden(_ id: String) async -> Bool {
+        let e = modell.chat(cid).map { modell.einstellung($0) } ?? ChatEinstellung()
+        var n = 0, warten = 0
+        while g.nachricht(id) == nil && n < 10 && !Task.isCancelled {
+            // lädt schon (Ladekreis oben): darauf warten, nicht als Versuch zählen
+            if g.laedtAeltere, warten < 100 {
+                warten += 1
+                try? await Task.sleep(for: .milliseconds(100))
+                continue
+            }
+            guard g.aeltereMoeglich, let erste = g.nachrichten.first,
+                  ChatLogik.aeltereSichtbar(aelteste: erste.at, geleert: e.geleert) else { break }
             await g.aeltereLaden()
             n += 1
             try? await Task.sleep(for: .milliseconds(100))
         }
+        if Task.isCancelled { return false }
+        if let m = g.nachricht(id), !e.verborgen.contains(id), !(e.geleert > 0 && m.at <= e.geleert) { return true }
+        modell.hinweis = "Die Nachricht ist nicht mehr im Verlauf"
+        return false
+    }
+
+    /// Treffer der Suche: nachladen, bis die Nachricht da ist, dann mittig zeigen
+    private func zuNachricht(_ mid: String) async {
+        guard await zielLaden(mid) else { return }
         try? await Task.sleep(for: .milliseconds(150))
         withAnimation(.smooth(duration: 0.35)) { position.scrollTo(id: mid, anchor: .center) }
     }
@@ -742,13 +791,7 @@ struct GespraechAnsicht: View {
         }
         untenAufgabe = Task { @MainActor in
             // Ziel noch nicht im Verlauf (ältere Nachricht aus der Reserve/vom Server, z. B. Suche, fixierte Nachricht): erst nachladen
-            var n = 0
-            while !g.nachrichten.contains(where: { $0.id == id }) && g.aeltereMoeglich && n < 10 {
-                await g.aeltereLaden()
-                n += 1
-                try? await Task.sleep(for: .milliseconds(100))
-                if Task.isCancelled { return }
-            }
+            guard await zielLaden(id) else { return }
             let start = ContinuousClock.now
             while rollPhase.wert != .idle && ContinuousClock.now - start < .milliseconds(300) {
                 try? await Task.sleep(for: .milliseconds(16))
@@ -834,6 +877,10 @@ struct GespraechAnsicht: View {
             modell.entwurf(cid, text: text, antwort: antwort?.id)
         }
         .onChange(of: g.nachrichten.count) { entwurfAntwortSetzen() }
+        // „Tippt …“-Blase erscheint: stand man unten, bleibt sie im Bild (wie Web chTypUpd atEnd)
+        .onChange(of: tipptGerade.isEmpty) { _, leer in
+            if !leer && letzteSichtbar { withAnimation(.smooth(duration: 0.3)) { position.scrollTo(edge: .bottom) } }
+        }
         .onChange(of: g.laedt) {
             // beim Öffnen zur ersten ungelesenen Nachricht springen (Trennlinie direkt unter dem Kopf)
             guard !g.laedt, !neuGesetzt else { return }
@@ -917,13 +964,15 @@ struct GespraechAnsicht: View {
     }
 
     private func sperrText(_ c: Chat?) -> String {
-        guard let c else { return "Chat wird geladen …" }
+        guard let c else { return warDabei ? "Du bist nicht mehr in dieser Gruppe" : "Chat wird geladen …" }
+        if c.gruppe { return "Du bist nicht mehr in dieser Gruppe" }
         if !c.gruppe, sicherheit.istBlockiert(c.partner(ich: modell.ich)) { return "Du hast diese Person blockiert" }
         return "Dieses Konto wurde gelöscht"
     }
 
     private func lesen() {
-        guard phase == .active else { return }
+        // erst mit geladener Lesestelle, sonst fehlt danach die Linie „Neue Nachrichten“
+        guard phase == .active, modell.gelesenDa || !FirebaseStart.an else { return }
         modell.alsGelesen(cid)
     }
 
@@ -954,6 +1003,11 @@ struct GespraechAnsicht: View {
                 .padding(.bottom, 6)
         } else {
             VStack(spacing: 6) {
+                if let f = g.fehler, modell.chat(cid) != nil {
+                    Button { g.starten() } label: { Text(f + " Erneut laden").font(.caption).foregroundStyle(Farbe.loeschen) }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("chat-erneut-laden")
+                }
                 if let f = g.sendeFehler {
                     Text(f).font(.caption).foregroundStyle(Farbe.loeschen)
                 }
@@ -1034,7 +1088,7 @@ struct GespraechAnsicht: View {
                 if aufnahme.laeuft {
                     aufnahmeLeiste(c)
                 } else {
-                EingabeZeile(eingabe: eingabeText, fokus: $fokus, hatFotos: !fotos.isEmpty, einmal: einmal && fotos.count == 1, sendet: sendet,
+                EingabeZeile(eingabe: eingabeText, fokus: $fokus, hatFotos: !fotos.isEmpty, einmal: einmal && fotos.count == 1, sendet: fotosLaden,
                              plus: { fokus = false; plusOffen = true },
                              aufnehmen: { Task { await aufnahme.starten() } },
                              senden: { senden(c) },
@@ -1055,7 +1109,10 @@ struct GespraechAnsicht: View {
         Task {
             var neu: [EntwurfFoto] = []
             for f in alt {
-                if let d = f.original, let n = await EntwurfFoto.vorbereiten(d, hd: hd) { neu.append(n) } else { neu.append(f) }
+                var n: EntwurfFoto?
+                if let d = f.original { n = await EntwurfFoto.vorbereiten(d, hd: hd) }
+                // währenddessen entfernte Fotos nicht zurückholen
+                if fotos.contains(where: { $0.id == f.id }) { neu.append(n ?? f) }
             }
             fotos = neu
             fotosLaden = false
@@ -1063,7 +1120,8 @@ struct GespraechAnsicht: View {
     }
 
     private func senden(_ c: Chat?) {
-        guard let c, !sendet else { return }
+        // Fotos werden noch vorbereitet (HD umgeschaltet): sonst gingen sie danach ein zweites Mal in den Entwurf
+        guard let c, !fotosLaden else { return }
         let t = text
         if Wortfilter.anstoessig(t) { g.setzeText(Wortfilter.hinweis); return }
         // Antworten nimmt eine Anfrage an (Web chSend → anRqAccept quiet)
@@ -1083,12 +1141,20 @@ struct GespraechAnsicht: View {
             let mein = modell.personen.personen[modell.ich]?.name ?? ""
             let pn = partner.isEmpty ? "" : modell.name(partner)
             Task {
-                _ = await g.einmalSenden(f, antwortAuf: a, ich: modell.ich, meinName: mein, partner: partner, partnerName: pn)
+                let ok = await g.einmalSenden(f, antwortAuf: a, ich: modell.ich, meinName: mein, partner: partner, partnerName: pn)
+                if !ok && fotos.isEmpty {
+                    // nicht gesendet: Foto wieder in den Entwurf (sonst wäre es verloren), Schalter „1“ bleibt an
+                    fotos = [f]
+                    einmal = true
+                    if antwort == nil { antwort = a }
+                    return
+                }
                 withAnimation(.smooth(duration: 0.3)) { position.scrollTo(edge: .bottom) }
             }
             return
         }
-        text = ""
+        text = entwurfDanach ?? ""
+        entwurfDanach = nil
         antwort = nil
         fotos = []
         hd = false
@@ -1117,8 +1183,9 @@ struct GespraechAnsicht: View {
 
     /// Nicht gesendete Nachricht erneut senden (chRetry)
     private func erneutSenden(_ f: GespraechModell.Fehlgeschlagen, c: Chat?) {
-        guard let c else { return }
+        guard let c, !f.laeuft else { return }
         g.fehlgeschlagen.removeAll { $0.id == f.id }
+        if let ton = f.ton { tonSenden(ton, antwortAuf: f.antwortAuf, c: c); return }
         let partner = c.partner(ich: modell.ich)
         let mein = modell.personen.personen[modell.ich]?.name ?? ""
         let pn = partner.isEmpty ? "" : modell.name(partner)
@@ -1132,17 +1199,28 @@ struct GespraechAnsicht: View {
         HStack(alignment: .bottom, spacing: 6) {
             Spacer(minLength: 60)
             VStack(alignment: .trailing, spacing: 3) {
-                Text(f.text)
+                Group {
+                    if let ton = f.ton {
+                        Label("Sprachnachricht · " + ChatSenden.dauerText(ton.dauer), systemImage: "mic.fill")
+                    } else {
+                        Text(f.text)
+                    }
+                }
                     .font(.system(size: 16))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 13)
                     .padding(.vertical, 8)
                     .background(Farbe.akzent.opacity(0.45), in: .rect(cornerRadius: 18))
-                Text("Nicht gesendet").font(.caption2).foregroundStyle(Farbe.loeschen)
+                Text(f.laeuft ? "Wird gesendet …" : "Nicht gesendet").font(.caption2).foregroundStyle(f.laeuft ? Farbe.leise : Farbe.loeschen)
             }
-            Menu {
+            if f.laeuft {
+                ProgressView().controlSize(.small).padding(.bottom, 20)
+            } else { Menu {
                 Button("Erneut senden", systemImage: "arrow.clockwise") { erneutSenden(f, c: c) }
-                Button("Löschen", systemImage: "trash", role: .destructive) { g.fehlgeschlagen.removeAll { $0.id == f.id } }
+                Button("Löschen", systemImage: "trash", role: .destructive) {
+                    g.fehlgeschlagen.removeAll { $0.id == f.id }
+                    if let ton = f.ton { try? FileManager.default.removeItem(at: ton.datei) }
+                }
             } label: {
                 Image(systemName: "exclamationmark.circle.fill")
                     .font(.system(size: 20))
@@ -1152,6 +1230,7 @@ struct GespraechAnsicht: View {
             }
             .accessibilityLabel("Nicht gesendet – antippen sendet erneut")
             .padding(.bottom, 20)
+            }
         }
         .padding(.top, 4)
     }
@@ -1260,16 +1339,35 @@ struct GespraechAnsicht: View {
         guard let c, let r = aufnahme.beenden(behalten: true) else { return }
         let a = antwort
         antwort = nil
+        tonSenden(.init(datei: r.datei, dauer: r.dauer, welle: r.welle), antwortAuf: a, c: c)
+    }
+
+    /// Sprachnachricht hochladen: steht sofort als Blase da, Schreiben bleibt frei; scheitert es, bleibt sie mit „!“ zum erneuten Senden
+    private func tonSenden(_ ton: GespraechModell.Fehlgeschlagen.Ton, antwortAuf a: ChatNachricht?, c: Chat) {
+        guard FirebaseStart.an else { return }
+        let id = g.msgs.document().documentID
+        withAnimation(.smooth(duration: 0.25)) {
+            g.fehlgeschlagen.append(.init(id: id, text: "", antwortAuf: a, at: ChatLogik.jetztMs(), ton: ton, laeuft: true))
+        }
         let partner = c.partner(ich: modell.ich)
         let mein = modell.personen.personen[modell.ich]?.name ?? ""
         let pn = partner.isEmpty ? "" : modell.name(partner)
         withAnimation(.smooth(duration: 0.3)) { position.scrollTo(edge: .bottom) }
         Task {
-            sendet = true
-            _ = await g.spracheSenden(datei: r.datei, dauer: r.dauer, welle: r.welle, antwortAuf: a, ich: modell.ich,
-                                      meinName: mein, partner: partner, partnerName: pn)
-            sendet = false
+            let ok = await g.spracheSenden(kennung: id, datei: ton.datei, dauer: ton.dauer, welle: ton.welle, antwortAuf: a, ich: modell.ich,
+                                           meinName: mein, partner: partner, partnerName: pn)
+            if ok {
+                g.fehlgeschlagen.removeAll { $0.id == id }
+            } else if let i = g.fehlgeschlagen.firstIndex(where: { $0.id == id }) {
+                g.fehlgeschlagen[i].laeuft = false
+            }
         }
+    }
+
+    /// wer gerade schreibt (ohne mich), neu berechnet mit der Uhr `uhr` (Blase im Verlauf und Zeile im Kopf)
+    private var tipptGerade: [String] {
+        guard let c = modell.chat(cid) else { return [] }
+        return ChatLogik.tippen(c, ich: modell.ich, jetzt: ChatLogik.jetztMs(uhr))
     }
 
     @ViewBuilder
@@ -1401,24 +1499,11 @@ struct GespraechAnsicht: View {
                 gesucht: suche.aktuell == m.id
             )
             .equatable()
-            // Antworten = jede Nachricht nach rechts ziehen (Apple); nach links gehört zum Uhrzeit-Zeigen
+            // Antworten = jede Nachricht nach rechts ziehen (Apple)
             .modifier(AntwortWischen(eigen: false, aktiv: kannSchreiben(c) && m.system == nil) { handeln(.antworten, m) })
-            // Gruppen: eigene Nachricht nach links ziehen öffnet die Nachrichteninfo
-            .modifier(InfoWischen(aktiv: (c?.gruppe ?? false) && eigen && m.system == nil) { handeln(.info, m) })
-            .offset(x: eigen ? -zeitZug : 0)
+            // eigene Nachricht nach links ziehen öffnet die Nachrichteninfo – in Gruppen und im Zweier-Chat (Ferdinand 25.12.2026)
+            .modifier(InfoWischen(aktiv: eigen && m.system == nil && loeschAuswahl == nil) { handeln(.info, m) })
             .opacity(gehalten?.id == m.id ? 0 : 1)
-            .overlay(alignment: .trailing) {
-                if zeitZug > 0, let c {
-                    LesemarkeAnsicht(marke: ChatLogik.lesemarke(m, chat: c, ich: modell.ich, gelesenVon: g.gelesenVon,
-                                                                lesezeiten: g.lesezeiten, lesebestaetigungAn: modell.lesebestaetigungAn,
-                                                                nachrichten: g.nachrichten),
-                                     gesendet: m.at)
-                        .fixedSize()
-                        .offset(x: Self.zeitBreite - zeitZug)
-                        .opacity(Double(min(1, zeitZug / Self.zeitBreite)))
-                        .accessibilityHidden(true)
-                }
-            }
     }
 
     /// Was die Fotoansicht dem Chat überlässt; sie ist dann schon zu (kurz warten, bis das Vollbild weg ist)
@@ -1437,7 +1522,7 @@ struct GespraechAnsicht: View {
                 antwort = m
                 fokus = true
             case .zurNachricht(let id):
-                withAnimation(Bewegung.bereich) { position.scrollTo(id: id, anchor: .center) }
+                zeigeNachricht(id)
             case .alleMedien:
                 alleMedien = true
             case .karte(let t):
@@ -1507,7 +1592,7 @@ struct GespraechAnsicht: View {
         case .melden:
             meldung = .nachricht(chat: cid, id: m.id, von: m.von, name: modell.name(m.von), text: m.kurztext)
         case .zitat(let id):
-            withAnimation(.smooth(duration: 0.35)) { position.scrollTo(id: id, anchor: .center) }
+            zeigeNachricht(id)   // lädt ältere nach, wenn die zitierte Nachricht noch nicht im Verlauf steht
         case .einmal:
             guard gehalten == nil, Date().timeIntervalSince(haltenEnde) > 0.6, let e = m.einmal else { return }
             if m.von == modell.ich { modell.hinweis = "Dein Foto zur Einmalansicht kannst du selbst nicht öffnen"; return }
@@ -1515,6 +1600,23 @@ struct GespraechAnsicht: View {
             fokus = false
             einmalAnsicht = m
         }
+    }
+}
+
+/// Inhalt in seiner natürlichen Breite, höchstens `max` (dann kürzt der Text). `.fixedSize().frame(maxWidth:)` kürzt nicht,
+/// und ohne feste Breite drückt die Kopfleiste den Namen auf null (Vergleich 13.12.)
+struct HoechstBreite: Layout {
+    let max: CGFloat
+    init(_ max: CGFloat) { self.max = max }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let s = subviews.first else { return .zero }
+        let ideal = s.sizeThatFits(.unspecified)
+        return ideal.width <= max ? ideal : s.sizeThatFits(ProposedViewSize(width: max, height: nil))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
     }
 }
 

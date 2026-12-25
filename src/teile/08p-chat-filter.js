@@ -17,7 +17,8 @@ function chFlName(){ if(CHFL==="fav") return "Favoriten"; var g = chFlGroup(); r
 function chCapOk(c, k){ return k==="unr" ? chUnread(c) : k==="grp" ? !!c.grp && !c.trip : k==="trip" ? !!c.trip : true; }
 function chListOk(c, l){ if(!l) return true; if(l==="fav") return chFav(c);
   var g = l.indexOf("g:")===0 ? fgGet(l.slice(2)) : null; if(!g || c.grp) return false; return fgMem(g).indexOf(chOther(c)) > -1; }
-function chFiltOn(){ return CHFC!=="alle" || !!CHFL; }
+function chFiltOn(){ if(CHFL.indexOf("g:")===0 && !chFlGroup()) CHFL = "";   // Gruppe inzwischen gelöscht: sonst leere Übersicht ohne sichtbaren Filter
+  return CHFC!=="alle" || !!CHFL; }
 function chFiltList(){ return CH.list.filter(function(c){ return !chDelHid(c) && chCapOk(c, CHFC) && chListOk(c, CHFL); })
   .sort(function(a, b){ return ((b.last||{}).at || b.at || 0) - ((a.last||{}).at || a.at || 0); }); }
 // Filter zurücksetzen (Reiter „Chats“ erneut antippen, Seite neu öffnen)

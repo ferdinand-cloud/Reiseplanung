@@ -265,6 +265,14 @@ struct ChatTests {
         #expect(fremd.tippt == [du: 99])
     }
 
+    /// „Tippt …“-Blase (25.12.2026): nur andere, nur 7 s nach dem letzten Signal, 0 = aufgehört
+    @Test func tipptNurFrischUndFremd() {
+        let c = chat("aaa_bbb", ["members": [ich, du, "ccc"], "at": 5, "typ": [du: 10_000, "ccc": 0]])
+        #expect(ChatLogik.tippen(c, ich: ich, jetzt: 16_000) == [du])
+        #expect(ChatLogik.tippen(c, ich: ich, jetzt: 17_000).isEmpty)
+        #expect(ChatLogik.tippen(c, ich: du, jetzt: 12_000).isEmpty)
+    }
+
     // Lesezeiten und Zustellzeiten (Ferdinand 19.12.2026)
     @Test func zeitenListe() {
         #expect(ChatLogik.zeitenErgaenzt([10, 30], um: 20, hoechstens: 50) == [10, 20, 30])

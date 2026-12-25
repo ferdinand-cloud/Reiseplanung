@@ -32,6 +32,10 @@ final class ChatHinweis {
     @ObservationIgnored private var gezeigt: [String: Int64] = [:]
     @ObservationIgnored private var gezeigtEv: [String: Int64] = [:]
     @ObservationIgnored private var erster = true
+    /// Beginn der Überwachung: was älter ist, kommt beim Start nur verspätet vom Server (erster Stand aus dem Zwischenspeicher)
+    /// und ist kein neuer Hinweis (2 min Spielraum für ungleiche Uhren)
+    @ObservationIgnored private var beginn = ChatLogik.jetztMs()
+    private func alt(_ at: Int64) -> Bool { at < beginn - 120_000 }
 
     /// Aus der Chat-Liste (Horcher) aufgerufen: neue fremde Nachricht in einem nicht offenen, nicht stummen Chat?
     func pruefen(_ chats: [Chat], modell: ChatModell) {
@@ -41,7 +45,7 @@ final class ChatHinweis {
             guard let l = c.letzte, l.at > 0 else { continue }
             let alt = gezeigt[c.id] ?? 0
             gezeigt[c.id] = max(alt, l.at)
-            if erster || l.at <= alt || l.von == modell.ich || l.von.isEmpty { continue }
+            if erster || l.at <= alt || self.alt(l.at) || l.von == modell.ich || l.von.isEmpty { continue }
             if modell.offenerChat == c.id || modell.einstellung(c).stumm == true { continue }
             if !MitteilungsArt.an("chat") { continue }   // Fotos/Profil-Thread: Einstellungen › Mitteilungen › Chat aus (Web ntOn("chat"))
             let text = l.text.isEmpty ? (l.foto ? (l.ort.isEmpty ? "Foto" : "Foto · \(l.ort)") : (l.ort.isEmpty ? "Neue Nachricht" : l.ort)) : l.text
@@ -57,7 +61,7 @@ final class ChatHinweis {
         guard let e = c.ereignis else { return }
         let alt = gezeigtEv[c.id] ?? 0
         gezeigtEv[c.id] = max(alt, e.at)
-        if erster || e.at <= alt || !e.fuerMich(modell.ich) { return }
+        if erster || e.at <= alt || self.alt(e.at) || !e.fuerMich(modell.ich) { return }
         if modell.offenerChat == c.id || modell.einstellung(c).stumm == true || !MitteilungsArt.an("chat") { return }
         let h = Eintrag(cid: c.id, von: e.von, text: e.text, at: e.at, ereignis: true)
         withAnimation(.spring(duration: 0.4, bounce: 0.15)) {
@@ -65,7 +69,7 @@ final class ChatHinweis {
         }
     }
 
-    func zuruecksetzen() { gezeigt = [:]; gezeigtEv = [:]; erster = true; aktuell = nil; oben = nil; aufgeklappt = false }
+    func zuruecksetzen() { gezeigt = [:]; gezeigtEv = [:]; erster = true; beginn = ChatLogik.jetztMs(); aktuell = nil; oben = nil; aufgeklappt = false }
 }
 
 extension View {
@@ -78,6 +82,8 @@ private struct ChatHinweisSchicht: ViewModifier {
     private let modell = ChatModell.shared
 
     @State private var spieler = SprachSpieler.shared
+    /// Chat, über dem der Hinweis einen anderen geöffnet hat
+    @State private var darunter: String?
 
     func body(content: Content) -> some View {
         let leiste = spieler.chat.map { $0 != modell.offenerChat } ?? false
@@ -127,6 +133,9 @@ private struct ChatHinweisSchicht: ViewModifier {
                             }
                     }
                 } fertig: {
+                    // lag darunter schon ein Chat, ist der jetzt wieder der offene (kein Banner für ihn)
+                    modell.offenerChat = darunter
+                    darunter = nil
                     var t = Transaction()
                     t.disablesAnimations = true
                     withTransaction(t) { h.offen = nil }
@@ -137,6 +146,7 @@ private struct ChatHinweisSchicht: ViewModifier {
 
     private func oeffnen(_ cid: String) {
         if modell.offenerChat == cid { return }
+        if h.offen == nil { darunter = modell.offenerChat }
         // ohne Hochfahr-Animation des Vollbilds: die Seite fährt selbst von rechts herein (SeiteVonRechts)
         var t = Transaction()
         t.disablesAnimations = true

@@ -12,7 +12,7 @@ import YovamoKern
 struct SeitlichZiehen: UIGestureRecognizerRepresentable {
     /// +1 nur nach rechts, -1 nur nach links
     let richtung: CGFloat
-    /// false = Geste aus (Gruppen: kein Uhrzeit-Zeigen am ganzen Verlauf, dort öffnet die einzelne Nachricht die Info)
+    /// false = Geste aus
     var aktiv = true
     let aenderung: (CGFloat) -> Void
     let ende: (CGFloat) -> Void
@@ -54,7 +54,7 @@ struct SeitlichZiehen: UIGestureRecognizerRepresentable {
     }
 }
 
-/// Gruppenchat: eigene Nachricht nach links ziehen = Nachrichteninfo (wer hat wann gelesen; Entwurf A, Ferdinand 19.12.2026).
+/// Eigene Nachricht nach links ziehen = Nachrichteninfo (wer hat wann gelesen; Entwurf A, Ferdinand 19.12.2026; seit 25.12.2026 auch im Zweier-Chat).
 /// Die Blase folgt dem Finger, ab der Schwelle gebremst mit leichtem Tick; Loslassen über der Schwelle öffnet die Seite von rechts.
 struct InfoWischen: ViewModifier {
     let aktiv: Bool
@@ -96,7 +96,7 @@ struct InfoWischen: ViewModifier {
     }
 }
 
-/// Nachricht nach rechts ziehen = Antworten (seit 14.12.2026 alle nach rechts wie iMessage; links zeigt die Uhrzeiten). Sie folgt dem Finger,
+/// Nachricht nach rechts ziehen = Antworten (seit 14.12.2026 alle nach rechts wie iMessage; links öffnet bei eigenen die Nachrichteninfo). Sie folgt dem Finger,
 /// ab der Schwelle gebremst; das Antwort-Symbol erscheint, ein leichter Tick sagt „reicht“, Loslassen federt zurück.
 struct AntwortWischen: ViewModifier {
     let eigen: Bool
@@ -184,9 +184,11 @@ nonisolated struct ChatEntwurf: Codable, Equatable, Sendable {
 extension ChatModell {
     /// Entwurf setzen oder (leer, ohne Antwort) entfernen
     func entwurf(_ cid: String, text: String, antwort: String?) {
-        guard !ich.isEmpty, let neu = ChatEntwurf.mit(entwuerfe, cid: cid, text: text, antwort: antwort) else { return }
-        entwuerfe = neu
-        ChatEntwurf.speichern(neu, ich: ich)
+        guard !ich.isEmpty else { return }
+        if let neu = ChatEntwurf.mit(entwuerfe, cid: cid, text: text, antwort: antwort) { entwuerfe = neu }
+        // Gerät immer mit abgleichen: dort steht oft schon ein neuerer Zwischenstand (`entwurfSichern`). Sonst blieb der Text einer
+        // gerade gesendeten Nachricht gespeichert und stand nach dem Neustart wieder als Entwurf da (Nachtprüfung 25.12.2026)
+        entwurfSichern(cid, text: text, antwort: antwort)
     }
 
     /// Entwurf während des Tippens nur auf dem Gerät sichern, ohne den beobachteten Wert `entwuerfe` zu ändern.

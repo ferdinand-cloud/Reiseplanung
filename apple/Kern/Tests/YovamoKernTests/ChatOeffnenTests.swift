@@ -27,4 +27,33 @@ struct ChatOeffnenTests {
         let t = ChatLogik.beimOeffnen([m(2, at: 5), m(1, at: 5), m(1, at: 5)], seite: 10)
         #expect(t.zeigen.map(\.id) == ["m1", "m2"])
     }
+
+    /// Nachtprüfung 25.12.2026: mehr als eine Seite neuer Nachrichten hinterließ eine unsichtbare Lücke im Verlauf
+    @Test func lueckeNurOhneAnschluss() throws {
+        let neu = (200..<300).map { m($0) }
+        let l = try #require(ChatLogik.luecke(alt: (0..<50).map { m($0) }, neu: neu))
+        #expect(l.nach == 1_049 && l.vor == 1_200)
+        #expect(ChatLogik.luecke(alt: (150..<201).map { m($0) }, neu: neu) == nil)   // schließt an
+        #expect(ChatLogik.luecke(alt: [], neu: neu) == nil)
+        #expect(ChatLogik.luecke(alt: [m(0)], neu: (200..<210).map { m($0) }) == nil)   // kein volles Fenster: alles da
+    }
+
+    @Test func nachChatLeerenKeineAelteren() {
+        #expect(ChatLogik.aeltereSichtbar(aelteste: 10, geleert: 0))
+        #expect(ChatLogik.aeltereSichtbar(aelteste: 10, geleert: 5))
+        #expect(!ChatLogik.aeltereSichtbar(aelteste: 5, geleert: 5))
+    }
+
+    @Test func sucheFindetNurSichtbares() {
+        var e = ChatEinstellung()
+        e.geleert = 1_001
+        e.verborgen = ["m3"]
+        let alle = (0..<5).map { m($0) } + [ChatNachricht(id: "weg", felder: ["from": "a", "at": 2_000, "del": true])]
+        #expect(alle.filter { ChatLogik.sichtbar($0, e) }.map(\.id) == ["m2", "m4"])
+    }
+
+    @Test func fixierungMitZeit() {
+        let c = Chat(id: "a_b", felder: ["members": ["a", "b"], "pin": ["id": "m1", "t": "x", "from": "a", "at": 77]], ich: "a")
+        #expect(c.fixiert?.at == 77)
+    }
 }

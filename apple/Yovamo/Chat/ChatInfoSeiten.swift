@@ -417,6 +417,8 @@ struct ChatDesignSeite: View {
     let cid: String
     @State private var fotoWahl = false
     @State private var foto: PhotosPickerItem?
+    /// hier gemeldet, nicht über `modell.hinweis` (der erscheint erst zurück in der Übersicht)
+    @State private var fehler: String?
 
     private var aussehen: ChatAussehen {
         modell.chat(cid).flatMap { modell.einstellung($0).aussehen } ?? ChatAussehen()
@@ -454,7 +456,10 @@ struct ChatDesignSeite: View {
         .navigationBarTitleDisplayMode(.inline)
         .ohneLeiste()
         .photosPicker(isPresented: $fotoWahl, selection: $foto, matching: .images)
-        .onChange(of: foto) { Task { await fotoUebernehmen() } }
+        .onChange(of: foto) { if foto != nil { Task { await fotoUebernehmen() } } }
+        .alert(fehler ?? "", isPresented: Binding(get: { fehler != nil }, set: { if !$0 { fehler = nil } })) {
+            Button("OK", role: .cancel) {}
+        }
     }
 
     private func setzen(_ f: (inout ChatAussehen) -> Void) {
@@ -464,21 +469,29 @@ struct ChatDesignSeite: View {
     }
 
     private func fotoUebernehmen() async {
-        guard let foto, let d = try? await foto.loadTransferable(type: Data.self), let b = UIImage(data: d) else { return }
+        guard let foto else { return }
+        // immer zurücksetzen, sonst lässt sich dasselbe Foto nach einem Fehler nicht noch einmal wählen
+        defer { self.foto = nil }
+        guard let d = try? await foto.loadTransferable(type: Data.self), let b = EntwurfFoto.verkleinert(d, max: 1080) else {
+            fehler = "Foto ließ sich nicht laden"
+            return
+        }
+        // Größe in echten Bildpunkten: ohne `scale = 1` zeichnet iOS dreifach (3240 statt 1080 px)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
         // wie die Web-App: verkleinern, bis es ins Chat-Dokument passt (höchstens ~420 KB als data-URL)
         var seite: CGFloat = 1080, q: CGFloat = 0.72, url = ""
         repeat {
             let s = min(1, seite / max(b.size.width, b.size.height))
-            let r = UIGraphicsImageRenderer(size: CGSize(width: b.size.width * s, height: b.size.height * s))
+            let r = UIGraphicsImageRenderer(size: CGSize(width: b.size.width * s, height: b.size.height * s), format: format)
             let k = r.image { _ in b.draw(in: CGRect(origin: .zero, size: CGSize(width: b.size.width * s, height: b.size.height * s))) }
             url = "data:image/jpeg;base64," + (k.jpegData(compressionQuality: q)?.base64EncodedString() ?? "")
             seite *= 0.8; q = max(0.5, q - 0.05)
         } while url.count > ChatAussehen.fotoMax && seite > 300
-        guard url.count <= ChatAussehen.fotoMax else { modell.hinweis = "Foto ist zu groß"; return }
+        guard url.count <= ChatAussehen.fotoMax else { fehler = "Foto ist zu groß"; return }
         var a = aussehen
         a.bg = "foto"
         modell.einstellen(cid, ["look": a.felder.map { $0 as Any }, "bgph": url], fehlerText: "Chat-Design nicht gespeichert")
-        self.foto = nil
     }
 
     private func farbFelder(_ L: [ChatAussehen.Farbe], gewaehlt: String, blase: Bool = false, waehlen: @escaping (String) -> Void) -> some View {
@@ -543,9 +556,11 @@ struct ChatHintergrund: View {
     /// Hintergrundfoto im Hintergrund entpacken (vorher im body auf dem Haupt-Thread – beim ersten Öffnen eines Chats
     /// mit Fotohintergrund hing der Chat, Fehlerprotokoll 16.12.2026 Apple-Leistungsregeln)
     @State private var geladen: UIImage?
+    /// zu welchem Foto `geladen` gehört: sonst blieb nach dem Wechsel das alte Hintergrundfoto stehen
+    @State private var geladenFuer = ""
     var body: some View {
         ZStack {
-            if aussehen.bg == "foto", let b = geladen ?? ChatBilder.shared.bereit(foto) {
+            if aussehen.bg == "foto", let b = (geladenFuer == foto ? geladen : nil) ?? ChatBilder.shared.bereit(foto) {
                 Image(uiImage: b).resizable().scaledToFill()
             } else if aussehen.bg == "foto" {
                 Color(uiColor: .systemBackground)
@@ -571,10 +586,12 @@ struct ChatHintergrund: View {
             }
         }
         .clipped()
-        .task(id: foto) {
-            guard aussehen.bg == "foto", !foto.isEmpty, ChatBilder.shared.bereit(foto) == nil else { return }
+        .task(id: aussehen.bg == "foto" ? foto : "") {
+            guard aussehen.bg == "foto", !foto.isEmpty, geladenFuer != foto else { return }
+            // schon im Zwischenspeicher: trotzdem festhalten, der Speicher darf es jederzeit verwerfen
+            if let b = ChatBilder.shared.bereit(foto) { geladen = b; geladenFuer = foto; return }
             await ChatBilder.shared.vorbereiten([foto])
-            withAnimation(.easeOut(duration: 0.2)) { geladen = ChatBilder.shared.bereit(foto) }
+            withAnimation(.easeOut(duration: 0.2)) { geladen = ChatBilder.shared.bereit(foto); geladenFuer = foto }
         }
     }
 }
