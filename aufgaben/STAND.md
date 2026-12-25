@@ -1,6 +1,6 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1256** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1257** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
 ## Wartet auf deine Entscheidung (3)
 
@@ -165,7 +165,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Nachrichtenblasen im Chat modern gestalten](zu-testen/2026-12-25-nachrichtenblasen-design.md) – Web-App im Chat: Blasen ohne Zipfel, in einer Folge kleine Ecken zur Absenderseite, Uhrzeit und Häkchen in jeder eigenen Blase (auch auf Fotos, Sprachnachrichten, im Dunkelmodus und mit eigenem Chat-Design) · v1253
 - [Nachrichteninfo beim Linksziehen in Zweier-Chats](zu-testen/2026-12-25-nachrichteninfo-linksziehen.md) – Häkchen stehen wieder unter jeder eigenen Folge (iPhone, wie Web) und Linksziehen an eigener Nachricht öffnet weiter die Nachrichteninfo · Build nach 1005
 - [Push-Mitteilungen wie WhatsApp (iPhone)](zu-testen/2026-12-25-push-wie-whatsapp.md) – Chat-Mitteilung bekommen, App normal öffnen und den Chat lesen → Mitteilung ist aus der Mitteilungszentrale weg, Mitteilungen anderer ungelesener Chats bleiben; Zahl am App-Symbol = ungelesene Chats; Mitteilung lange drücken › Antworten › Senden kommt im Chat an, ohne dass die App aufgeht · nächster TestFlight-Build
-- [Story-Markierung ins Menü übernehmen](zu-testen/2026-12-25-story-markierung-menue.md) – iPhone (nächster Build nach 1005) Neue Story › Vollbild › Sticker › Person: steht danach unter „Personen markieren“; Sticker löschen bzw. dort abwählen entfernt sie an beiden Stellen · Web v1251
+- [Story-Markierung ins Menü übernehmen](zu-testen/2026-12-25-story-markierung-menue.md) – iPhone (Build 1006) Neue Story › Vollbild › Sticker › Person: steht danach unter „Personen markieren“; Sticker löschen bzw. dort abwählen entfernt sie an beiden Stellen · Web v1251
 - [Geteilte Story sofort sichtbar zeigen](zu-testen/2026-12-25-story-teilen-rueckmeldung.md) – Story teilen: eigener Kreis zeigt sofort „Wird geteilt“ und danach „Geteilt“; im Flugmodus bleibt sie als „Wartet“ stehen und kommt später genau einmal an · Web v1255, iPhone ab Build 1006
 - [Tipp-Anzeige mit drei Punkten im Chat](zu-testen/2026-12-25-tipp-anzeige.md) – iPhone-App – schreibt jemand im Chat, steht unten eine Blase mit drei hüpfenden Punkten (Web hatte sie schon) · iPhone-App nach Neu-Holen in Xcode
 
