@@ -798,7 +798,10 @@ final class ChatAblaufTests: XCTestCase {
         // schnell nach oben wischen und sofort, solange der Verlauf noch rollt, auf „Fixiert“ tippen
         app.swipeDown(velocity: .fast)
         leiste.tap()
-        sleep(2)
+        // langsamer Simulator (GitHub): der Sprung braucht dort mehrere Schritte (`einmitten`), darum bis zu 5 s auf die Stelle warten
+        let bis = Date().addingTimeInterval(5)
+        repeat { usleep(400_000) }
+        while Date() < bis && !(ziel.exists && abs(ziel.frame.midY - app.frame.midY) <= app.frame.height * 0.25)
         bild("fixiert-3-aus-dem-rollen")
         XCTAssertTrue(ziel.exists && ziel.isHittable, "Tipp auf „Fixiert“ aus dem Rollen springt nicht zur Nachricht")
         let mitte = app.frame.midY
