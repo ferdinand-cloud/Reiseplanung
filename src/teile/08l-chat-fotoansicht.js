@@ -87,22 +87,8 @@ function chFvStern(mid){ var cid = chOpen, an = !chFvStars(cid)[mid], o = {}; if
 /* ---------- Foto holen (Daten-URL) und als Datei ---------- */
 function chFvDaten(x){ return chAlDaten(x.key).then(function(d){ return d || x.it.th; }); }
 function chFvDatei(x){ return chFvDaten(x).then(function(d){ if(!d) throw new Error("Foto"); return new File([d2blob(d)], "yovamo-foto.jpg", {type:"image/jpeg"}); }); }
-/* ---------- Weiterleiten: ein einzelnes Foto an einen Freund (Ort nur bei eigenen Fotos mit) ---------- */
-var CHFVW = null;
-function chFvFwd(x){ x = x || chFvCur(); if(!x) return; if(!FR.friends.length){ toast("Werdet zuerst Freunde (Freundschaftsanfrage)", false); return; }
-  CHFVW = x; var cp = $("catPop"); cp.innerHTML = "<div class=\"pop-card ask-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Weiterleiten\"><div class=\"pop-head\"><h4>Weiterleiten an</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>"+
-    frSearchHTML("fwd", FR.friends.filter(function(f){ return f.uid; }).map(function(f){ return {uid:f.uid, name:chName(f.uid), email:f.email}; }), "chfvfwdto", "", null, true)+"</div>";
-  cp.hidden = false; }
-function chFvFwdTo(u){ var x = CHFVW; CHFVW = null; closeCatPop(); if(!x || !u || !fbDb || !acct.user) return;
-  var me = acct.user.uid, cid = chId(me, u), id = uid("al"), it = {id:id, th:x.it.th, w:x.it.w, h:x.it.h}, now = Date.now();
-  if(x.ort && x.m.from===me){ it.la = x.ort.la; it.lo = x.ort.lo; }
-  chFvDaten(x).then(function(d){ if(!d) throw new Error("Foto nicht verfügbar"); CHALF["ca:"+cid+":"+id] = d;
-    var viaFs = function(){ delete it.st; return fbDb.collection("chats").doc(cid).collection("msgs").doc(id).set({from:me, img:d}); };
-    return (spOn() ? spPut("chats/"+cid+"/img/"+id, d2blob(d), {contentType:"image/jpeg", customMetadata:{by:me}}).then(function(){ it.st = 1; }, viaFs) : viaFs()); })
-  .then(function(){ now = Date.now(); var names = {}; names[me] = (PROF && PROF.name) || ""; names[u] = chName(u); var cref = fbDb.collection("chats").doc(cid), b = fbDb.batch();
-    b.set(cref, {members:[me, u].sort(), names:names, at:now, last:{t:"", from:me, at:now, place:"Foto", ph:true}}, {merge:true});
-    b.set(cref.collection("msgs").doc(), {from:me, t:"", at:now, fwd:true, al:[it]}); return b.commit(); })
-  .then(function(){ toast("An "+chName(u)+" weitergeleitet", false); }, function(e){ toast("Weiterleiten fehlgeschlagen"+(e && e.message ? ": "+e.message : ""), false); }); }
+/* ---------- Weiterleiten: nur dieses Foto, ohne den Text dazu (Ort nur bei eigenen Fotos mit); Auswahl der Chats in 08m ---------- */
+function chFvFwd(x){ x = x || chFvCur(); if(x) chFwdOpen([{id:x.m.id, from:x.m.from, t:"", al:[Object.assign({}, x.it, {la:x.ort ? x.ort.la : null, lo:x.ort ? x.ort.lo : null})]}]); }
 /* ---------- Teilen-Bereich (von unten, Design wie WhatsApp) ---------- */
 function chFvTeilen(){ var x = chFvCur(); if(!x) return; CHFVT = {x:x, schritt:"", tid:""}; chFvTRender(); $("catPop").hidden = false; }
 function chFvTRender(){ var T0 = CHFVT; if(!T0) return; var x = T0.x, cp = $("catPop"), ort = x.ort, body = "";

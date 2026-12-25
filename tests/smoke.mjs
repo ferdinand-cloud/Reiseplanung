@@ -2535,8 +2535,8 @@ await test("Chat: Nachricht gedrückt halten – Reaktionen, Antworten, Fixieren
   await hold("m27"); await cha("fwd"); await page.waitForTimeout(350);
   ok(await rp(`!!CHSEL && CHSEL.art==="fwd" && CHSEL.ids.m27===true && $("chSelBar").textContent.trim()==="1 ausgewählt"`), "Weiterleiten startet die Auswahl nicht mit der Nachricht");
   await tp("#chSelBar .csb-fwd"); await page.waitForTimeout(250);
-  ok(await visible("#catPop .frs"), "Weiterleiten zeigt keine Freunde-Auswahl");
-  await tp('#catPop .frs-row[data-uid="u2"]'); await page.waitForTimeout(250);
+  ok(await visible("#catPop .fw-card"), "Weiterleiten zeigt keine Auswahl der Chats");
+  await tp('#catPop [data-act=chfwdpick][data-cid="u2_u_me"]'); await tp("#fwGo"); await page.waitForTimeout(250);
   ok(await rp(`var s = __sent[__sent.length-1]; !!s && s.t==="Nachricht 27" && s.fwd===true && $("catPop").hidden`), "Weiterleiten sendet nicht: "+await rp(`JSON.stringify(__sent)`));
   // Sticker: noch nicht verfügbar
   await hold("m27"); await cha("sticker"); await page.waitForTimeout(200);
@@ -2662,7 +2662,8 @@ await test("Chat: Nachrichten auswählen wie WhatsApp (IMG_3579/3580) – Weiter
   ok(await rp(`$("chSelBar").textContent.trim()==="3 ausgewählt"`), "Zahl falsch");
   await tp("#chSelBar .csb-fwd"); await page.waitForTimeout(300);
   ok(await rp(`!$("catPop").hidden && /3 Nachrichten weiterleiten an/.test($("catPop").querySelector("h4").textContent)`), "Weiterleiten an … fehlt");
-  await tp('#catPop .frs-row[data-uid="u2"]'); await page.waitForTimeout(500);
+  ok(await rp(`$("fwGo").disabled`), "Senden ohne Ziel möglich");
+  await tp('#catPop [data-cid="u2_u_me"]'); await tp("#fwGo"); await page.waitForTimeout(500);
   const S = await rp(`JSON.stringify({bs:__bs, ds:__ds.map(function(x){ return x[0]; }), sel:!!CHSEL, pop:$("catPop").hidden})`), J = JSON.parse(S);
   const msgs = J.bs.filter(x => /^msgs:u2_u_me/.test(x[0])).map(x => x[1]), chat = J.bs.filter(x => x[0]==="chat:u2_u_me")[0];
   ok(msgs.length===3 && msgs[0].t==="Nachricht 3" && msgs[1].t==="Nachricht 7" && msgs[2].al && msgs[2].al.length===1 && msgs.every(m => m.fwd===true && m.from==="u_me") && msgs[0].at < msgs[1].at && msgs[1].at < msgs[2].at, "Weitergeleitete Nachrichten falsch/Reihenfolge: "+S);
@@ -12184,7 +12185,7 @@ await test("Messenger-Prüfung (25.12.2026): angesehenes Foto (blob:) lässt sic
   const TH = "data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==";
   await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-600000, al:[{id:"f1", th:"${TH}", w:10, h:10, st:1}]}]; ${CHMOCK} openChPage("u1_u_me"); true`);
   await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && document.querySelectorAll("#chMsgs .ch-msg").length===1`), null, {timeout:4000});
-  await rp(`window.__e = ""; CHALF["ca:u1_u_me:f1"] = URL.createObjectURL(d2blob("${TH}")); __sent.length = 0; chFvDatei({key:"ca:u1_u_me:f1", it:{th:""}}).then(function(f){ window.__fs = f.size; return chFwdMany("u2", {cid:"u1_u_me", ids:["m1"]}); }).then(function(){ __e = "ok"; }, function(e){ __e = "Fehler: "+e.message; }); true`);
+  await rp(`window.__e = ""; CHALF["ca:u1_u_me:f1"] = URL.createObjectURL(d2blob("${TH}")); __sent.length = 0; chFvDatei({key:"ca:u1_u_me:f1", it:{th:""}}).then(function(f){ window.__fs = f.size; return chFwdIn("u2_u_me", "u1_u_me", [chMsgById("m1")]); }).then(function(){ __e = "ok"; }, function(e){ __e = "Fehler: "+e.message; }); true`);
   await page.waitForFunction(() => window.__rp(`!!__e`), null, {timeout:5000});
   ok(await rp(`__e==="ok" && __fs===atob("${TH}".split(",")[1]).length && __sent.length===1 && __sent[0].fwd && __sent[0].al.length===1`), "Weiterleiten eines geladenen Fotos: "+await rp(`__e+" "+JSON.stringify(__sent)`));
   const comp = () => rp(`getComputedStyle(document.querySelector("#chView .ch-conv .ch-comp")).display!=="none"`), grund = () => rp(`getComputedStyle(document.querySelector("#chView .ch-conv"), "::after").content`);
@@ -12207,6 +12208,55 @@ await test("Messenger-Prüfung (25.12.2026): Symbol und Text der letzten Nachric
   await page.waitForFunction(() => window.__rp(`__gez.length===1`), null, {timeout:4000}); await rp(`__r.alt(); true`); await page.waitForTimeout(150);
   ok(await rp(`CXPDF.blob.text().then(function(t){ return t==="neu" && __gez.join()==="neu" && CXPDF.n==="Neu.pdf"; })`), "Falsches PDF offen: "+await rp(`__gez.join()`));
   await rp(`chDocLoad = __dl; cxPdfPages = __pg; cxPdfLib = __lib; CHDOC = {}; closeCatPop(); closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
+});
+await test("Suche im ganzen Verlauf (25.12.2026): Übersicht und Chat finden Nachrichten vor den letzten 100, Neues wird nur nachgeladen, Gelöschtes und Ausgeblendetes nie, PDF/Kontakt/Reise", async () => {
+  await seed();
+  await rp(`chVsLeeren(); window.__M = []; for(var i = 1; i <= 160; i++) __M.push({id:"m"+i, from:"u1", t:i===5 ? "Der Geheimtipp am Hafen" : i===6 ? "Geheimtipp verborgen" : "Nachricht "+i, at:Date.now()-(161-i)*60000}); __M[6] = {id:"m7", from:"u1", at:__M[6].at, del:true, t:"Geheimtipp weg"}; __M[7] = {id:"m8", from:"u1", at:__M[7].at, t:"", doc:{id:"d", n:"Fahrplan.pdf", sz:5}};
+    ${CHMOCK} CH.byId.u1_u_me.last = {t:"Nachricht 160", from:"u1", at:__M[159].at}; window.__q0 = chMsgsCol; window.__abf = 0; window.__hid = chHideOf; chHideOf = function(){ return {m6:1}; }; true`);
+  await page.waitForTimeout(100);
+  await rp(`chMsgsCol = function(c){ var q = __q0(c), sa = q.startAfter; q.startAfter = function(v){ __abf++; return sa(v); }; return q; }; openChPage(null); chLsSet("geheimtipp"); true`);
+  await page.waitForFunction(() => window.__rp(`!chLsPreOn && document.querySelectorAll("#chView [data-act=chopenm]").length>0`), null, {timeout:5000});
+  ok(await rp(`[].map.call(document.querySelectorAll("#chView [data-act=chopenm]"), function(b){ return b.getAttribute("data-m"); }).join()==="m5"`), "Übersicht findet die alte Nachricht nicht oder zeigt Gelöschtes: "+await rp(`[].map.call(document.querySelectorAll("#chView [data-act=chopenm]"), function(b){ return b.getAttribute("data-m"); }).join()`));
+  await rp(`chLsSet("fahrplan"); true`); ok(await rp(`!!document.querySelector("#chView [data-act=chopenm][data-m=m8]")`), "PDF nicht gefunden");
+  ok(await rp(`__abf===1`), "Verlauf mehrfach geladen: "+await rp(`__abf`));
+  // zweites Mal: nichts Neues = keine Abfrage; auch nach einem Neustart (nur vom Gerät)
+  await rp(`CHVS.m = {}; CHVS.p = {}; window.__f = 0; chVsLoad("u1_u_me").then(function(){ __f = 1; }); true`); await page.waitForFunction(() => window.__rp(`__f===1`), null, {timeout:4000});
+  ok(await rp(`__abf===1 && CHVS.m.u1_u_me.L.length===159`), "Gerätespeicher nicht genutzt: "+await rp(`__abf+" "+CHVS.m.u1_u_me.L.length`));
+  // im Chat: Treffer außerhalb der geladenen 100, Zahl stimmt
+  await rp(`chLsSet(""); chMsgsCol = __q0; openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && chMsgs.length===100`), null, {timeout:4000});
+  await rp(`chsStart(); true`); await page.fill("#chsIn", "geheimtipp"); await page.waitForTimeout(200);
+  ok(await rp(`$("chsBar").querySelector(".chs-n").textContent==="1 Treffer" && CHS.hits[0].id==="m5"`), "Im Chat: "+await rp(`$("chsBar").querySelector(".chs-n").textContent`));
+  await rp(`chsEnd(); acct.user && chVsLeeren(); chHideOf = __hid; closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
+  ok(await rp(`!Object.keys(CHVS.m).length`), "Nach dem Abmelden bleibt Text gemerkt");
+});
+await test("Weiterleiten an mehrere Chats und Gruppen (25.12.2026): Liste mit Gruppen, Mehrfachauswahl, Suche, einer scheitert", async () => {
+  await seed();
+  await rp(`window.__M = [{id:"m1", from:"u1", t:"Treffpunkt 10 Uhr", at:Date.now()-600000}]; ${CHMOCK}
+    CH.byId.gabc = {id:"gabc", grp:true, name:"Rom-Gruppe", members:["u_me","u1","u2"], admin:"u_me", at:5, last:{t:"x", from:"u1", at:5}};
+    CH.byId.u3_u_me = {id:"u3_u_me", members:["u3","u_me"], rq:{by:"u3", p:"p"}, at:9, last:{t:"Hallo", from:"u3", at:9}}; CH.list = Object.keys(CH.byId).map(function(k){ return CH.byId[k]; }); openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && !!document.querySelector("#chMsgs .ch-msg[data-mid=m1]")`), null, {timeout:4000});
+  await rp(`window.__ziel = []; window.__fi = chFwdIn; chFwdIn = function(cid, src, L){ __ziel.push(cid+"<"+src+":"+L.map(function(m){ return m.id; }).join()); return cid==="gabc" && window.__zu ? Promise.reject(new Error("zu")) : Promise.resolve(); }; window.__tt = []; window.__to = toast; toast = function(t){ __tt.push(t); }; chSelStart("m1", "fwd"); chSelFwd(); true`);
+  await page.waitForTimeout(500);
+  const L = await page.evaluate(() => [...document.querySelectorAll("#catPop [data-act=chfwdpick]")].map(b => b.getAttribute("data-cid")));
+  ok(L.includes("gabc") && L.includes("u1_u_me") && L.includes("u2_u_me") && !L.includes("u3_u_me") && new Set(L).size===L.length, "Ziele falsch (Gruppe fehlt, Anfrage dabei oder doppelt): "+L.join());
+  await page.waitForFunction(() => { const y = document.getElementById("fwGo").getBoundingClientRect().bottom, alt = window.__fy; window.__fy = y; return y===alt; }, null, {timeout:4000, polling:120});
+  const B = await page.evaluate(() => { const g = document.getElementById("fwGo").getBoundingClientRect(), c = document.querySelector("#catPop .fw-card").getBoundingClientRect(); return {unten:innerHeight - g.bottom, w:g.width / c.width}; });
+  ok(B.unten >= 0 && B.unten < 60 && B.w > .85, "Senden nicht unten in voller Breite: "+JSON.stringify(B));
+  await shot("weiterleiten-mehrere");
+  await page.tap('#catPop [data-cid="gabc"]'); await page.tap('#catPop [data-cid="u2_u_me"]');
+  ok(await rp(`$("fwGo").textContent==="An 2 Chats senden" && !$("fwGo").disabled`), "Knopf zählt nicht: "+await rp(`$("fwGo").textContent`));
+  await page.fill("#fwQ", "rom"); await page.waitForTimeout(100);
+  ok(await rp(`var r = document.querySelectorAll("#catPop [data-act=chfwdpick]"); r.length===1 && r[0].getAttribute("data-cid")==="gabc" && r[0].classList.contains("on")`), "Suche findet die Gruppe nicht oder verliert die Auswahl");
+  await page.tap("#fwGo"); await page.waitForTimeout(200);
+  ok(await rp(`__ziel.join("|")==="gabc<u1_u_me:m1|u2_u_me<u1_u_me:m1" && __tt.join()==="An 2 Chats weitergeleitet" && !CHSEL && $("catPop").hidden`), "Weiterleiten an zwei falsch: "+await rp(`__ziel.join("|")+" / "+__tt.join()`));
+  await rp(`__tt = []; window.__zu = 1; chFwdOpen([chMsgById("m1")]); CHSELF.sel = {gabc:1, u2_u_me:1}; chFwdGo(); true`); await page.waitForTimeout(200);
+  ok(await rp(`__tt.join()==="Nicht weitergeleitet an Rom-Gruppe"`), "Teilweise gescheitert wird nicht genannt: "+await rp(`__tt.join()`));
+  // echter Schreibweg in eine Gruppe: keine members/names am Gruppen-Dokument (Regeln)
+  await rp(`chFwdIn = __fi; toast = __to; window.__bs = []; window.__b0 = fbDb.batch; fbDb.batch = function(){ return {set:function(r, o){ __bs.push(o); }, update:function(){}, commit:function(){ return Promise.resolve(); }}; }; chFwdIn("gabc", "u1_u_me", [chMsgById("m1")]); true`); await page.waitForTimeout(200);
+  const W = JSON.parse(await rp(`JSON.stringify(__bs)`));
+  ok(W.length===2 && W[0].fwd===true && W[0].t==="Treffpunkt 10 Uhr" && !W[1].members && !W[1].names && W[1].last.t==="Treffpunkt 10 Uhr", "Gruppe falsch beschrieben: "+JSON.stringify(W));
+  await rp(`fbDb.batch = __b0; delete window.__zu; closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
 await test("Messenger-Prüfung (25.12.2026): gelöschtes Konto zeigt keinen Online-Status mehr", async () => {
   await seed();
