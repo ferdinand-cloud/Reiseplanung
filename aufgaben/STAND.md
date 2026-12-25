@@ -1,15 +1,14 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1250** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1255** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
-## Wartet auf deine Entscheidung (4)
+## Wartet auf deine Entscheidung (3)
 
 - [App Check für Web- und iPhone-App vorbereiten](wartet-auf-dich/2026-12-13-app-check.md) – Debug-Token eintragen und App-Check-Metriken (Firestore/Storage) als Screenshot schicken, danach Freigabe zum Erzwingen · Anleitung in docs/APP-CHECK.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2jZfa23fvbFrVSDS5vC6m3)
 - [Repo privat stellen und Mac als Prüfrechner](wartet-auf-dich/2026-12-17-repo-privat-mac-runner.md) – Gesamtplan (Strato entschieden 17.12.) – offen: ÖPNV/Transitous, Freigabe-Weg, Madrid/Chicago · Vorschläge in Projektdatei repo-privat/gesamtplan-2026-12-17.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2UcBiCM9xSu2YEUBwPb6Bi))
 - [Codequalität und Leistung analysieren](wartet-auf-dich/2026-12-19-code-analyse.md) – welche Funde zuerst angegangen werden (Vorschlag Paket 1 „Schnell und billig“) · Vorschläge in docs/analyse-2026-12-19/0-gesamtbericht.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFT6ZuJYVTKvYfo753C5qVV8))
-- [Nachrichtenblasen im Chat modern gestalten](wartet-auf-dich/2026-12-25-nachrichtenblasen-design.md) – Form der Nachrichtenblasen A Weiche Folge, B Feiner Zipfel oder C Glas und Luft · Vorschläge in Projektdateien nachrichtenblasen/ (alle-drei-hell.png, alle-drei-dunkel.png, alle-drei-chat-design.png) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF3JsFW7TvQpgrBfuHKDuwVF))
 
-## Zu testen am iPhone (154)
+## Zu testen am iPhone (155)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
@@ -162,11 +161,12 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Eigener Mitteilungston: Esel „I-A“ (iPhone-App)](zu-testen/2026-12-25-esel-ton.md) – Einstellungen › Mitteilungen › Ton: Esel (Standard), Wal, Drache, Biber, iPhone-Standard, Antippen spielt; Chat-Info › Mitteilungston setzt eigenen Ton je Chat; Push bei geschlossener App klingt danach · TestFlight 1004
 - [Knöpfe auf ganzer Fläche antippbar machen](zu-testen/2026-12-25-knoepfe-antippbar.md) – Knöpfe reagieren auf der ganzen Fläche, auch neben dem Symbol · iPhone-App nach Neu-Holen in Xcode
 - [Messenger über Nacht prüfen und verbessern](zu-testen/2026-12-25-messenger-nachtpruefung.md) – Messenger auf dem iPhone, erst das Neue, dann zehn Schritte, die nur ein echtes Gerät zeigt · Web v1249, iPhone-App aus TestFlight (nächster Build nach 1004)
+- [Nachrichtenblasen im Chat modern gestalten](zu-testen/2026-12-25-nachrichtenblasen-design.md) – Web-App im Chat: Blasen ohne Zipfel, in einer Folge kleine Ecken zur Absenderseite, Uhrzeit und Häkchen in jeder eigenen Blase (auch auf Fotos, Sprachnachrichten, im Dunkelmodus und mit eigenem Chat-Design) · v1253
 - [Nachrichteninfo beim Linksziehen in Zweier-Chats](zu-testen/2026-12-25-nachrichteninfo-linksziehen.md) – Im Zweier-Chat eigene Nachricht nach links ziehen öffnet die Nachrichteninfo (wie in Gruppen), Web und iPhone-App · v1222
 - [Push-Mitteilungen wie WhatsApp (iPhone)](zu-testen/2026-12-25-push-wie-whatsapp.md) – Chat-Mitteilung bekommen, App normal öffnen und den Chat lesen → Mitteilung ist aus der Mitteilungszentrale weg, Mitteilungen anderer ungelesener Chats bleiben; Zahl am App-Symbol = ungelesene Chats; Mitteilung lange drücken › Antworten › Senden kommt im Chat an, ohne dass die App aufgeht · nächster TestFlight-Build
 - [Tipp-Anzeige mit drei Punkten im Chat](zu-testen/2026-12-25-tipp-anzeige.md) – iPhone-App – schreibt jemand im Chat, steht unten eine Blase mit drei hüpfenden Punkten (Web hatte sie schon) · iPhone-App nach Neu-Holen in Xcode
 
-## In Arbeit (8)
+## In Arbeit (9)
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
 - [iPhone-App auf dem Mac bauen und prüfen](in-arbeit/2026-12-13-mac-bauen-pruefen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVW2DNBzX3sB3UjQH5BpQPa))
@@ -175,6 +175,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Automatische Titelbilder für Reisen ohne Foto](in-arbeit/2026-12-21-automatische-titelbilder.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFF1gQTvMGKkCmkr9xt6za1s)
 - [Einzelne Emojis groß und animiert zeigen](in-arbeit/2026-12-25-emojis-gross-animiert.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFLkTs1wCmUXQBuf4TyJYUmF))
 - [Story-Markierung ins Menü übernehmen](in-arbeit/2026-12-25-story-markierung-menue.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFXbeKcHhqnXDJozQffZvLhV)
+- [Geteilte Story sofort sichtbar zeigen](in-arbeit/2026-12-25-story-teilen-rueckmeldung.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF4c1ouZjLPNXdh4kt8LxM8Z)
 - [Zipfel der Nachrichtenblase sauber darstellen](in-arbeit/2026-12-25-zipfel-nachrichtenblase.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFTNyCCB2bMF21ru7a3R8fsb)
 
 ## Als Nächstes (0, in dieser Reihenfolge)

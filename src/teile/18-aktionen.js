@@ -470,6 +470,7 @@ document.addEventListener("click", function(e){
     case "vrdel": vrStop(false); break;
     case "chrejump": chReJump(t.getAttribute("data-v")); break;
     case "chpinjump": chReJump(t.getAttribute("data-v")); break;
+    case "chemo": chEmoTap(t); break;   // großes Emoji: Bewegung noch einmal
     case "chrxtap": var rxm = chMsgById(t.getAttribute("data-v")), rxme = acct.user && acct.user.uid; if(rxm && (rxm.rx||{})[rxme]) chReact(rxm.id, rxm.rx[rxme]); else if(rxm){ var rxe = document.querySelector('#chMsgs .ch-msg[data-mid="'+rxm.id+'"]'); if(rxe) chActOpen(rxe); } break;
     case "chdystop": var chds = CHDY[t.getAttribute("data-k")]; chShowPl(chds && chds.st[+t.getAttribute("data-i")]); break;
     case "chdytake": var chdk0 = t.getAttribute("data-k"); jpPopover("ch", t, "<div class=\"dc-dh\">Übernehmen am …</div>"+days().map(function(D){ return "<button type=\"button\" data-act=\"chdytk\" data-k=\""+esc(chdk0)+"\" data-day=\""+D.key+"\" role=\"menuitem\"><span class=\"ai\" style=\"background:"+dayColor(D)+";color:#fff;font-weight:700\">"+D.n+"</span><span>"+esc(D.lbl)+"</span></button>"; }).join(""), "chdytake"); break;

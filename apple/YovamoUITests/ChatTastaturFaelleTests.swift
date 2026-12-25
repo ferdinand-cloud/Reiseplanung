@@ -54,7 +54,9 @@ final class ChatTastaturFaelleTests: XCTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 4), "\(fall): Tastatur erscheint nicht")
         sleep(1)
         bild("tastatur-\(fall)")
-        XCTAssertTrue(ziel.exists && ziel.isHittable, "\(fall): Nachricht nach dem Öffnen der Tastatur nicht sichtbar")
+        let ablauf = app.descendants(matching: .any)["tastatur-protokoll"].firstMatch
+        let prot = ablauf.exists ? ablauf.label : "kein Protokoll"
+        XCTAssertTrue(ziel.exists && ziel.isHittable, "\(fall): Nachricht nach dem Öffnen der Tastatur nicht sichtbar – \(prot)")
         XCTAssertLessThanOrEqual(ziel.frame.maxY, eingabe.frame.minY + 1, "\(fall): Nachricht liegt hinter dem Feld")
         XCTAssertLessThanOrEqual(eingabe.frame.maxY, app.keyboards.firstMatch.frame.minY + 1, "\(fall): Tastatur verdeckt das Feld")
     }
@@ -207,6 +209,20 @@ final class ChatTastaturFaelleTests: XCTestCase {
         XCTAssertTrue(neu.waitForExistence(timeout: 5), "neue Nachricht trifft nicht ein")
         sleep(1)
         pruefe(neu, "neu-tastatur-offen")
+    }
+
+    /// Fall 13: Inhalt wächst erst nach dem Ende der Tastaturbewegung (lange Nachricht 1,5 s nach dem Antippen, wie ein
+    /// nachladendes Bild): stand der Verlauf unten, bleibt das Ende über dem Feld
+    @MainActor func testFallSpaeterHoeher() {
+        starten("chat-spaet-kommt")
+        XCTAssertTrue(eingabe.waitForExistence(timeout: 10), "Chat öffnet nicht")
+        sleep(1)
+        eingabe.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 4))
+        let neu = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Später Nachzügler'")).firstMatch
+        XCTAssertTrue(neu.waitForExistence(timeout: 6), "späte Nachricht trifft nicht ein")
+        sleep(1)
+        pruefe(neu, "spaet-hoeher")
     }
 
     /// Fall 12: ungelesener Chat, Verlauf kommt wie vom Server → springt an „Neue Nachrichten“; dann Tipp ins Feld.

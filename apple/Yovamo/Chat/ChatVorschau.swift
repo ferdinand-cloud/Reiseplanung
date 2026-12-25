@@ -62,6 +62,19 @@ func chatVorschau(_ name: String) -> AnyView? {
         m.vorschauFuellen(ich: ChatBeispiel.ich, chats: chats, gelesen: m.gelesen)
         ChatModell.shared.geladen = GespraechModell.vorschau
         return AnyView(NavigationStack { GespraechAnsicht(cid: "u2_u_me", modell: m, reisen: []) })
+    case "chat-sprache":
+        // Oberflächentest „Tempo der Sprachnachricht“ (25.12.2026): zwei Sprachnachrichten (von Ludwig und eigene), der Ton
+        // (60 s leiser Sinus) liegt wie nach dem ersten Abspielen in der Ablage auf dem Gerät, darum kein Netz nötig
+        let nun = Int64(Date().timeIntervalSince1970 * 1000)
+        for id in ["vbeispiel1", "vbeispiel2"] { ChatTonAblage.ablegen(cid: "u2_u_me", id: id, ChatBeispiel.tonWav(sekunden: 60)) }
+        let vo: (String) -> [String: Any] = { ["id": $0, "st": 1, "n": 1, "d": 60, "mt": "audio/wav", "wv": "246875321358964213579864"] }
+        GespraechModell.vorschau["u2_u_me"] = [
+            ChatNachricht(id: "s1", felder: ["from": "u2", "at": nun - 240_000, "t": "Hör mal kurz rein"]),
+            ChatNachricht(id: "s2", felder: ["from": "u2", "at": nun - 180_000, "t": "", "vo": vo("vbeispiel1")]),
+            ChatNachricht(id: "s3", felder: ["from": ChatBeispiel.ich, "at": nun - 60_000, "t": "", "vo": vo("vbeispiel2")]),
+        ]
+        ChatModell.shared.geladen = GespraechModell.vorschau
+        return AnyView(NavigationStack { GespraechAnsicht(cid: "u2_u_me", modell: m, reisen: []) })
     case "chat-lang":
         // Oberflächentest „Langer gespeicherter Verlauf“ (20.12.2026): Ludwig mit 550 Nachrichten aus der Ablage auf dem iPhone,
         // unterschiedlich lang, Antworten, über 18 Tage – wie der Chat, der die App beim Öffnen einfror. Startet in der Übersicht.
@@ -85,6 +98,13 @@ func chatVorschau(_ name: String) -> AnyView? {
         // gerade hoch) kommt eine neue Nachricht von Ludwig
         GespraechModell.vorschauSpaeter["g_lissabon"] = (0.15, ChatNachricht(id: "g9", felder: [
             "from": "u2", "t": "Gerade angekommen, bis gleich!", "at": Int64(Date().timeIntervalSince1970 * 1000)]))
+        return AnyView(NavigationStack { GespraechAnsicht(cid: "g_lissabon", modell: m, reisen: []) })
+    case "chat-spaet-kommt":
+        // Oberflächentest Tastatur-Fall 13 (25.12.2026): wie oben, aber erst 1,5 s nach dem Antippen (nach allen Nachprüfungen)
+        // eine lange Nachricht – der Inhalt wächst unter der offenen Tastatur, das Ende muss über dem Feld bleiben
+        GespraechModell.vorschauSpaeter["g_lissabon"] = (1.5, ChatNachricht(id: "g9", felder: [
+            "from": "u2", "t": "Später Nachzügler: " + String(repeating: "Wir treffen uns am Bahnhof Rossio. ", count: 8),
+            "at": Int64(Date().timeIntervalSince1970 * 1000)]))
         return AnyView(NavigationStack { GespraechAnsicht(cid: "g_lissabon", modell: m, reisen: []) })
     case "chat-mitteilung":
         // Oberflächentest Tastatur-Fall 10 (25.12.2026): Start direkt im Chat wie aus einer Mitteilung (springeZu = neueste),
@@ -331,5 +351,20 @@ private struct BearbeitenVorschau: View {
     @State private var text = ""
     var body: some View {
         ChatFotoBearbeiten(fotos: $fotos, unterschrift: $text, hd: false) {}
+    }
+}
+
+extension ChatBeispiel {
+    /// Leiser Sinuston als WAV (8 kHz, 16 Bit, ein Kanal) für die Vorschau „chat-sprache“
+    static func tonWav(sekunden: Int) -> Data {
+        let rate = 8000, n = rate * sekunden
+        var d = Data()
+        func zahl<T: FixedWidthInteger>(_ w: T) { withUnsafeBytes(of: w.littleEndian) { d.append(contentsOf: $0) } }
+        d.append(contentsOf: Array("RIFF".utf8)); zahl(UInt32(36 + n * 2))
+        d.append(contentsOf: Array("WAVEfmt ".utf8)); zahl(UInt32(16)); zahl(UInt16(1)); zahl(UInt16(1))
+        zahl(UInt32(rate)); zahl(UInt32(rate * 2)); zahl(UInt16(2)); zahl(UInt16(16))
+        d.append(contentsOf: Array("data".utf8)); zahl(UInt32(n * 2))
+        for i in 0..<n { zahl(Int16(1200 * sin(2 * Double.pi * 330 * Double(i) / Double(rate)))) }
+        return d
     }
 }
