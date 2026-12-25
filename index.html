@@ -2185,6 +2185,15 @@ body.chkb .top{transform:translateY(var(--chtop,0px))}
 .ch-msg.tail:has(>.ch-poll,>.ch-al,>.ch-pl,>.ch-phc){margin-bottom:14px}
 .ch-bub{padding:8px 13px;border-radius:19px;background:var(--fill);color:var(--ink);font:15.5px/1.35 var(--f-body);overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
 .ch-msg.me .ch-bub{background:var(--accent);color:var(--onac,#fff)}
+/* Foto zur Einmalansicht (08r, 25.12.2026): nur Symbol „1“ + Zustand, nie ein Bild */
+.ch-eo{display:flex;align-items:center;gap:10px;min-width:170px;padding:9px 13px;border:0;border-radius:19px;background:var(--fill);color:var(--ink);font:15.5px/1.35 var(--f-body);text-align:left;cursor:pointer}
+.ch-msg.me .ch-eo{background:var(--accent);color:var(--onac,#fff)}
+.ch-eo1{flex:none;display:grid;place-items:center;width:24px;height:24px;border:1.5px solid currentColor;border-radius:50%;font:600 12.5px/1 var(--f-ui,inherit)}
+.ch-eo.vorbei .ch-eo1{border-style:dashed}
+.ch-eo.vorbei .ch-eot{font-style:italic;opacity:.75}
+.ch-eo.auf .ch-eot{font-weight:600}
+.ch-eo .ch-eot{flex:1}
+.ch-eo .ch-tm{margin-left:auto}
 .ch-tm{font-size:11px;color:var(--muted);padding:0 6px}
 .ch-typ .ch-bub{display:flex;gap:4px;align-items:center;padding:12px 14px}
 .ch-typ .ch-bub i{width:7px;height:7px;border-radius:50%;background:var(--muted);opacity:.35;animation:chTyp 1.2s infinite ease-in-out}
@@ -15801,10 +15810,10 @@ function chMsgsHTML(){
     if(grp && !mine && (!pv0 || pv0.from!==m.from || pv0.sys || (m.at - pv0.at) > 300000 || new Date(pv0.at||0).toDateString()!==d)) h += "<small class=\"ch-from\">"+esc(chName(m.from))+"</small>";
     // WhatsApp-Darstellung (Ferdinand 17.12.2026): Zitat, Fotos, Sprachnachricht und Text in EINER Blase, solange keine Karte
     // dabei ist; Uhrzeit in jeder Blase (Karte 17.12.: „Uhrzeit in jeder Blase“), Haken weiter unter der letzten Blase
-    var one = !(m.poll || m.photo || m.place || m.eta || m.day || m.trip || m.ct || m.doc || m.sr), tm = chBt(m), txt = m.t ? esc(m.t).replace(/\n/g, "<br>") : "";
+    var one = !(m.poll || m.photo || m.place || m.eta || m.day || m.trip || m.ct || m.doc || m.sr || m.eo), tm = chBt(m), txt = m.t ? esc(m.t).replace(/\n/g, "<br>") : "";
     // „Für alle gelöscht“ (08m-chat-auswahl.js): nur noch der Hinweis in der Blase, wie WhatsApp
     var body = m.del ? chDelBub(m, mine, tm) : one ? chOneBub(m, txt, tm) :
-      chReQuote(m, true)+(m.sr ? chStoryRef(m) : "")+(m.al ? chAlHTML(m) : "")+(m.poll ? chPollHTML(m) : "")+(m.photo ? chPhotoCard(m.photo, esc(m.id)) : "")+(m.place ? chPlaceCard(m.place, esc(m.id)) : "")+(m.eta ? chEtaCard(m.eta) : "")+(m.day ? (m.day.gn ? chGrpCard : chDayCard)(m.day, esc(m.id)) : "")+(m.trip ? chTripCard(m.trip, esc(m.id)) : "")+(m.ct ? chCtCard(m.ct, esc(m.id)) : "")+(m.doc ? chDocCard(m.doc, esc(m.id)) : "")+(m.vo ? chVoHTML(m, tm) : "")+(txt ? "<div class=\"ch-bub\">"+txt+tm+"</div>" : (m.vo ? "" : "<small class=\"ch-tm ch-tmk\">"+chPinMk(m)+chTime(m.at, true)+"</small>"));
+      chReQuote(m, true)+(m.sr ? chStoryRef(m) : "")+(m.al ? chAlHTML(m) : "")+(m.poll ? chPollHTML(m) : "")+(m.photo ? chPhotoCard(m.photo, esc(m.id)) : "")+(m.place ? chPlaceCard(m.place, esc(m.id)) : "")+(m.eta ? chEtaCard(m.eta) : "")+(m.day ? (m.day.gn ? chGrpCard : chDayCard)(m.day, esc(m.id)) : "")+(m.trip ? chTripCard(m.trip, esc(m.id)) : "")+(m.ct ? chCtCard(m.ct, esc(m.id)) : "")+(m.doc ? chDocCard(m.doc, esc(m.id)) : "")+(m.eo ? chEoCard(m, tm) : "")+(m.vo ? chVoHTML(m, tm) : "")+(txt ? "<div class=\"ch-bub\">"+txt+tm+"</div>" : (m.vo || m.eo ? "" : "<small class=\"ch-tm ch-tmk\">"+chPinMk(m)+chTime(m.at, true)+"</small>"));
     var row = "<div class=\"ch-msg"+(mine?" me":"")+(tail?" tail":"")+(m.fail?" fail":"")+(m.pend?" pend":"")+(m.del?" gone":"")+"\" data-mid=\""+esc(m.id)+"\">"+body+(m.del ? "" : chLinkCard(m)+
       chRxHTML(m))+(m.fail ? "<button type=\"button\" class=\"ch-fail\" data-act=\"chretry\" data-v=\""+esc(m.fail)+"\" aria-label=\"Nicht gesendet – antippen sendet erneut\">!</button><small class=\"ch-tm ch-failt\">Nicht gesendet</small>" :
         tail && mine && !m.pend && !m.del ? "<small class=\"ch-tm\">"+rdTickHTML(m)+"</small>" : "")+"</div>";
@@ -16484,7 +16493,7 @@ function chDrSave(){ var me = acct.user && acct.user.uid, cid = chOpen, i = $("c
 function chDrLoad(cid){ var d = chDrGet(cid), i = $("chIn"); if(!d || !i || chOpen!==cid) return;
   if(!i.value && d.t){ i.value = d.t; chGrow(); }
   if(d.re && !chRe && !chGone(chPartner(cid))){ chRe = d.re; renderChRe(); } }
-function chReText(m){ return ((m.t || "").replace(/\s+/g, " ").trim() || (m.vo ? "Sprachnachricht · "+vrFmt(m.vo.d) : m.photo ? "Foto · "+(m.photo.n||"") : m.place ? "Ort · "+(m.place.n||"") : m.trip ? "Reise · "+(m.trip.n||"") : m.ct ? "Kontakt · "+(m.ct.n||"") : m.eta ? navShLast(m.eta) : m.doc ? "PDF · "+(m.doc.n||"") : m.day ? "Tag · "+(m.day.dt||"") : m.al ? chAlLbl(m.al) : m.poll ? "Abstimmung · "+(m.poll.q||"") : "Nachricht")).slice(0, 140); }
+function chReText(m){ return ((m.t || "").replace(/\s+/g, " ").trim() || (m.eo ? CHEO_TXT : m.vo ? "Sprachnachricht · "+vrFmt(m.vo.d) : m.photo ? "Foto · "+(m.photo.n||"") : m.place ? "Ort · "+(m.place.n||"") : m.trip ? "Reise · "+(m.trip.n||"") : m.ct ? "Kontakt · "+(m.ct.n||"") : m.eta ? navShLast(m.eta) : m.doc ? "PDF · "+(m.doc.n||"") : m.day ? "Tag · "+(m.day.dt||"") : m.al ? chAlLbl(m.al) : m.poll ? "Abstimmung · "+(m.poll.q||"") : "Nachricht")).slice(0, 140); }
 function chReWho(u, mine){ var me = acct.user && acct.user.uid; return u===me ? (mine ? "dir selbst" : "dir") : chName(u); }
 function chReSet(id){ var m = chMsgs.filter(function(x){ return x.id===id; })[0]; if(!m || !chOpen || chGone(chPartner(chOpen))) return;
   var box = $("chMsgs"), atEnd = box && box.scrollHeight - box.scrollTop - box.clientHeight < 80;
@@ -16580,7 +16589,7 @@ function chActOpen(el){
   var mn = document.createElement("div"); mn.className = "cha-menu"; mn.setAttribute("role", "menu");
   var it = function(k, icn, t, cls, extra){ return "<button type=\"button\" role=\"menuitem\" data-cha=\""+k+"\""+(cls ? " class=\""+cls+"\"" : "")+">"+ic(icn)+"<span>"+t+"</span>"+(extra || "")+"</button>"; };
   mn.innerHTML = "<small>"+esc(new Date(m.at || 0).toLocaleString("de-DE", {weekday:"short", day:"numeric", month:"short", hour:"2-digit", minute:"2-digit"}))+"</small>"+
-    (m.del ? it("del", "del", "Löschen", "del") : (gone ? "" : it("reply", "reply", "Antworten"))+(m.t ? it("copy", "copy", "Kopieren") : "")+(m.vo || m.poll ? it("fwdna", "send", "Weiterleiten", "na", "<em>bald</em>") : it("fwd", "send", "Weiterleiten"))+(gone ? "" : it("pin", "fix", pinned ? "Fixierung lösen" : "Fixieren"))+
+    (m.del ? it("del", "del", "Löschen", "del") : (gone ? "" : it("reply", "reply", "Antworten"))+(m.t ? it("copy", "copy", "Kopieren") : "")+(m.eo ? "" : m.vo || m.poll ? it("fwdna", "send", "Weiterleiten", "na", "<em>bald</em>") : it("fwd", "send", "Weiterleiten"))+(gone ? "" : it("pin", "fix", pinned ? "Fixierung lösen" : "Fixieren"))+
     (mine && !m.sys ? it("info", "info", "Info") : "")+it("sticker", "sticker", "Sticker hinzufügen", "na", "<em>bald</em>")+(!mine && !m.sys && m.from ? it("report", "flag", "Melden", "del") : "")+it("del", "del", "Löschen", "del"));
   a.appendChild(mm); if(!gone) a.appendChild(rx); a.appendChild(mn); document.body.appendChild(a);
   chActM = {id:id, a:a, el:el, kb:kbF, dy:0};
@@ -19126,7 +19135,7 @@ var CHSELCK = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" 
 // wählbar: echte Nachrichten (keine wartenden/fehlgeschlagenen, keine Systemzeilen)
 function chSelOk(m){ return !!(m && m.id && !m.sys && !m.pend && !m.fail) && (!CHSEL || CHSEL.art!=="fwd" || chFwdOk(m)); }
 // weiterleitbar: Text, Ort, Tag, Foto/Album (Sprachnachrichten, Abstimmungen und gelöschte noch nicht)
-function chFwdOk(m){ return !!(m && !m.del && !m.vo && !m.poll); }
+function chFwdOk(m){ return !!(m && !m.del && !m.vo && !m.poll && !m.eo); }
 function chSelWrap(m, row){ var ok = chSelOk(m), on = ok && CHSEL && CHSEL.ids[m.id];
   return "<div class=\"ch-selr"+(on ? " on" : "")+(ok ? "" : " na")+"\""+(ok ? " data-sel=\""+esc(m.id)+"\" role=\"checkbox\" aria-checked=\""+(on ? "true" : "false")+"\" aria-label=\"Nachricht auswählen\"" : "")+">"+
     "<span class=\"ch-sck\" aria-hidden=\"true\">"+(ok ? CHSELCK : "")+"</span>"+row+"</div>"; }
@@ -19175,7 +19184,7 @@ function chDelAll(ids){ var me = acct.user && acct.user.uid, cid = chOpen, c = C
   var ref = fbDb.collection("chats").doc(cid), last = null;
   ids.forEach(function(id){ var m = chMsgById(id); if(!m || m.from!==me) return;
     var files = [].concat((m.al || []).filter(function(x){ return x && x.st; }).map(function(x){ return "chats/"+cid+"/img/"+x.id; }),
-      m.vo && m.vo.st ? ["chats/"+cid+"/vo/"+m.vo.id] : [], m.doc && m.doc.id ? ["chats/"+cid+"/docs/"+m.doc.id] : []);
+      m.vo && m.vo.st ? ["chats/"+cid+"/vo/"+m.vo.id] : [], m.doc && m.doc.id ? ["chats/"+cid+"/docs/"+m.doc.id] : [], m.eo && m.eo.id ? ["chats/"+cid+"/eo/"+m.eo.id] : []);
     var tomb = {from:me, at:m.at || 0, del:true}, old = Object.assign({}, m);
     Object.keys(m).forEach(function(k){ if(k!=="id") delete m[k]; }); Object.assign(m, tomb);
     ref.collection("msgs").doc(id).set(tomb).then(function(){
@@ -19530,6 +19539,27 @@ function chkAddOpen(){ var L = cxTrips(), el = buPop("chkAdd", chkAddClose);
     if(a==="x"){ chkAddClose(); return; }
     if(a==="go"){ var tid = b.getAttribute("data-trip"); chkAddClose(); cxTripAsk(tid); if(CXT){ CXT.sel = CXT.can[2] ? 2 : CXT.can[1] ? 1 : 0; cxTripDraw(); } } }; }
 function chkAddClose(){ var el = $("chkAdd"); if(el){ el.hidden = true; el.innerHTML = ""; el.onclick = null; } }
+/*@@ src/teile/08r-chat-einmal.js @@*/
+/* ---------- Fotos zur Einmalansicht (Ferdinand 25.12.2026, wie WhatsApp „Einmal ansehen“) ----------
+   Senden und Öffnen nur in der iPhone-App: Dort liegt das Foto nur im Arbeitsspeicher, in einer Fläche, die iOS bei Bildschirmfotos
+   und -aufnahmen schwarz lässt. Ein Browser kann Bildschirmfotos nicht verhindern – die Web-App lädt das Foto deshalb NIE
+   (WhatsApp Web hatte genau dort 2024 die Lücke). Sie zeigt nur die Blase mit der „1“ und den Zustand; Antippen → Hinweis.
+   Datenmodell: Nachricht {from, at, eo:{id,w,h,st}, ev:{uid: Zeitpunkt}}, Datei chats/{chat}/eo/{id} (docs/DATENMODELL.md › Chat). */
+var CHEO_TXT = "Foto · Einmalansicht";
+/* Zustand aus meiner Sicht: "auf" (Empfänger, ungeöffnet), "zu" (Empfänger, geöffnet), "ges" (Absender, niemand), "alle", "teil" (Gruppe) */
+function chEoState(m){ var me = acct.user && acct.user.uid, ev = m.ev || {}, c = CH.byId[chOpen] || {};
+  if(m.from!==me) return {k: ev[me] ? "zu" : "auf"};
+  var andere = (c.members || String(chOpen || "").split("_")).filter(function(u){ return u && u!==m.from; }), n = andere.filter(function(u){ return ev[u]; }).length;
+  if(!andere.length) return {k: Object.keys(ev).length ? "alle" : "ges"};
+  return n===0 ? {k:"ges"} : n >= andere.length ? {k:"alle"} : {k:"teil", n:n, of:andere.length}; }
+function chEoLbl(s){ return s.k==="zu" || s.k==="alle" ? "Geöffnet" : s.k==="teil" ? "Von "+s.n+" von "+s.of+" geöffnet" : "Foto"; }
+function chEoCard(m, tm){ var s = chEoState(m), vorbei = s.k==="zu" || s.k==="alle";
+  return "<button type=\"button\" class=\"ch-eo"+(vorbei ? " vorbei" : "")+(s.k==="auf" ? " auf" : "")+"\" data-act=\"cheo\" data-k=\""+esc(m.id)+"\" aria-label=\"Foto zur Einmalansicht, "+esc(chEoLbl(s))+"\">"+
+    "<span class=\"ch-eo1\">1</span><span class=\"ch-eot\">"+esc(chEoLbl(s))+"</span>"+(tm || "")+"</button>"; }
+function chEoTap(id){ var m = chMsgById(id), me = acct.user && acct.user.uid; if(!m || !m.eo) return;
+  if(m.from===me){ toast("Dein Foto zur Einmalansicht kannst du selbst nicht öffnen", false); return; }
+  if((m.ev || {})[me]){ toast("Dieses Foto wurde schon geöffnet", false); return; }
+  toast("Fotos zur Einmalansicht lassen sich nur in der iPhone-App öffnen", false, "Dort sind Bildschirmfotos gesperrt"); }
 /*@@ src/teile/09-profil.js @@*/
 /* ---------- Bewertungen an einem Ort: Freunde (Empfehlungen) und öffentlich (vorgesehen) ---------- */
 var rvTab = "friends";
@@ -38072,6 +38102,7 @@ document.addEventListener("click", function(e){
     case "catclose": closeCatPop(); break;
     case "chtrip": chTripTap(t.getAttribute("data-k")); break;
     case "chdoc": chDocOpen(t.getAttribute("data-k")); break;
+    case "cheo": chEoTap(t.getAttribute("data-k")); break;
     case "chdocshare": chDocShare(); break;
     case "chct": var cct = CHCT[t.getAttribute("data-k")]; if(cct) pfoOpen(cct.u); break;
     case "viaedit": closeCatPop(); startViaPick(parseInt(t.getAttribute("data-leg"), 10)); break;
