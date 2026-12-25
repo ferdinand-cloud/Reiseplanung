@@ -11974,6 +11974,19 @@ const CHMOCK = `window.__sent = []; window.__upd = []; window.__sets = []; windo
     FR.friends = [{uid:"u1", name:"Anna"}, {uid:"u2", name:"Bert"}, {uid:"u3", name:"Clara"}]; CHPROF.u1 = {name:"Anna"}; CHPROF.u2 = {name:"Bert"}; CHPROF.u3 = {name:"Clara"};
     CH.byId = {u1_u_me:{id:"u1_u_me", members:["u1","u_me"], at:1000, names:{u1:"Anna"}, read:{u_me:Date.now()}, last:{t:"Hallo", from:"u1", at:1000}}}; CH.list = [CH.byId.u1_u_me]; CH.got = true;`;
 // Nachtprüfung Messenger (25.12.2026)
+await test("Messenger-Prüfung (25.12.2026): Chat-Fläche rutscht nie seitlich (nach Tippen + Sprung zum Zitat stand alles 12 px zu weit links)", async () => {
+  await seed();
+  await rp(`window.__M = []; for(var i = 1; i <= 40; i++) __M.push({id:"m"+i, from:i%3 ? "u1" : "u_me", t:"Nachricht "+i, at:Date.now()-(41-i)*60000}); ${CHMOCK} openChPage("u1_u_me"); true`);
+  await page.waitForTimeout(900);
+  const links = () => page.evaluate(() => [document.getElementById("chView").scrollLeft, Math.round(document.getElementById("chMsgs").getBoundingClientRect().left)].join());
+  for(let i = 0; i < 40 && await links()!=="0,0"; i++) await page.waitForTimeout(100);   // Einfahren von rechts abwarten
+  ok(await links()==="0,0", "Start verschoben: "+await links());
+  // so schiebt der Browser den Behälter, wenn er ein Feld/Element zeigen will (overflow:hidden schützt nicht davor)
+  await page.evaluate(() => { document.getElementById("chView").scrollLeft = 12; });
+  await page.waitForTimeout(150);
+  ok(await links()==="0,0", "Chat bleibt seitlich verschoben: "+await links());
+});
+
 await test("Messenger-Prüfung (25.12.2026): Senden sperrt bei schlechtem Netz nicht; Fotos und Sprachnachricht bleiben bei Fehler mit rotem ! stehen und gehen erneut raus, Zeitstempel erst beim Schreiben", async () => {
   await seed();
   await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-600000}]; ${CHMOCK} openChPage("u1_u_me"); true`);
@@ -16388,11 +16401,19 @@ await test("Seitenwischen: zwischen den Seiten der Leiste wischen, auf der Karte
   ok(["bellBtn", "tbProf"].includes(await now()) && await clean(), "Von „Chats“ nach links wischen öffnet nicht die nächste Seite: "+await now());
   // schneller kurzer Wisch (Schwung) wechselt; zweiter Wisch während der Fahrt landet genau eine Seite weiter, nie auf einer falschen
   await rp(`openLsPage()`); await page.waitForTimeout(600);
-  await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:300, y:560}]});
-  for(const x of [285, 255, 215, 170]){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x, y:561}]}); await page.waitForTimeout(12); }
-  await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(40);
-  ok(await rp(`!!SWP.g && SWP.g.to && SWP.g.to.id==="tbDisc"`), "Schneller kurzer Wisch (Schwung) fährt nicht zur nächsten Seite");
-  await swipe(320, 40, 560); await page.waitForTimeout(200);
+  // beide Wische im Browser mit festen Zeitstempeln (alle 12 ms) und ohne Pause dazwischen: mit echten Pausen kamen die Bewegungen unter
+  // Last so langsam an, dass zu Recht kein Schwung gemessen wurde (Volllauf 25.12.2026, mit 12-facher Bremse nachgestellt)
+  const zwei = await page.evaluate(() => { let t = performance.now(), ziel;
+    const ev = (type, x) => { t += 12; if(type==="touchstart") ziel = document.elementFromPoint(x, 560) || document.body;
+      const f = new Touch({identifier:1, target:ziel, clientX:x, clientY:560});
+      const e = new TouchEvent(type, {touches:type==="touchend" ? [] : [f], changedTouches:[f], bubbles:true, cancelable:true});
+      Object.defineProperty(e, "timeStamp", {value:t}); ziel.dispatchEvent(e); };
+    ev("touchstart", 300); [285, 255, 215, 170].forEach(x => ev("touchmove", x)); ev("touchend", 170);
+    const erst = window.__rp(`(SWP.last.go ? "" : "nicht ")+(SWP.g && SWP.g.to ? SWP.g.to.id : "")`);
+    ev("touchstart", 320); [285, 250, 215, 180, 145, 110, 75, 40].forEach(x => ev("touchmove", x)); ev("touchend", 40);
+    return erst; });
+  ok(zwei==="tbDisc", "Schneller kurzer Wisch (Schwung) fährt nicht zur nächsten Seite: "+zwei);
+  await page.waitForTimeout(600);
   for(let i = 0; i < 15 && await now()!=="tbSearch"; i++) await page.waitForTimeout(100);   // unter Last endet die zweite Fahrt später
   ok(await now()==="tbSearch" && await clean(), "Schwung-Wisch + Wisch während der Fahrt landet nicht genau zwei Seiten weiter (Suche): "+await now());
   // Seite folgt dem Finger 1:1, Auswahl in der Leiste gleitet mit
