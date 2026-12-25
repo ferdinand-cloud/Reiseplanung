@@ -19,7 +19,7 @@ var CHSELCK = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" 
 // wählbar: echte Nachrichten (keine wartenden/fehlgeschlagenen, keine Systemzeilen)
 function chSelOk(m){ return !!(m && m.id && !m.sys && !m.pend && !m.fail) && (!CHSEL || CHSEL.art!=="fwd" || chFwdOk(m)); }
 // weiterleitbar: Text, Ort, Tag, Foto/Album (Sprachnachrichten, Abstimmungen und gelöschte noch nicht)
-function chFwdOk(m){ return !!(m && !m.del && !m.vo && !m.poll); }
+function chFwdOk(m){ return !!(m && !m.del && !m.vo && !m.poll && !m.eo); }
 function chSelWrap(m, row){ var ok = chSelOk(m), on = ok && CHSEL && CHSEL.ids[m.id];
   return "<div class=\"ch-selr"+(on ? " on" : "")+(ok ? "" : " na")+"\""+(ok ? " data-sel=\""+esc(m.id)+"\" role=\"checkbox\" aria-checked=\""+(on ? "true" : "false")+"\" aria-label=\"Nachricht auswählen\"" : "")+">"+
     "<span class=\"ch-sck\" aria-hidden=\"true\">"+(ok ? CHSELCK : "")+"</span>"+row+"</div>"; }
@@ -68,7 +68,7 @@ function chDelAll(ids){ var me = acct.user && acct.user.uid, cid = chOpen, c = C
   var ref = fbDb.collection("chats").doc(cid), last = null;
   ids.forEach(function(id){ var m = chMsgById(id); if(!m || m.from!==me) return;
     var files = [].concat((m.al || []).filter(function(x){ return x && x.st; }).map(function(x){ return "chats/"+cid+"/img/"+x.id; }),
-      m.vo && m.vo.st ? ["chats/"+cid+"/vo/"+m.vo.id] : [], m.doc && m.doc.id ? ["chats/"+cid+"/docs/"+m.doc.id] : []);
+      m.vo && m.vo.st ? ["chats/"+cid+"/vo/"+m.vo.id] : [], m.doc && m.doc.id ? ["chats/"+cid+"/docs/"+m.doc.id] : [], m.eo && m.eo.id ? ["chats/"+cid+"/eo/"+m.eo.id] : []);
     var tomb = {from:me, at:m.at || 0, del:true}, old = Object.assign({}, m);
     Object.keys(m).forEach(function(k){ if(k!=="id") delete m[k]; }); Object.assign(m, tomb);
     ref.collection("msgs").doc(id).set(tomb).then(function(){

@@ -442,10 +442,10 @@ function chMsgsHTML(){
     if(grp && !mine && (!pv0 || pv0.from!==m.from || pv0.sys || (m.at - pv0.at) > 300000 || new Date(pv0.at||0).toDateString()!==d)) h += "<small class=\"ch-from\">"+esc(chName(m.from))+"</small>";
     // WhatsApp-Darstellung (Ferdinand 17.12.2026): Zitat, Fotos, Sprachnachricht und Text in EINER Blase, solange keine Karte
     // dabei ist; Uhrzeit in jeder Blase (Karte 17.12.: „Uhrzeit in jeder Blase“), Haken weiter unter der letzten Blase
-    var one = !(m.poll || m.photo || m.place || m.eta || m.day || m.trip || m.ct || m.doc || m.sr), tm = chBt(m), txt = m.t ? esc(m.t).replace(/\n/g, "<br>") : "";
+    var one = !(m.poll || m.photo || m.place || m.eta || m.day || m.trip || m.ct || m.doc || m.sr || m.eo), tm = chBt(m), txt = m.t ? esc(m.t).replace(/\n/g, "<br>") : "";
     // „Für alle gelöscht“ (08m-chat-auswahl.js): nur noch der Hinweis in der Blase, wie WhatsApp
     var body = m.del ? chDelBub(m, mine, tm) : one ? chOneBub(m, txt, tm) :
-      chReQuote(m, true)+(m.sr ? chStoryRef(m) : "")+(m.al ? chAlHTML(m) : "")+(m.poll ? chPollHTML(m) : "")+(m.photo ? chPhotoCard(m.photo, esc(m.id)) : "")+(m.place ? chPlaceCard(m.place, esc(m.id)) : "")+(m.eta ? chEtaCard(m.eta) : "")+(m.day ? (m.day.gn ? chGrpCard : chDayCard)(m.day, esc(m.id)) : "")+(m.trip ? chTripCard(m.trip, esc(m.id)) : "")+(m.ct ? chCtCard(m.ct, esc(m.id)) : "")+(m.doc ? chDocCard(m.doc, esc(m.id)) : "")+(m.vo ? chVoHTML(m, tm) : "")+(txt ? "<div class=\"ch-bub\">"+txt+tm+"</div>" : (m.vo ? "" : "<small class=\"ch-tm ch-tmk\">"+chPinMk(m)+chTime(m.at, true)+"</small>"));
+      chReQuote(m, true)+(m.sr ? chStoryRef(m) : "")+(m.al ? chAlHTML(m) : "")+(m.poll ? chPollHTML(m) : "")+(m.photo ? chPhotoCard(m.photo, esc(m.id)) : "")+(m.place ? chPlaceCard(m.place, esc(m.id)) : "")+(m.eta ? chEtaCard(m.eta) : "")+(m.day ? (m.day.gn ? chGrpCard : chDayCard)(m.day, esc(m.id)) : "")+(m.trip ? chTripCard(m.trip, esc(m.id)) : "")+(m.ct ? chCtCard(m.ct, esc(m.id)) : "")+(m.doc ? chDocCard(m.doc, esc(m.id)) : "")+(m.eo ? chEoCard(m, tm) : "")+(m.vo ? chVoHTML(m, tm) : "")+(txt ? "<div class=\"ch-bub\">"+txt+tm+"</div>" : (m.vo || m.eo ? "" : "<small class=\"ch-tm ch-tmk\">"+chPinMk(m)+chTime(m.at, true)+"</small>"));
     var row = "<div class=\"ch-msg"+(mine?" me":"")+(tail?" tail":"")+(m.fail?" fail":"")+(m.pend?" pend":"")+(m.del?" gone":"")+"\" data-mid=\""+esc(m.id)+"\">"+body+(m.del ? "" : chLinkCard(m)+
       chRxHTML(m))+(m.fail ? "<button type=\"button\" class=\"ch-fail\" data-act=\"chretry\" data-v=\""+esc(m.fail)+"\" aria-label=\"Nicht gesendet – antippen sendet erneut\">!</button><small class=\"ch-tm ch-failt\">Nicht gesendet</small>" :
         tail && mine && !m.pend && !m.del ? "<small class=\"ch-tm\">"+rdTickHTML(m)+"</small>" : "")+"</div>";
@@ -1125,7 +1125,7 @@ function chDrSave(){ var me = acct.user && acct.user.uid, cid = chOpen, i = $("c
 function chDrLoad(cid){ var d = chDrGet(cid), i = $("chIn"); if(!d || !i || chOpen!==cid) return;
   if(!i.value && d.t){ i.value = d.t; chGrow(); }
   if(d.re && !chRe && !chGone(chPartner(cid))){ chRe = d.re; renderChRe(); } }
-function chReText(m){ return ((m.t || "").replace(/\s+/g, " ").trim() || (m.vo ? "Sprachnachricht · "+vrFmt(m.vo.d) : m.photo ? "Foto · "+(m.photo.n||"") : m.place ? "Ort · "+(m.place.n||"") : m.trip ? "Reise · "+(m.trip.n||"") : m.ct ? "Kontakt · "+(m.ct.n||"") : m.eta ? navShLast(m.eta) : m.doc ? "PDF · "+(m.doc.n||"") : m.day ? "Tag · "+(m.day.dt||"") : m.al ? chAlLbl(m.al) : m.poll ? "Abstimmung · "+(m.poll.q||"") : "Nachricht")).slice(0, 140); }
+function chReText(m){ return ((m.t || "").replace(/\s+/g, " ").trim() || (m.eo ? CHEO_TXT : m.vo ? "Sprachnachricht · "+vrFmt(m.vo.d) : m.photo ? "Foto · "+(m.photo.n||"") : m.place ? "Ort · "+(m.place.n||"") : m.trip ? "Reise · "+(m.trip.n||"") : m.ct ? "Kontakt · "+(m.ct.n||"") : m.eta ? navShLast(m.eta) : m.doc ? "PDF · "+(m.doc.n||"") : m.day ? "Tag · "+(m.day.dt||"") : m.al ? chAlLbl(m.al) : m.poll ? "Abstimmung · "+(m.poll.q||"") : "Nachricht")).slice(0, 140); }
 function chReWho(u, mine){ var me = acct.user && acct.user.uid; return u===me ? (mine ? "dir selbst" : "dir") : chName(u); }
 function chReSet(id){ var m = chMsgs.filter(function(x){ return x.id===id; })[0]; if(!m || !chOpen || chGone(chPartner(chOpen))) return;
   var box = $("chMsgs"), atEnd = box && box.scrollHeight - box.scrollTop - box.clientHeight < 80;
@@ -1221,7 +1221,7 @@ function chActOpen(el){
   var mn = document.createElement("div"); mn.className = "cha-menu"; mn.setAttribute("role", "menu");
   var it = function(k, icn, t, cls, extra){ return "<button type=\"button\" role=\"menuitem\" data-cha=\""+k+"\""+(cls ? " class=\""+cls+"\"" : "")+">"+ic(icn)+"<span>"+t+"</span>"+(extra || "")+"</button>"; };
   mn.innerHTML = "<small>"+esc(new Date(m.at || 0).toLocaleString("de-DE", {weekday:"short", day:"numeric", month:"short", hour:"2-digit", minute:"2-digit"}))+"</small>"+
-    (m.del ? it("del", "del", "Löschen", "del") : (gone ? "" : it("reply", "reply", "Antworten"))+(m.t ? it("copy", "copy", "Kopieren") : "")+(m.vo || m.poll ? it("fwdna", "send", "Weiterleiten", "na", "<em>bald</em>") : it("fwd", "send", "Weiterleiten"))+(gone ? "" : it("pin", "fix", pinned ? "Fixierung lösen" : "Fixieren"))+
+    (m.del ? it("del", "del", "Löschen", "del") : (gone ? "" : it("reply", "reply", "Antworten"))+(m.t ? it("copy", "copy", "Kopieren") : "")+(m.eo ? "" : m.vo || m.poll ? it("fwdna", "send", "Weiterleiten", "na", "<em>bald</em>") : it("fwd", "send", "Weiterleiten"))+(gone ? "" : it("pin", "fix", pinned ? "Fixierung lösen" : "Fixieren"))+
     (mine && !m.sys ? it("info", "info", "Info") : "")+it("sticker", "sticker", "Sticker hinzufügen", "na", "<em>bald</em>")+(!mine && !m.sys && m.from ? it("report", "flag", "Melden", "del") : "")+it("del", "del", "Löschen", "del"));
   a.appendChild(mm); if(!gone) a.appendChild(rx); a.appendChild(mn); document.body.appendChild(a);
   chActM = {id:id, a:a, el:el, kb:kbF, dy:0};

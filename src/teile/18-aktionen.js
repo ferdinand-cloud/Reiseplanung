@@ -1286,6 +1286,7 @@ document.addEventListener("click", function(e){
     case "catclose": closeCatPop(); break;
     case "chtrip": chTripTap(t.getAttribute("data-k")); break;
     case "chdoc": chDocOpen(t.getAttribute("data-k")); break;
+    case "cheo": chEoTap(t.getAttribute("data-k")); break;
     case "chdocshare": chDocShare(); break;
     case "chct": var cct = CHCT[t.getAttribute("data-k")]; if(cct) pfoOpen(cct.u); break;
     case "viaedit": closeCatPop(); startViaPick(parseInt(t.getAttribute("data-leg"), 10)); break;

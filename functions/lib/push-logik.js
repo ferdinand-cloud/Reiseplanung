@@ -43,6 +43,7 @@ function kurz(s, n) { s = String(s || "").replace(/\s+/g, " ").trim(); return s.
 function dauer(s) { s = Math.max(0, Math.round(+s || 0)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
 /** Art der Nachricht in Worten, wenn sie keinen Text hat (Gestaltung A, Ferdinand 08.12.2026) */
 export function art(msg) {
+  if (msg.eo) return "Foto · Einmalansicht";   // nie ein Bild im Push (25.12.2026)
   if (msg.vo) return "Sprachnachricht" + (+msg.vo.d > 0 ? " · " + dauer(msg.vo.d) : "");
   if (Array.isArray(msg.al)) return msg.al.length > 1 ? msg.al.length + " Fotos" : "Foto";
   if (msg.photo) return "Foto" + (msg.photo.n ? " · " + kurz(msg.photo.n, 60) : "");
