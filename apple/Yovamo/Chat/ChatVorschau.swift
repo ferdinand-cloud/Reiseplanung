@@ -62,14 +62,6 @@ func chatVorschau(_ name: String) -> AnyView? {
         m.vorschauFuellen(ich: ChatBeispiel.ich, chats: chats, gelesen: m.gelesen)
         ChatModell.shared.geladen = GespraechModell.vorschau
         return AnyView(NavigationStack { GespraechAnsicht(cid: "u2_u_me", modell: m, reisen: []) })
-    case "chat-emoji":
-        // Oberflächentest „Einzelne Emojis groß“ (25.12.2026): 1, 2 und 3 Emojis, vier und mit Text als normale Blase
-        let n = Int64(Date().timeIntervalSince1970 * 1000)
-        GespraechModell.vorschau["u1_u_me"] = [
-            ("e1", "u1", "🥰"), ("e2", "u1", "👍🏽 ❤️"), ("e3", "u1", "👨‍👩‍👧🇩🇪🎉"), ("e4", "u1", "😂😂😂😂"), ("e5", "u1", "Schön 😍"), ("e6", ChatBeispiel.ich, "❤️")
-        ].enumerated().map { i, x in ChatNachricht(id: x.0, felder: ["from": x.1, "t": x.2, "at": n - 60_000 + Int64(i) * 5_000]) }
-        ChatModell.shared.geladen = GespraechModell.vorschau
-        return AnyView(NavigationStack { GespraechAnsicht(cid: "u1_u_me", modell: m, reisen: []) })
     case "chat-lang":
         // Oberflächentest „Langer gespeicherter Verlauf“ (20.12.2026): Ludwig mit 550 Nachrichten aus der Ablage auf dem iPhone,
         // unterschiedlich lang, Antworten, über 18 Tage – wie der Chat, der die App beim Öffnen einfror. Startet in der Übersicht.
@@ -114,6 +106,14 @@ func chatVorschau(_ name: String) -> AnyView? {
         return AnyView(NavigationStack { GespraechAnsicht(cid: "u2_u_me", modell: m, reisen: []) })
     case "chat-verlauf":
         return AnyView(NavigationStack { GespraechAnsicht(cid: "u1_u_me", modell: m, reisen: [ChatBeispiel.reise]) })
+    case "chat-emoji":
+        // Oberflächentest „Einzelne Emojis groß“ (25.12.2026): 1, 2 und 3 Emojis, vier und mit Text als normale Blase
+        let n = Int64(Date().timeIntervalSince1970 * 1000)
+        GespraechModell.vorschau["u1_u_me"] = [
+            ("e1", "u1", "🥰"), ("e2", "u1", "👍🏽 ❤️"), ("e3", "u1", "👨‍👩‍👧🇩🇪🎉"), ("e4", "u1", "😂😂😂😂"), ("e5", "u1", "Schön 😍"), ("e6", ChatBeispiel.ich, "❤️")
+        ].enumerated().map { i, x in ChatNachricht(id: x.0, felder: ["from": x.1, "t": x.2, "at": n - 60_000 + Int64(i) * 5_000]) }
+        ChatModell.shared.geladen = GespraechModell.vorschau
+        return AnyView(NavigationStack { GespraechAnsicht(cid: "u1_u_me", modell: m, reisen: []) })
     case "chat-gruppe":
         return AnyView(NavigationStack { GespraechAnsicht(cid: "g_lissabon", modell: m, reisen: []) })
     case "chat-info":
