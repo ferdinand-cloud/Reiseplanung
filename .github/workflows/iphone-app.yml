@@ -338,7 +338,7 @@ jobs:
             exit 0
           fi
           gh api -X POST "$R/statuses/${{ github.sha }}" -f state=failure -f context=Nachtlauf -f description="rot – am nächsten Tag beheben" -f target_url="$RUN" >/dev/null || true
-          ROT=$(grep -E "Test case .* failed" apple/build/xcodebuild.log 2>/dev/null | sed -E "s/.*Test case '([^']+)'.*/- \1/" | sort -u | head -30)
+          ROT=$(grep -iE "Test case '.*' failed" apple/build/xcodebuild.log 2>/dev/null | sed -E "s/.*Test case '-?\[?([^]']+)\]?'.*/- \1/I" | sort -u | head -30)
           [ -z "$ROT" ] && ROT="- (kein Oberflächentest rot – ein früherer Schritt ist gescheitert, siehe Lauf)"
           TEXT=$(printf 'Nachtlauf über main %s ist rot: %s\n\nRote Tests (auch solche, die erst im 2. Versuch grün wurden):\n%s\n\nAblauf-Bilder: Zweig ablauf-bilder-nacht (git fetch origin ablauf-bilder-nacht). Beheben auf dem zuständigen Zweig iphone/<bereich> (apple/ZUSTAENDIGKEIT.md), dann mit [main] pushen. Der nächste grüne Nachtlauf schließt dieses Issue.' "$KURZ" "$RUN" "$ROT")
           if [ -n "$NR" ]; then
