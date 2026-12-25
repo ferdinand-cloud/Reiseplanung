@@ -181,7 +181,7 @@ async function anIphones(uid, webJson, zahl, chatTon) {
 
 export const pushChat = onDocumentCreated({ document: "chats/{cid}/msgs/{mid}", retry: false, serviceAccount: SA_PUSH }, async (ev) => {
   const msg = ev.data && ev.data.data();
-  if (!meldenswert(msg)) return;
+  if (!meldenswert(msg, Date.now(), Date.parse(ev.time) || 0)) return;
   const cid = ev.params.cid;
   if (await pushAus()) { logger.info("Push aus (Notbremse Stufe 1)"); return; }
   if (!(await vapid())) { logger.warn("Kein VAPID-Schlüssel in srv/vapid – Push übersprungen"); return; }

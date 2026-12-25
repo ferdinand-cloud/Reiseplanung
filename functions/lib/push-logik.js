@@ -13,14 +13,18 @@ export const MAX_PRO_MIN = 100;    // höchstens so viele Push-auslösende Nachr
 export const STUFE1_EUR = 2;       // Notbremse Stufe 1 (nur Push aus) ab 2 € im Monat (Ferdinand 08.12.2026)
 export const STUFE2_EUR = 5;       // Notbremse Stufe 2 (Abrechnung trennen) ab 5 € im Monat
 
-/** Soll diese Nachricht überhaupt eine Mitteilung auslösen? */
-export function meldenswert(msg, jetzt = Date.now()) {
+export const MAX_WARTE_MS = 24 * 3600 * 1000; // ohne Netz geschriebene Nachricht: höchstens so lange nach dem Tippen noch melden
+
+/** Soll diese Nachricht überhaupt eine Mitteilung auslösen? an = Zeitpunkt, zu dem sie beim Server ankam (ev.time).
+    Ohne Netz geschrieben trägt eine Nachricht die Zeit des Tippens; zählte die, blieb der Push nach 10 min Funkloch aus (25.12.2026). */
+export function meldenswert(msg, jetzt = Date.now(), an = 0) {
   if (!msg || typeof msg !== "object") return false;
   if (typeof msg.from !== "string" || !msg.from) return false;
   // Teile von Sprachnachrichten/Fotoalben haben kein „at“ und sind keine eigene Nachricht
   if (typeof msg.at !== "number") return false;
   if (msg.sys) return false; // Systemzeilen („Gruppe erstellt“ …)
-  if (jetzt - msg.at > MAX_ALTER_MS) return false;
+  if (jetzt - msg.at > MAX_WARTE_MS) return false;
+  if (jetzt - Math.max(msg.at, an > 0 ? an : 0) > MAX_ALTER_MS) return false;
   return true;
 }
 
@@ -50,6 +54,9 @@ export function art(msg) {
   if (msg.poll) { const n = Array.isArray(msg.poll.o) ? msg.poll.o.length : 0; return "Abstimmung: " + kurz(msg.poll.q, 90) + (n ? " · " + n + " Optionen" : ""); }
   if (msg.day) return "Tag geteilt" + (msg.day.dt ? " · " + kurz(msg.day.dt, 30) : "");
   if (msg.place) return "Ort · " + kurz(msg.place.n || msg.place.name, 90);
+  if (msg.trip) return "Reise" + (msg.trip.n ? " · " + kurz(msg.trip.n, 90) : "");
+  if (msg.ct) return "Kontakt" + (msg.ct.n ? " · " + kurz(msg.ct.n, 60) : "");
+  if (msg.doc) return "PDF" + (msg.doc.n ? " · " + kurz(msg.doc.n, 90) : "");
   if (msg.eta) return (msg.eta.st === "arr" ? "Angekommen · " : "Unterwegs · ") + kurz(msg.eta.n, 90);
   return "Neue Nachricht";
 }
