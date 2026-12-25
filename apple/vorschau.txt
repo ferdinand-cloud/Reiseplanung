@@ -121,6 +121,7 @@ ziel-seite
 # Stories/Ankündigen
 teilen-story-neu
 teilen-story-leer
+teilen-story-ablauf
 teilen-ankuendigen
 teilen-ankuendigen-auswahl
 teilen-tipps
