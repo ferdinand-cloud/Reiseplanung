@@ -6,6 +6,14 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 25.12.2026 · iPhone-Chat: Tastatur auf, neueste Nachrichten nicht sichtbar
+
+**Meldung:** Ferdinand 25.12. 02:10: „Teilweise, wenn man auf die Tastatur geht in einem geöffneten Chat, sieht man nicht die neusten Nachrichten, sondern ist etwas weiter oben.“
+**Ursache (aus dem Code, am Gerät noch nicht nachgestellt):** Die Eingabe sitzt in `safeAreaBar(edge: .bottom)`. Geht die Tastatur auf, wächst bei SwiftUI nur der untere Rand des Verlaufs (`contentInsets.bottom`), die Scroll-Fläche selbst bleibt gleich groß. Den Verlauf am Ende hält nur `defaultScrollAnchor(.bottom)`, und diese Rolle gilt laut Apple für Größenänderungen von Inhalt und Fläche (`.sizeChanges`), nicht sicher für einen wachsenden Rand. Bleibt die Stelle (`contentOffset`) stehen, liegen die neuesten Nachrichten um die Tastaturhöhe hinter Feld und Tastatur. Gleiches Bild bei anderen Apps im Apple-Forum (Thread 811057: Liste mit Feld in `safeAreaBar`, letzte Einträge bleiben unter der Tastatur, `scrollTo` beim Fokus wirkungslos). „Teilweise“ passt dazu: im kurzen Verlauf (Oberflächentest `testTastaturVerdecktVerlaufNicht`) hält iOS das Ende; im langen Verlauf schätzt der LazyVStack Höhen, das Ende liegt oft ein paar Punkte daneben, und an „Neue Nachrichten“ geöffnete Chats stehen nie am Ende. Die Web-App ist nicht betroffen: `chSetH` setzt den Verlauf beim Öffnen der Tastatur ans Ende, wenn er bis 80 px davor stand.
+**Lösung:** `TastaturFolger` (`Chat/ChatTastaturFolgen.swift`) erkennt per `onScrollGeometryChange` den Zuwachs des unteren Rands (ab 40 pt = Tastatur) und führt die UIScrollView in einer Bewegung mit Dauer und Kurve der iOS-Tastatur nach: stand der Verlauf bis 120 pt vor dem Ende, ganz ans Ende; sonst um den Zuwachs, sodass dieselben Zeilen über dem Feld bleiben. Hat iOS schon ausgeglichen, passiert nichts. Regel als reine Funktion im Kern (`ChatTastaturAnker`).
+**Commit/Version:** Zweig iphone/chat-tastatur.
+**Test:** Oberflächentest `ChatAblaufTests.testTastaturLangerVerlaufZeigtNeueste` (550 Nachrichten, zweimal Tastatur auf), Kern `ChatTastaturAnkerTests`.
+
 ## 21.12.2026 · Web-Rundgang (dunkel): Weltkarte im Profil hell
 
 **Meldung:** Nächtlicher Rundgang im Dunkelmodus v1214: Profil › Weltkarte zeigt eine helle Karte im dunklen Profil.

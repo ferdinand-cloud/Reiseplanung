@@ -108,6 +108,8 @@ struct GespraechAnsicht: View {
     /// laufendes „Nach unten“ (Nachsehen nach der Bewegung)
     @State private var untenAufgabe: Task<Void, Never>?
     @State private var untenGleiter = NachUntenGleiter()
+    /// Tastatur auf: Verlauf mitnehmen (ChatTastaturFolgen.swift)
+    @State private var tastaturFolger = TastaturFolger()
     /// schon einmal erschienen: zweites onAppear = abgebrochenes Zurückwischen
     @State private var erschienen = false
     /// Nutzer hat den Verlauf selbst bewegt: erst dann lädt der Ladekreis oben ältere Nachrichten
@@ -227,6 +229,12 @@ struct GespraechAnsicht: View {
         .onScrollGeometryChange(for: [CGFloat].self) {
             [$0.contentOffset.y, $0.contentSize.height - $0.containerSize.height - $0.contentInsets.top - $0.contentOffset.y, $0.contentInsets.top]
         } action: { _, w in untenRest.y = w[0]; untenRest.echt = w[1]; untenRest.oben = w[2] }
+        // Tastatur auf: Verlauf fährt um ihre Höhe mit, stand er unten, bleibt die neueste Nachricht über der Eingabe
+        // (Ferdinand 25.12.2026; mit Tastatur wächst nur der untere Rand, die Stelle blieb teils stehen – ChatTastaturAnker)
+        .onScrollGeometryChange(for: VerlaufUnten.self) {
+            VerlaufUnten(rand: $0.contentInsets.bottom,
+                         rest: $0.contentSize.height + $0.contentInsets.bottom - $0.containerSize.height - $0.contentOffset.y)
+        } action: { alt, neu in tastaturFolger.geaendert(alt, neu, sv: rollFlaeche.scroll, aktiv: !suche.an) }
         .onScrollPhaseChange { _, p in
             rollPhase.wert = p
             if !selbstGerollt && (p == .tracking || p == .interacting || p == .decelerating) { selbstGerollt = true }
