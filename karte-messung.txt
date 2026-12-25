@@ -1,0 +1,13 @@
+Messung Karte (Simulator, Mac von GitHub) 2026-12-25 11:49:21 +0000
+
+[NEU: Stil aus Gerätespeicher] Stil geladen nach 792 ms · Speicher nach Laden 99.3 MB
+  Schwenken/Zoomen 17.50 s: CPU 5.07 s, Kartenbilder 504, Speicher danach 139.0 MB
+  Ruhe 11.40 s: CPU 0.33 s, Kartenbilder 4, Speicher 138.9 MB
+  Punkte/Wege berechnet (inhalt): 7/19.8ms
+  roh: ["inhalt": "7/19.8ms", "punkte": "stil=792", "cpu": "17.226", "kartenBilderVoll": "484", "speicherMB": "138.9", "zeit": "38.6", "kartenBilder": "545"]
+
+[ALT: Stil jedes Mal aus dem Netz] Stil geladen nach 1396 ms · Speicher nach Laden 104.0 MB
+  Schwenken/Zoomen 17.90 s: CPU 5.17 s, Kartenbilder 456, Speicher danach 123.1 MB
+  Ruhe 11.40 s: CPU 0.33 s, Kartenbilder 4, Speicher 123.0 MB
+  Punkte/Wege berechnet (inhalt): 7/26.6ms
+  roh: ["kartenBilder": "508", "punkte": "stil=1396", "kartenBilderVoll": "452", "zeit": "39.4", "inhalt": "7/26.6ms", "cpu": "15.810", "speicherMB": "123.0"]
