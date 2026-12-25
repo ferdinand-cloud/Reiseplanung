@@ -985,7 +985,21 @@ struct SprachBlase: View {
                 .foregroundStyle(farbe.opacity(0.75))
                 .frame(width: max(breite, 120))
             }
-            if let personen, !von.isEmpty {
+            if aktiv {
+                // Tempo an der Stelle des Bildes, solange die Nachricht läuft oder angehalten ist (wie WhatsApp)
+                Button { spieler.tempoWeiter() } label: {
+                    Text(ChatSprachWelle.tempoText(spieler.tempo))
+                        .font(.system(size: 13, weight: .semibold)).monospacedDigit()
+                        .frame(width: 42, height: 28)
+                        .background(farbe.opacity(0.16), in: .capsule)
+                        .frame(width: 42, height: 42)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .padding(.leading, 4)
+                .accessibilityLabel("Tempo \(ChatSprachWelle.tempoText(spieler.tempo)), ändern")
+                .accessibilityIdentifier("chat-sprache-tempo")
+            } else if let personen, !von.isEmpty {
                 PersonBild(uid: von, personen: personen, name: name.isEmpty ? personen.name(von) : name, groesse: 42)
                     .padding(.leading, 4)
                     .overlay(alignment: .bottomLeading) {
