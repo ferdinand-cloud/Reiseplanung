@@ -20,7 +20,7 @@ final class PushAblaufTests: XCTestCase {
         XCUIDevice.shared.press(.home)
         if beenden { sleep(1); app.terminate() }
         let banner = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Testmitteilung'")).firstMatch
-        XCTAssertTrue(banner.waitForExistence(timeout: 20), "Mitteilung erscheint nicht")
+        XCTAssertTrue(banner.waitForExistence(timeout: 30), "Mitteilung erscheint nicht")
         banner.tap()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15), "App kommt nach dem Antippen nicht nach vorn")
         sleep(4)

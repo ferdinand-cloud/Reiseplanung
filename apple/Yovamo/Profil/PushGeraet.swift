@@ -137,7 +137,7 @@ final class PushAppDelegate: NSObject, UIApplicationDelegate, UNUserNotification
     }
 
     #if DEBUG
-    /// Nur Oberflächentests (`PushAblaufTests`): `-testpush <go> <cid oder „-“>` zeigt nach 6 s eine örtliche Mitteilung mit denselben
+    /// Nur Oberflächentests (`PushAblaufTests`): `-testpush <go> <cid oder „-“>` zeigt nach 15 s eine örtliche Mitteilung mit denselben
     /// Angaben wie der Server. Antippen läuft bei iOS denselben Weg wie bei einer Push-Mitteilung.
     private static func testMitteilung() {
         let a = ProcessInfo.processInfo.arguments
@@ -154,7 +154,7 @@ final class PushAppDelegate: NSObject, UIApplicationDelegate, UNUserNotification
         c.body = "Antippen"
         c.userInfo = cid.isEmpty ? ["go": go] : ["go": go, "cid": cid]
         try? await z.add(UNNotificationRequest(identifier: "test-" + UUID().uuidString, content: c,
-                                               trigger: UNTimeIntervalNotificationTrigger(timeInterval: 6, repeats: false)))
+                                               trigger: UNTimeIntervalNotificationTrigger(timeInterval: 15, repeats: false)))
     }
     #endif
 
