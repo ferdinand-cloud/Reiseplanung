@@ -63,7 +63,13 @@ extension FirebaseStart {
         o.storageBucket = "\(emulatorProjekt).appspot.com"
         FirebaseApp.configure(options: o)
         Auth.auth().useEmulator(withHost: "127.0.0.1", port: 9099)
-        FirebaseFirestore.Firestore.firestore().useEmulator(withHost: "127.0.0.1", port: 8085)
+        // Firestore: `useEmulator` setzt auf iOS nur den Host, die Verschlüsselung bleibt an (FIRFirestore.mm). Der Emulator spricht
+        // unverschlüsselt, sonst „client is offline“ (Code 14). Vor dem ersten Zugriff setzen; Speicher nur im RAM, damit nichts übrig bleibt.
+        let e = FirestoreSettings()
+        e.host = "127.0.0.1:8085"
+        e.isSSLEnabled = false
+        e.cacheSettings = MemoryCacheSettings()
+        FirebaseFirestore.Firestore.firestore().settings = e
         FirebaseStorage.Storage.storage().useEmulator(withHost: "127.0.0.1", port: 9199)
     }
 }
