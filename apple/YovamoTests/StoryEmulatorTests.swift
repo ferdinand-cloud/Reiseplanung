@@ -58,13 +58,20 @@ struct StoryEmulatorTests {
         #expect(try await verzeichnis(ich) == [a.id])
     }
 
+    /// nur die Datei, wie ein Versuch, der danach abbrach. nonisolated wie `StorySenden`; dieselbe Standard-Instanz, die
+    /// `FirebaseStart.emulatorEinrichten` auf den Emulator gestellt hat
+    nonisolated private static func dateiHochladen(_ a: StoryAuftrag, _ jpeg: Data) async throws {
+        let m = StorageMetadata()
+        m.contentType = "image/jpeg"
+        m.customMetadata = ["by": a.ich, "lv": a.stufe, "exp": String(Int64(a.ablauf))]
+        let ref = FirebaseStorage.Storage.storage().reference(withPath: "stories/\(a.ich)/\(a.id)")
+        _ = try await ref.putDataAsync(jpeg, metadata: m)
+    }
+
     @Test func dateiSchonObenUndGleichzeitig() async throws {
         let ich = try await neuesKonto()
         let a = auftrag(ich)
-        let m = StorageMetadata()
-        m.contentType = "image/jpeg"
-        m.customMetadata = ["by": ich, "lv": "f", "exp": String(Int64(a.ablauf))]
-        _ = try await datei.reference(withPath: "stories/\(ich)/\(a.id)").putDataAsync(Self.jpeg, metadata: m)
+        try await Self.dateiHochladen(a, Self.jpeg)
         async let eins: Void = StorySenden.senden(a, jpeg: Self.jpeg) { _ in }
         async let zwei: Void = StorySenden.senden(a, jpeg: Self.jpeg) { _ in }
         _ = try await (eins, zwei)
