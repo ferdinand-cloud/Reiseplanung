@@ -202,7 +202,7 @@ struct NachrichtZeile: View, Equatable {
                 .accessibilityHint("Zeigt, wer reagiert hat")
             }
             // Zeiten ruhiger (Ferdinand 14.12.2026, Vorschlag 1): keine Uhrzeit mehr unter jeder Folge –
-            // die steht mittig nach Pausen und erscheint beim Wischen nach links; Zustand nur unter der letzten eigenen
+            // die steht mittig nach Pausen; Zustand mit Wort unter der letzten eigenen, Haken allein unter jeder eigenen Folge
             if status && haken != .keiner {
                 HStack(spacing: 4) {
                     HakenZeichen(haken: haken)
@@ -212,6 +212,13 @@ struct NachrichtZeile: View, Equatable {
                 .foregroundStyle(Farbe.leise)
                 .padding(.horizontal, 6)
                 .padding(.bottom, 4)
+            } else if eigen && ende && haken != .keiner {
+                // Haken unter jeder eigenen Folge wie im Web (`rdTickHTML` an der letzten Blase), Ferdinand 25.12.2026: sie bleiben
+                // an den Nachrichten, auch seit Linksziehen die Nachrichteninfo öffnet (vorher nur in der Lesezeit-Spalte beim Wischen)
+                HakenZeichen(haken: haken)
+                    .padding(.horizontal, 6)
+                    .padding(.bottom, 4)
+                    .accessibilityIdentifier("chat-haken")
             } else if ende {
                 Color.clear.frame(height: 4)
             }
