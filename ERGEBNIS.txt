@@ -1,0 +1,12 @@
+Test Case '-[YovamoUITests.PushAblaufTests testChatAusDemHintergrund]' passed (28.933 seconds).
+/Users/runner/work/Reiseplanung/Reiseplanung/apple/YovamoUITests/PushAblaufTests.swift:23: error: -[YovamoUITests.PushAblaufTests testChatBeendet] : XCTAssertTrue failed - Mitteilung erscheint nicht
+Test Case '-[YovamoUITests.PushAblaufTests testChatBeendet]' failed (39.528 seconds).
+/Users/runner/work/Reiseplanung/Reiseplanung/apple/YovamoUITests/PushAblaufTests.swift:23: error: -[YovamoUITests.PushAblaufTests testChatBeendet] : XCTAssertTrue failed - Mitteilung erscheint nicht
+Test Case '-[YovamoUITests.PushAblaufTests testChatBeendet]' failed (36.773 seconds).
+/Users/runner/work/Reiseplanung/Reiseplanung/apple/YovamoUITests/PushAblaufTests.swift:24: error: -[YovamoUITests.PushAblaufTests testOhneChatAusDemHintergrund] : Failed to tap Any (First Match): No matches found for first query match sequence: `Descendants matching type Any` -> `Elements matching predicate 'label CONTAINS "Testmitteilung"'`, given input App element pid: 49126
+Test Case '-[YovamoUITests.PushAblaufTests testOhneChatAusDemHintergrund]' failed (18.098 seconds).
+/Users/runner/work/Reiseplanung/Reiseplanung/apple/YovamoUITests/PushAblaufTests.swift:23: error: -[YovamoUITests.PushAblaufTests testOhneChatAusDemHintergrund] : XCTAssertTrue failed - Mitteilung erscheint nicht
+Test Case '-[YovamoUITests.PushAblaufTests testOhneChatAusDemHintergrund]' failed (35.099 seconds).
+/Users/runner/work/Reiseplanung/Reiseplanung/apple/YovamoUITests/PushAblaufTests.swift:23: error: -[YovamoUITests.PushAblaufTests testOhneChatBeendet] : XCTAssertTrue failed - Mitteilung erscheint nicht
+Test Case '-[YovamoUITests.PushAblaufTests testOhneChatBeendet]' failed (36.050 seconds).
+Test Case '-[YovamoUITests.PushAblaufTests testOhneChatBeendet]' passed (28.065 seconds).
