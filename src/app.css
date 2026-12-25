@@ -9831,7 +9831,7 @@ img.st-x{opacity:0}
 .ch-emo.n2 .ch-emob{font-size:50px}.ch-emo.n3 .ch-emob{font-size:38px}
 .ch-emob>span{display:block}
 .ch-emo>.ch-bt{float:none;top:0;margin:0;padding:3px 9px;border-radius:11px;opacity:1;color:color-mix(in srgb,var(--ink) 68%,transparent);background:color-mix(in srgb,var(--ink) 7%,var(--sheet))}
-.ch-msg.me>.ch-emo>.ch-bt{color:var(--onac,#fff);background:var(--accent)}
+.ch-msg.me>.ch-emo>.ch-bt{color:var(--onac,#fff);background:var(--acglas),var(--accent)}
 #chView.conv.chlk-bg .ch-msg:not(.me)>.ch-emo>.ch-bt{background:#fff}
 #chView.conv.chlk-dk .ch-msg:not(.me)>.ch-emo>.ch-bt{background:#3D424D;color:rgba(242,242,247,.8)}
 #chView.conv.chlk-me .ch-msg.me>.ch-emo>.ch-bt{background:var(--chlme);color:#fff}
