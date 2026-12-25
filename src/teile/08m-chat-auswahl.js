@@ -98,7 +98,7 @@ function chFwdMsg(m, me, at){ var o = {from:me, t:m.t || "", at:at, fwd:true}; i
 function chFwdMany(u, sel){ if(!sel || !u || !fbDb || !acct.user) return Promise.resolve(); var me = acct.user.uid, cid = chId(me, u), src = sel.cid, t0 = Date.now(), cref = fbDb.collection("chats").doc(cid), mref = cref.collection("msgs");
   var L = sel.ids.map(chMsgById).filter(chFwdOk);
   var copy = function(m, x){ var key = "ca:"+src+":"+x.id, id = uid("al"), it = {id:id, th:x.th, w:x.w, h:x.h}; if(m.from===me && x.la!=null){ it.la = x.la; it.lo = x.lo; }
-    return chAlGet(key).then(function(d){ d = d || x.th; if(!d) throw new Error("Foto nicht verfügbar"); CHALF["ca:"+cid+":"+id] = d;
+    return chAlDaten(key).then(function(d){ d = d || x.th; if(!d) throw new Error("Foto nicht verfügbar"); CHALF["ca:"+cid+":"+id] = d;
       var viaFs = function(){ delete it.st; return mref.doc(id).set({from:me, img:d}); };
       return typeof spOn==="function" && spOn() ? spPut("chats/"+cid+"/img/"+id, d2blob(d), {contentType:"image/jpeg", customMetadata:{by:me}}).then(function(){ it.st = 1; }, viaFs) : viaFs(); }).then(function(){ return it; }); };
   // PDF: Datei in den Ordner des anderen Chats kopieren (nur dessen Mitglieder dürfen sie dort lesen)
@@ -124,5 +124,5 @@ function chSelShare(){ var ids = chSelIds(), cid = chOpen; if(!ids.length) retur
     if(navigator.share) return navigator.share({text:txt}).then(done, function(){});
     try { navigator.clipboard.writeText(txt).then(function(){ toast("Kopiert", false); done(); }, function(){ toast("Teilen nicht möglich", false); }); } catch(x){ toast("Teilen nicht möglich", false); } };
   if(!keys.length || !navigator.share || !navigator.canShare) return viaText();
-  Promise.all(keys.map(function(x, i){ return chAlGet(x.k).then(function(d){ d = d || x.th; return d ? new File([d2blob(d)], "jovamo-foto-"+(i+1)+".jpg", {type:"image/jpeg"}) : null; }); }))
+  Promise.all(keys.map(function(x, i){ return chAlDaten(x.k).then(function(d){ d = d || x.th; return d ? new File([d2blob(d)], "jovamo-foto-"+(i+1)+".jpg", {type:"image/jpeg"}) : null; }); }))
   .then(function(F){ F = F.filter(Boolean); var o = {files:F}; if(txt) o.text = txt; if(!F.length || !navigator.canShare(o)) return viaText(); return navigator.share(o).then(done, function(){}); }); }

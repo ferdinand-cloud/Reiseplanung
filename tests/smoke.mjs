@@ -12179,6 +12179,35 @@ await test("Messenger-Prüfung (25.12.2026): Nachricht aus dem Funkloch zählt a
     var t = Date.now(); chSpaet("c", "frisch", {from:"u_me", t:"frisch", at:t - 300}); chSpaet("c", "m1", {from:"u_me", t:"eins", at:t - 60000}); chSpaet("c", "m2", {from:"u_me", t:"zwei", at:t - 50000}); fbDb = db0; return JSON.stringify({t:t, L:L}); })()`));
   ok(r.L.length===4 && r.L[0][0]==="m1" && r.L[2][0]==="m2" && r.L[0][1] >= r.t && r.L[2][1] > r.L[0][1] && r.L[3][1]===r.L[2][1] && r.L[3][2]===r.L[2][1] && r.L[3][3]==="zwei" && r.L[3][4], "Zeitpunkt nach Funkloch falsch: "+JSON.stringify(r));
 });
+await test("Messenger-Prüfung (25.12.2026): angesehenes Foto (blob:) lässt sich weiterleiten und als Datei teilen; aus der Gruppe entfernt oder selbst blockiert = Eingabe weg mit Grund", async () => {
+  await seed();
+  const TH = "data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==";
+  await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-600000, al:[{id:"f1", th:"${TH}", w:10, h:10, st:1}]}]; ${CHMOCK} openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && document.querySelectorAll("#chMsgs .ch-msg").length===1`), null, {timeout:4000});
+  await rp(`window.__e = ""; CHALF["ca:u1_u_me:f1"] = URL.createObjectURL(d2blob("${TH}")); __sent.length = 0; chFvDatei({key:"ca:u1_u_me:f1", it:{th:""}}).then(function(f){ window.__fs = f.size; return chFwdMany("u2", {cid:"u1_u_me", ids:["m1"]}); }).then(function(){ __e = "ok"; }, function(e){ __e = "Fehler: "+e.message; }); true`);
+  await page.waitForFunction(() => window.__rp(`!!__e`), null, {timeout:5000});
+  ok(await rp(`__e==="ok" && __fs===atob("${TH}".split(",")[1]).length && __sent.length===1 && __sent[0].fwd && __sent[0].al.length===1`), "Weiterleiten eines geladenen Fotos: "+await rp(`__e+" "+JSON.stringify(__sent)`));
+  const comp = () => rp(`getComputedStyle(document.querySelector("#chView .ch-conv .ch-comp")).display!=="none"`), grund = () => rp(`getComputedStyle(document.querySelector("#chView .ch-conv"), "::after").content`);
+  ok(await comp(), "Eingabe fehlt von Anfang an");
+  await rp(`BLK.by.u1 = 1; chBlkUpd(); true`); ok(!(await comp()) && /blockiert/.test(await grund()), "Blockierte Person: Eingabe bleibt");
+  await rp(`BLK.by = {}; chBlkUpd(); true`); ok(await comp(), "Eingabe nach dem Freigeben weg");
+  await rp(`window.__c = CH.byId.u1_u_me; delete CH.byId.u1_u_me; CHRAUS.u1_u_me = 1; chRausUpd(); true`); ok(!(await comp()) && /nicht mehr in dieser Gruppe/.test(await grund()), "Entfernt: Eingabe bleibt");
+  await rp(`CH.byId.u1_u_me = __c; delete CHRAUS.u1_u_me; chRausUpd(); true`); ok(await comp(), "Eingabe nach Wiederaufnahme weg");
+  await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; CHALF = {}; true`);
+});
+await test("Messenger-Prüfung (25.12.2026): Symbol und Text der letzten Nachricht passen (kein „Foto · Foto“, Kontakt/PDF/Reise ohne Ortsnadel); spät geladenes PDF ersetzt nicht das inzwischen geöffnete", async () => {
+  await seed();
+  const T = JSON.parse(await rp(`JSON.stringify([["Foto",true],["3 Fotos",true],["Louvre",true],["Kontakt · Bert",false],["PDF · Ticket.pdf",false],["Reise · Rom",false],["Louvre",false]].map(function(x){ var d = document.createElement("div"); d.innerHTML = cbnText({}, {t:"", place:x[0], ph:x[1]}); return [d.textContent, d.querySelector("svg").innerHTML===(function(){ var e = document.createElement("div"); e.innerHTML = ic("pin"); return e.firstChild.innerHTML; })()]; }))`));
+  ok(T.map(x => x[0]).join("|")==="Foto|3 Fotos|Foto · Louvre|Kontakt · Bert|PDF · Ticket.pdf|Reise · Rom|Louvre" && T.map(x => +x[1]).join("")==="0000001", "Hinweis falsch: "+JSON.stringify(T));
+  await rp(`window.__M = []; ${CHMOCK} openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me"`), null, {timeout:4000});
+  await rp(`window.__dl = chDocLoad; window.__pg = cxPdfPages; window.__lib = cxPdfLib; window.__r = {}; window.__gez = []; chDocLoad = function(c, d){ return new Promise(function(res){ __r[d.id] = function(){ res(new Blob([d.id])); }; }); };
+    cxPdfLib = function(){ return Promise.resolve({getDocument:function(o){ return {promise:Promise.resolve(String.fromCharCode.apply(null, o.data))}; }}); }; cxPdfPages = function(p){ __gez.push(p); };
+    CHDOC = {a:{id:"alt", n:"Alt.pdf"}, b:{id:"neu", n:"Neu.pdf"}}; chDocOpen("a"); chDocOpen("b"); __r.neu(); true`);
+  await page.waitForFunction(() => window.__rp(`__gez.length===1`), null, {timeout:4000}); await rp(`__r.alt(); true`); await page.waitForTimeout(150);
+  ok(await rp(`CXPDF.blob.text().then(function(t){ return t==="neu" && __gez.join()==="neu" && CXPDF.n==="Neu.pdf"; })`), "Falsches PDF offen: "+await rp(`__gez.join()`));
+  await rp(`chDocLoad = __dl; cxPdfPages = __pg; cxPdfLib = __lib; CHDOC = {}; closeCatPop(); closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
+});
 await test("Messenger-Prüfung (25.12.2026): keine Lücke im Verlauf, Sprung zu älterer Nachricht lädt nach, Geleertes und Gelöschtes nicht auffindbar, Fixierung bleibt für andere", async () => {
   await seed();
   // Lücke: gemerkter Verlauf bis 50, Server liefert die letzten 100 ab 201
