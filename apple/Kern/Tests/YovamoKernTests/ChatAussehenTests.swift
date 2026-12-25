@@ -19,4 +19,12 @@ import Testing
         #expect(ChatEinstellung.zusammen(neu: nil, alt: c.altEinstellung).aussehen?.bg == "sand")
         #expect((ChatAussehen(bg: "sand", gross: true).felder?["big"] as? Bool) == true)
     }
+
+    @Test func schemaNachHintergrund() {
+        #expect(ChatAussehen().schemaDunkel == nil)
+        #expect(ChatAussehen(me: "rose").schemaDunkel == nil)
+        #expect(ChatAussehen(bg: "himmel").schemaDunkel == false)
+        #expect(ChatAussehen(bg: "foto").schemaDunkel == false)
+        #expect(ChatAussehen(bg: "nacht").schemaDunkel == true)
+    }
 }

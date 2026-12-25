@@ -305,11 +305,14 @@ struct GespraechAnsicht: View {
             }
         }
         .environment(\.chatAussehen, e.aussehen ?? ChatAussehen())
+        .chatFarben(e.aussehen ?? ChatAussehen())
+        .toolbarColorScheme((e.aussehen?.schemaDunkel).map { $0 ? .dark : .light }, for: .navigationBar)
         // immer dieselbe Schließung weitergeben (neue Schließung je Neuzeichnen = jede Blase gilt als geändert)
         .environment(\.nachrichtHalten, haltenWeiche.tun)
         .fullScreenCover(item: $gehalten) { h in
             haltenEbene(h, chat: c)
                 .environment(\.chatAussehen, e.aussehen ?? ChatAussehen())
+                .chatFarben(e.aussehen ?? ChatAussehen())
                 .presentationBackground(.clear)
         }
         .onChange(of: gehalten == nil) { _, zu in if zu { haltenEnde = Date() } }
@@ -773,7 +776,7 @@ struct GespraechAnsicht: View {
     /// „erst wenn der Chat nicht mehr scrollt“). SwiftUI bevorzugt die Fingerbewegung vor `scrollTo` und verwirft es still,
     /// solange der Verlauf rollt (Apple DTS im Entwicklerforum, Thread 838588: erst bei `.idle` ausführen). Darum wie
     /// „Nach unten“: Schwung über die UIScrollView anhalten (`stopScrollingAndZooming`, nur bei `isTracking` nicht – dann
-    /// hält der Finger den Verlauf), auf `.idle` warten (höchstens 0,3 s), dann mittig zeigen.
+    /// hält der Finger den Verlauf), auf `.idle` warten (höchstens 1 s), dann mittig zeigen.
     private func zeigeNachricht(_ id: String) {
         untenAufgabe?.cancel()
         untenGleiter.stopp()
@@ -784,17 +787,25 @@ struct GespraechAnsicht: View {
         untenAufgabe = Task { @MainActor in
             // Ziel noch nicht im Verlauf (ältere Nachricht aus der Reserve/vom Server, z. B. Suche, fixierte Nachricht): erst nachladen
             guard await zielLaden(id) else { return }
-            let start = ContinuousClock.now
-            while rollPhase.wert != .idle && ContinuousClock.now - start < .milliseconds(300) {
-                try? await Task.sleep(for: .milliseconds(16))
-                if Task.isCancelled { return }
-            }
+            guard await verlaufRuht() else { return }
             withAnimation(.smooth(duration: 0.35)) { position.scrollTo(id: id, anchor: .center) }
             // LazyVStack schätzt Höhen weit entfernter Zeilen: nach der Bewegung einmal nachsetzen (steht sie schon, tut das nichts)
             try? await Task.sleep(for: .milliseconds(420))
-            if Task.isCancelled || rollPhase.wert != .idle { return }
+            // Auf einem langsamen Gerät rollt der Verlauf hier noch: abwarten statt aufgeben (sonst blieb die Nachricht unten am Rand
+            // stehen, Oberflächentest 25.12.2026). Greift der Finger ein, gilt der Finger.
+            guard !Task.isCancelled, await verlaufRuht() else { return }
             withAnimation(.smooth(duration: 0.2)) { position.scrollTo(id: id, anchor: .center) }
         }
+    }
+
+    /// Wartet, bis der Verlauf steht (höchstens 1 s; meist sofort). false = abgebrochen oder der Finger hält den Verlauf
+    private func verlaufRuht() async -> Bool {
+        let start = ContinuousClock.now
+        while rollPhase.wert != .idle && ContinuousClock.now - start < .seconds(1) {
+            try? await Task.sleep(for: .milliseconds(16))
+            if Task.isCancelled || rollFlaeche.scroll?.isTracking == true { return false }
+        }
+        return !Task.isCancelled
     }
 
     /// Ersatz, falls die UIScrollView nicht gefunden wurde: Bewegung Bild für Bild (Stand 19.12.2026 nachmittags,

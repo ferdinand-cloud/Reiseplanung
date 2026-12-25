@@ -520,6 +520,14 @@ struct ChatDesignSeite: View {
     }
 }
 
+extension View {
+    /// Farben im Gespräch passend zum gewählten Hintergrund (Web `.chlk-bg`/`.chlk-dk`, v1242): heller Grund = helle Farben,
+    /// auch wenn das iPhone im Dunkelmodus ist. Standard-Hintergrund: unverändert.
+    func chatFarben(_ a: ChatAussehen) -> some View {
+        transformEnvironment(\.colorScheme) { s in if let d = a.schemaDunkel { s = d ? .dark : .light } }
+    }
+}
+
 /// Vorschau mit drei Blasen (chl-pv)
 struct ChatDesignVorschau: View {
     let aussehen: ChatAussehen
@@ -534,6 +542,7 @@ struct ChatDesignVorschau: View {
         .padding(14)
         .frame(maxWidth: .infinity)
         .background { ChatHintergrund(aussehen: aussehen, foto: foto) }
+        .chatFarben(aussehen)
     }
     private func blase(_ t: String, ich: Bool, dunkel: Bool) -> some View {
         HStack {
