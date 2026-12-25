@@ -93,6 +93,8 @@ struct GespraechAnsicht: View {
     /// angesprungene Nachricht (Zitat, fixierte Nachricht, Suche) leuchtet kurz auf (Ferdinand 25.12.2026)
     @State private var leuchtet: String?
     @State private var leuchtAufgabe: Task<Void, Never>?
+    /// Zeile, die gerade mittig gezeigt werden soll: trägt `ZielMarke`, damit `einmitten` ihre wirkliche Stelle kennt
+    @State private var zielZeile: String?
     /// Rückfrage „Nachricht löschen?“ als Bereich von unten
     @State private var loeschWahl: LoeschWahl?
     /// Wofür die Auswahl läuft: Löschen (IMG_3580), Weiterleiten (IMG_3579), ⋯ › Auswählen (beides), 20.12.2026
@@ -711,8 +713,37 @@ struct GespraechAnsicht: View {
     private func zuNachricht(_ mid: String) async {
         guard await zielLaden(mid) else { return }
         try? await Task.sleep(for: .milliseconds(150))
+        zielZeile = mid
         withAnimation(.smooth(duration: 0.35)) { position.scrollTo(id: mid, anchor: .center) }
         leuchten(mid)
+        // als `untenAufgabe`, damit der Finger am Verlauf das Nachsetzen abbricht
+        untenAufgabe?.cancel()
+        let t = Task { @MainActor in await einmitten(mid) }
+        untenAufgabe = t
+        await t.value
+    }
+
+    /// Nach `scrollTo` die Zeile wirklich in die Mitte des sichtbaren Bereichs holen. Aus dem Rollen heraus landet
+    /// `scrollTo(id:anchor: .center)` unter iOS 26 weit daneben (LazyVStack schätzt die Höhen), die Zielzeile gibt es dann noch gar
+    /// nicht; das zweite `scrollTo` holt sie nur an den unteren Rand (Video GitHub-Lauf 25.12.2026, FALLEN 3). Darum wiederholen:
+    /// Zeile fehlt → noch einmal `scrollTo`; Zeile da → mit ihrer gemessenen Stelle über die UIScrollView, bis sie mittig steht
+    /// (oder so weit, wie der Verlauf reicht). Höchstens fünf Schritte; der Finger bricht ab.
+    private func einmitten(_ id: String) async {
+        for _ in 0..<5 {
+            try? await Task.sleep(for: .milliseconds(420))
+            guard !Task.isCancelled, await verlaufRuht(), zielZeile == id else { return }
+            guard let sv = rollFlaeche.scroll, let z = rollFlaeche.ziel, z.window != nil else {
+                withAnimation(.smooth(duration: 0.2)) { position.scrollTo(id: id, anchor: .center) }
+                continue
+            }
+            if sv.isTracking { return }
+            let oben = sv.adjustedContentInset.top
+            let sichtbar = sv.bounds.height - oben - sv.adjustedContentInset.bottom
+            let mitte = z.convert(z.bounds, to: sv).midY - oben - sichtbar / 2
+            let y = min(max(mitte, -oben), NachUntenGleiter.ende(sv))
+            if abs(y - sv.contentOffset.y) <= 2 { return }
+            sv.setContentOffset(CGPoint(x: sv.contentOffset.x, y: y), animated: true)
+        }
     }
 
     /// Zeile kurz einfärben, damit man die angesprungene Nachricht findet (wie Web); der gewählte Suchtreffer hat schon seinen Rahmen
@@ -825,14 +856,10 @@ struct GespraechAnsicht: View {
             // Ziel noch nicht im Verlauf (ältere Nachricht aus der Reserve/vom Server, z. B. Suche, fixierte Nachricht): erst nachladen
             guard await zielLaden(id) else { return }
             guard await verlaufRuht() else { return }
+            zielZeile = id
             withAnimation(.smooth(duration: 0.35)) { position.scrollTo(id: id, anchor: .center) }
             leuchten(id)
-            // LazyVStack schätzt Höhen weit entfernter Zeilen: nach der Bewegung einmal nachsetzen (steht sie schon, tut das nichts)
-            try? await Task.sleep(for: .milliseconds(420))
-            // Auf einem langsamen Gerät rollt der Verlauf hier noch: abwarten statt aufgeben. (OFFEN: unter iOS 26
-            // bleibt sie trotzdem am unteren Rand stehen, FEHLERPROTOKOLL 25.12.2026.) Greift der Finger ein, gilt der Finger.
-            guard !Task.isCancelled, await verlaufRuht() else { return }
-            withAnimation(.smooth(duration: 0.2)) { position.scrollTo(id: id, anchor: .center) }
+            await einmitten(id)
         }
     }
 
@@ -1569,6 +1596,7 @@ struct GespraechAnsicht: View {
                     .transition(.opacity)
             }
         }
+        .background { if zielZeile == m.id { ZielMarke(ablage: rollFlaeche) } }
         .contentShape(.rect)
         .gesture(TapGesture().onEnded { auswahlUmschalten(m.id) }, including: waehlen ? .all : .subviews)
         .accessibilityAddTraits(waehlen ? (an ? [.isButton, .isSelected] : .isButton) : [])
@@ -1898,7 +1926,26 @@ final class ZeilenSpeicher {
 
 /// Merker für den Abstand nach unten (ändert sich je Scrollschritt, soll die Ansicht nicht neu zeichnen)
 /// Merker für die UIScrollView hinter dem SwiftUI-Verlauf
-final class RollFlaeche { weak var scroll: UIScrollView? }
+final class RollFlaeche {
+    weak var scroll: UIScrollView?
+    /// Marke in der angesprungenen Zeile (`ZielMarke`)
+    weak var ziel: UIView?
+}
+
+/// Unsichtbare Marke hinter der angesprungenen Zeile: ihre wirkliche Stelle im Verlauf, ohne jede Zeile dauernd zu messen
+struct ZielMarke: UIViewRepresentable {
+    let ablage: RollFlaeche
+
+    func makeUIView(context: Context) -> UIView {
+        let v = UIView()
+        v.isUserInteractionEnabled = false
+        v.isAccessibilityElement = false
+        ablage.ziel = v
+        return v
+    }
+
+    func updateUIView(_ v: UIView, context: Context) { ablage.ziel = v }
+}
 
 /// Findet die UIScrollView, in der dieser (unsichtbare) Helfer liegt: SwiftUI-`ScrollView` ist auf dem iPhone eine UIScrollView,
 /// bietet aber keinen Zugriff darauf. Der Helfer liegt im Inhalt des Verlaufs und geht die Elternansichten hoch
