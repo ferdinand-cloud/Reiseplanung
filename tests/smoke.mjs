@@ -12084,6 +12084,19 @@ await test("Messenger-Prüfung (25.12.2026): Schriftgrößen im Plus-Bereich und
   ok(r==='[[4,4],["u_me","u1","u2","u4"],["Nicht hinzugefügt: Clara"]]', "Gruppe mit einem Fehlschlag: "+r);
 });
 
+await test("Messenger-Prüfung (25.12.2026): weit zurückgeblätterter Chat öffnet wieder nur mit den neuesten Nachrichten, Ungelesenes und Hochscrollen bleiben vollständig", async () => {
+  await seed();
+  await rp(`window.__M = []; for(var i = 0; i < 400; i++) __M.push({id:"m"+i, from:"u1", t:"N"+i, at:1000000+i*1000}); ${CHMOCK} CH.byId.u1_u_me.read = {}; RDME.u1_u_me = 5000000; CHMC.u1_u_me = __M.slice(); CHOLD.u1_u_me = false; true`);
+  ok(await rp(`chKurz("u1_u_me"); CHMC.u1_u_me.length+"|"+CHMC.u1_u_me[0].id+"|"+(CHOLD.u1_u_me===undefined)`)==="100|m300|true", "nicht gekürzt");
+  const n = await rp(`CHMC.u1_u_me = __M.slice(); RDME.u1_u_me = 1000000 + 199*1000; CH.byId.u1_u_me.last = {t:"x", from:"u1", at:1000000+399*1000}; chKurz("u1_u_me"); CHMC.u1_u_me[0].id`);
+  ok(n==="m190", "Ungelesenes abgeschnitten: ab "+n);
+  await rp(`RDME.u1_u_me = 5000000; CHMC.u1_u_me = __M.slice(); openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`document.querySelectorAll("#chMsgs .ch-msg").length===100`), null, {timeout:4000});
+  await rp(`chOlder(); true`);
+  await page.waitForFunction(() => window.__rp(`chMsgs.length===200 && chMsgs[0].id==="m200"`), null, {timeout:4000});
+  await rp(`closeChPage(); RDME = {}; CHOLD = {}; CHMC = {}; true`);
+});
+
 await test("Messenger-Prüfung (25.12.2026): Senden sperrt bei schlechtem Netz nicht; Fotos und Sprachnachricht bleiben bei Fehler mit rotem ! stehen und gehen erneut raus, Zeitstempel erst beim Schreiben", async () => {
   await seed();
   await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-600000}]; ${CHMOCK} openChPage("u1_u_me"); true`);

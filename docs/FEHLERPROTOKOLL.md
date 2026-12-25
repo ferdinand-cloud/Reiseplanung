@@ -1872,3 +1872,6 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Gruppe anlegen: Ließ sich eine Person nicht hinzufügen, brach das Anlegen ab und meldete „nicht erstellt“, obwohl die Gruppe halb fertig in der Liste stand. Jetzt entsteht sie mit den übrigen und nennt, wer fehlt.
 - Entfernen/Verlassen nahm die Mitgliederliste von vor der Rückfrage; ging währenddessen jemand, lehnte der Server ab.
 - Test: „Messenger-Prüfung: Schriftgrößen im Plus-Bereich …“
+
+## 25.12.2026 – Chat (Web), Nachtprüfung Teil 7 (v1231)
+- Wer in einem Chat weit zurückgeblättert hatte, bekam danach bei jedem Öffnen und jeder neuen Nachricht den ganzen geladenen Verlauf neu gezeichnet (1.500 Nachrichten: rund 200 ms je Zeichnen am Rechner, am Handy deutlich mehr). Jetzt behält der Chat beim nächsten Öffnen die neuesten 100 bzw. alles ab der ersten ungelesenen (`chKurz`). Test: „weit zurückgeblätterter Chat …“.
