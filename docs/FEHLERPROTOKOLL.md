@@ -1901,6 +1901,9 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Halten-Menü: bei sehr großer Schrift abgeschnitten; VoiceOver las den Verlauf dahinter und jede Zeile doppelt vor.
 - Sprachnachricht: Nach einem Anruf mittendrin zeigte die Blase weiter „läuft“; beim Abziehen der Kopfhörer lief sie laut über den Lautsprecher weiter. Jetzt hält sie in beiden Fällen an derselben Stelle an.
 
+## 25.12.2026 – Chat (iPhone), Nachtprüfung Teil 6 (per Durchsicht gefunden, nicht am Gerät nachgestellt)
+- Einmal-Foto: Wer die Ansicht bei langsamem Netz schloss, bevor das Foto geladen war, bekam es nie zu sehen, trotzdem galt es als geöffnet und war verloren (der Ladevorgang lief nach dem Schließen weiter und trug „geöffnet“ ein). Jetzt bricht `laden()` nach dem Schließen ab, das Foto bleibt ungeöffnet.
+
 ## 25.12.2026 – Chat (Web), Nachtprüfung Teil 6 (v1230)
 - Plus-Bereich, PDF-Karte, Kontakt, geteilte Reise, Einmal-Ziffer: 16 Schriftangaben waren unwirksam (`font: … var(--f-ui,inherit)`, `inherit` ist in der Kurzform nicht erlaubt und `--f-ui` gab es nie). Sichtbar: „PDF“ ragte aus dem Symbol, Suchfeld unter 16 px (Safari zoomt beim Antippen). Jetzt `var(--f-body)`.
 - Gruppe anlegen: Ließ sich eine Person nicht hinzufügen, brach das Anlegen ab und meldete „nicht erstellt“, obwohl die Gruppe halb fertig in der Liste stand. Jetzt entsteht sie mit den übrigen und nennt, wer fehlt.

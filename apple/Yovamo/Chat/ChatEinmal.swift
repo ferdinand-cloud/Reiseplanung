@@ -250,8 +250,13 @@ struct EinmalFotoAnsicht: View {
         guard FirebaseStart.an, !Beispielschutz.an else { fehler = "In der Beispielreise gibt es keine Einmal-Fotos."; return }
         do {
             let d = try await GespraechModell.einmalLaden(cid: g.cid, id: e.id)
+            // vor dem Laden geschlossen (langsames Netz): nichts gezeigt, also auch nicht als geöffnet eintragen – sonst wäre das Foto
+            // verloren, ohne dass es jemand gesehen hat (der Storage-Aufruf läuft trotz Abbruch der Ansicht zu Ende)
+            guard !Task.isCancelled else { return }
             guard let b = UIImage(data: d) else { fehler = "Das Foto ließ sich nicht öffnen."; return }
-            bild = b.preparingForDisplay() ?? b
+            let fertig = b.preparingForDisplay() ?? b
+            guard !Task.isCancelled else { return }
+            bild = fertig
             // erst nach dem Laden als geöffnet eintragen (sonst wäre ein Netzfehler ein verlorenes Foto)
             let g = g, m = nachricht, ich = ich
             eintrag = Task { await g.einmalGeoeffnet(m, ich: ich) }
