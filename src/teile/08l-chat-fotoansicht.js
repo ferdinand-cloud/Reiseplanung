@@ -97,7 +97,7 @@ function chFvFwdTo(u){ var x = CHFVW; CHFVW = null; closeCatPop(); if(!x || !u |
   chFvDaten(x).then(function(d){ if(!d) throw new Error("Foto nicht verfügbar"); CHALF["ca:"+cid+":"+id] = d;
     var viaFs = function(){ delete it.st; return fbDb.collection("chats").doc(cid).collection("msgs").doc(id).set({from:me, img:d}); };
     return (spOn() ? spPut("chats/"+cid+"/img/"+id, d2blob(d), {contentType:"image/jpeg", customMetadata:{by:me}}).then(function(){ it.st = 1; }, viaFs) : viaFs()); })
-  .then(function(){ var names = {}; names[me] = (PROF && PROF.name) || ""; names[u] = chName(u); var cref = fbDb.collection("chats").doc(cid), b = fbDb.batch();
+  .then(function(){ now = Date.now(); var names = {}; names[me] = (PROF && PROF.name) || ""; names[u] = chName(u); var cref = fbDb.collection("chats").doc(cid), b = fbDb.batch();
     b.set(cref, {members:[me, u].sort(), names:names, at:now, last:{t:"", from:me, at:now, place:"Foto", ph:true}}, {merge:true});
     b.set(cref.collection("msgs").doc(), {from:me, t:"", at:now, fwd:true, al:[it]}); return b.commit(); })
   .then(function(){ toast("An "+chName(u)+" weitergeleitet", false); }, function(e){ toast("Weiterleiten fehlgeschlagen"+(e && e.message ? ": "+e.message : ""), false); }); }

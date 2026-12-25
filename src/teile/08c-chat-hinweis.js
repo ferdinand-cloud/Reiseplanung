@@ -68,12 +68,9 @@ function chEvSeen(cid, c, me){ var E = c && c.ev; if(!E || !E.at || E.to!==me ||
 function chBanSend(){
   var i = $("cbnIn"), txt = i ? i.value.trim().slice(0, 4000) : "", cid = CBN.cid, me = acct.user && acct.user.uid;
   if(!txt || !cid || !me || !fbDb) return; var u = chIsGrp(cid) ? "" : chPartner(cid); if(u && chGone(u)) return;
-  var now = Date.now(), typ = {}; typ[me] = 0;   // keine gelesene Stelle im Chat-Dokument (read.{uid} seit Regeln Stand 10 verboten) – dafür chMarkRead
-  var cref = fbDb.collection("chats").doc(cid), b = fbDb.batch();
-  b.set(cref, chDocSet(cid, {at:now, last:{t:txt.slice(0, 140), from:me, at:now, place:"", ph:false}, typ:typ}), {merge:true});
-  b.set(cref.collection("msgs").doc(), {from:me, t:txt, at:now});
-  chBanHide();
-  b.commit().then(function(){ if(typeof chMarkRead==="function") chMarkRead(cid); }, function(e){ toast("Senden fehlgeschlagen: "+((e && e.code)==="permission-denied" ? "keine Berechtigung" : (e && e.message) || ""), false); });
+  var msg = {from:me, t:txt, at:Date.now()};
+  chBanHide();   // scheitert es, steht der Text mit rotem ! im Chat (chFailAdd) und geht nicht verloren
+  chCommit(cid, msg).then(function(){ if(typeof chMarkRead==="function") chMarkRead(cid); }, function(e){ chFailAdd(cid, msg, e); });
 }
 /* iOS verschiebt beim Tippen manchmal den sichtbaren Bereich: Banner bleibt an dessen Oberkante */
 function cbnVV(){ var vv = window.visualViewport, t = (vv ? Math.max(0, vv.offsetTop) : 0)+"px"; [cbnEl(), cbnEl2()].forEach(function(el){ if(el) el.style.setProperty("--cbn-vt", t); }); }
