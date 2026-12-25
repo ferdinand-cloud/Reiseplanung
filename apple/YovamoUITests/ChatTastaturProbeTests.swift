@@ -94,4 +94,40 @@ final class ChatTastaturProbeTests: XCTestCase {
         let letzte = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Lang 549:'")).firstMatch
         pruefe(letzte, "zweites-oeffnen")
     }
+
+    /// Probe 4 (Ferdinand 25.12.2026 13:17: „nur wenn ich in dem Chat bereits einmal gescrollt habe“): im Chat hoch- und
+    /// wieder ganz runterscrollen (Finger), dann ins Feld – die neueste Nachricht muss über dem Feld stehen
+    @MainActor func testProbeNachScrollen() {
+        starten("chat-lang")
+        zeileLudwig().tap()
+        XCTAssertTrue(eingabe.waitForExistence(timeout: 10), "Chat öffnet nicht")
+        sleep(1)
+        let oben = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+        let unten = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.65))
+        oben.press(forDuration: 0.05, thenDragTo: unten)   // Verlauf nach oben
+        sleep(2)
+        for _ in 0..<3 { unten.press(forDuration: 0.05, thenDragTo: oben); sleep(1) }   // wieder ganz nach unten
+        sleep(2)
+        let letzte = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Lang 549:'")).firstMatch
+        bild("probe-nach-scrollen-vorher")
+        XCTAssertTrue(letzte.exists && letzte.isHittable, "Vorbedingung: Verlauf steht nach dem Scrollen nicht unten")
+        eingabe.tap()
+        pruefe(letzte, "nach-scrollen")
+    }
+
+    /// Probe 5: nach dem Scrollen ein Stück oberhalb stehen geblieben, dann ins Feld – die unterste sichtbare Nachricht bleibt
+    @MainActor func testProbeNachScrollenOben() {
+        starten("chat-lang")
+        zeileLudwig().tap()
+        XCTAssertTrue(eingabe.waitForExistence(timeout: 10), "Chat öffnet nicht")
+        sleep(1)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7)))
+        sleep(2)
+        bild("probe-nach-scrollen-oben-vorher")
+        guard let ziel = untersteLang() else { return XCTFail("keine Nachricht über dem Feld") }
+        let label = ziel.label
+        eingabe.tap()
+        pruefe(app.staticTexts[label].firstMatch, "nach-scrollen-oben")
+    }
 }
