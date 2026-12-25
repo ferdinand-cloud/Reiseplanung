@@ -126,6 +126,7 @@ final class PushAppDelegate: NSObject, UIApplicationDelegate, UNUserNotification
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         // vor dem Ende des Starts setzen, sonst geht der Tipp auf eine Mitteilung beim Kaltstart verloren (Apple-Doku)
         UNUserNotificationCenter.current().delegate = self
+        PushAntworten.anmelden()   // „Antworten“ an Chat-Mitteilungen (wie WhatsApp, Profil/PushAntworten.swift)
         return true
     }
 
@@ -147,13 +148,17 @@ final class PushAppDelegate: NSObject, UIApplicationDelegate, UNUserNotification
         completionHandler(chat ? [] : [.banner, .list, .sound])
     }
 
-    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
-                                            withCompletionHandler completionHandler: @escaping () -> Void) {
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
         let info = response.notification.request.content.userInfo
         let go = info["go"] as? String ?? ""
         let cid = info["cid"] as? String ?? ""
-        let tipp = response.actionIdentifier == UNNotificationDefaultActionIdentifier
-        Task { @MainActor in if tipp { PushGeraet.shared.oeffnen(go: go, cid: cid) } }
-        completionHandler()
+        let aktion = response.actionIdentifier
+        if aktion == PushAntworten.antworten {
+            // Antwort aus der Mitteilung (App bleibt im Hintergrund); iOS wartet, bis diese Methode fertig ist
+            let text = (response as? UNTextInputNotificationResponse)?.userText ?? ""
+            await PushAntworten.senden(cid: cid, text: text)
+        } else if aktion == UNNotificationDefaultActionIdentifier {
+            await PushGeraet.shared.oeffnen(go: go, cid: cid)
+        }
     }
 }
