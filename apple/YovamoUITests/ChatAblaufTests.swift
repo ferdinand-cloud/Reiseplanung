@@ -1180,4 +1180,21 @@ final class ChatAblaufTests: XCTestCase {
             sleep(1)
         }
     }
+
+    /// „@“ in einer Gruppe zeigt die Mitglieder über der Eingabe, Antippen setzt den Namen ein (Ferdinand 25.12.2026)
+    @MainActor func testErwaehnenInGruppe() {
+        starten("chat-gruppe")
+        XCTAssertTrue(eingabe.waitForExistence(timeout: 10), "Eingabe fehlt")
+        eingabe.tap()
+        eingabe.typeText("Hallo @")
+        let liste = app.scrollViews["chat-erwaehnen"].firstMatch
+        XCTAssertTrue(liste.waitForExistence(timeout: 5), "Liste der Mitglieder erscheint nicht")
+        XCTAssertLessThanOrEqual(liste.frame.maxY, eingabe.frame.minY, "Liste verdeckt die Eingabe")
+        bild("erwaehnen-liste")
+        liste.buttons.firstMatch.tap()
+        XCTAssertTrue(liste.waitForNonExistence(timeout: 3), "Liste bleibt nach dem Antippen stehen")
+        let t = eingabe.value as? String ?? ""
+        XCTAssertTrue(t.hasPrefix("Hallo @") && t.count > 8, "Name nicht eingesetzt: \(t)")
+        bild("erwaehnen-eingesetzt")
+    }
 }
