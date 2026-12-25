@@ -126,7 +126,7 @@ struct JahresStory: View {
                 Button { schliessen() } label: {
                     Image(systemName: "xmark").font(.system(size: 18, weight: .semibold)).frame(width: 40, height: 40)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(FlaechenStil())
                 .accessibilityLabel("Schließen")
             }
             .shadow(color: .black.opacity(0.5), radius: 3, y: 1)

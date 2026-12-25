@@ -21,22 +21,23 @@ final class UngelesenZahl {
     func zahl(_ c: Chat, modell m: ChatModell) -> Int {
         let ich = m.ich
         guard !ich.isEmpty, ChatLogik.ungelesen(c, ich: ich, chread: m.gelesenBis(c)), let letzte = c.letzte?.at else { return 0 }
+        let ohne = c.gruppe ? Sicherheit.shared.blockiert : []
         let ab = max(m.gelesenBis(c), m.einstellung(c).geleert)
         if let L = m.geladen[c.id], ChatUngelesen.deckt(L, ab: ab, letzte: letzte) {
-            return ChatUngelesen.zaehlen(L, ab: ab, ich: ich)
+            return ChatUngelesen.zaehlen(L, ab: ab, ich: ich, ohne: ohne)
         }
         laden(ich)
         let s = staende[c.id]
         if s == nil || s?.ab != ab || s!.fehlt(letzte: letzte) {
             // nicht während des Zeichnens ändern: erst danach holen
             let cid = c.id
-            Task { @MainActor in self.holen(cid, ab: ab, letzte: letzte, ich: ich) }
+            Task { @MainActor in self.holen(cid, ab: ab, letzte: letzte, ich: ich, ohne: ohne) }
         }
         guard let s, s.ab == ab, s.da else { return 0 }
         return min(s.n, ChatUngelesen.max + 1)
     }
 
-    private func holen(_ cid: String, ab: Int64, letzte: Int64, ich: String) {
+    private func holen(_ cid: String, ab: Int64, letzte: Int64, ich: String, ohne: Set<String>) {
         guard FirebaseStart.an, !laeuft.contains(cid) else { return }
         var s = staende[cid] ?? ChatUngelesen.Stand(ab: ab)
         if s.ab != ab { s = ChatUngelesen.Stand(ab: ab) }
@@ -50,7 +51,7 @@ final class UngelesenZahl {
             guard let qs = try? await q.getDocuments() else { return }
             var neu = self.staende[cid].flatMap { $0.ab == ab ? $0 : nil } ?? s
             guard neu.bis == von else { return }
-            neu.dazu(qs.documents.map { ChatNachricht(id: $0.documentID, felder: $0.data()) }, ich: ich, letzte: letzte, grenze: k)
+            neu.dazu(qs.documents.map { ChatNachricht(id: $0.documentID, felder: $0.data()) }, ich: ich, letzte: letzte, grenze: k, ohne: ohne)
             self.staende[cid] = neu
             self.speichern()
         }

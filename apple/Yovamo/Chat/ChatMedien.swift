@@ -71,6 +71,9 @@ final class ChatBilder {
         }
     }
 
+    /// großes Bild, falls es schon entpackt im Speicher liegt (Gruppenbild sofort zeigen)
+    func bereitGross(cid: String, foto: String) -> UIImage? { speicher.object(forKey: "\(cid)/\(foto)" as NSString) }
+
     /// Album-Kachel scharf, sobald das Foto auf dem Gerät liegt (Fehler 19.12.2026, IMG_3509: der Verlauf zeigte immer
     /// nur die 260-px-Vorschau `th`, auch wenn das große Foto längst geladen war). Quelle: Ablage auf dem Gerät, sonst einmal
     /// laden wie das Vollbild (`gross`, legt es dann ab). Verkleinert auf `kachelKante` (240 pt × 3), damit viele Fotos im
@@ -452,6 +455,14 @@ final class SprachSpieler: NSObject, AVAudioPlayerDelegate {
     @ObservationIgnored private var takt: Task<Void, Never>?
     var dauer: TimeInterval { spieler?.duration ?? 0 }
 
+    /// Tempo 1× / 1,5× / 2× (Ferdinand 25.12.2026, Messenger-Punkt 7): gilt für alle Sprachnachrichten, auf dem Gerät gemerkt
+    private(set) var tempo = ChatSprachWelle.tempo(UserDefaults.standard.double(forKey: "rp-vospd"))
+    func tempoWeiter() {
+        tempo = ChatSprachWelle.naechstesTempo(tempo)
+        UserDefaults.standard.set(tempo, forKey: "rp-vospd")
+        spieler?.rate = Float(tempo)
+    }
+
     func umschalten(cid: String, nachricht: String, vo: Sprachnachricht, von: String = "") {
         if aktuell == nachricht, spieler != nil {
             pauseUmschalten()
@@ -469,7 +480,9 @@ final class SprachSpieler: NSObject, AVAudioPlayerDelegate {
                 guard laedt == nachricht else { return }   // inzwischen andere Nachricht gewählt oder gestoppt
                 let s = try AVAudioPlayer(data: d)
                 s.delegate = self
+                s.enableRate = true   // muss vor prepareToPlay stehen
                 s.prepareToPlay()
+                s.rate = Float(tempo)
                 spieler = s
                 aktuell = nachricht
                 chat = cid

@@ -21,7 +21,17 @@ final class Online {
     @ObservationIgnored private var horcher: [String: ListenerRegistration] = [:]
     /// gewünschte Personen: nach einem Fehler beim nächsten Öffnen der App wieder verbinden
     @ObservationIgnored private var wunsch: Set<String> = []
+    /// Partner des offenen Chats: auch beobachten, wenn er nicht unter den 30 neuesten der Übersicht ist
+    @ObservationIgnored private var offen: String?
+    /// Konto wird gerade gelöscht: kein Lebenszeichen mehr, sonst bliebe der Eintrag nach dem Löschen stehen (Ferdinand 25.12.2026)
+    @ObservationIgnored var gesperrt: String?
     private var db: FirebaseFirestore.Firestore { Firestore.firestore() }
+
+    func offenerChat(_ u: String?) {
+        guard offen != u else { return }
+        offen = u
+        beobachten(wunsch)
+    }
 
     /// App sichtbar/unsichtbar; an = eigener Schalter pv.on
     func sichtbar(_ ja: Bool, uid: String, an: Bool) {
@@ -57,7 +67,7 @@ final class Online {
 
     private func schreiben(_ v: Bool) {
         guard !Beispielschutz.an else { return }
-        guard !ich.isEmpty else { return }
+        guard !ich.isEmpty, ich != gesperrt else { return }
         db.collection("pres").document(ich).setData(["t": ChatLogik.jetztMs(), "v": v])
     }
 
@@ -65,7 +75,7 @@ final class Online {
     func beobachten(_ uids: Set<String>) {
         guard FirebaseStart.an else { return }
         wunsch = uids
-        let soll = an ? uids : []
+        let soll = an ? uids.union(offen.map { [$0] } ?? []) : []
         for (u, h) in horcher where !soll.contains(u) { h.remove(); horcher[u] = nil; status[u] = nil }
         for u in soll where horcher[u] == nil && !u.isEmpty {
             horcher[u] = db.collection("pres").document(u).addSnapshotListener { [weak self] d, f in
@@ -86,7 +96,7 @@ final class Online {
     func stoppen() {
         takt?.cancel(); takt = nil
         horcher.values.forEach { $0.remove() }
-        horcher = [:]; status = [:]; wunsch = []; ich = ""
+        horcher = [:]; status = [:]; wunsch = []; ich = ""; offen = nil
     }
 
     func istOnline(_ u: String) -> Bool {

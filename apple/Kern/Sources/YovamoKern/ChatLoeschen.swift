@@ -19,7 +19,7 @@ public enum ChatLoeschen {
     }
 
     public static func weiterleitbar(_ m: ChatNachricht) -> Bool {
-        !m.geloescht && m.einmal == nil && (!m.album.isEmpty || ChatTeilen.weiterleitung(m) != nil)
+        !m.geloescht && m.einmal == nil && (!m.album.isEmpty || m.dokument != nil || ChatTeilen.weiterleitung(m) != nil)
     }
 
     /// Gewählte in Chat-Reihenfolge (so werden sie weitergeleitet)
@@ -48,6 +48,18 @@ public enum ChatLoeschen {
 
     /// Inhalt, der die Nachricht ersetzt (setData ohne merge)
     public static func hinweis(_ m: ChatNachricht) -> [String: Any] { ["from": m.von, "at": m.at, "del": true] }
+
+    /// höchstens so viele Einträge in `gel` (Web GELMAX)
+    public static let gelMax = 200
+
+    /// Felder am Chat zu „für alle gelöscht“ (Web `chGelSet`): So erfahren alle Geräte davon, auch wenn die Nachricht älter ist als die
+    /// 100 geladenen. nil = Eintrag entfernen (die ältesten über `gelMax`)
+    public static func gelFelder(_ ids: [String], bisher: [String: Int64], at: Int64) -> [String: Int64?] {
+        var g = bisher, o: [String: Int64?] = [:]
+        for id in ids { g[id] = at; o["gel." + id] = .some(at) }
+        for (id, _) in g.sorted(by: { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }).dropFirst(gelMax) { o["gel." + id] = .some(nil) }
+        return o
+    }
 
     /// Dateien der Nachricht in Storage (Fotos im neuen Format, Sprachnachricht, PDF)
     public static func dateien(_ m: ChatNachricht, cid: String) -> [String] {

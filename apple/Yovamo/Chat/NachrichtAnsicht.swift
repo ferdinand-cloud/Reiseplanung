@@ -15,6 +15,7 @@ struct NachrichtZeile: View, Equatable {
             a.nachricht == b.nachricht && a.eigen == b.eigen && a.ende == b.ende && a.absender == b.absender
                 && a.cid == b.cid && a.kannSchreiben == b.kannSchreiben && a.haken == b.haken
                 && a.fixiert == b.fixiert && a.status == b.status && a.modell === b.modell && a.gesucht == b.gesucht
+                && a.zitatWeg == b.zitatWeg
         }
     }
 
@@ -32,6 +33,8 @@ struct NachrichtZeile: View, Equatable {
     var status = false
     /// Vorschaubild der zitierten Nachricht (Foto), rechts im Zitat wie WhatsApp
     var zitatVorschau: String?
+    /// zitierte Nachricht wurde für alle gelöscht: „Nachricht gelöscht“ statt ihres Texts (Ferdinand 25.12.2026)
+    var zitatWeg = false
     /// gewählter Treffer der Suche im Chat: Rahmen um die Blase (wie Web `.chs-cur`)
     var gesucht = false
     @Environment(\.chatAussehen) private var aussehen
@@ -52,13 +55,13 @@ struct NachrichtZeile: View, Equatable {
         InhaltsBlase(
             eigen: eigen, zipfel: ende,
             zitatTitel: m.antwortAuf.map { ChatLogik.zitatName($0, ich: modell.ich, name: modell.name) },
-            zitatText: m.antwortAuf?.text ?? "", zitatVorschau: zitatVorschau,
+            zitatText: zitatWeg ? "Nachricht gelöscht" : m.antwortAuf?.text ?? "", zitatVorschau: zitatVorschau,
             album: m.album,
             cid: cid,
             sprache: m.sprache.map { AnyView(SprachBlase(cid: cid, nachricht: m.id, vo: $0, eigen: eigen, von: m.von, name: modell.name(m.von),
                                                          zeit: m.text.isEmpty ? zeit : "", personen: modell.personen,
                                                          mitHintergrund: false)) },
-            text: m.text, zeit: zeit,
+            text: m.text, erwaehnt: Array(m.erwaehnungen.values), zeit: zeit,
             zitatTippen: { if let r = m.antwortAuf { aktion(.zitat(r.id)) } },
             albumTippen: { aktion(.album($0)) })
         .overlay {
@@ -115,7 +118,7 @@ struct NachrichtZeile: View, Equatable {
             if !eine, let r = m.antwortAuf {
                 // mit Karte (Ort, Tag …): Zitat als eigene kleine Blase darüber
                 Button { aktion(.zitat(r.id)) } label: {
-                    ZitatKasten(titel: ChatLogik.zitatName(r, ich: modell.ich, name: modell.name), text: r.text, eigen: eigen,
+                    ZitatKasten(titel: ChatLogik.zitatName(r, ich: modell.ich, name: modell.name), text: zitatWeg ? "Nachricht gelöscht" : r.text, eigen: eigen,
                                 vorschau: zitatVorschau, dunkel: aussehen.hintergrund.dunkel)
                         .padding(4)
                         .frame(maxWidth: 260)
@@ -161,7 +164,8 @@ struct NachrichtZeile: View, Equatable {
             }
             if !eine, let v = m.sprache { SprachBlase(cid: cid, nachricht: m.id, vo: v, eigen: eigen, von: m.von, name: modell.name(m.von), zeit: zeit, personen: modell.personen) }
             if !eine && !m.text.isEmpty {
-                BlasenText(text: m.text, zeit: zeit, farbe: eigen || aussehen.hintergrund.dunkel ? .white : Farbe.text, gross: aussehen.gross)
+                BlasenText(text: m.text, zeit: zeit, farbe: eigen || aussehen.hintergrund.dunkel ? .white : Farbe.text, gross: aussehen.gross,
+                           erwaehnt: Array(m.erwaehnungen.values))
                     .padding(.horizontal, 13)
                     .padding(.vertical, 8)
                     .background(eigen ? aussehen.blasenFarbe : (aussehen.hintergrund.dunkel ? Color.white.opacity(0.14) : Farbe.feld),
@@ -767,11 +771,12 @@ struct AnkunftKarte: View {
     var body: some View {
         let art = ["walk": "zu Fuß", "bike": "mit dem Rad", "oepnv": "mit Bus und Bahn", "ferry": "mit der Fähre", "car": "mit dem Auto"][ankunft.art] ?? ""
         let uhr = Date(timeIntervalSince1970: Double(ankunft.at) / 1000).formatted(date: .omitted, time: .shortened)
-        let t1 = ankunft.zustand == "arr" ? "Angekommen" : ankunft.zustand == "end" ? "Unterwegs beendet" : "Ankunft \(uhr)"
+        let zustand = ankunft.anzeige(jetzt: ChatLogik.jetztMs())   // 1 Std. nach der Ankunftszeit beendet (25.12.2026)
+        let t1 = zustand == "arr" ? "Angekommen" : zustand == "end" ? "Unterwegs beendet" : "Ankunft \(uhr)"
         let ziel = ankunft.ziel.isEmpty ? "Ziel" : ankunft.ziel
-        let t2 = ankunft.zustand == "go" ? "Unterwegs zu \(ziel)\(art.isEmpty ? "" : " · \(art)")" : ankunft.zustand == "arr" ? "\(ziel) · \(uhr)" : ziel
+        let t2 = zustand == "go" ? "Unterwegs zu \(ziel)\(art.isEmpty ? "" : " · \(art)")" : zustand == "arr" ? "\(ziel) · \(uhr)" : ziel
         Karte {
-            kopfZeile(ankunft.zustand == "arr" ? "checkmark" : "flag", t1)
+            kopfZeile(zustand == "arr" ? "checkmark" : "flag", t1)
             Text(t2).font(.caption).foregroundStyle(Farbe.leise)
         }
     }
@@ -985,7 +990,21 @@ struct SprachBlase: View {
                 .foregroundStyle(farbe.opacity(0.75))
                 .frame(width: max(breite, 120))
             }
-            if let personen, !von.isEmpty {
+            if aktiv {
+                // Tempo an der Stelle des Bildes, solange die Nachricht läuft oder angehalten ist (wie WhatsApp)
+                Button { spieler.tempoWeiter() } label: {
+                    Text(ChatSprachWelle.tempoText(spieler.tempo))
+                        .font(.system(size: 13, weight: .semibold)).monospacedDigit()
+                        .frame(width: 42, height: 28)
+                        .background(farbe.opacity(0.16), in: .capsule)
+                        .frame(width: 42, height: 42)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .padding(.leading, 4)
+                .accessibilityLabel("Tempo \(ChatSprachWelle.tempoText(spieler.tempo)), ändern")
+                .accessibilityIdentifier("chat-sprache-tempo")
+            } else if let personen, !von.isEmpty {
                 PersonBild(uid: von, personen: personen, name: name.isEmpty ? personen.name(von) : name, groesse: 42)
                     .padding(.leading, 4)
                     .overlay(alignment: .bottomLeading) {
@@ -1081,7 +1100,7 @@ struct NachrichtInfoSeite: View {
     /// Die Nachricht selbst auf zartem Chat-Grund, darüber der Tag
     private var buehne: some View {
         let haken = ChatLogik.haken(nachricht, chat: chat, ich: modell.ich, gelesenVon: gespraech.gelesenVon,
-                                    lesebestaetigungAn: modell.lesebestaetigungAn)
+                                    lesebestaetigungAn: modell.lesebestaetigungAn, beitritte: gespraech.beitritte)
         return VStack(spacing: 8) {
             Text(ChatLogik.tagTitel(nachricht.at))
                 .font(.caption.weight(.semibold))

@@ -77,7 +77,7 @@ struct TagesRueckblickSeite: View {
             Button { schliessen() } label: {
                 Image(systemName: "xmark").font(.system(size: 16, weight: .medium)).frame(width: 40, height: 40)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(FlaechenStil())
             .glassEffect(.regular.interactive(), in: Circle())
             .accessibilityLabel("Schließen")
         }

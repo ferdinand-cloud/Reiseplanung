@@ -78,7 +78,7 @@ jobs:
     needs: nacht
     if: ${{ !cancelled() && (needs.nacht.result == 'skipped' || (needs.nacht.result == 'success' && needs.nacht.outputs.noetig == '1')) }}
     runs-on: macos-26
-    timeout-minutes: 90   # Nachtlauf mit Oberflächentests ca. 50–60 min; schnelle Läufe ca. 10–15 min
+    timeout-minutes: 180   # Vorlauf ca. 30 min + Oberflächentests ca. 45–60 min (25.12.2026: 90 min reichten nicht mehr); schnelle Läufe ca. 10–30 min
     defaults:
       run:
         working-directory: apple
@@ -245,6 +245,7 @@ jobs:
       # sie scheitern im ausgelasteten Simulator gelegentlich an XCTest selbst („Lost connection“, Zeitüberschreitung der Abfrage).
       - name: Oberflächentests (YovamoUITests, nachts oder mit [ui])
         if: steps.art.outputs.oberflaeche == '1'
+        timeout-minutes: 120   # eigene Grenze unter der des Jobs: Zeitüberschreitung = rot und wird gemeldet (Job-Abbruch meldet nichts)
         env:
           NUR: ${{ inputs.nur_tests }}
         run: |
@@ -271,8 +272,10 @@ jobs:
         if: always() && steps.art.outputs.oberflaeche == '1'
         continue-on-error: true
         run: |
-          [ -d build/test.xcresult ] || { echo "kein Testergebnis"; exit 0; }
           rm -rf build/ablauf-roh build/bilder-ablauf; mkdir -p build/ablauf-roh build/bilder-ablauf
+          # Fehlermeldungen der Tests lesbar daneben; zuerst, damit sie auch nach einem Abbruch da sind (dann fehlt test.xcresult)
+          grep -iE "error:|Test case .*(passed|failed)" build/xcodebuild.log > build/bilder-ablauf/ERGEBNIS.txt || true
+          [ -d build/test.xcresult ] || { echo "kein Testergebnis"; exit 0; }
           xcrun xcresulttool export attachments --path build/test.xcresult --output-path build/ablauf-roh || exit 0
           python3 -c '
           import json, os, shutil, re
@@ -283,8 +286,6 @@ jobs:
                   n = re.sub(r"_\d+_[0-9A-F-]{36}", "", n)
                   shutil.copy(os.path.join(r, a["exportedFileName"]), os.path.join(z, n))
           '
-          # Fehlermeldungen der Tests lesbar daneben
-          grep -iE "error:|Test case .*(passed|failed)" build/xcodebuild.log > build/bilder-ablauf/ERGEBNIS.txt || true
           ls build/bilder-ablauf | head -100
 
       - name: Ablauf-Bilder in Zweig
@@ -348,7 +349,7 @@ jobs:
           fi
           gh api -X POST "$R/statuses/${{ github.sha }}" -f state=failure -f context=Nachtlauf -f description="rot – am nächsten Tag beheben" -f target_url="$RUN" >/dev/null || true
           ROT=$(grep -iE "Test case '.*' failed" apple/build/xcodebuild.log 2>/dev/null | sed -E "s/.*Test case '-?\[?([^]']+)\]?'.*/- \1/I" | sort -u | head -30)
-          [ -z "$ROT" ] && ROT="- (kein Oberflächentest rot – ein früherer Schritt ist gescheitert, siehe Lauf)"
+          [ -z "$ROT" ] && ROT="- (kein Oberflächentest rot – ein früherer Schritt ist gescheitert oder die Zeit war um, siehe Lauf)"
           TEXT=$(printf 'Nachtlauf über main %s ist rot: %s\n\nRote Tests (auch solche, die erst im 2. Versuch grün wurden):\n%s\n\nAblauf-Bilder: Zweig ablauf-bilder-nacht (git fetch origin ablauf-bilder-nacht). Beheben auf dem zuständigen Zweig iphone/<bereich> (apple/ZUSTAENDIGKEIT.md), dann mit [main] pushen. Der nächste grüne Nachtlauf schließt dieses Issue.' "$KURZ" "$RUN" "$ROT")
           if [ -n "$NR" ]; then
             gh api -X POST "$R/issues/$NR/comments" -f body="$TEXT" >/dev/null && echo "Issue #$NR ergänzt"

@@ -90,6 +90,9 @@ struct GespraechAnsicht: View {
     @State private var plusOffen = false
     /// Auswahl zum Löschen (ChatAuswahl.swift): nil = aus
     @State private var loeschAuswahl: Set<String>?
+    /// angesprungene Nachricht (Zitat, fixierte Nachricht, Suche) leuchtet kurz auf (Ferdinand 25.12.2026)
+    @State private var leuchtet: String?
+    @State private var leuchtAufgabe: Task<Void, Never>?
     /// Rückfrage „Nachricht löschen?“ als Bereich von unten
     @State private var loeschWahl: LoeschWahl?
     /// Wofür die Auswahl läuft: Löschen (IMG_3580), Weiterleiten (IMG_3579), ⋯ › Auswählen (beides), 20.12.2026
@@ -220,7 +223,7 @@ struct GespraechAnsicht: View {
         // Blasen (Foto öffnen, Halten …), die weiter wirken. `fokus` wird hier nur gesetzt, nie im body gelesen: sonst baute
         // jeder Fokuswechsel den ganzen Chat neu auf – genau beim ersten Tippen (Fehlerprotokoll 19.12.2026)
         // Suche: Tipp in den Chat beendet sie (Ferdinand 20.12.2026), Tastatur geht dabei zuerst weich weg (ChatSuche.beenden)
-        .simultaneousGesture(TapGesture().onEnded { fokus = false; if suche.an { suche.beenden() } })
+        .simultaneousGesture(TapGesture().onEnded { fokus = false; eingabeText.offen = nil; if suche.an { suche.beenden() } })
         .scrollPosition($position)
         .onScrollGeometryChange(for: CGFloat.self) { geo in
             // kurzer Verlauf (passt ganz ins Bild): kein Abstand nach unten
@@ -259,16 +262,13 @@ struct GespraechAnsicht: View {
         // dort lag der Knopf per offset außerhalb der safeAreaBar, und Tipps gingen an den Verlauf darunter (Knopf tat nichts).
         // Der Verlauf kennt die Höhe der Leiste als sicheren Bereich, unten ausgerichtet steht der Knopf direkt darüber.
         .overlay(alignment: .bottom) {
-            if untenZeigen {
-                NachUntenKnopf(neue: neueUnten(sichtbar)) { ganzNachUnten() }
-                    .padding(.bottom, 10)
-                    .transition(.scale(scale: 0.6).combined(with: .opacity))
-            }
+            ueberEingabe(c, sichtbar: sichtbar)
         }
         .safeAreaBar(edge: .top) {
             VStack(spacing: 8) {
             if suche.an {
-                ChatSucheFeld(suche: suche, finden: { sucheFinden($0, c: c) }, springen: { sucheSpringen($0) })
+                ChatSucheFeld(suche: suche, finden: { sucheFinden($0, c: c) }, springen: { sucheSpringen($0) },
+                              ganzHolen: { await g.ganzHolen(letzte: max(c?.at ?? 0, c?.letzte?.at ?? 0)) })
                     .transition(.opacity)
             }
             if let p = c?.fixiert, !e.verborgen.contains(p.id), !(p.at > 0 && p.at <= e.geleert) {
@@ -384,9 +384,25 @@ struct GespraechAnsicht: View {
         return ablauf(blaetter(verlauf, c: c), c: c)
     }
 
+    /// Direkt über der Eingabe, über dem Verlauf (nichts rückt): „Nach unten“ und die Liste zum Erwähnen mit @
+    private func ueberEingabe(_ c: Chat?, sichtbar: [ChatNachricht]) -> some View {
+        ZStack(alignment: .bottom) {
+            if untenZeigen {
+                NachUntenKnopf(neue: neueUnten(sichtbar)) { ganzNachUnten() }
+                    .padding(.bottom, 10)
+                    .transition(.scale(scale: 0.6).combined(with: .opacity))
+            }
+            if let c, c.gruppe {
+                ErwaehnungsListe(eingabe: eingabeText, chat: c, modell: modell)
+            }
+        }
+    }
+
     /// ⋯-Tafel UNTER Kapsel und ⋯ (Ferdinand 20.12.2026, IMG_3555); eigene Funktion, damit die Kette prüfbar bleibt
     private func sucheNachrichten(_ c: Chat?) -> [ChatNachricht] {
+        // Gruppen: was der Verlauf nicht zeigt (Blockierte), ist auch kein Treffer
         ChatGeteilt.sichtbar(g.bekannt, einstellung: c.map { modell.einstellung($0) } ?? ChatEinstellung())
+            .filter { (c?.gruppe != true || !sicherheit.istBlockiert($0.von)) && c?.geloeschte[$0.id] == nil }
     }
     private func sucheFinden(_ q: String, c: Chat?) -> [String] { ChatSuche.finden(q, in: sucheNachrichten(c)) }
     private func sucheSpringen(_ id: String) { zeigeNachricht(id) }
@@ -431,16 +447,10 @@ struct GespraechAnsicht: View {
         }
         // Weiterleiten mit Auswahl (IMG_3579, 20.12.2026): alle gewählten in Chat-Reihenfolge, Fotos werden kopiert
         .sheet(item: $weiterleitAuswahl) { w in
-            WeiterleitenWahl(modell: modell, titel: w.nachrichten.count == 1 ? "Weiterleiten an" : "\(w.nachrichten.count) Nachrichten weiterleiten an") { u in
+            WeiterleitenWahl(modell: modell, reisen: reisen,
+                             titel: w.nachrichten.count == 1 ? "Weiterleiten an" : "\(w.nachrichten.count) Nachrichten weiterleiten an") { ziele in
                 auswahlEnde()
-                Task {
-                    do {
-                        try await modell.nachrichtenWeiterleiten(w.nachrichten, aus: cid, an: u)
-                        try? await Task.sleep(for: .milliseconds(500))   // erst den Bereich schließen lassen, dann melden
-                        modell.hinweis = (w.nachrichten.count == 1 ? "An " : "\(w.nachrichten.count) Nachrichten an ") + "\(modell.name(u)) weitergeleitet"
-                    }
-                    catch { modell.hinweis = "Weiterleiten fehlgeschlagen" }
-                }
+                modell.weiterleiten(w.nachrichten, aus: cid, an: ziele, reisen: reisen)
             }
         }
         .sheet(item: $teilenInhalt) { t in Group { TeilenBlatt(dinge: t.dinge).presentationDetents([.medium, .large]) }.blattGrund() }
@@ -518,7 +528,9 @@ struct GespraechAnsicht: View {
             }
         }
         .sheet(isPresented: $umfrageNeu) { Group {
-            UmfrageNeu { frage, antworten, mehrere in umfrageSenden(frage, antworten, mehrere) }
+            UmfrageNeu(entwurf: modell.umfrageEntwuerfe[cid], merken: { modell.umfrageEntwuerfe[cid] = $0 }) { frage, antworten, mehrere in
+                umfrageSenden(frage, antworten, mehrere)
+            }
         }.blattGrund() }
         .navigationDestination(isPresented: $infoOffen) {
             ChatInfo(cid: cid, modell: modell, g: g, reisen: reisen, zurListe: zurListe) { id in
@@ -620,6 +632,7 @@ struct GespraechAnsicht: View {
             LetzteLage.merken { $0.chat = id }
             sicherheit.starten(uid: modell.ich)
             g.starten()
+            g.geloeschtesHolen(c?.geloeschte ?? [:])
             neuGeprueft = false
             neuMarkieren(spaet: false)
             if infoBeimStart && !neuGesetzt && modell.chat(cid) != nil { infoOffen = true }
@@ -630,15 +643,18 @@ struct GespraechAnsicht: View {
                 entwurfAntwortSetzen()
             }
             lesen()
+            if let c, !c.gruppe, !sicherheit.istBlockiert(c.partner(ich: modell.ich)) { Online.shared.offenerChat(c.partner(ich: modell.ich)) }
         }
+        .onChange(of: c?.geloeschte) { _, gel in g.geloeschtesHolen(gel ?? [:]) }
         .onDisappear {
+            Online.shared.offenerChat(nil)
             entwurfAufgabe?.cancel()
             modell.entwurf(cid, text: text, antwort: antwort?.id ?? entwurfAntwort)
             if modell.offenerChat == cid { modell.offenerChat = nil }
             let id = cid
             LetzteLage.merken { if $0.chat == id { $0.chat = nil } }
             g.tippenStopp(ich: modell.ich)
-            _ = aufnahme.beenden(behalten: false)
+            aufnahme.pausieren()   // Chat-Info, Profil: Aufnahme bleibt erhalten (vorher verworfen, 25.12.2026)
             g.stoppen()
             // Sprachnachricht läuft weiter; oben erscheint die Leiste (SprachLeiste in ChatHinweis.swift, Ferdinand 14.12.2026)
         }
@@ -677,7 +693,7 @@ struct GespraechAnsicht: View {
     private func zielLaden(_ id: String) async -> Bool {
         let e = modell.chat(cid).map { modell.einstellung($0) } ?? ChatEinstellung()
         var n = 0, warten = 0
-        while g.nachricht(id) == nil && n < 10 && !Task.isCancelled {
+        while g.nachricht(id) == nil && n < 40 && !Task.isCancelled {
             // lädt schon (Ladekreis oben): darauf warten, nicht als Versuch zählen
             if g.laedtAeltere, warten < 100 {
                 warten += 1
@@ -686,7 +702,7 @@ struct GespraechAnsicht: View {
             }
             guard g.aeltereMoeglich, let erste = g.nachrichten.first,
                   ChatLogik.aeltereSichtbar(aelteste: erste.at, geleert: e.geleert) else { break }
-            await g.aeltereLaden()
+            await g.aeltereLaden(bisZu: id)
             n += 1
             try? await Task.sleep(for: .milliseconds(100))
         }
@@ -701,6 +717,19 @@ struct GespraechAnsicht: View {
         guard await zielLaden(mid) else { return }
         try? await Task.sleep(for: .milliseconds(150))
         withAnimation(.smooth(duration: 0.35)) { position.scrollTo(id: mid, anchor: .center) }
+        leuchten(mid)
+    }
+
+    /// Zeile kurz einfärben, damit man die angesprungene Nachricht findet (wie Web); der gewählte Suchtreffer hat schon seinen Rahmen
+    private func leuchten(_ id: String) {
+        leuchtAufgabe?.cancel()
+        guard suche.aktuell != id else { leuchtet = nil; return }
+        withAnimation(.easeOut(duration: 0.2)) { leuchtet = id }
+        leuchtAufgabe = Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(1300))
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.6)) { leuchtet = nil }
+        }
     }
 
     /// Eingabeleiste unten (der Knopf „Nach unten“ hängt seit 19.12.2026 am Verlauf, siehe dort).
@@ -802,6 +831,7 @@ struct GespraechAnsicht: View {
             guard await zielLaden(id) else { return }
             guard await verlaufRuht() else { return }
             withAnimation(.smooth(duration: 0.35)) { position.scrollTo(id: id, anchor: .center) }
+            leuchten(id)
             // LazyVStack schätzt Höhen weit entfernter Zeilen: nach der Bewegung einmal nachsetzen (steht sie schon, tut das nichts)
             try? await Task.sleep(for: .milliseconds(420))
             // Auf einem langsamen Gerät rollt der Verlauf hier noch: abwarten statt aufgeben. (OFFEN: unter iOS 26
@@ -948,7 +978,7 @@ struct GespraechAnsicht: View {
         let partner = c.partner(ich: modell.ich)
         Task {
             _ = await g.sendenRoh(m, letzteText: "", ort: ort, ich: modell.ich, meinName: modell.personen.personen[modell.ich]?.name ?? "",
-                                  partner: partner, partnerName: partner.isEmpty ? "" : modell.name(partner))
+                                  partner: partner, partnerName: partner.isEmpty ? "" : modell.name(partner), merken: true)
         }
         withAnimation(.smooth(duration: 0.3)) { position.scrollTo(edge: .bottom) }
     }
@@ -958,25 +988,45 @@ struct GespraechAnsicht: View {
         let zugriff = url.startAccessingSecurityScopedResource()
         defer { if zugriff { url.stopAccessingSecurityScopedResource() } }
         guard let daten = try? Data(contentsOf: url) else { g.setzeText("PDF konnte nicht gelesen werden"); return }
-        let partner = c.partner(ich: modell.ich)
+        guard FirebaseStart.an, !Beispielschutz.an else { if Beispielschutz.an { g.setzeText(Beispielschutz.text) }; return }
         let name = url.lastPathComponent
+        if let f = ChatTeilen.dokumentFehler(name: name, typ: "application/pdf", groesse: daten.count) { g.setzeText(f); return }
+        // Kopie auf dem Gerät: die Blase steht sofort da und lässt sich auch nach einem Neustart erneut senden
+        guard let datei = NichtGesendetOrt.ablegen(daten, endung: "pdf") else { g.setzeText("PDF konnte nicht gelesen werden"); return }
+        pdfSenden(.init(datei: datei, name: name), c: c)
+    }
+
+    private func pdfSenden(_ pdf: NichtGesendet.Pdf, c: Chat) {
+        guard FirebaseStart.an, !Beispielschutz.an else { return }
+        let id = g.msgs.document().documentID
+        withAnimation(.smooth(duration: 0.25)) { g.unterwegs(.init(id: id, text: "", antwortAuf: nil, at: ChatLogik.jetztMs(), pdf: pdf, laeuft: true)) }
+        let partner = c.partner(ich: modell.ich)
         Task {
-            _ = await g.dokumentSenden(daten: daten, name: name, ich: modell.ich, meinName: modell.personen.personen[modell.ich]?.name ?? "",
-                                       partner: partner, partnerName: partner.isEmpty ? "" : modell.name(partner))
+            let daten = (try? Data(contentsOf: NichtGesendetOrt.datei(pdf.datei))) ?? Data()
+            let ok = await g.dokumentSenden(kennung: id, daten: daten, name: pdf.name, ich: modell.ich, meinName: modell.personen.personen[modell.ich]?.name ?? "",
+                                            partner: partner, partnerName: partner.isEmpty ? "" : modell.name(partner))
+            if ok {
+                g.gesendet(id)
+                NichtGesendetOrt.entfernen(pdf.datei)
+            } else {
+                g.nichtGesendet(id)
+                g.setzeText(nil)
+            }
         }
         withAnimation(.smooth(duration: 0.3)) { position.scrollTo(edge: .bottom) }
     }
 
-    private func umfrageSenden(_ frage: String, _ antworten: [String], _ mehrere: Bool) {
-        guard let c = chat, let m = ChatTeilen.umfrageNachricht(von: modell.ich, frage: frage, antworten: antworten, mehrere: mehrere, at: ChatLogik.jetztMs()) else { return }
-        if Wortfilter.anstoessig(([frage] + antworten).joined(separator: " ")) { g.setzeText(Wortfilter.hinweis); return }
+    private func umfrageSenden(_ frage: String, _ antworten: [String], _ mehrere: Bool) -> Bool {
+        guard let c = chat, let m = ChatTeilen.umfrageNachricht(von: modell.ich, frage: frage, antworten: antworten, mehrere: mehrere, at: ChatLogik.jetztMs()) else { return false }
+        if Wortfilter.anstoessig(([frage] + antworten).joined(separator: " ")) { g.setzeText(Wortfilter.hinweis); return false }
         let partner = c.partner(ich: modell.ich)
         Task {
             _ = await g.sendenRoh(m, letzteText: ChatTeilen.umfrageLetzte(frage.trimmingCharacters(in: .whitespacesAndNewlines)), ich: modell.ich,
                                   meinName: modell.personen.personen[modell.ich]?.name ?? "", partner: partner,
-                                  partnerName: partner.isEmpty ? "" : modell.name(partner))
+                                  partnerName: partner.isEmpty ? "" : modell.name(partner), merken: true)
         }
         withAnimation(.smooth(duration: 0.3)) { position.scrollTo(edge: .bottom) }
+        return true
     }
 
     private func sperrText(_ c: Chat?) -> String {
@@ -1189,25 +1239,31 @@ struct GespraechAnsicht: View {
             return
         }
         Task {
-            let ok = await g.senden(text: t, antwortAuf: a, ich: modell.ich, meinName: mein, partner: partner, partnerName: pn)
-            if ok { return }
-            // wie die Web-App: Blase bleibt blass mit „!“ stehen, Antippen sendet erneut
-            g.fehlgeschlagen.append(.init(text: t, antwortAuf: a, at: ChatLogik.jetztMs()))
-            g.setzeText(nil)
+            // wie die Web-App: scheitert es, bleibt die Blase blass mit „!“ stehen (`merken`), Antippen sendet erneut
+            if await !g.senden(text: t, antwortAuf: a, ich: modell.ich, meinName: mein, partner: partner, partnerName: pn, merken: true) { g.setzeText(nil) }
         }
     }
 
     /// Nicht gesendete Nachricht erneut senden (chRetry)
     private func erneutSenden(_ f: GespraechModell.Fehlgeschlagen, c: Chat?) {
         guard let c, !f.laeuft else { return }
-        g.fehlgeschlagen.removeAll { $0.id == f.id }
-        if let ton = f.ton { tonSenden(ton, antwortAuf: f.antwortAuf, c: c); return }
+        if let ton = f.ton { g.gesendet(f.id); tonSenden(ton, antwortAuf: f.antwortAuf, c: c); return }
+        if let pdf = f.pdf { g.gesendet(f.id); pdfSenden(pdf, c: c); return }
         let partner = c.partner(ich: modell.ich)
         let mein = modell.personen.personen[modell.ich]?.name ?? ""
         let pn = partner.isEmpty ? "" : modell.name(partner)
         Task {
-            let ok = await g.senden(text: f.text, antwortAuf: f.antwortAuf, ich: modell.ich, meinName: mein, partner: partner, partnerName: pn)
-            if !ok { g.fehlgeschlagen.append(.init(text: f.text, antwortAuf: f.antwortAuf, at: f.at)) }
+            let ok: Bool
+            if let roh = f.roh {
+                guard var m = (try? JSONSerialization.jsonObject(with: roh.felder)) as? [String: Any] else { return }
+                m["at"] = nil   // Zeit des neuen Versuchs
+                ok = await g.sendenRoh(m, letzteText: roh.letzte, ort: roh.ort, ich: modell.ich, meinName: mein, partner: partner, partnerName: pn,
+                                       merken: true, kennung: f.id)
+            } else {
+                ok = await g.senden(text: f.text, antwortAuf: f.antwortAuf, ich: modell.ich, meinName: mein, partner: partner, partnerName: pn,
+                                    merken: true, kennung: f.id)
+            }
+            if !ok { g.setzeText(nil) }
         }
     }
 
@@ -1218,6 +1274,10 @@ struct GespraechAnsicht: View {
                 Group {
                     if let ton = f.ton {
                         Label("Sprachnachricht · " + ChatSenden.dauerText(ton.dauer), systemImage: "mic.fill")
+                    } else if let pdf = f.pdf {
+                        Label(pdf.name, systemImage: "doc.text").lineLimit(2)
+                    } else if let roh = f.roh {
+                        Text(roh.letzte.isEmpty ? roh.ort : roh.letzte)
                     } else {
                         Text(f.text)
                     }
@@ -1236,6 +1296,7 @@ struct GespraechAnsicht: View {
                 Button("Löschen", systemImage: "trash", role: .destructive) {
                     g.fehlgeschlagen.removeAll { $0.id == f.id }
                     if let ton = f.ton { try? FileManager.default.removeItem(at: ton.datei) }
+                    if let pdf = f.pdf { NichtGesendetOrt.entfernen(pdf.datei) }
                 }
             } label: {
                 Image(systemName: "exclamationmark.circle.fill")
@@ -1309,7 +1370,7 @@ struct GespraechAnsicht: View {
         auswahl = []
     }
 
-    /// Aufnahme läuft: roter Punkt, Zeit, Pegel; Verwerfen links, Senden rechts (wie „festgestellt“ in der Web-App)
+    /// Aufnahme läuft: roter Punkt (angehalten: Mikrofon = weiter aufnehmen), Zeit, Pegel; Verwerfen links, Senden rechts (wie „festgestellt“ in der Web-App)
     private func aufnahmeLeiste(_ c: Chat?) -> some View {
         HStack(spacing: 10) {
             Button {
@@ -1324,7 +1385,19 @@ struct GespraechAnsicht: View {
             .buttonStyle(FlaechenStil())
             .accessibilityLabel("Sprachnachricht verwerfen")
             HStack(spacing: 8) {
-                Circle().fill(Farbe.loeschen).frame(width: 9, height: 9)
+                if aufnahme.pausiert {
+                    Button { Task { await aufnahme.weiter() } } label: {
+                        Image(systemName: "mic.fill")
+                            .font(.system(size: 16))
+                            .foregroundStyle(Farbe.loeschen)
+                            .frame(width: 34, height: 42)
+                    }
+                    .buttonStyle(FlaechenStil())
+                    .accessibilityLabel("Weiter aufnehmen")
+                    .padding(.leading, -10)
+                } else {
+                    Circle().fill(Farbe.loeschen).frame(width: 9, height: 9)
+                }
                 Text(ChatSenden.dauerText(aufnahme.dauer)).font(.subheadline.monospacedDigit())
                 HStack(spacing: 2) {
                     ForEach(Array(aufnahme.pegel.suffix(28).enumerated()), id: \.offset) { _, p in
@@ -1355,7 +1428,8 @@ struct GespraechAnsicht: View {
         guard let c, let r = aufnahme.beenden(behalten: true) else { return }
         let a = antwort
         antwort = nil
-        tonSenden(.init(datei: r.datei, dauer: r.dauer, welle: r.welle), antwortAuf: a, c: c)
+        // aus dem Zwischenordner (iOS leert ihn) in die Ablage: übersteht einen Neustart
+        tonSenden(.init(datei: NichtGesendetOrt.uebernehmen(r.datei), dauer: r.dauer, welle: r.welle), antwortAuf: a, c: c)
     }
 
     /// Sprachnachricht hochladen: steht sofort als Blase da, Schreiben bleibt frei; scheitert es, bleibt sie mit „!“ zum erneuten Senden
@@ -1373,9 +1447,9 @@ struct GespraechAnsicht: View {
             let ok = await g.spracheSenden(kennung: id, datei: ton.datei, dauer: ton.dauer, welle: ton.welle, antwortAuf: a, ich: modell.ich,
                                            meinName: mein, partner: partner, partnerName: pn)
             if ok {
-                g.fehlgeschlagen.removeAll { $0.id == id }
-            } else if let i = g.fehlgeschlagen.firstIndex(where: { $0.id == id }) {
-                g.fehlgeschlagen[i].laeuft = false
+                g.gesendet(id)
+            } else {
+                g.nichtGesendet(id)
             }
         }
     }
@@ -1432,7 +1506,7 @@ struct GespraechAnsicht: View {
         let eigen = m.von == modell.ich
         let fix = c?.fixiert?.id == m.id
         let haken = c.map { ChatLogik.haken(m, chat: $0, ich: modell.ich, gelesenVon: g.gelesenVon,
-                                            lesebestaetigungAn: modell.lesebestaetigungAn) } ?? .keiner
+                                            lesebestaetigungAn: modell.lesebestaetigungAn, beitritte: g.beitritte) } ?? .keiner
         return HaltenEbene(
             gehalten: h, eigen: eigen, eigeneReaktion: m.reaktionen[modell.ich],
             punkte: HaltenPunkt.fuer(m, eigen: eigen, kannSchreiben: kannSchreiben(c), fixiert: fix) { a in handeln(a, m) },
@@ -1494,6 +1568,12 @@ struct GespraechAnsicht: View {
             nachrichtInhalt(m, eigen: eigen, ende: ende, absender: absender, chat: c, letzteEigene: letzteEigene)
                 .allowsHitTesting(!waehlen)
         }
+        .background {
+            if leuchtet == m.id {
+                RoundedRectangle(cornerRadius: 14).fill(Farbe.akzent.opacity(0.16)).padding(.horizontal, -8).padding(.vertical, -3)
+                    .transition(.opacity)
+            }
+        }
         .contentShape(.rect)
         .gesture(TapGesture().onEnded { auswahlUmschalten(m.id) }, including: waehlen ? .all : .subviews)
         .accessibilityAddTraits(waehlen ? (an ? [.isButton, .isSelected] : .isButton) : [])
@@ -1507,12 +1587,13 @@ struct GespraechAnsicht: View {
                 kannSchreiben: kannSchreiben(c),
                 haken: g.wartend.contains(m.id) ? .wartet
                     : c.map { ChatLogik.haken(m, chat: $0, ich: modell.ich, gelesenVon: g.gelesenVon,
-                                              lesebestaetigungAn: modell.lesebestaetigungAn) } ?? .keiner,
+                                              lesebestaetigungAn: modell.lesebestaetigungAn, beitritte: g.beitritte) } ?? .keiner,
                 modell: modell,
                 aktion: { a in handeln(a, m) },
                 fixiert: c?.fixiert?.id == m.id,
                 status: m.id == letzteEigene,
                 zitatVorschau: m.antwortAuf.flatMap { g.nachricht($0.id)?.album.first?.vorschau },
+                zitatWeg: m.antwortAuf.map { c?.geloeschte[$0.id] != nil || g.nachricht($0.id)?.geloescht == true } ?? false,
                 gesucht: suche.aktuell == m.id
             )
             .equatable()
@@ -1722,7 +1803,11 @@ final class HaltenWeiche {
 }
 
 /// Eingabetext des Chats (Referenz statt @State-String, damit nur `EingabeZeile` davon abhängt)
-@Observable final class EingabeText { var wert = "" }
+@Observable final class EingabeText {
+    var wert = ""
+    /// angefangenes „@…“ an der Schreibstelle (nur `ErwaehnungsListe` liest das)
+    var offen: ChatErwaehnung.Offen?
+}
 
 /// Plus, Textfeld und Mikrofon/Senden. Eigene Ansicht mit eigener Abhängigkeit vom Text: Tippen (auch Emojis)
 /// zeichnet nur diese Zeile neu, nicht den Verlauf (Fehlerprotokoll 16.12.2026 „Emojis kommen verzögert an“).
@@ -1785,7 +1870,11 @@ struct EingabeZeile: View {
             }
         }
         .animation(.spring(duration: 0.3, bounce: 0.25), value: leer)
-        .onChange(of: eingabe.wert) { geaendert() }
+        .onChange(of: eingabe.wert) { alt, neu in
+            let o = ChatErwaehnung.offen(vorher: alt, jetzt: neu)
+            if o != eingabe.offen { eingabe.offen = o }
+            geaendert()
+        }
     }
 }
 

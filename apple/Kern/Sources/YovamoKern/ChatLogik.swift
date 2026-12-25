@@ -99,6 +99,60 @@ public enum ChatLogik {
         return Vorschau(wer: "", text: "", symbol: nil)
     }
 
+    /// Letzte Nachricht, wie ich sie in der Übersicht sehe (Web `chLast`, 25.12.2026): nach „Für mich löschen“ der letzten die davor
+    /// (`hl`), in Gruppen nie die einer blockierten Person. `geladen` = bekannter Verlauf des Chats
+    public static func sicht(_ c: Chat, einstellung e: ChatEinstellung, blockiert: Set<String>, geladen: [ChatNachricht],
+                             ich: String, name: (String) -> String) -> Chat {
+        guard let l = c.letzte else { return c }
+        if let h = e.ersatz, h.at == l.at { return c.mit(letzte: h.vorschau ?? ChatLetzte(text: "", von: "", at: l.at)) }
+        guard letzteBlockiert(c, blockiert) else { return c }
+        if let m = vorherige(geladen, einstellung: e, weg: [], gruppe: true, blockiert: blockiert) {
+            return c.mit(letzte: ChatLetzte(alsLetzte(m, ich: ich, name: name)))
+        }
+        return c.mit(letzte: ChatLetzte(text: "Nachricht einer blockierten Person", von: "", at: l.at))
+    }
+
+    public static func letzteBlockiert(_ c: Chat, _ blockiert: Set<String>) -> Bool {
+        c.gruppe && c.letzte.map { blockiert.contains($0.von) } ?? false
+    }
+
+    /// neueste noch sichtbare Nachricht (`chVorher`)
+    static func vorherige(_ L: [ChatNachricht], einstellung e: ChatEinstellung, weg: Set<String>, gruppe: Bool, blockiert: Set<String>) -> ChatNachricht? {
+        for m in L.reversed() {
+            if m.at <= e.geleert { return nil }
+            if e.verborgen.contains(m.id) || weg.contains(m.id) { continue }
+            if gruppe, m.system == nil, blockiert.contains(m.von) { continue }
+            return m
+        }
+        return nil
+    }
+
+    /// Nachricht als Vorschau `{t, from, at, place, ph}` (`chAlsLast`)
+    static func alsLetzte(_ m: ChatNachricht, ich: String, name: (String) -> String) -> [String: Any] {
+        let t = m.system != nil ? systemText(m, ich: ich, name: name) : m.geloescht ? "Nachricht gelöscht"
+            : m.umfrage.map { "Abstimmung: " + $0.frage } ?? ChatSenden.zitatText(m)
+        return ["t": String(t.prefix(ChatSenden.vorschauMax)), "from": m.system != nil ? "" : m.von, "at": m.at, "place": "", "ph": false]
+    }
+
+    /// `hl` zum „Für mich löschen“ von `weg`; nil = die letzte Nachricht des Chats ist nicht dabei (`chHlNeu`)
+    public static func ersatz(_ c: Chat, geladen L: [ChatNachricht], einstellung e: ChatEinstellung, weg: Set<String>, blockiert: Set<String>,
+                              ich: String, name: (String) -> String) -> [String: Any]? {
+        guard let l = L.last, let z = c.letzte, l.at == z.at, weg.contains(l.id) || e.verborgen.contains(l.id) else { return nil }
+        let m = vorherige(L, einstellung: e, weg: weg, gruppe: c.gruppe, blockiert: blockiert)
+        return ["at": l.at, "v": m.map { alsLetzte($0, ich: ich, name: name) as Any } ?? NSNull()]
+    }
+
+    /// Zweier-Chats, deren Online-Punkt beobachtet wird: fixierte und die `hoechstens` neuesten (Ferdinand 25.12.2026, Web PRLMAX)
+    public static func onlinePartner(_ chats: [Chat], ich: String, hoechstens: Int = 30, einstellung: (Chat) -> ChatEinstellung) -> [String] {
+        var n = 0, out: [String] = []
+        for c in chats.sorted(by: { $0.at != $1.at ? $0.at > $1.at : $0.id < $1.id }) where !c.gruppe {
+            let e = einstellung(c), p = c.partner(ich: ich)
+            if p.isEmpty || ausgeblendet(c, e) { continue }
+            if n < hoechstens || e.fixiertAt > 0 { out.append(p); n += 1 }
+        }
+        return out
+    }
+
     /// Symbol zur letzten Nachricht ohne Text (Web `chLastIc`): vorher stand auch bei Kontakt, PDF, Reise und Tag die Ortsnadel
     static func symbol(_ ort: String) -> String {
         if ort.hasPrefix("PDF · ") { return "doc" }
@@ -138,11 +192,25 @@ public enum ChatLogik {
         case wartet
     }
 
+    /// Beitritte laut Systemzeilen „hat … hinzugefügt“ im Verlauf – für alle, die vor `jn` (25.12.2026) dazukamen
+    public static func beitritte(_ nachrichten: [ChatNachricht]) -> [String: Int64] {
+        var o: [String: Int64] = [:]
+        for m in nachrichten { if let s = m.system, s.art == "add" { for u in s.personen { o[u] = max(o[u] ?? 0, m.at) } } }
+        return o
+    }
+
+    /// Mitglieder zum Zeitpunkt einer Nachricht (`rdDamals`): wer später dazukam, zählt nicht mit – sonst wurden blaue Haken wieder grau
+    static func damals(_ c: Chat, at: Int64, beitritte: [String: Int64]) -> [String] {
+        guard c.gruppe else { return c.mitglieder }
+        return c.mitglieder.filter { max(c.beitritt[$0] ?? 0, beitritte[$0] ?? 0) <= at }
+    }
+
     /// Zustand einer eigenen Nachricht (`rdState`): gelesen erst, wenn ALLE anderen gelesen haben.
     /// `gelesenVon` = gelesene Stellen der anderen (nur sichtbar, wenn beide Lesebestätigungen an haben; -1 = verweigert).
-    public static func haken(_ m: ChatNachricht, chat: Chat, ich: String, gelesenVon: [String: Int64], lesebestaetigungAn: Bool) -> Haken {
+    public static func haken(_ m: ChatNachricht, chat: Chat, ich: String, gelesenVon: [String: Int64], lesebestaetigungAn: Bool,
+                             beitritte: [String: Int64] = [:]) -> Haken {
         guard m.von == ich, m.system == nil else { return .keiner }
-        let andere = chat.mitglieder.filter { $0 != ich }
+        let andere = damals(chat, at: m.at, beitritte: beitritte).filter { $0 != ich }
         if andere.isEmpty { return .gesendet }
         let rd = lesebestaetigungAn ? gelesenVon : [:]
         if andere.allSatisfy({ (rd[$0] ?? 0) >= m.at }) { return .gelesen }
@@ -163,9 +231,9 @@ public enum ChatLogik {
     }
 
     /// Nachrichteninfo: wer hat gelesen, wem zugestellt, wem noch nicht (`rdInfoOpen`)
-    public static func info(_ m: ChatNachricht, chat: Chat, ich: String, gelesenVon: [String: Int64], lesebestaetigungAn: Bool)
-        -> (gelesen: [String], zugestellt: [String], offen: [String]) {
-        let andere = chat.mitglieder.filter { $0 != ich }
+    public static func info(_ m: ChatNachricht, chat: Chat, ich: String, gelesenVon: [String: Int64], lesebestaetigungAn: Bool,
+                            beitritte: [String: Int64] = [:]) -> (gelesen: [String], zugestellt: [String], offen: [String]) {
+        let andere = damals(chat, at: m.at, beitritte: beitritte).filter { $0 != ich }
         let rd = lesebestaetigungAn ? gelesenVon : [:]
         let g = andere.filter { (rd[$0] ?? 0) >= m.at }
         let z = andere.filter { !g.contains($0) && (chat.zugestellt[$0] ?? 0) >= m.at }
@@ -253,7 +321,7 @@ public enum ChatLogik {
     public static func infoMitZeiten(_ m: ChatNachricht, chat: Chat, ich: String, gelesenVon: [String: Int64],
                                      lesezeiten: [String: [Int64]], lesebestaetigungAn: Bool, nachrichten: [ChatNachricht] = [])
         -> (gelesen: [InfoEintrag], zugestellt: [InfoEintrag], offen: [InfoEintrag]) {
-        let i = info(m, chat: chat, ich: ich, gelesenVon: gelesenVon, lesebestaetigungAn: lesebestaetigungAn)
+        let i = info(m, chat: chat, ich: ich, gelesenVon: gelesenVon, lesebestaetigungAn: lesebestaetigungAn, beitritte: beitritte(nachrichten))
         func sortiert(_ l: [InfoEintrag]) -> [InfoEintrag] {
             l.enumerated().sorted { a, b in
                 switch (a.element.zeit, b.element.zeit) {
@@ -302,6 +370,7 @@ public enum ChatLogik {
         case "add": return "\(wer)\(hat) \(us) hinzugefügt"
         case "rm": return "\(wer)\(hat) \(us) entfernt"
         case "leave": return "\(wer)\(hat) die Gruppe verlassen"
+        case "pic": return "\(wer)\(hat) das Gruppenbild \(s.name == "weg" ? "entfernt" : "geändert")"
         case "ren": return "\(wer)\(hat) die Gruppe in „\(s.name)“ umbenannt"
         default: return ""
         }
@@ -436,6 +505,13 @@ public enum ChatLogik {
     public static func luecke(alt: [ChatNachricht], neu: [ChatNachricht], seite: Int = seite) -> (nach: Int64, vor: Int64)? {
         guard neu.count >= seite, let erste = neu.first, let letzte = alt.map(\.at).max(), letzte < erste.at else { return nil }
         return (letzte, erste.at)
+    }
+
+    /// Verlauf auf dem Gerät: Bis wohin ist er vom Anfang an lückenlos, wenn der Server das Fenster der neuesten Nachrichten meldet
+    /// (`fenster` = ihre Zeiten, aufsteigend)? nil = unverändert, zwischen beiden fehlt noch etwas.
+    public static func lueckenlos(bisher: Int64, fenster: [Int64], seite: Int = seite) -> Int64? {
+        guard let erste = fenster.first, let letzte = fenster.last, letzte > bisher else { return nil }
+        return fenster.count < seite || erste <= bisher ? letzte : nil
     }
 
     /// Nachricht für mich noch zu sehen? (nicht „Für mich gelöscht“, nicht vor „Chat leeren“, nicht für alle gelöscht) – Suche der Übersicht
