@@ -6,7 +6,6 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
-<<<<<<< HEAD
 ## 25.12.2026 · iPhone-Chat: Tastatur auf, neueste Nachrichten nicht sichtbar
 
 **Meldung:** Ferdinand 25.12. 02:10: „Teilweise, wenn man auf die Tastatur geht in einem geöffneten Chat, sieht man nicht die neusten Nachrichten, sondern ist etwas weiter oben.“
@@ -15,7 +14,7 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 **Lösung:** `TastaturFolger` (`Chat/ChatTastaturFolgen.swift`) erkennt per `onScrollGeometryChange` den Zuwachs des unteren Rands (ab 40 pt = Tastatur) und führt die UIScrollView in einer Bewegung mit Dauer und Kurve der iOS-Tastatur nach: stand der Verlauf bis 120 pt vor dem Ende, ganz ans Ende; sonst um den Zuwachs, sodass dieselben Zeilen über dem Feld bleiben. Hat iOS schon ausgeglichen, passiert nichts. Regel als reine Funktion im Kern (`ChatTastaturAnker`).
 **Commit/Version:** Zweig iphone/chat-tastatur.
 **Test:** Oberflächentests `ChatAblaufTests.testTastaturLangerVerlaufZeigtNeueste` und `ChatTastaturFaelleTests` (12 Fälle), Kern `ChatTastaturAnkerTests`.
-=======
+
 ## 25.12.2026 · Messenger-Nachtprüfung iPhone (Auftrag Ferdinand 25.12.2026)
 
 **Meldung:** Systematische Durchsicht von `apple/Yovamo/Chat`, keine Einzelmeldung. Funde aus dem Code; am Gerät noch nicht nachgestellt.
@@ -29,7 +28,6 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 **Ursachen und Lösungen:** Senden war global gesperrt, bis der Server bestätigte · Fotos und Sprachnachrichten gingen bei Fehlern verloren und trugen den Zeitpunkt vor dem Hochladen · Lücke im Verlauf nach über 100 neuen Nachrichten · Stand aus dem Gerätespeicher galt als vollständig (ältere luden nicht nach) · Sprung zu Zitat/Fixiert fand nur Geladenes · Suche und Vorschau zeigten für mich Gelöschtes · „Für mich löschen“ löste die Fixierung für alle · Kontakt/PDF/Reise wurden leer weitergeleitet · Vorschau nannte Fotos und Sprachnachrichten „Ort“ · Stimme/Fixierung wurden bei Fehler nicht zurückgenommen · nicht Gesendetes blieb nach dem Abmelden im Speicher · Meldungen mit Entwicklertext („Firestore-Regeln …“). Einzeln in `docs/FALLEN.md` 9.
 **Commit/Version:** v1224.
 **Test:** „Messenger-Prüfung (25.12.2026) …“ (zwei Tests).
->>>>>>> origin/main
 
 ## 21.12.2026 · Web-Rundgang (dunkel): Weltkarte im Profil hell
 
