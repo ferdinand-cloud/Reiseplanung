@@ -234,9 +234,9 @@ struct GespraechAnsicht: View {
             [$0.contentOffset.y, $0.contentSize.height - $0.containerSize.height - $0.contentInsets.top - $0.contentOffset.y, $0.contentInsets.top]
         } action: { _, w in untenRest.y = w[0]; untenRest.echt = w[1]; untenRest.oben = w[2] }
         // Tastatur auf: Verlauf fährt um ihre Höhe mit, stand er unten, bleibt die neueste Nachricht über der Eingabe
-        // (Ferdinand 25.12.2026; mit Tastatur wächst nur der untere Rand, die Stelle blieb teils stehen – ChatTastaturAnker)
+        // (Ferdinand 25.12.2026; die sichtbare Fläche wird kleiner, die Stelle blieb teils stehen – ChatTastaturFolgen.swift)
         .onScrollGeometryChange(for: VerlaufUnten.self) {
-            VerlaufUnten(rand: $0.contentInsets.bottom,
+            VerlaufUnten(sichtbar: $0.containerSize.height - $0.contentInsets.top - $0.contentInsets.bottom,
                          rest: $0.contentSize.height + $0.contentInsets.bottom - $0.containerSize.height - $0.contentOffset.y)
         } action: { alt, neu in tastaturFolger.geaendert(alt, neu, sv: rollFlaeche.scroll, aktiv: !suche.an) }
         .onScrollPhaseChange { _, p in
