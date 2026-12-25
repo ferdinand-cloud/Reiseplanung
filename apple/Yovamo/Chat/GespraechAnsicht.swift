@@ -799,8 +799,8 @@ struct GespraechAnsicht: View {
             withAnimation(.smooth(duration: 0.35)) { position.scrollTo(id: id, anchor: .center) }
             // LazyVStack schätzt Höhen weit entfernter Zeilen: nach der Bewegung einmal nachsetzen (steht sie schon, tut das nichts)
             try? await Task.sleep(for: .milliseconds(420))
-            // Auf einem langsamen Gerät rollt der Verlauf hier noch: abwarten statt aufgeben (sonst blieb die Nachricht unten am Rand
-            // stehen, Oberflächentest 25.12.2026). Greift der Finger ein, gilt der Finger.
+            // Auf einem langsamen Gerät rollt der Verlauf hier noch: abwarten statt aufgeben. (OFFEN: unter iOS 26
+            // bleibt sie trotzdem am unteren Rand stehen, FEHLERPROTOKOLL 25.12.2026.) Greift der Finger ein, gilt der Finger.
             guard !Task.isCancelled, await verlaufRuht() else { return }
             withAnimation(.smooth(duration: 0.2)) { position.scrollTo(id: id, anchor: .center) }
         }
