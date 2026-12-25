@@ -93,7 +93,7 @@ struct GespraechAnsicht: View {
     /// angesprungene Nachricht (Zitat, fixierte Nachricht, Suche) leuchtet kurz auf (Ferdinand 25.12.2026)
     @State private var leuchtet: String?
     @State private var leuchtAufgabe: Task<Void, Never>?
-    /// Zeile, die gerade mittig gezeigt werden soll: trägt `ZielMarke`, damit `mittigNachsetzen` ihre wirkliche Stelle kennt
+    /// Zeile, die gerade mittig gezeigt werden soll: trägt `ZielMarke`, damit `einmitten` ihre wirkliche Stelle kennt
     @State private var zielZeile: String?
     /// Rückfrage „Nachricht löschen?“ als Bereich von unten
     @State private var loeschWahl: LoeschWahl?
@@ -716,27 +716,34 @@ struct GespraechAnsicht: View {
         zielZeile = mid
         withAnimation(.smooth(duration: 0.35)) { position.scrollTo(id: mid, anchor: .center) }
         leuchten(mid)
-        try? await Task.sleep(for: .milliseconds(420))
-        guard !Task.isCancelled, await verlaufRuht(), zielZeile == mid else { return }
-        mittigNachsetzen(mid)
+        // als `untenAufgabe`, damit der Finger am Verlauf das Nachsetzen abbricht
+        untenAufgabe?.cancel()
+        let t = Task { @MainActor in await einmitten(mid) }
+        untenAufgabe = t
+        await t.value
     }
 
-    /// Nach `scrollTo` die Zeile wirklich in die Mitte des sichtbaren Bereichs holen. `scrollTo(id:anchor: .center)` trifft sie
-    /// nicht immer: LazyVStack schätzt Höhen weit entfernter Zeilen, und iOS 26 rollt aus dem Schwung heraus nur, bis die Zeile
-    /// am unteren Rand ganz zu sehen ist; ein zweites `scrollTo` ändert daran nichts (GitHub-Lauf 25.12.2026, FALLEN 3).
-    /// Darum über die UIScrollView, mit der gemessenen Stelle der Zeile. Steht sie schon mittig, passiert nichts.
-    private func mittigNachsetzen(_ id: String) {
-        guard let sv = rollFlaeche.scroll, let z = rollFlaeche.ziel, z.window != nil else {
-            withAnimation(.smooth(duration: 0.2)) { position.scrollTo(id: id, anchor: .center) }
-            return
+    /// Nach `scrollTo` die Zeile wirklich in die Mitte des sichtbaren Bereichs holen. Aus dem Rollen heraus landet
+    /// `scrollTo(id:anchor: .center)` unter iOS 26 weit daneben (LazyVStack schätzt die Höhen), die Zielzeile gibt es dann noch gar
+    /// nicht; das zweite `scrollTo` holt sie nur an den unteren Rand (Video GitHub-Lauf 25.12.2026, FALLEN 3). Darum wiederholen:
+    /// Zeile fehlt → noch einmal `scrollTo`; Zeile da → mit ihrer gemessenen Stelle über die UIScrollView, bis sie mittig steht
+    /// (oder so weit, wie der Verlauf reicht). Höchstens fünf Schritte; der Finger bricht ab.
+    private func einmitten(_ id: String) async {
+        for _ in 0..<5 {
+            try? await Task.sleep(for: .milliseconds(420))
+            guard !Task.isCancelled, await verlaufRuht(), zielZeile == id else { return }
+            guard let sv = rollFlaeche.scroll, let z = rollFlaeche.ziel, z.window != nil else {
+                withAnimation(.smooth(duration: 0.2)) { position.scrollTo(id: id, anchor: .center) }
+                continue
+            }
+            if sv.isTracking { return }
+            let oben = sv.adjustedContentInset.top
+            let sichtbar = sv.bounds.height - oben - sv.adjustedContentInset.bottom
+            let mitte = z.convert(z.bounds, to: sv).midY - oben - sichtbar / 2
+            let y = min(max(mitte, -oben), NachUntenGleiter.ende(sv))
+            if abs(y - sv.contentOffset.y) <= 2 { return }
+            sv.setContentOffset(CGPoint(x: sv.contentOffset.x, y: y), animated: true)
         }
-        if sv.isTracking { return }
-        let oben = sv.adjustedContentInset.top
-        let sichtbar = sv.bounds.height - oben - sv.adjustedContentInset.bottom
-        let mitte = z.convert(z.bounds, to: sv).midY - oben - sichtbar / 2
-        let y = min(max(mitte, -oben), NachUntenGleiter.ende(sv))
-        guard abs(y - sv.contentOffset.y) > 2 else { return }
-        sv.setContentOffset(CGPoint(x: sv.contentOffset.x, y: y), animated: true)
     }
 
     /// Zeile kurz einfärben, damit man die angesprungene Nachricht findet (wie Web); der gewählte Suchtreffer hat schon seinen Rahmen
@@ -852,10 +859,7 @@ struct GespraechAnsicht: View {
             zielZeile = id
             withAnimation(.smooth(duration: 0.35)) { position.scrollTo(id: id, anchor: .center) }
             leuchten(id)
-            try? await Task.sleep(for: .milliseconds(420))
-            // Auf einem langsamen Gerät rollt der Verlauf hier noch: abwarten statt aufgeben. Greift der Finger ein, gilt der Finger.
-            guard !Task.isCancelled, await verlaufRuht() else { return }
-            mittigNachsetzen(id)
+            await einmitten(id)
         }
     }
 

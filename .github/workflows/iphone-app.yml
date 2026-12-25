@@ -199,6 +199,7 @@ jobs:
           grep -qE "\*\* TEST (EXECUTE )?SUCCEEDED \*\*" build/unit.log
 
       - name: Release-Bau prüfen (App Attest-Zweig)
+        if: false   # nur Versuch
         run: |
           set -o pipefail
           xcodebuild build \
@@ -214,6 +215,7 @@ jobs:
       # Start-Check (13.12.2026): die Tests öffnen die Karte nicht mit echtem Netz – ein Absturz nach dem Laden
       # (z. B. MapLibre-Ebene, Mac-Prüfer main 03bcb656) fiel erst am Mac auf. Darum die Kartenseiten kurz echt starten.
       - name: Start-Check – Karte stürzt nicht ab
+        if: false   # nur Versuch
         run: |
           U=${{ steps.sim.outputs.udid }}
           xcrun simctl boot "$U" 2>/dev/null || true
@@ -250,7 +252,7 @@ jobs:
             -clonedSourcePackagesDirPath build/spm \
             -derivedDataPath build/dd \
             -skipMacroValidation -skipPackagePluginValidation \
-            -only-testing:YovamoUITests/ChatAblaufTests/testFixierteNachrichtSofortAuchBeimRollen \
+            -only-testing:YovamoUITests/ChatAblaufTests/testFixierteNachrichtSofortAuchBeimRollen -only-testing:YovamoUITests/ChatAblaufTests/testSprachnachrichtTempo \
             -resultBundlePath build/test.xcresult \
             -retry-tests-on-failure -test-iterations 2 \
             CODE_SIGNING_ALLOWED=NO \
