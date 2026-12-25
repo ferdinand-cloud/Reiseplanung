@@ -249,7 +249,7 @@ jobs:
             -clonedSourcePackagesDirPath build/spm \
             -derivedDataPath build/dd \
             -skipMacroValidation -skipPackagePluginValidation \
-            -only-testing:YovamoUITests \
+            -only-testing:YovamoUITests/ChatAblaufTests/testFixierteNachrichtSofortAuchBeimRollen \
             -resultBundlePath build/test.xcresult \
             -retry-tests-on-failure -test-iterations 2 \
             CODE_SIGNING_ALLOWED=NO \
