@@ -129,7 +129,9 @@ async function newPage(vp, safe){
   p.setDefaultTimeout(6000);
   errs = [];
   p.on("pageerror", e => errs.push(e.message));
-  await p.goto(URL0);
+  // Erste Seite ersetzen statt anhängen: ohne „about:blank“ im Verlauf kann die Zurück-Geste des Browsers unter Last nirgends hin
+  // (Test „Wischrichtung einheitlich“, CI 25.12.: Seite mitten im Test weg, trotz Startschalter)
+  await Promise.all([p.waitForURL(URL0, {waitUntil:"load", timeout:30000}), p.evaluate(u => { setTimeout(() => location.replace(u), 0); }, URL0)]);
   await p.waitForFunction(() => typeof window.__rp === "function" && window.__rp("mapReady"), null, { timeout: 20000 });
   await p.waitForTimeout(400);
   // Neuladen mitten im Test erkennen (CI: „window.__rp is not a function“ im Test „Wischrichtung“) – Adresse kommt in die Fehlermeldung
@@ -12127,8 +12129,8 @@ await test("Messenger-Prüfung (25.12.2026): Senden sperrt bei schlechtem Netz n
   ok(await rp(`__sent[0].al.length===1 && __sent[0].t==="Strand" && __sent[0].at >= __t0 && !(CHFAIL.u1_u_me||[]).length`), "Fotos nicht erneut gesendet: "+await rp(`JSON.stringify(__sent)`));
   ok(await rp(`__sets.filter(function(d){ return d.last && d.last.ph; }).pop().last.at===__sent[0].at`), "last.at ≠ at der Nachricht");
   // Sprachnachricht: steht sofort da, bleibt bei Fehler stehen, erneut senden
-  await rp(`__sent.length = 0; window.__fehl = true; vrSend("u1_u_me", new Blob(["TON"], {type:"audio/mp4"}), 3.2, [0.1, 0.5, 0.2]); true`);
-  ok(await rp(`!!document.querySelector("#chMsgs .ch-msg.pend .ch-vo")`), "Sprachnachricht steht nicht sofort im Verlauf");
+  const vo = await rp(`__sent.length = 0; window.__fehl = true; vrSend("u1_u_me", new Blob(["TON"], {type:"audio/mp4"}), 3.2, [0.1, 0.5, 0.2]); !!document.querySelector("#chMsgs .ch-msg.pend .ch-vo")`);   // im selben Aufruf prüfen: danach kann das Senden schon gescheitert sein (CI 25.12.)
+  ok(vo, "Sprachnachricht steht nicht sofort im Verlauf");
   await page.waitForFunction(() => window.__rp(`!!document.querySelector("#chMsgs .ch-msg.fail .ch-vo")`), null, {timeout:4000});
   await rp(`window.__fehl = false; true`); await page.tap("#chMsgs .ch-msg.fail .ch-fail");
   await page.waitForFunction(() => window.__rp(`__sent.some(function(m){ return m.vo; })`), null, {timeout:4000});
