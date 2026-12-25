@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import SwiftUI
+import UIKit
 import FirebaseFirestore
 import FirebaseStorage
 import YovamoKern
@@ -72,10 +73,15 @@ final class GespraechModell {
     static var vorschauAeltere: [String: [ChatNachricht]] = [:]
     /// Vorschau/Oberflächentests: Verlauf, wie er aus der dauerhaften Ablage käme (wird beim Öffnen begrenzt)
     static var vorschauAblage: [String: [ChatNachricht]] = [:]
+    /// Vorschau/Oberflächentests: Nachricht, die nach `nach` Sekunden „eintrifft“ wie über den Horcher (Tastatur-Fall 9, 25.12.2026)
+    static var vorschauSpaeter: [String: (nach: Double, nachricht: ChatNachricht)] = [:]
+    /// Vorschau/Oberflächentests: Verlauf kommt erst nach `x` Sekunden (wie vom Server), Ladekreis davor – damit greifen
+    /// „Neue Nachrichten“ und der Sprung aus einer Mitteilung wie in der App (beide hängen am Ende des Ladens)
+    static var vorschauVerzoegert: [String: Double] = [:]
 
     init(cid: String) {
         self.cid = cid
-        if let v = Self.vorschau[cid] { nachrichten = v; laedt = false; aeltereMoeglich = Self.vorschauAeltere[cid] != nil }
+        if let v = Self.vorschau[cid], Self.vorschauVerzoegert[cid] == nil { nachrichten = v; laedt = false; aeltereMoeglich = Self.vorschauAeltere[cid] != nil }
         // Vorschau „gespeicherter langer Verlauf“ (Oberflächentest testLangerVerlaufOeffnet): wie die Ablage beim Start
         // ohne didSet (`_nachrichten`): init läuft bei jedem Neuaufbau der Chat-Ziel-Hülle, ein Schreiben in ChatModell.geladen
         // machte den body ungültig → endloser Neuaufbau (Mac-Prüfung 20.12.2026)
@@ -90,6 +96,26 @@ final class GespraechModell {
     }
 
     func starten() {
+        if !FirebaseStart.an, let x = Self.vorschauVerzoegert[cid], let v = Self.vorschau[cid], laedt {
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .seconds(x))
+                self?.nachrichten = v
+                self?.laedt = false
+            }
+        }
+        // Nachricht kommt `nach` Sekunden NACH dem Antippen des Felds (Tastatur-Meldung von iOS), nicht ab dem Start:
+        // der Simulator braucht für den Start unterschiedlich lang (Mac-Lauf 25.12.: „kam zu früh“)
+        if !FirebaseStart.an, Self.vorschauSpaeter[cid] != nil {
+            _ = NotificationCenter.default.addObserver(forName: UIResponder.keyboardWillShowNotification, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    guard let self, let s = Self.vorschauSpaeter.removeValue(forKey: self.cid) else { return }
+                    Task { @MainActor [weak self] in
+                        try? await Task.sleep(for: .seconds(s.nach))
+                        self?.nachrichten.append(s.nachricht)
+                    }
+                }
+            }
+        }
         guard FirebaseStart.an, horcher == nil else { return }
         // Wieder geöffneter Chat: zuletzt geladenen Verlauf sofort zeigen, der Horcher gleicht danach ab (kein Ladekreis)
         if nachrichten.isEmpty, let alt = ChatModell.shared.geladen[cid], !alt.isEmpty {
