@@ -12343,6 +12343,29 @@ await test("Kleine Messenger-Punkte (25.12.2026): Uhr an wartenden Nachrichten, 
   ok(await rp(`chPollNew(); var l = $("pollQ").value===""; closeCatPop(); CHPOLL = null; l`), "Nach dem Senden nicht leer");
   await rp(`chCommit = __cc0; fstGet = __fst; window.rpStorage = __rs; closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
+await test("Gruppenbild (25.12.2026): in der Gruppen-Info wählen und zuschneiden, überall zu sehen, entfernen, Fehler nimmt es zurück", async () => {
+  await seed();
+  await rp(`window.__M = [{id:"m1", from:"u1", t:"Hi", at:Date.now()-60000}]; ${CHMOCK} CHPROF.u1 = {name:"Anna"}; CHPROF.u2 = {name:"Bert"};
+    CH.byId.gabc = {id:"gabc", grp:true, name:"Rom-Gruppe", members:["u_me","u1","u2"], admin:"u1", at:5, last:{t:"Hi", from:"u1", at:5}}; CH.list = [CH.byId.gabc]; openChPage("gabc"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="gabc" && !!document.querySelector("#chView .ch-head .ch-gav")`), null, {timeout:4000});
+  await rp(`window.__sys = []; window.__sy0 = chGrpSys; chGrpSys = function(c, s, u){ __sys.push([s, u]); return window.__fehl ? Promise.reject({code:"x"}) : Promise.resolve(); }; window.__doc = []; window.__mc0 = chMsgsCol;
+    chMsgsCol = function(c){ var q = __mc0(c); q.doc = function(id){ return {id:id, set:function(o){ __doc.push([id, o]); return Promise.resolve(); }, get:function(o){ return o && o.source==="cache" ? Promise.reject(new Error("leer")) : Promise.resolve({exists:true, data:function(){ return {from:"u1", img:window.__bild}; }}); }}; }; return q; }; chiOpen(); true`);
+  await page.waitForTimeout(700); await shot("gruppenbild-ohne");
+  const png = await page.evaluate(() => { const c = document.createElement("canvas"); c.width = 600; c.height = 400; const x = c.getContext("2d"); x.fillStyle = "#3a7"; x.fillRect(0, 0, 600, 400); x.fillStyle = "#e84"; x.fillRect(200, 100, 200, 200); return c.toDataURL("image/png").split(",")[1]; });
+  const [fc] = await Promise.all([page.waitForEvent("filechooser"), page.locator("#chInfo [data-act=chgrppic]").click()]);
+  await fc.setFiles({name:"g.png", mimeType:"image/png", buffer:Buffer.from(png, "base64")});
+  await page.locator("#avCrop .cf-ok").click(); await page.waitForFunction(() => window.__rp(`__sys.length===1`), null, {timeout:3000});
+  ok(await rp(`__sys[0][0].k==="pic" && __doc.length===1 && __doc[0][0]===__sys[0][1].pic && /^data:image\\/jpeg/.test(__doc[0][1].img) && __doc[0][1].from==="u_me" && !("at" in __doc[0][1])`), "Falsch gespeichert: "+await rp(`JSON.stringify([__sys, __doc]).slice(0, 300)`));
+  ok(await rp(`!!document.querySelector("#chInfo .chi-hd img.chi-av") && !!document.querySelector("#chView .ch-head img.ch-av") && /<img class="ch-av"/.test(chListRow(CH.byId.gabc, 0))`), "Bild fehlt in Info, Kopf oder Übersicht");
+  await page.waitForTimeout(200); await shot("gruppenbild-mit");
+  // Fehler beim Entfernen: Bild bleibt; danach entfernen
+  await rp(`window.__fehl = 1; chGpSetzen("gabc", ""); true`); await page.waitForFunction(() => window.__rp(`!!CH.byId.gabc.pic && !!document.querySelector("#chInfo .chi-hd img.chi-av")`), null, {timeout:3000});
+  await rp(`window.__fehl = 0; true`); await page.locator("#chInfo [data-act=chgrppic]").click(); await page.waitForTimeout(300); await page.getByRole("button", {name:"Entfernen"}).click(); await page.waitForTimeout(200);
+  ok(await rp(`!CH.byId.gabc.pic && !!document.querySelector("#chInfo .chi-hd .ch-gav") && chSysText({from:"u1", sys:{k:"pic"}})==="Anna hat das Gruppenbild geändert"`), "Entfernen falsch");
+  // Bild von jemand anderem: erst Ersatz, nach dem Laden ausgetauscht
+  await rp(`window.__bild = CHGP[Object.keys(CHGP)[0]]; CH.byId.gabc.pic = "gpneu"; chGpNeu(); true`); await page.waitForFunction(() => window.__rp(`!!document.querySelector("#chInfo .chi-hd img.chi-av") && !!document.querySelector("#chView .ch-head img.ch-av")`), null, {timeout:3000});
+  await rp(`chGrpSys = __sy0; chMsgsCol = __mc0; CHGP = {}; CHGPL = {}; chiClose(true); closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; delete CHPROF.u1; delete CHPROF.u2; true`);
+});
 await test("Online-Status (25.12.2026): Punkt nur für fixierte und die 30 neuesten Chats", async () => {
   await seed();
   await rp(`window.__k = [CH.list, CH.byId, chPage, chPinAt, onOn, fbDb]; CH.list = []; CH.byId = {};

@@ -1340,7 +1340,7 @@ function avSave(d){
     PROF = Object.assign({}, PROF, {photo:np ? "st:"+np : d}); if(np) PROF.photoSt = "st:"+np; else delete PROF.photoSt; fxXfade(function(){ navAv(); refreshSettings(); if(profOpen) renderProfile(); }, 300); toast("Profilbild gespeichert", false); },
     function(e){ toast("Profilbild nicht gespeichert: "+(e && e.message), false); });
 }
-function avCrop(im, url){
+function avCrop(im, url, fertig){   // fertig(Bild): statt des eigenen Profilbilds (Gruppenbild, 08v)
   var el = $("avCrop"); if(!el){ el = document.createElement("div"); el.id = "avCrop"; el.className = "cfpop avc"; document.body.appendChild(el); }
   el.innerHTML = "<div class=\"cf-card avc-card\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"avcT\"><b id=\"avcT\">Ausschnitt wählen</b>"+
     "<div class=\"avc-st\" id=\"avcSt\"><img id=\"avcImg\" alt=\"\" draggable=\"false\"><i class=\"avc-m\" aria-hidden=\"true\"></i></div>"+
@@ -1369,11 +1369,11 @@ function avCrop(im, url){
   el.onclick = function(ev){ ev.stopPropagation(); if(ev.target===el || ev.target.closest(".cf-no")){ close(); return; }
     if(!ev.target.closest(".cf-ok")) return;
     var c = document.createElement("canvas"); c.width = AVZ; c.height = AVZ; var cx = c.getContext("2d"); cx.imageSmoothingQuality = "high";
-    cx.drawImage(im, -x/s, -y/s, z/s, z/s, 0, 0, AVZ, AVZ); var d = c.toDataURL("image/jpeg", .82); close(); avSave(d); };
+    cx.drawImage(im, -x/s, -y/s, z/s, z/s, 0, 0, AVZ, AVZ); var d = c.toDataURL("image/jpeg", .82); close(); (fertig || avSave)(d); };
   fit();
 }
 // Profilbild antippen: im Vollbild ansehen (eigenes und das anderer); Ändern geht über den eigenen Knopf in „Profil bearbeiten“
-var AVTAP = "img.pf-av, img.pfo-av, img.pe-img, .ag-av img, .ch-head img.ch-av, #chInfo .chi-hd img.chi-av";   // Chat-Info: Profilbild antippen = groß (Ferdinand 07.12.2026), Profil über den Kreis „Profil“. Suche (.gsav): Bild antippen führt zum Profil, groß erst dort (Ferdinand 11.12.2026)
+var AVTAP = "img.pf-av, img.pfo-av, img.pe-img, .ag-av img, .ch-head img.ch-av:not([data-gpic]), #chInfo .chi-hd img.chi-av";   // Chat-Info: Profilbild antippen = groß (Ferdinand 07.12.2026), Profil über den Kreis „Profil“. Suche (.gsav): Bild antippen führt zum Profil, groß erst dort (Ferdinand 11.12.2026)
 function avFull(src){
   var el = $("avFull"); if(!el){ el = document.createElement("div"); el.id = "avFull"; el.className = "avfull"; document.body.appendChild(el); }
   el.innerHTML = "<button type=\"button\" class=\"avf-x\" aria-label=\"Schließen\">×</button><div class=\"avf-lb\"><img src=\""+esc(src)+"\" alt=\"Profilbild\"></div>";

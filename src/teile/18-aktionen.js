@@ -522,6 +522,7 @@ document.addEventListener("click", function(e){
     case "chsnext": chsStep(+t.getAttribute("data-d")); break;
     case "rcopen": closeMenus(); rcOpen(t.getAttribute("data-trip") || S.cur); break;
     case "chgrpren": chGrpRename(); break;
+    case "chgrppic": chGpMenue(); break;
     case "chgrpadd": chGrpAddOpen(); break;
     case "chgrpaddu": chGrpAddU(t.getAttribute("data-uid")); break;
     case "chgrprm": chGrpRemove(t.getAttribute("data-uid")); break;

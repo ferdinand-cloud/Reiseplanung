@@ -5435,6 +5435,12 @@ body.mouse .ls-sw > .ls-row{transition:transform .2s ease}
 .chi-hd{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 24px;margin-top:-6px}
 .chi-av{width:96px;height:96px;border-radius:50%;object-fit:cover;flex:none}
 .chi-av.init{display:grid;place-items:center;font:600 38px/1 var(--f-body);color:#fff;background:hsl(var(--avh,210) 30% 62%)}
+/* Gruppenbild ändern: kleiner Kamera-Knopf am Bild (Ferdinand 25.12.2026), Tippfläche 44 px */
+.chi-gp{position:relative;display:block;width:96px;height:96px}
+.chi-gpb{position:absolute;right:-6px;bottom:-6px;width:32px;height:32px;border:0;border-radius:50%;display:grid;place-items:center;padding:0;color:var(--ink);background:var(--sheet);box-shadow:0 0 0 .5px var(--hair),0 2px 8px rgba(0,0,0,.14);cursor:pointer}
+.chi-gpb::after{content:"";position:absolute;inset:-6px;border-radius:50%}
+.chi-gpb svg{width:17px;height:17px}
+.chi-gpb:active{opacity:.7}
 .chi-hd .chi-av:not(img):not(.init){display:grid;place-items:center}
 .chi-nm{font:600 21px/1.25 var(--f-body);margin-top:10px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chi-hd small{font:400 13.5px/1.3 var(--f-body);color:var(--muted);margin-top:2px}
@@ -10634,7 +10640,7 @@ body.k2e #tripMenu:has(.tm-top + .tm-body > .tm-acts) .tm-grip{margin-bottom:12p
 <div class="profview gsview" id="gsView" hidden></div>
 <div class="profview chview chside" id="chSide" hidden></div>
 <div class="profview chview" id="chView" hidden></div>
-<input type="file" id="avIn" accept="image/*" hidden>
+<input type="file" id="avIn" accept="image/*" hidden><input type="file" id="chGpIn" accept="image/*" hidden>
 <div class="tripmenu" id="tripMenu" hidden></div>
 <div class="addmenu" id="addMenu" role="dialog" aria-label="Hinzufügen" hidden></div>
 <div class="tripmenu" id="mainMenu" hidden><button type="button" data-act="opentrips"><span>Reisen <b class="mbadge" id="invBadge" hidden></b></span><small>Private, gemeinsame Reisen, Anfragen</small></button><button type="button" data-act="openfriends"><span>Follower <b class="mbadge" id="frBadge" hidden></b></span><small>Follower, Gefolgt, Leute suchen</small></button><button type="button" data-act="openacct"><span>Mein Konto</span><small>Anmeldung, Abgleich, Einstellungen</small></button></div>
@@ -16379,12 +16385,14 @@ function chPollEnd(id){ var m = chMsgById(id); if(!m || !m.poll || !chOpen || !f
    Systemzeilen als Nachricht mit sys = {k:"new"|"add"|"rm"|"leave"|"ren", u:[…], n}. Braucht die neuen Firestore-Regeln (Gruppen). */
 var CHGMAX = 32, CHGN = null;
 function chGrpName(c){ if(c.name) return c.name; if(c.trip) return rcTripName(c); var me = acct.user && acct.user.uid; return (c.members||[]).filter(function(u){ return u!==me; }).slice(0, 3).map(function(u){ return chName(u); }).join(", ") || "Gruppe"; }
-function chGrpAv(c, cls){ var me = acct.user && acct.user.uid, us = (c.members||[]).filter(function(u){ return u!==me; }).slice(0, 2);
+function chGrpAv(c, cls){ if(!c.pic || !c.id) return chGrpAv0(c, cls); var d = chGpBild(c); return d ? "<img class=\""+cls+"\" data-gpic src=\""+d+"\" alt=\"\">" :
+  chGrpAv0(c, cls).replace("<span ", "<span data-gp=\""+esc(c.id+"|"+c.pic+"|"+cls)+"\" "); }   // eigenes Gruppenbild (08v), bis es geladen ist wie ohne
+function chGrpAv0(c, cls){ var me = acct.user && acct.user.uid, us = (c.members||[]).filter(function(u){ return u!==me; }).slice(0, 2);
   if(c.trip) return "<span class=\""+cls+" init gi rc\">"+ic("trip")+"</span>";
   if(us.length < 2) return "<span class=\""+cls+" init gi\">"+ic("friends")+"</span>";
   return "<span class=\""+cls+" ch-gav\">"+chAv(us[0], "ch-gav1")+chAv(us[1], "ch-gav2")+"</span>"; }
 function chSysText(m){ var s = m.sys || {}, me = acct.user && acct.user.uid, who = m.from===me ? "Du" : chName(m.from), us = (s.u||[]).map(function(u){ return u===me ? "dich" : chName(u); }).join(", ");
-  return s.k==="slot" ? who+(m.from===me ? " hast" : " hat")+" „"+(s.a||"")+"“ für „"+(s.n||"")+"“ übernommen" : s.k==="pollend" ? who+(m.from===me ? " hast" : " hat")+" die Abstimmung zu „"+(s.n||"")+"“ ohne Übernahme beendet" : s.k==="slotalt" ? who+(m.from===me ? " hast" : " hat")+" „"+(s.a||"")+"“ als Alternative für „"+(s.n||"")+"“ hinzugefügt – steht in der Abstimmung" : s.k==="trip" ? who+(m.from===me ? " hast" : " hat")+" den Reisechat erstellt – alle Mitreisenden sind dabei" : s.k==="new" ? who+(m.from===me ? " hast" : " hat")+" die Gruppe „"+(s.n||"")+"“ erstellt" : s.k==="add" ? who+(m.from===me ? " hast " : " hat ")+us+" hinzugefügt" : s.k==="rm" ? who+(m.from===me ? " hast " : " hat ")+us+" entfernt" : s.k==="leave" ? who+(m.from===me ? " hast" : " hat")+" die Gruppe verlassen" : s.k==="ren" ? who+(m.from===me ? " hast" : " hat")+" die Gruppe in „"+(s.n||"")+"“ umbenannt" : ""; }
+  return s.k==="slot" ? who+(m.from===me ? " hast" : " hat")+" „"+(s.a||"")+"“ für „"+(s.n||"")+"“ übernommen" : s.k==="pollend" ? who+(m.from===me ? " hast" : " hat")+" die Abstimmung zu „"+(s.n||"")+"“ ohne Übernahme beendet" : s.k==="slotalt" ? who+(m.from===me ? " hast" : " hat")+" „"+(s.a||"")+"“ als Alternative für „"+(s.n||"")+"“ hinzugefügt – steht in der Abstimmung" : s.k==="trip" ? who+(m.from===me ? " hast" : " hat")+" den Reisechat erstellt – alle Mitreisenden sind dabei" : s.k==="new" ? who+(m.from===me ? " hast" : " hat")+" die Gruppe „"+(s.n||"")+"“ erstellt" : s.k==="add" ? who+(m.from===me ? " hast " : " hat ")+us+" hinzugefügt" : s.k==="rm" ? who+(m.from===me ? " hast " : " hat ")+us+" entfernt" : s.k==="leave" ? who+(m.from===me ? " hast" : " hat")+" die Gruppe verlassen" : s.k==="ren" ? who+(m.from===me ? " hast" : " hat")+" die Gruppe in „"+(s.n||"")+"“ umbenannt" : s.k==="pic" ? who+(m.from===me ? " hast" : " hat")+(s.n ? " das Gruppenbild entfernt" : " das Gruppenbild geändert") : ""; }
 function chGrpNew(){ if(!acct.user) return; if(FR.friends.length < 2){ toast("Für eine Gruppe brauchst du mindestens zwei Freunde", false); return; } CHGN = {n:"", sel:{}, tab:"f"}; if(FRS.grpn) FRS.grpn.q = ""; chGrpNewRender(true); }
 function chGrpKeep(){ var i = $("grpN"); if(i && CHGN) CHGN.n = i.value; }
 /* Entwurf B (Ferdinand 09.12.2026, Punkt 8): Gewählte als runde Profilbilder oben (× zum Entfernen, „n gewählt“), Umschalter Freunde | Gruppen,
@@ -16662,7 +16670,7 @@ function chReact(id, e){ var me = acct.user && acct.user.uid, m = chMsgById(id);
   renderChMsgs(false); var o = {}; o["rx."+me] = nv;
   if(nv && m.from && m.from!==me) chEvSend(chOpen, {k:"rx", to:m.from, mid:id, e:nv, t:chEvSnip(m)});   // Hinweis für die Person, deren Nachricht es ist
   fbDb.collection("chats").doc(chOpen).collection("msgs").doc(id).update(o).catch(function(){ m.rx = old; renderChMsgs(false); toast("Reaktion nicht gespeichert", false); }); }
-function chMetaUpd(){ var c = CH.byId[chOpen] || {}, sig = JSON.stringify(chHidden())+"|"+JSON.stringify(c.pin || null)+"|"+rdSig()+"|"+(c.grp ? (c.name||"")+(c.members||[]).join() : "");
+function chMetaUpd(){ var c = CH.byId[chOpen] || {}, sig = JSON.stringify(chHidden())+"|"+JSON.stringify(c.pin || null)+"|"+rdSig()+"|"+(c.grp ? (c.name||"")+(c.members||[]).join()+(c.pic||"") : "");
   chGelUpd(c); sig += "|"+chGelSig(c); chTypUpd(); if(sig===chMetaUpd.sig) return;
   if(c.grp && !chNewOn && !CHS){ var hd = document.querySelector("#chView .ch-head"); if(hd) hd.innerHTML = chHeadIn(""); } chMetaUpd.sig = sig; chiUpd(); renderChPin(); if($("chMsgs")) renderChMsgs(false); }
 // Fixierte Nachricht: Leiste unter dem Kopf, Antippen springt hin
@@ -17466,7 +17474,7 @@ function chiInfoHTML(){ var c = CH.byId[CHI.cid] || {id:CHI.cid, members:[]}, gr
   var cir = function(icn, label, act, on){ return "<button type=\"button\" class=\"chi-c"+(on ? " on" : "")+"\" data-act=\""+act+"\"><span>"+ic(icn)+"</span>"+esc(label)+"</button>"; };
   return "<div class=\"chi-bg"+(bg ? "" : " none")+"\""+(bg ? " style=\"--chibg:url('"+bg.replace(/'/g, "%27")+"')\"" : " style=\"--avh:"+chHue(u || CHI.cid)+"\"")+" aria-hidden=\"true\"></div>"+
     "<div class=\"chi-top\"><button type=\"button\" class=\"chi-x\" data-act=\"chiback\" aria-label=\"Zurück zum Chat\">"+ic("back")+"</button></div>"+
-    "<div class=\"chi-hd\">"+(grp ? chGrpAv(c, "chi-av") : "<span class=\"pfo-lk\""+pfoA(u)+">"+chAv(u, "chi-av")+"</span>")+"<b class=\"chi-nm\">"+esc(nm)+"</b><small>"+esc(sub)+"</small></div>"+
+    "<div class=\"chi-hd\">"+(grp ? "<span class=\"chi-gp\">"+chGrpAv(c, "chi-av")+"<button type=\"button\" class=\"chi-gpb\" data-act=\"chgrppic\" aria-label=\"Gruppenbild ändern\">"+ic("camera")+"</button></span>" : "<span class=\"pfo-lk\""+pfoA(u)+">"+chAv(u, "chi-av")+"</span>")+"<b class=\"chi-nm\">"+esc(nm)+"</b><small>"+esc(sub)+"</small></div>"+
     "<div class=\"chi-cs\">"+(rtt ? cir("map", "Karte", "chitripmap")+cir("cal", "Planer", "chitripplan") : "")+cir("search", "Suchen", "chisearch")+(grp ? "" : cir("user", "Profil", "chiprof"))+(c.trip ? "" : cir("star", "Favorit", "chifav", chFav(c)))+cir(mu ? "mute" : "bell", mu ? "Stumm" : "Stumm", "chimute", mu)+"</div>"+
     "<div class=\"chi-isl\">"+chiRow("camera", "Fotos", chiPhotos().length, "chishared", " data-tab=\"ph\"")+chiRow("pin", "Orte", chPlsList().length, "chishared", " data-tab=\"pl\"")+
       chiRow("link", "Links", chiLinks().length, "chishared", " data-tab=\"ln\"")+chiRow("cal", "Tage", chiDays().length, "chishared", " data-tab=\"dy\"")+chiRow("star", "Markierte Nachrichten", chiStarList().length, "chistar")+"</div>"+
@@ -19890,6 +19898,31 @@ function chWartNeu(d, m){ if(!d.metadata || !d.metadata.hasPendingWrites || CHWA
 function chWartLauf(){ if(CHWLAUF) return; CHWLAUF = true; var fertig = function(){ CHWLAUF = false; };
   setTimeout(function(){ var ids = Object.keys(CHWART); fbDb.waitForPendingWrites().then(function(){ var sicht = ids.some(function(i){ return chWart({id:i}); }); ids.forEach(function(i){ delete CHWART[i]; }); fertig();
     if(sicht && chOpen) renderChMsgs(); if(Object.keys(CHWART).length) chWartLauf(); }, function(){ CHWART = {}; fertig(); }); }, 0); }
+/*@@ src/teile/08v-gruppenbild.js @@*/
+/* ---------- Eigenes Gruppenbild (Ferdinand 25.12.2026, Messenger-Punkt 9) ----------
+   In der Gruppen-Info am Bild wählen, wie das Profilbild rund zuschneiden. Ändern darf jedes Mitglied, wie den Namen. Ohne Bild wie bisher.
+   Das Bild (480 px) liegt als eigenes Dokument {from, img} bei den Nachrichten des Chats – ohne Zeit, darum nie im Verlauf –, am Chat steht nur
+   pic = dessen Kennung. Direkt am Chat würde es bei jedem „tippt“ an alle Mitglieder neu übertragen. Jedes Bild hat eine eigene Kennung und
+   ändert sich nie: einmal geladen, kommt es aus dem Gerätespeicher. */
+var CHGP = {}, CHGPL = {};
+function chGpBild(c){ var k = c.id+"|"+c.pic; if(CHGP[k]) return CHGP[k]; if(CHGPL[k] || !fbDb) return ""; CHGPL[k] = 1;
+  var ref = chMsgsCol(c.id).doc(c.pic), lies = function(d){ var v = d && d.exists && d.data(); if(!v || !/^data:image\//.test(v.img || "")) throw new Error("kein Bild"); return v.img; };
+  Promise.resolve().then(function(){ return ref.get({source:"cache"}); }).then(lies).catch(function(){ return ref.get().then(lies); })
+    .then(function(d){ CHGP[k] = d; chGpZeig(k, d); }, function(){ setTimeout(function(){ delete CHGPL[k]; }, 60000); }); return ""; }
+// überall austauschen, wo noch der Ersatz steht (Übersicht, Kopf, Info, Hinweis) – ohne die Liste neu aufzubauen
+function chGpZeig(k, d){ document.querySelectorAll("[data-gp]").forEach(function(e){ var a = e.getAttribute("data-gp"); if(a.indexOf(k+"|")!==0) return;
+  var i = document.createElement("img"); i.className = a.slice(k.length + 1); i.alt = ""; i.setAttribute("data-gpic", ""); i.src = d; e.replaceWith(i); }); }
+function chGpMenue(){ var c = CHI && CH.byId[CHI.cid]; if(!c || !c.grp || !fbDb) return; var w = function(){ $("chGpIn").click(); };
+  if(!c.pic){ w(); return; }
+  askChoice("Gruppenbild", "", [{lbl:"Anderes Bild wählen", fn:w}, {lbl:"Entfernen", cls:"del", fn:function(){ chGpSetzen(c.id, ""); }}]); }
+function chGpDatei(f){ var c = CHI && CH.byId[CHI.cid], url = URL.createObjectURL(f), im = new Image(); if(!c) return;
+  im.onload = function(){ avCrop(im, url, function(d){ chGpSetzen(c.id, d); }); }; im.onerror = function(){ URL.revokeObjectURL(url); toast("Bild konnte nicht gelesen werden.", false); }; im.src = url; }
+document.addEventListener("change", function(e){ if(e.target.id!=="chGpIn" || !e.target.files || !e.target.files[0]) return; var f = e.target.files[0]; e.target.value = ""; chGpDatei(f); });
+function chGpNeu(){ chiUpd(); var hd = document.querySelector("#chView .ch-head"); if(hd && chOpen && !CHS) hd.innerHTML = chHeadIn(""); }
+function chGpSetzen(cid, d){ var c = CH.byId[cid], me = acct.user && acct.user.uid, FV = window.firebase.firestore.FieldValue; if(!c || !me || !fbDb) return;
+  var alt = c.pic || "", id = d ? uid("gp") : ""; if(d) CHGP[cid+"|"+id] = d; c.pic = id; chGpNeu();
+  (d ? chMsgsCol(cid).doc(id).set({from:me, img:d}) : Promise.resolve()).then(function(){ return chGrpSys(cid, d ? {k:"pic"} : {k:"pic", n:"weg"}, {pic:d ? id : FV.delete()}); })
+    .catch(function(){ var x = CH.byId[cid]; if(x && x.pic===id) x.pic = alt; chGpNeu(); toast("Gruppenbild nicht gespeichert", false); }); }
 /*@@ src/teile/09-profil.js @@*/
 /* ---------- Bewertungen an einem Ort: Freunde (Empfehlungen) und öffentlich (vorgesehen) ---------- */
 var rvTab = "friends";
@@ -21233,7 +21266,7 @@ function avSave(d){
     PROF = Object.assign({}, PROF, {photo:np ? "st:"+np : d}); if(np) PROF.photoSt = "st:"+np; else delete PROF.photoSt; fxXfade(function(){ navAv(); refreshSettings(); if(profOpen) renderProfile(); }, 300); toast("Profilbild gespeichert", false); },
     function(e){ toast("Profilbild nicht gespeichert: "+(e && e.message), false); });
 }
-function avCrop(im, url){
+function avCrop(im, url, fertig){   // fertig(Bild): statt des eigenen Profilbilds (Gruppenbild, 08v)
   var el = $("avCrop"); if(!el){ el = document.createElement("div"); el.id = "avCrop"; el.className = "cfpop avc"; document.body.appendChild(el); }
   el.innerHTML = "<div class=\"cf-card avc-card\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"avcT\"><b id=\"avcT\">Ausschnitt wählen</b>"+
     "<div class=\"avc-st\" id=\"avcSt\"><img id=\"avcImg\" alt=\"\" draggable=\"false\"><i class=\"avc-m\" aria-hidden=\"true\"></i></div>"+
@@ -21262,11 +21295,11 @@ function avCrop(im, url){
   el.onclick = function(ev){ ev.stopPropagation(); if(ev.target===el || ev.target.closest(".cf-no")){ close(); return; }
     if(!ev.target.closest(".cf-ok")) return;
     var c = document.createElement("canvas"); c.width = AVZ; c.height = AVZ; var cx = c.getContext("2d"); cx.imageSmoothingQuality = "high";
-    cx.drawImage(im, -x/s, -y/s, z/s, z/s, 0, 0, AVZ, AVZ); var d = c.toDataURL("image/jpeg", .82); close(); avSave(d); };
+    cx.drawImage(im, -x/s, -y/s, z/s, z/s, 0, 0, AVZ, AVZ); var d = c.toDataURL("image/jpeg", .82); close(); (fertig || avSave)(d); };
   fit();
 }
 // Profilbild antippen: im Vollbild ansehen (eigenes und das anderer); Ändern geht über den eigenen Knopf in „Profil bearbeiten“
-var AVTAP = "img.pf-av, img.pfo-av, img.pe-img, .ag-av img, .ch-head img.ch-av, #chInfo .chi-hd img.chi-av";   // Chat-Info: Profilbild antippen = groß (Ferdinand 07.12.2026), Profil über den Kreis „Profil“. Suche (.gsav): Bild antippen führt zum Profil, groß erst dort (Ferdinand 11.12.2026)
+var AVTAP = "img.pf-av, img.pfo-av, img.pe-img, .ag-av img, .ch-head img.ch-av:not([data-gpic]), #chInfo .chi-hd img.chi-av";   // Chat-Info: Profilbild antippen = groß (Ferdinand 07.12.2026), Profil über den Kreis „Profil“. Suche (.gsav): Bild antippen führt zum Profil, groß erst dort (Ferdinand 11.12.2026)
 function avFull(src){
   var el = $("avFull"); if(!el){ el = document.createElement("div"); el.id = "avFull"; el.className = "avfull"; document.body.appendChild(el); }
   el.innerHTML = "<button type=\"button\" class=\"avf-x\" aria-label=\"Schließen\">×</button><div class=\"avf-lb\"><img src=\""+esc(src)+"\" alt=\"Profilbild\"></div>";
@@ -37675,6 +37708,7 @@ document.addEventListener("click", function(e){
     case "chsnext": chsStep(+t.getAttribute("data-d")); break;
     case "rcopen": closeMenus(); rcOpen(t.getAttribute("data-trip") || S.cur); break;
     case "chgrpren": chGrpRename(); break;
+    case "chgrppic": chGpMenue(); break;
     case "chgrpadd": chGrpAddOpen(); break;
     case "chgrpaddu": chGrpAddU(t.getAttribute("data-uid")); break;
     case "chgrprm": chGrpRemove(t.getAttribute("data-uid")); break;
