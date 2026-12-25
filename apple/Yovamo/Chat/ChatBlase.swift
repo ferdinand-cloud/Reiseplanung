@@ -13,14 +13,17 @@ nonisolated struct BlasenForm: Shape {
 
     func path(in r: CGRect) -> Path {
         let blase = Path(roundedRect: r, cornerRadius: min(radius, r.height / 2), style: .continuous)
-        guard zipfel, r.width > 30, r.height > 24 else { return blase }
-        // Ecke unten an der Seite eckig füllen und nach außen in eine weiche Spitze auslaufen lassen
+        guard zipfel, r.width > 30, r.height > 26 else { return blase }
+        // Das ganze untere Viertel an der Seite des Absenders füllen, dann in eine weiche Spitze auslaufen lassen. Nicht nur
+        // ein Stück in Größe des Radius: `.continuous`-Ecken beginnen schon beim 1,53-Fachen des Radius (18 → 27,5 pt),
+        // sonst bleiben am Rand des gefüllten Stücks zwei Stufen (docs/FALLEN.md).
         func x(_ v: CGFloat) -> CGFloat { eigen ? r.maxX + v : r.minX - v }
         var z = Path()
-        z.move(to: CGPoint(x: x(-14), y: r.maxY))
-        z.addLine(to: CGPoint(x: x(5), y: r.maxY))
-        z.addQuadCurve(to: CGPoint(x: x(0), y: r.maxY - 13), control: CGPoint(x: x(0.5), y: r.maxY - 2))
-        z.addLine(to: CGPoint(x: x(-14), y: r.maxY - 13))
+        z.move(to: CGPoint(x: r.midX, y: r.midY))
+        z.addLine(to: CGPoint(x: x(0), y: r.midY))
+        z.addLine(to: CGPoint(x: x(0), y: r.maxY - 13))
+        z.addQuadCurve(to: CGPoint(x: x(5), y: r.maxY), control: CGPoint(x: x(0), y: r.maxY - 2))
+        z.addLine(to: CGPoint(x: r.midX, y: r.maxY))
         z.closeSubpath()
         return blase.union(z)
     }
