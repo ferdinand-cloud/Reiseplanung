@@ -192,6 +192,8 @@ public struct ChatEinstellung: Sendable, Hashable {
     public var markiert: Set<String> = []
     /// Chat als Favorit markiert (`fav`, Chat-Filter, seit 19.12.2026) – hängt nur am Chat, nicht an der Person
     public var favorit = false
+    /// Eigener Mitteilungston für diesen Chat (`ton`, seit 25.12.2026), leer = Ton des Geräts
+    public var ton = ""
 
     public init() {}
 
@@ -207,6 +209,7 @@ public struct ChatEinstellung: Sendable, Hashable {
         hintergrundFoto = ChatFeld.text(d["bgph"])
         markiert = Set(ChatFeld.karte(d["star"]).compactMap { ChatFeld.wahr($0.value) ? $0.key : nil })
         favorit = ChatFeld.wahr(d["fav"])
+        ton = ChatFeld.text(d["ton"])
     }
 
     /// Neue Einstellung (chcfg) vor der alten im Chat-Dokument, wie `cfgGet`/`cfgOld`

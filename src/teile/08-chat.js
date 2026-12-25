@@ -1738,18 +1738,11 @@ window.addEventListener("popstate", function(e){ if(chPopIgn){ chPopIgn = false;
    Auch am äußersten linken Rand wischt die App selbst (Safaris Rand-Geste wird dort abgefangen, damit die Übersicht dahinter fest steht).
    Eine Nachricht nach rechts ziehen = Antworten (seit 19.12.2026 auch eigene, wie in der iPhone-App; Ferdinand per Karte): sie folgt dem Finger
    (ab der Schwelle gebremst), das Antwort-Symbol erscheint, beim Loslassen federt sie zurück. Zurück bleibt am Rand und neben den Blasen.
-   Nach links wischen (Ferdinand 19.12.2026, BEWEGUNG.md Block 9 Nr. 18): Zweier-Chat = der Verlauf folgt dem Finger, rechts steht je Nachricht
-   die Lesemarke (zwei Haken + Uhrzeit, rdMarkHTML), Loslassen federt zurück. Gruppe, eigene Nachricht = die Nachrichteninfo fährt als Seite
-   von rechts mit dem Finger herein (rdInfoOpen), über die Wisch-Schwelle bleibt sie, sonst fährt sie zurück. */
-(function(){ var x0 = 0, y0 = 0, t0 = 0, dx = 0, mode = 0, conv = null, under = null, rm = null, rmine = false, ric = null, rhit = false, RTH = 56, lpT = 0, lpOn = false, LZW = 76, lzEl = null, lzM = null, riEl = null, rid = 0;
-  // Lesemarken einsetzen: je sichtbarer Nachricht rechts außerhalb des Bilds, eigene Zeilen fahren mit, fremde Marken einzeln (CSS .ch-msgs.lz)
-  function lzPut(){ var box = $("chMsgs"); if(!box) return; var br = box.getBoundingClientRect(), right = br.right - 8;
-    box.querySelectorAll(".ch-msg[data-mid]").forEach(function(row){ if(row.querySelector(":scope > .ch-lz")) return; var r = row.getBoundingClientRect(); if(r.bottom < br.top - 200 || r.top > br.bottom + 200) return;
-      var m = chMsgById(row.getAttribute("data-mid")), h = m ? rdMarkHTML(m) : ""; if(!h) return; row.insertAdjacentHTML("beforeend", h); var k = row.lastElementChild; k.style.left = (right - r.left + 8).toFixed(1)+"px"; }); }
-  function lzSet(d){ var v = d <= LZW ? d : LZW + (d - LZW) * 0.2; if(lzEl){ lzEl.style.setProperty("--lz", v.toFixed(1)+"px"); lzEl.style.setProperty("--lzo", Math.min(1, d / LZW).toFixed(2)); } }
-  function lzEnd(){ var el = lzEl; lzEl = null; mode = 0; if(!el){ chSwOn = false; return; } el.classList.add("lzback"); el.style.setProperty("--lz", "0px"); el.style.setProperty("--lzo", "0");
-    setTimeout(function(){ if(lzEl===el) return; el.classList.remove("lz", "lzback"); el.style.removeProperty("--lz"); el.style.removeProperty("--lzo"); el.querySelectorAll(".ch-lz").forEach(function(k){ k.remove(); }); chSwOn = false; }, 360); }
-  // Nachrichteninfo mit dem Finger hereinziehen (Gruppe): Seite ohne Übergang an die Fingerstelle setzen, beim Loslassen übernimmt der normale Übergang
+   Nach links wischen (BEWEGUNG.md Block 9 Nr. 18): eigene Nachricht = die Nachrichteninfo fährt als Seite von rechts mit dem Finger herein
+   (rdInfoOpen), über die Wisch-Schwelle bleibt sie, sonst fährt sie zurück – in Gruppen (19.12.2026) und seit 25.12.2026 auch im Zweier-Chat
+   (Ferdinand; ersetzt die Spalte mit Haken und Uhrzeit). Fremde Nachricht nach links: nichts. */
+(function(){ var x0 = 0, y0 = 0, t0 = 0, dx = 0, mode = 0, conv = null, under = null, rm = null, rmine = false, ric = null, rhit = false, RTH = 56, lpT = 0, lpOn = false, lzM = null, riEl = null, rid = 0;
+  // Nachrichteninfo mit dem Finger hereinziehen: Seite ohne Übergang an die Fingerstelle setzen, beim Loslassen übernimmt der normale Übergang
   function riEnd(cancel){ var el = riEl, w = innerWidth, v = rid / Math.max(1, Date.now() - t0), go = cancel ? rid > w * WISCH.half : wischGo(rid, w, v); riEl = null; mode = 0; chSwOn = false; if(!el) return;
     el.style.transition = ""; void el.offsetWidth;
     if(go){ el.style.transform = ""; el.classList.add("on"); }
@@ -1787,17 +1780,15 @@ window.addEventListener("popstate", function(e){ if(chPopIgn){ chPopIgn = false;
   function tgOn(el){ tgOff(); if(!el || !el.addEventListener) return; tgEl = el; el.addEventListener("touchmove", onMove, {passive:false}); el.addEventListener("touchend", onEnd); el.addEventListener("touchcancel", onCancel); }
   function onMove(e){ if(e.__chg) return; e.__chg = 1; if(lpT){ var t1 = e.touches[0]; if(Math.abs(t1.clientX - x0) > 8 || Math.abs(t1.clientY - y0) > 8) lpStop(); } if(mode < 0) return; var t = e.touches[0], ddx = t.clientX - x0, ddy = t.clientY - y0;
     if(!mode){ if(Math.abs(ddy) > 10 && Math.abs(ddy) > Math.abs(ddx)){ mode = -1; rm = null; return; }
-      // nach links: Zweier-Chat Lesemarken, Gruppe eigene Nachricht Nachrichteninfo (fremde Nachricht in der Gruppe: nichts)
-      if(lzM && ddx < -10 && Math.abs(ddx) > Math.abs(ddy) * 1.5 && chOpen && !chNewOn){ var gc = (CH.byId[chOpen] || {}).grp;
-        if(!gc){ mode = 3; chSwOn = true; rm = null; x0 = t.clientX; lzEl = $("chMsgs"); lzEl.classList.remove("lzback"); lzEl.classList.add("lz"); lzPut(); }
-        else if(lzM!==true && lzM.classList.contains("me")){ rm = null; rdInfoOpen(lzM.getAttribute("data-mid")); var ie = $("chInfo");
+      // nach links: eigene Nachricht = Nachrichteninfo (Gruppe und Zweier-Chat), fremde Nachricht: nichts
+      if(lzM && ddx < -10 && Math.abs(ddx) > Math.abs(ddy) * 1.5 && chOpen && !chNewOn){
+        if(lzM!==true && lzM.classList.contains("me")){ rm = null; rdInfoOpen(lzM.getAttribute("data-mid")); var ie = $("chInfo");
           if(ie && CHI && CHI.v==="rdinfo"){ mode = 4; chSwOn = true; x0 = t.clientX; t0 = Date.now(); rid = 0; riEl = ie; ie.classList.remove("on"); ie.style.transition = "none"; ie.style.transform = "translateX(100%)"; }
           else { mode = -1; return; } }
         else { mode = -1; rm = null; return; } }
       else if(rm && ddx > 10 && Math.abs(ddx) > Math.abs(ddy) * 1.5){ mode = 2; chSwOn = true; x0 = t.clientX; rhit = false;
         ric = document.createElement("span"); ric.className = "ch-reic"; ric.innerHTML = ic("reply"); rm.appendChild(ric); rm.classList.add("rsw"); }
     }
-    if(mode===3){ if(e.cancelable) e.preventDefault(); if(lzEl && !lzEl.querySelector(".ch-lz")) lzPut(); lzSet(Math.max(0, x0 - t.clientX)); return; }
     if(mode===4){ if(e.cancelable) e.preventDefault(); rid = Math.max(0, x0 - t.clientX); if(riEl) riEl.style.transform = "translateX("+Math.max(0, innerWidth - rid).toFixed(1)+"px)"; return; }
     if(mode===2){ if(e.cancelable) e.preventDefault();
       // Verlauf neu gezeichnet (neue Nachricht, Lesebestätigung): Geste auf dem neuen Element fortsetzen
@@ -1817,7 +1808,7 @@ window.addEventListener("popstate", function(e){ if(chPopIgn){ chPopIgn = false;
     dx = Math.max(0, t.clientX - x0); if(conv) conv.style.translate = dx+"px 0";
     if(under) under.style.setProperty("--d", Math.max(0, 1 - dx / innerWidth).toFixed(3)); }
   document.addEventListener("touchmove", onMove, {passive:false, capture:true});
-  function end(cancel){ if(mode===3){ lzEnd(); return; } if(mode===4){ riEnd(cancel); return; } if(mode===2){ if(cancel) rhit = false; rEnd(); return; } rm = null; if(mode!==1){ mode = 0; return; } mode = 0; var w = innerWidth, v = dx / Math.max(1, Date.now() - t0), go = cancel ? dx > w * WISCH.half : wischGo(dx, w, v);   // REGEL Wisch-Schwelle (BEWEGUNG.md Block 3 Nr. 3): halber Weg oder Schwung; touchcancel von iOS nach Weg (wie Seitenwischen, Punkt 2)
+  function end(cancel){ if(mode===4){ riEnd(cancel); return; } if(mode===2){ if(cancel) rhit = false; rEnd(); return; } rm = null; if(mode!==1){ mode = 0; return; } mode = 0; var w = innerWidth, v = dx / Math.max(1, Date.now() - t0), go = cancel ? dx > w * WISCH.half : wischGo(dx, w, v);   // REGEL Wisch-Schwelle (BEWEGUNG.md Block 3 Nr. 3): halber Weg oder Schwung; touchcancel von iOS nach Weg (wie Seitenwischen, Punkt 2)
     var c = conv, u = under; if(!c){ reset(); return; }
     c.style.transition = "translate .22s cubic-bezier(.2,.8,.2,1)"; c.style.translate = (go ? w : 0)+"px 0"; if(u) u.style.setProperty("--d", go ? "0" : "1");
     setTimeout(function(){ if(go){ chSwOn = false; conv = under = null; chBackToList(false, true); } else reset(); }, 230); }

@@ -41,6 +41,7 @@ await chk("ios (27): keine Hex-Kennung (verboten)", o(), () => setDoc(doc(db("a"
 await chk("ios (27): falsche Umgebung (verboten)", o(), () => setDoc(doc(db("a"), "push/a/ios/"+TOK), {env:"test", at:1}), false);
 await chk("ton (28): Esel wählen", o(), () => setDoc(doc(db("a"), "push/a/ios/"+TOK), {...IOS, ton:"esel"}), true);
 await chk("ton (28): iPhone-Standardton", o(["push/a/ios/"+TOK, IOS]), () => updateDoc(doc(db("a"), "push/a/ios/"+TOK), {ton:"std"}), true);
+await chk("ton (29): Wal, Drache, Biber", o(["push/a/ios/"+TOK, IOS]), () => updateDoc(doc(db("a"), "push/a/ios/"+TOK), {ton:"drache"}), true);
 await chk("ton (28): unbekannter Ton (verboten)", o(["push/a/ios/"+TOK, IOS]), () => updateDoc(doc(db("a"), "push/a/ios/"+TOK), {ton:"../x.caf"}), false);
 await chk("ios (27): Zusatzfeld (verboten)", o(), () => setDoc(doc(db("a"), "push/a/ios/"+TOK), {...IOS, uid:"b"}), false);
 await chk("srv/apns lesen (verboten)", o(["srv/apns", {p8:"geheim"}]), () => getDoc(doc(db("a"), "srv/apns")), false);

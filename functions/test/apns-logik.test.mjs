@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { generateKeyPairSync, createVerify } from "node:crypto";
-import { geraet, jwt, schluessel, zugang, anfrage, zielVon, entfernen, mitTon } from "../lib/apns-logik.js";
+import { geraet, jwt, schluessel, zugang, anfrage, zielVon, entfernen, mitTon, tonFuer } from "../lib/apns-logik.js";
 import { nachricht, inhalt } from "../lib/push-logik.js";
 import { artNachricht } from "../lib/mitteilung-logik.js";
 import { reiseNachricht } from "../lib/beobachter-logik.js";
@@ -127,4 +127,14 @@ test("ungelesenChats: wie Web-Zahl, ohne stumme/archivierte/gelöschte, aktuelle
   const a = anf({ notification: { title: "x", body: "y", navigate: "https://h/?chat=k", data: { cid: "k" } } });
   assert.equal(JSON.parse(mitZahl(a, 3).nutzlast).aps.badge, 3);
   assert.equal(JSON.parse(mitZahl(a, undefined).nutzlast).aps.badge, undefined);
+});
+
+test("Ton je Chat geht vor dem Gerät, neue Töne Wal/Drache/Biber", () => {
+  assert.equal(tonFuer("wal", "esel"), "wal");
+  assert.equal(tonFuer("", "drache"), "drache");
+  assert.equal(tonFuer(undefined, undefined), "esel");
+  assert.equal(tonFuer("quatsch", "std"), "std");
+  const chat = { members: ["a", "b"], names: { a: "Lena" } };
+  const a = anfrage(nachricht(inhalt(chat, { from: "a", t: "Hallo" }, "c1"), BASIS));
+  for (const t of ["wal", "drache", "biber"]) assert.equal(JSON.parse(mitTon(a, t).nutzlast).aps.sound, t + ".caf");
 });

@@ -117,23 +117,7 @@ function rdState(m){
   return 1;
 }
 function rdSig(){ var c = CH.byId[chOpen] || {}; return JSON.stringify(c.dl || {})+JSON.stringify(RDO.cid===chOpen ? RDO.r : {})+rdOn(); }
-/* Lesemarke im Zweier-Chat (Wischen nach links, Ferdinand 19.12.2026): eigene Nachricht gelesen = s 3 (zwei blaue Haken) + Lesezeit des Gegenübers,
-   nur zugestellt = s 2 (zwei graue) + Zustellzeit, sonst nichts; fremde Nachricht = eigene Lesezeit ohne Haken. t = 0: Zeit nicht bekannt
-   (nur noch bei „zugestellt“ ohne Zustellzeit; gelesen hat über rdLesezeit immer eine Zeit). */
-function rdMark(m){
-  var me = acct.user && acct.user.uid, c = CH.byId[chOpen]; if(!c || !m || !me || m.sys || c.grp) return {s:0, t:0}; var at = m.at || 0;
-  if(m.from!==me) return {s:0, t:rdLesezeit(at, me, RDH[chOpen], 0)};
-  var u = (c.members || []).filter(function(x){ return x!==me; })[0]; if(!u) return {s:0, t:0};
-  var on = rdOn() && RDO.cid===chOpen, r = on ? (RDO.r[u] || 0) : 0;
-  if(r >= at) return {s:3, t:rdLesezeit(at, u, RDO.h[u], r)};
-  if(((c.dl || {})[u] || 0) >= at) return {s:2, t:rdZeit(at, (c.dlh || {})[u])};
-  return {s:0, t:0};
-}
 function rdUhr(t){ return new Date(t).toLocaleTimeString("de-DE", {hour:"2-digit", minute:"2-digit"}); }
-// am Sendetag nur „21:55“, sonst mit Wochentag („Sa 07:12“)
-function rdMarkTxt(t, sent){ var d = new Date(t); return (d.toDateString()===new Date(sent).toDateString() ? "" : d.toLocaleDateString("de-DE", {weekday:"short"})+" ")+rdUhr(t); }
-function rdMarkHTML(m){ var k = rdMark(m); if(!k.s && !k.t) return "";
-  return "<span class=\"ch-lz"+(k.s===2 ? " z" : "")+"\" aria-hidden=\"true\">"+(k.s ? "<i class=\"ch-rd s"+k.s+"\">"+RDTICK2+"</i>" : "")+(k.t ? "<b>"+esc(rdMarkTxt(k.t, m.at || 0))+"</b>" : "")+"</span>"; }
 // Zeit auf der Nachrichteninfo wie WhatsApp: heute nur die Uhrzeit, sonst „gestern“ bzw. Datum davor
 function rdInfoZeit(t){ if(!t) return ""; var d = new Date(t), n = new Date(), y = new Date(n); y.setDate(n.getDate() - 1);
   var tag = d.toDateString()===n.toDateString() ? "" : d.toDateString()===y.toDateString() ? "gestern" : d.toLocaleDateString("de-DE", {day:"2-digit", month:"2-digit", year:"2-digit"});

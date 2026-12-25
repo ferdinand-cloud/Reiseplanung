@@ -38,7 +38,8 @@ on:
         type: boolean
         default: false
 concurrency:
-  group: iphone-app-${{ github.event_name == 'schedule' && 'nacht' || github.ref }}
+  # Nachtlauf (auch von Hand auf main) in eigener Gruppe, sonst ersetzt ihn der nächste wartende Push-Lauf auf main
+  group: iphone-app-${{ (github.event_name == 'schedule' || (github.ref == 'refs/heads/main' && inputs.oberflaechentests)) && 'nacht' || github.ref }}
   cancel-in-progress: false   # laufender Lauf endet, nur der neueste wartet
 permissions:
   contents: write   # Zusammenführen in main, Bilder-Zweige

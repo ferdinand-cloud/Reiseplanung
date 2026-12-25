@@ -38,6 +38,7 @@ extension ChatModell {
             case "bgph": e.hintergrundFoto = (v as? String) ?? ""
             // Favorit (fehlte: Kreis schaltete erst nach der Server-Meldung um, Mac-Prüfer 20.12.2026)
             case "fav": e.favorit = (v as? Bool) ?? false
+            case "ton": e.ton = (v as? String) ?? ""
             default: break
             }
         }
