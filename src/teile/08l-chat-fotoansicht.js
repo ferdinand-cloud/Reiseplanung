@@ -29,7 +29,9 @@ function chFvSprung(){ var x = chFvCur(), g = CHGAL; if(!x || !g || x.m.id===g.o
   var box = $("chMsgs"), e = box && box.querySelector(".ch-msg[data-mid=\""+x.m.id+"\"]"); if(!e) return;
   var br = box.getBoundingClientRect(), r = e.getBoundingClientRect(), pt = parseFloat(getComputedStyle(box).paddingTop) || 0, vis = box.clientHeight - pt;
   box.scrollTop = Math.max(0, box.scrollTop + r.top - br.top - pt - (vis - Math.min(r.height, vis)) / 2); }
-function chFvCur(){ var g = CHGAL; if(!g || !g.o.fv) return null; var k = g.list[g.i]; return g.o.fv.filter(function(x){ return x.key===k; })[0] || null; }
+function chFvCur(){ var g = CHGAL; if(!g || !g.o.fv) return null; var k = g.list[g.i]; var x = g.o.fv.filter(function(y){ return y.key===k; })[0] || null, m = x && chOpen===g.o.cid && chMsgById(x.m.id);
+  if(m) x.m = m;   // nach jedem Stand vom Server sind die Nachrichten neue Objekte: sonst blieb eine entfernte Reaktion markiert (25.12.2026)
+  return x; }
 function chFvStars(cid){ var c = CH.byId[cid || chOpen]; return (c && cfgGet(c, "star")) || {}; }
 // Kopf und Fuß (in #chPhView, statt × und Bildunterschrift der Orts-Galerie)
 function chFvChrome(){ var g = CHGAL, L = g.o.fv;
