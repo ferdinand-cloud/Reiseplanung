@@ -194,7 +194,7 @@ struct AnfrageZeile: View {
                     .foregroundStyle(Farbe.leise).frame(width: 36, height: 36)
                     .glassEffect(.regular, in: .circle)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(FlaechenStil())
             .accessibilityLabel("Ablehnen")
             Button(action: annehmen) {
                 Image(systemName: "checkmark").font(.system(size: 14, weight: .semibold))

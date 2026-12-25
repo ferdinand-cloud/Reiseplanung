@@ -650,14 +650,14 @@ struct TagesplanSeite: View {
                 Button { gruppeSenden = g } label: {
                     Image(systemName: "paperplane").fein(15).foregroundStyle(Farbe.leise).frame(width: 36, height: 36)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(FlaechenStil())
                 .accessibilityLabel("Gruppe \(g.name) im Chat schicken")
             }
             if kannAendern {
                 Button { tagesGruppeWahl = g } label: {
                     Image(systemName: "pencil").fein(15).foregroundStyle(Farbe.leise).frame(width: 36, height: 36)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(FlaechenStil())
                 .accessibilityLabel("Gruppe \(g.name) bearbeiten")
             }
         }

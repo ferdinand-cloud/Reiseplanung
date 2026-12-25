@@ -568,6 +568,7 @@ private struct WeltKarteFlaeche: View {
                     Image(systemName: "plus").font(.system(size: 18, weight: .regular)).foregroundStyle(Farbe.text)
                         .frame(width: 44, height: 44)
                         .glassEffect(.regular.interactive(), in: Circle())
+                        .contentShape(Circle())
                 }
                 .buttonStyle(.plain).tint(Farbe.text)   // ohne Standard-Knopfstil (FALLEN 11)
                 .accessibilityLabel("Reise hinzufügen")

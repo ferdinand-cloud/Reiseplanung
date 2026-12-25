@@ -220,7 +220,7 @@ struct GemerktListe: View {
                     Button { sucheOffen = true } label: { Label("Ort suchen", systemImage: "magnifyingglass") }
                     Button { formularOffen = true } label: { Label("Eigenen Ort eintragen", systemImage: "square.and.pencil") }
                 } label: {
-                    Image(systemName: "plus").fein(18).frame(width: 44, height: 44)
+                    Image(systemName: "plus").fein(18).frame(width: 44, height: 44).contentShape(Circle())
                 }
                 .buttonStyle(.plain)
                 .glassEffect(.regular.interactive(), in: Circle())

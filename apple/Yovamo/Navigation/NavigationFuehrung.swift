@@ -170,7 +170,7 @@ struct NavigationFuehrung: View {
         Button(action: a) {
             Image(systemName: s).fein(17).foregroundStyle(Farbe.text).frame(width: 38, height: 44)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(FlaechenStil())
         .accessibilityLabel(t)
     }
 }

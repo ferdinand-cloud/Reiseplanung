@@ -753,7 +753,7 @@ struct StoryBearbeiten: View {
                     Image(systemName: e.ausrichtung == .center ? "text.aligncenter" : (e.ausrichtung == .leading ? "text.alignleft" : "text.alignright"))
                         .font(.system(size: 17)).foregroundStyle(.white).frame(width: 40, height: 34)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(FlaechenStil())
                 .accessibilityLabel("Ausrichtung")
             }
             .padding(4)
@@ -762,7 +762,7 @@ struct StoryBearbeiten: View {
                 Button { textFokus = false; werkzeug = .pipette(e.id) } label: {
                     Image(systemName: "eyedropper").font(.system(size: 16)).foregroundStyle(.white).frame(width: 30, height: 30)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(FlaechenStil())
                 .accessibilityLabel("Pipette: Farbe aus dem Foto")
                 ForEach(StoryFarbe.auswahl, id: \.self) { f in
                     Button { aendern(e.id) { $0.farbe = f } } label: {
@@ -836,7 +836,7 @@ struct StoryBearbeiten: View {
                     .shadow(color: .black.opacity(0.5), radius: 3)
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(FlaechenStil())
         .accessibilityLabel(name)
         .accessibilityAddTraits(an ? .isSelected : [])
         .accessibilityIdentifier("story-werkzeug-\(name)")
@@ -847,6 +847,7 @@ struct StoryBearbeiten: View {
             Image(systemName: symbol).font(.system(size: 17, weight: .semibold)).foregroundStyle(.white)
                 .frame(width: 44, height: 44)
                 .glassEffect(.regular.interactive(), in: Circle())
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(name)

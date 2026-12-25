@@ -403,7 +403,7 @@ private struct StoryPerson: View {
             .foregroundStyle(rot ? Color(hex: 0xFF8A80) : .white)
             .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(FlaechenStil())
     }
 
     /// „noch 18 Std.“ / „noch 25 Min.“ / „abgelaufen“ wie stLeft

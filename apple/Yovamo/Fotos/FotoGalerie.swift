@@ -503,6 +503,7 @@ private struct Seitenknopf: View {
             .foregroundStyle(.white)
             .shadow(color: .black.opacity(0.5), radius: 6, y: 1)
             .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(aktion == nil)
