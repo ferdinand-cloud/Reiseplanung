@@ -4,7 +4,7 @@ import Foundation
 public enum ChatFotoRahmen: Equatable, Sendable {
     /// kein Foto in der Blase
     case ohneFoto
-    /// nur Foto(s): keine Blase drumherum, kein Zipfel
+    /// nur Foto(s): keine Blase drumherum
     case nurFoto
     /// Foto(s) mit Bildunterschrift: Foto bündig oben und an den Seiten, Text darunter in der Blase
     case buendig

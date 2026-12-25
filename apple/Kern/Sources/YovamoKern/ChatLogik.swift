@@ -416,8 +416,9 @@ public enum ChatLogik {
         case zeit(id: String, titel: String)
         case neu
         case system(id: String, text: String)
-        /// `ende` = letzte Blase einer Folge (Zeit + Haken darunter), `absender` = Name darüber (Gruppen)
-        case nachricht(ChatNachricht, eigen: Bool, ende: Bool, absender: Bool)
+        /// `anfang`/`ende` = erste/letzte Blase einer Folge (gleicher Absender, höchstens 5 min Abstand, gleicher Tag) – daraus
+        /// die kleinen Ecken der „Weichen Folge“ (25.12.2026); `absender` = Name darüber (Gruppen)
+        case nachricht(ChatNachricht, eigen: Bool, ende: Bool, absender: Bool, anfang: Bool)
 
         public var id: String {
             switch self {
@@ -425,7 +426,7 @@ public enum ChatLogik {
             case .zeit(let id, _): return "zeit-" + id
             case .neu: return "neu"
             case .system(let id, _): return id
-            case .nachricht(let m, _, _, _): return m.id
+            case .nachricht(let m, _, _, _, _): return m.id
             }
         }
     }
@@ -470,14 +471,12 @@ public enum ChatLogik {
             }
             let eigen = m.von == ich
             let nx = i + 1 < L.count ? L[i + 1] : nil
-            let ende = nx == nil || nx!.von != m.von || nx!.system != nil || nx!.at - m.at > 300_000
-            var absender = false
-            if gruppe && !eigen {
-                let pv = i > 0 ? L[i - 1] : nil
-                let pd = pv.map { kalender.dateComponents([.year, .month, .day], from: Date(timeIntervalSince1970: Double($0.at) / 1000)) }
-                absender = pv == nil || pv!.von != m.von || pv!.system != nil || m.at - pv!.at > 300_000 || pd != d
-            }
-            out.append(.nachricht(m, eigen: eigen, ende: ende, absender: absender))
+            let pv = i > 0 ? L[i - 1] : nil
+            func tag(_ n: ChatNachricht) -> DateComponents { kalender.dateComponents([.year, .month, .day], from: Date(timeIntervalSince1970: Double(n.at) / 1000)) }
+            let ende = nx == nil || nx!.von != m.von || nx!.system != nil || nx!.at - m.at > 300_000 || tag(nx!) != d
+            let anfang = pv == nil || pv!.von != m.von || pv!.system != nil || m.at - pv!.at > 300_000 || tag(pv!) != d
+            let absender = gruppe && !eigen && anfang
+            out.append(.nachricht(m, eigen: eigen, ende: ende, absender: absender, anfang: anfang))
         }
         return out
     }

@@ -23,6 +23,8 @@ struct GespraechAnsicht: View {
     /// ⋯-Menü im Kopf (ChatKopfMenue): Suche, Profil, Tavi, „Zu Reise hinzufügen“ (Reise teilen mit vorgewählter Einladung)
     /// Suche im Chat wie WhatsApp (ChatSuche.swift): Feld oben statt Kopf, ↑/↓ + Kalender unten
     @State private var suche = ChatSuche()
+    /// große Emojis bewegen sich einmal je Öffnen des Chats (GrossEmoji.swift)
+    @State private var grossEmojiGespielt = GrossEmojiGespielt()
     @State private var profilUid: String?
     @State private var taviOffen = false
     /// ⋯-Tafel unter dem Kopf (ChatKopfMenue.swift)
@@ -323,6 +325,7 @@ struct GespraechAnsicht: View {
         .toolbarColorScheme((e.aussehen?.schemaDunkel).map { $0 ? .dark : .light }, for: .navigationBar)
         // immer dieselbe Schließung weitergeben (neue Schließung je Neuzeichnen = jede Blase gilt als geändert)
         .environment(\.nachrichtHalten, haltenWeiche.tun)
+        .environment(\.grossEmojiGespielt, grossEmojiGespielt)
         .fullScreenCover(item: $gehalten) { h in
             haltenEbene(h, chat: c)
                 .environment(\.chatAussehen, e.aussehen ?? ChatAussehen())
@@ -1351,7 +1354,7 @@ struct GespraechAnsicht: View {
     private func ausstehendZeile(_ a: GespraechModell.Ausstehend) -> some View {
         VStack(alignment: .trailing, spacing: 3) {
             InhaltsBlase(
-                eigen: true, zipfel: true,
+                eigen: true,
                 zitatTitel: a.antwortAuf.map { $0.von == modell.ich ? "Du" : modell.name($0.von) },
                 zitatText: a.antwortAuf.map { ChatSenden.zitatText($0) } ?? "",
                 zitatVorschau: a.antwortAuf?.album.first?.vorschau,
@@ -1549,7 +1552,7 @@ struct GespraechAnsicht: View {
             schliessen: { ohneAnimation { gehalten = nil } }
         ) {
             NachrichtZeile(nachricht: m, eigen: eigen, ende: false, absender: false, cid: cid,
-                           kannSchreiben: false, haken: haken, modell: modell, aktion: { _ in }, fixiert: fix)
+                           kannSchreiben: false, haken: haken, modell: modell, aktion: { _ in }, fixiert: fix, einzeln: true)
         }
     }
 
@@ -1584,14 +1587,14 @@ struct GespraechAnsicht: View {
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 320)
                 .padding(.vertical, 8)
-        case .nachricht(let m, let eigen, let ende, let absender):
-            nachrichtZeile(m, eigen: eigen, ende: ende, absender: absender, chat: c, letzteEigene: letzteEigene)
+        case .nachricht(let m, let eigen, let ende, let absender, let anfang):
+            nachrichtZeile(m, eigen: eigen, ende: ende, absender: absender, anfang: anfang, chat: c, letzteEigene: letzteEigene)
         }
     }
 
     /// Nachricht, in der Auswahl mit Kreis links; Antippen wählt nur aus (Fotos, Karten, Halten und Wischen ruhen).
     /// Immer derselbe Aufbau (HStack), damit die Zeile beim Wechsel nicht neu entsteht – nur der Kreis kommt hinzu
-    private func nachrichtZeile(_ m: ChatNachricht, eigen: Bool, ende: Bool, absender: Bool, chat c: Chat?, letzteEigene: String?) -> some View {
+    private func nachrichtZeile(_ m: ChatNachricht, eigen: Bool, ende: Bool, absender: Bool, anfang: Bool, chat c: Chat?, letzteEigene: String?) -> some View {
         let waehlen = loeschAuswahl != nil && ChatLoeschen.waehlbar(m, art: auswahlArt)
         let an = loeschAuswahl?.contains(m.id) ?? false
         return HStack(spacing: 10) {
@@ -1599,7 +1602,7 @@ struct GespraechAnsicht: View {
                 AuswahlKreis(an: an)
                     .transition(.move(edge: .leading).combined(with: .opacity))
             }
-            nachrichtInhalt(m, eigen: eigen, ende: ende, absender: absender, chat: c, letzteEigene: letzteEigene)
+            nachrichtInhalt(m, eigen: eigen, ende: ende, absender: absender, anfang: anfang, chat: c, letzteEigene: letzteEigene)
                 .allowsHitTesting(!waehlen)
         }
         .background {
@@ -1616,7 +1619,7 @@ struct GespraechAnsicht: View {
     }
 
     @ViewBuilder
-    private func nachrichtInhalt(_ m: ChatNachricht, eigen: Bool, ende: Bool, absender: Bool, chat c: Chat?, letzteEigene: String?) -> some View {
+    private func nachrichtInhalt(_ m: ChatNachricht, eigen: Bool, ende: Bool, absender: Bool, anfang: Bool, chat c: Chat?, letzteEigene: String?) -> some View {
             NachrichtZeile(
                 nachricht: m, eigen: eigen, ende: ende, absender: absender, cid: cid,
                 kannSchreiben: kannSchreiben(c),
@@ -1627,6 +1630,7 @@ struct GespraechAnsicht: View {
                 aktion: { a in handeln(a, m) },
                 fixiert: c?.fixiert?.id == m.id,
                 status: m.id == letzteEigene,
+                anfang: anfang,
                 zitatVorschau: m.antwortAuf.flatMap { g.nachricht($0.id)?.album.first?.vorschau },
                 zitatWeg: m.antwortAuf.map { c?.geloeschte[$0.id] != nil || g.nachricht($0.id)?.geloescht == true } ?? false,
                 gesucht: suche.aktuell == m.id

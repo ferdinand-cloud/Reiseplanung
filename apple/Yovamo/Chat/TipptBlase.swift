@@ -7,7 +7,7 @@ import YovamoKern
 // zusätzliches Lesen oder Schreiben. Bewegung ohne TimelineView (Absturz AsyncRenderer 13.12.): je Punkt eine
 // wiederholte Animation, bei „Bewegung reduzieren“ stehen die Punkte still.
 
-/// Fremde Blase mit drei hüpfenden Punkten (Zipfel unten links wie die letzte Blase einer Folge)
+/// Fremde Blase mit drei hüpfenden Punkten (rundum rund wie eine einzelne Blase)
 struct TipptBlase: View {
     /// Gruppe: Namen der Schreibenden (leer = Einzelchat, keine Zeile)
     var namen: String = ""
@@ -40,7 +40,7 @@ struct TipptBlase: View {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
-            .background(farbe, in: BlasenForm(eigen: false, zipfel: true))
+            .background(farbe, in: BlasenForm(eigen: false))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .onAppear { hoch = true }

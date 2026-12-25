@@ -34,6 +34,13 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 **Lösung:** Sticker trägt die Kennung `u`; `sfUntag` nimmt beim Abwählen die Sticker der Person weg und rechnet das Bild neu (wie Instagram: Sticker = Markierung). Nur den Sticker löschen lässt die Menü-Auswahl stehen.
 **Commit/Version:** v1251. **Test:** „Neue Story: Person im Menü abwählen nimmt ihren Sticker vom Foto …“.
 
+## 25.12.2026 · Chat: Zipfel der Nachrichtenblase mit Stufen
+
+**Meldung:** Ferdinand 25.12. 11:09, Bild IMG_3646 (eigene Blase mit Zitat, iPhone-App): Kante der Blase am Zipfel unten und an der Seite versetzt.
+**Ursache (nachgerechnet, deckt sich mit dem Bild):** `BlasenForm` füllte für den Zipfel nur 14 × 13 pt der runden Ecke. Apples `.continuous`-Ecke mit Radius 18 beginnt aber schon 27,5 pt vor der Ecke; am Rand des gefüllten Stücks war die Blase schon 0,6 pt (unten) und 0,8 pt (Seite) eingezogen. Betraf jede Blase mit Zipfel (Text, Zitat, Foto mit Text, Sprachnachricht, „Tippt …“), eigene wie fremde, hell und dunkel. Web: eigene Form (Maske), dort nur 0,2 px Versatz am Ansatz.
+**Lösung:** iPhone: ganzes Viertel bis zur Mitte der Blase füllen, Zipfel läuft tangential aus der Seitenkante. Web: Maske endet genau auf der Kante.
+**Test:** `BlasenFormTests` (Kante lückenlos, beide Seiten, drei Größen); Web „Sprechblasen wie WhatsApp“. Am Gerät noch zu prüfen.
+
 ## 25.12.2026 · iPhone: ältere Nachrichten fehlten in der Ablage auf dem Gerät
 
 **Meldung:** Ferdinand 25.12. zur Suche: „immer alles. in der nativen app sollten auch alle nachrichten auf dem iphone sein“ – beim Nachprüfen gefunden.

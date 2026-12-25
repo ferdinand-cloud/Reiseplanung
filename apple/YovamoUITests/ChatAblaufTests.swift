@@ -492,7 +492,8 @@ final class ChatAblaufTests: XCTestCase {
         }
     }
 
-    /// Halten › Info öffnet die Nachrichteninfo als Seite von rechts (Entwurf A, Ferdinand 19.12.2026); ‹ führt zurück in den Chat
+    /// Halten › Info öffnet die Nachrichteninfo als Seite von rechts (Entwurf A, Ferdinand 19.12.2026); ‹ führt zurück in den Chat;
+    /// die Haken stehen weiter an den eigenen Nachrichten (25.12.2026)
     @MainActor func testNachrichtInfoSeite() throws {
         starten()
         oeffne("anna")
@@ -512,6 +513,12 @@ final class ChatAblaufTests: XCTestCase {
         sleep(1)
         XCTAssertFalse(zurueck.exists, "Nachrichteninfo schließt nicht")
         XCTAssertTrue(eingabe.exists, "Chat ist nach der Nachrichteninfo nicht mehr offen")
+        // Häkchen stehen in JEDER eigenen Blase neben der Uhrzeit (Entwurf A „Weiche Folge“, Ferdinand 25.12.2026) – die
+        // Nachrichteninfo ersetzt sie nicht. Für VoiceOver und Tests steht der Zustand als Wert an der Nachricht.
+        app.swipeDown(velocity: .slow); sleep(1)
+        let woerter = ["Gesendet", "Zugestellt", "Gelesen"]
+        let haken = app.descendants(matching: .any).matching(NSPredicate(format: "value IN %@ OR value ENDSWITH ', Gesendet' OR value ENDSWITH ', Zugestellt' OR value ENDSWITH ', Gelesen' OR label IN %@", woerter, woerter))
+        XCTAssertGreaterThanOrEqual(haken.count, 2, "Haken fehlen an den eigenen Nachrichten")
     }
 
     /// Chatkopf wie WhatsApp (Ferdinand 20.12.2026, Entwurf C1): Name in einer Glaskapsel, rechts ⋯ statt Video/Anruf.
@@ -824,6 +831,23 @@ final class ChatAblaufTests: XCTestCase {
         XCTAssertTrue(blase.isHittable, "Blase steht nicht im Bild")
         XCTAssertLessThan(blase.frame.maxY, eingabe.frame.minY + 1, "Blase liegt unter der Eingabe")
         XCTAssertLessThan(blase.frame.midX, app.frame.midX, "Blase steht nicht links (fremd)")
+    }
+
+    /// Einzelne Emojis groß ohne Blase (Ferdinand 25.12.2026): 1–3 groß und gestuft, vier oder mit Text normal
+    @MainActor func testEinzelneEmojisGross() {
+        app = XCUIApplication()
+        app.launchArguments = ["-vorschau", "chat-emoji"]
+        app.launch()
+        XCTAssertTrue(eingabe.waitForExistence(timeout: 10), "Chat öffnet nicht")
+        sleep(3)
+        bild("emoji-1-gross")
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Schön 😍")).firstMatch.exists, "Nachricht mit Text fehlt")
+        let gross = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "🥰")).firstMatch
+        XCTAssertTrue(gross.waitForExistence(timeout: 4), "großes Emoji fehlt")
+        XCTAssertGreaterThan(gross.frame.height, 70, "Emoji steht nicht groß")
+        gross.tap()
+        bild("emoji-2-angetippt")
+        XCTAssertTrue(eingabe.exists, "Antippen verlässt den Chat")
     }
 
     /// Hochscrollen bis an den Anfang lädt ältere Nachrichten: was man gerade liest, bleibt stehen (kein Sprung)
