@@ -8,7 +8,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Repo privat stellen und Mac als Prüfrechner](wartet-auf-dich/2026-12-17-repo-privat-mac-runner.md) – Gesamtplan (Strato entschieden 17.12.) – offen: ÖPNV/Transitous, Freigabe-Weg, Madrid/Chicago · Vorschläge in Projektdatei repo-privat/gesamtplan-2026-12-17.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2UcBiCM9xSu2YEUBwPb6Bi))
 - [Codequalität und Leistung analysieren](wartet-auf-dich/2026-12-19-code-analyse.md) – welche Funde zuerst angegangen werden (Vorschlag Paket 1 „Schnell und billig“) · Vorschläge in docs/analyse-2026-12-19/0-gesamtbericht.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFT6ZuJYVTKvYfo753C5qVV8))
 
-## Zu testen am iPhone (159)
+## Zu testen am iPhone (158)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
@@ -168,7 +168,6 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Story-Markierung ins Menü übernehmen](zu-testen/2026-12-25-story-markierung-menue.md) – iPhone (nächster Build nach 1005) Neue Story › Vollbild › Sticker › Person: steht danach unter „Personen markieren“; Sticker löschen bzw. dort abwählen entfernt sie an beiden Stellen · Web v1251
 - [Geteilte Story sofort sichtbar zeigen](zu-testen/2026-12-25-story-teilen-rueckmeldung.md) – Story teilen: eigener Kreis zeigt sofort „Wird geteilt“ und danach „Geteilt“; im Flugmodus bleibt sie als „Wartet“ stehen und kommt später genau einmal an · Web v1255, iPhone ab Build 1006
 - [Tipp-Anzeige mit drei Punkten im Chat](zu-testen/2026-12-25-tipp-anzeige.md) – iPhone-App – schreibt jemand im Chat, steht unten eine Blase mit drei hüpfenden Punkten (Web hatte sie schon) · iPhone-App nach Neu-Holen in Xcode
-- [Zipfel der Nachrichtenblase sauber darstellen](zu-testen/2026-12-25-zipfel-nachrichtenblase.md) – letzte eigene und fremde Blase einer Folge (Text, Zitat, Foto mit Text, Sprachnachricht): Kante läuft ohne Stufe in den Zipfel · nächster iPhone-Build nach 1005
 
 ## In Arbeit (5)
 
