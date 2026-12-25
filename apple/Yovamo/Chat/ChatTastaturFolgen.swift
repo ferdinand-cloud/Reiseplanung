@@ -32,6 +32,9 @@ final class TastaturFolger {
     /// beim Öffnen der Tastatur unten gewesen → nach der Bewegung sicher ans Ende
     private var unten: Date?
     private var nachpruefen: Task<Void, Never>?
+    /// bis hierhin unten festhalten: war der Verlauf beim Öffnen der Tastatur unten und wächst danach der Inhalt (Bild lädt
+    /// nach, Höhe ändert sich), bleibt das Ende über dem Feld (Koordinator 25.12.2026, Punkt 1)
+    private var festBis: Date?
     /// ans Ende über SwiftUI (`ScrollPosition.scrollTo(edge: .bottom)`): eine nur über UIKit gesetzte Stelle kann SwiftUI beim
     /// nächsten Layout durch seine eigene ersetzen (GitHub iOS 26: zweites Öffnen der Tastatur blieb stehen)
     var ansEnde: (() -> Void)?
@@ -48,7 +51,11 @@ final class TastaturFolger {
         self.aktiv = aktiv
         restJetzt = neu.rest
         let kleiner = alt.sichtbar - neu.sichtbar
-        if abs(kleiner) < 0.5 { restRuhig = neu.rest; return }
+        if abs(kleiner) < 0.5 {
+            restRuhig = neu.rest
+            festhalten(alt, neu)
+            return
+        }
         guard aktiv, let sv = sv ?? self.sv, !sv.isTracking, kleiner > 0, alt.sichtbar > 0 else {
             TastaturProtokoll.neu("g \(Int(alt.sichtbar))→\(Int(neu.sichtbar)) rest \(Int(alt.rest))→\(Int(neu.rest)) übersprungen")
             return
@@ -71,6 +78,17 @@ final class TastaturFolger {
     private func tastaturGeht() {
         nachpruefen?.cancel()
         unten = nil
+        festBis = nil
+    }
+
+    /// Ende rückt nach der Tastatur weg (Inhalt wuchs, Fläche gleich), Verlauf stand unten und der Finger ist nicht dran → ans Ende
+    private func festhalten(_ alt: VerlaufUnten, _ neu: VerlaufUnten) {
+        guard let bis = festBis else { return }
+        guard Date() < bis, aktiv else { festBis = nil; return }
+        if let sv, sv.isTracking || sv.isDecelerating { festBis = nil; return }
+        guard alt.rest <= 2, neu.rest > 2 else { return }
+        TastaturProtokoll.neu("f rest \(Int(alt.rest))→\(Int(neu.rest))")
+        ansEnde?()
     }
 
     /// Tastatur steht: stand der Verlauf vorher unten, jetzt und kurz danach (SwiftUI setzt seine Stelle teils später)
@@ -78,6 +96,7 @@ final class TastaturFolger {
     private func tastaturDa() {
         guard let t = unten, Date().timeIntervalSince(t) < 2 else { return }
         unten = nil
+        festBis = Date().addingTimeInterval(3)
         nachpruefen?.cancel()
         nachpruefen = Task { @MainActor [weak self] in
             // sofort, nach 0,35 s und nach 0,8 s
@@ -113,61 +132,76 @@ final class TastaturFolger {
     }
 }
 
-/// Ablauf des Tastatur-Ankers für die Oberflächentests (nur mit `-vorschau`): die Tests hängen ihn an ihre Fehlermeldung,
-/// damit ein roter Lauf auf GitHub zeigt, was der Verlauf beim Öffnen der Tastatur tat
+/// Ablauf des Tastatur-Ankers: für die Oberflächentests (`-vorschau`, unsichtbar, Kennung „tastatur-protokoll“) und am echten
+/// iPhone per „/kbdiag“ im Chat (Koordinator 25.12.2026, wie die Web-App): von Haus aus aus, nur auf dem Gerät, Knopf
+/// „Kopieren“. Aufgezeichnet werden nur Maße, Zeiten, iOS-Version und Gerätemodell – keine Namen, keine Nachrichtentexte.
 @MainActor @Observable
 final class TastaturProtokoll {
     static let shared = TastaturProtokoll()
-    static let an = ProcessInfo.processInfo.arguments.contains("-vorschau")
+    static let vorschau = ProcessInfo.processInfo.arguments.contains("-vorschau")
+    private static let schluessel = "rp-kbdiag"
+    /// am Gerät eingeschaltet (/kbdiag)
+    private(set) var geraet = UserDefaults.standard.bool(forKey: schluessel)
     var text = ""
+    @ObservationIgnored private var start = Date()
+    var sichtbar: Bool { Self.vorschau || geraet }
+    static var an: Bool { vorschau || shared.geraet }
+
+    static func umschalten() {
+        shared.geraet.toggle()
+        UserDefaults.standard.set(shared.geraet, forKey: schluessel)
+        shared.text = ""
+        if shared.geraet { shared.kopfzeile() }
+    }
+
+    private func kopfzeile() {
+        start = Date()
+        var u = utsname()
+        uname(&u)
+        let modell = withUnsafeBytes(of: &u.machine) { b in String(decoding: b.prefix { $0 != 0 }, as: UTF8.self) }
+        text = "iOS \(UIDevice.current.systemVersion) · \(modell) · Skala \(UIScreen.main.scale)"
+    }
+
     static func neu(_ zeile: String) {
         guard an else { return }
-        let z = shared.text.split(separator: "|").suffix(24).map(String.init) + [zeile]
-        shared.text = z.joined(separator: "|")
+        let s = shared
+        if s.text.isEmpty && s.geraet { s.kopfzeile() }
+        let ms = Int(Date().timeIntervalSince(s.start) * 1000)
+        let z = s.text.split(separator: "|").map(String.init)
+        // Kopfzeile bleibt, dahinter die letzten Zeilen
+        let behalten = s.geraet ? 80 : 24
+        let rest = z.dropFirst(s.geraet ? 1 : 0).suffix(behalten)
+        s.text = ((s.geraet ? Array(z.prefix(1)) : []) + rest + ["\(ms) \(zeile)"]).joined(separator: "|")
     }
 }
 
-/// Tastatur-Meldungen von iOS für die ganze App: Dauer/Kurve (meist 0,25 s, Kurve 7 = Tastaturkurve) und Rückrufe
-/// beim Öffnen (`keyboardWillShow`) und nach dem Öffnen (`keyboardDidShow`).
-@MainActor
-final class TastaturTakt {
-    static let shared = TastaturTakt()
-    private(set) var dauer: Double = 0.25
-    private(set) var kurve: UInt = 7
-    var beimOeffnen: [() -> Void] = []
-    var nachOeffnen: [() -> Void] = []
-    var beimSchliessen: [() -> Void] = []
-    private var beobachter: [NSObjectProtocol] = []
-
-    private init() {
-        let nc = NotificationCenter.default
-        beobachter.append(nc.addObserver(forName: UIResponder.keyboardWillShowNotification, object: nil, queue: .main) { [weak self] n in
-            let d = (n.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? NSNumber)?.doubleValue
-            let k = (n.userInfo?[UIResponder.keyboardAnimationCurveUserInfoKey] as? NSNumber)?.uintValue
-            MainActor.assumeIsolated {
-                if let d, d > 0 { self?.dauer = d }
-                if let k { self?.kurve = k }
-                self?.beimOeffnen.forEach { $0() }
-            }
-        })
-        beobachter.append(nc.addObserver(forName: UIResponder.keyboardDidShowNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.nachOeffnen.forEach { $0() } }
-        })
-        beobachter.append(nc.addObserver(forName: UIResponder.keyboardWillHideNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.beimSchliessen.forEach { $0() } }
-        })
-    }
-}
-
-/// unsichtbarer Text mit dem Protokoll (Kennung „tastatur-protokoll“) für die Oberflächentests
+/// Protokoll-Anzeige: in der Vorschau unsichtbar (für die Tests), am Gerät (/kbdiag) eine kleine Kapsel mit „Kopieren“
 struct TastaturProtokollText: View {
     @State private var p = TastaturProtokoll.shared
+    @State private var kopiert = false
     var body: some View {
-        Text(p.text.isEmpty ? "-" : p.text)
-            .font(.system(size: 1))
-            .foregroundStyle(.clear)
-            .frame(width: 2, height: 2)
-            .allowsHitTesting(false)
-            .accessibilityIdentifier("tastatur-protokoll")
+        if p.geraet && !TastaturProtokoll.vorschau {
+            HStack(spacing: 8) {
+                Text("Tastatur-Protokoll · \(p.text.split(separator: "|").count) Zeilen")
+                    .font(.caption2)
+                Button(kopiert ? "Kopiert" : "Kopieren") {
+                    UIPasteboard.general.string = p.text.replacingOccurrences(of: "|", with: "\n")
+                    kopiert = true
+                }
+                .font(.caption2.weight(.semibold))
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .glassEffect(.regular, in: .capsule)
+            .padding(.top, 60)
+            .padding(.leading, 12)
+        } else {
+            Text(p.text.isEmpty ? "-" : p.text)
+                .font(.system(size: 1))
+                .foregroundStyle(.clear)
+                .frame(width: 2, height: 2)
+                .allowsHitTesting(false)
+                .accessibilityIdentifier("tastatur-protokoll")
+        }
     }
 }

@@ -211,6 +211,20 @@ final class ChatTastaturFaelleTests: XCTestCase {
         pruefe(neu, "neu-tastatur-offen")
     }
 
+    /// Fall 13: Inhalt wächst erst nach dem Ende der Tastaturbewegung (lange Nachricht 1,5 s nach dem Antippen, wie ein
+    /// nachladendes Bild): stand der Verlauf unten, bleibt das Ende über dem Feld
+    @MainActor func testFallSpaeterHoeher() {
+        starten("chat-spaet-kommt")
+        XCTAssertTrue(eingabe.waitForExistence(timeout: 10), "Chat öffnet nicht")
+        sleep(1)
+        eingabe.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 4))
+        let neu = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Später Nachzügler'")).firstMatch
+        XCTAssertTrue(neu.waitForExistence(timeout: 6), "späte Nachricht trifft nicht ein")
+        sleep(1)
+        pruefe(neu, "spaet-hoeher")
+    }
+
     /// Fall 12: ungelesener Chat, Verlauf kommt wie vom Server → springt an „Neue Nachrichten“; dann Tipp ins Feld.
     /// Prüft: was vorher direkt über der Eingabe stand, bleibt über ihr (Fall 1 öffnete in der Vorschau unten, ohne Sprung)
     @MainActor func testFallNeueNachrichtenGeladen() throws {

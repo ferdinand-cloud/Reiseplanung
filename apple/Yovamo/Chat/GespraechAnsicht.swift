@@ -256,7 +256,7 @@ struct GespraechAnsicht: View {
         }
         // Ablauf des Tastatur-Ankers für die Oberflächentests (nur Vorschau), eigene Ansicht: kein Neuzeichnen des Verlaufs
         .overlay(alignment: .topLeading) {
-            if TastaturProtokoll.an { TastaturProtokollText() }
+            if TastaturProtokoll.shared.sichtbar { TastaturProtokollText() }
         }
         // „Nach unten“ mittig über der Eingabe (Ferdinand 19.12.2026, IMG_3510). Am Verlauf statt an der Eingabeleiste:
         // dort lag der Knopf per offset außerhalb der safeAreaBar, und Tipps gingen an den Verlauf darunter (Knopf tat nichts).
@@ -1190,6 +1190,12 @@ struct GespraechAnsicht: View {
         // Fotos werden noch vorbereitet (HD umgeschaltet): sonst gingen sie danach ein zweites Mal in den Entwurf
         guard let c, !fotosLaden else { return }
         let t = text
+        // „/kbdiag“ schaltet das Tastatur-Protokoll an/aus (wie Web-App), wird NIE verschickt (Koordinator 25.12.2026)
+        if t.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "/kbdiag" {
+            TastaturProtokoll.umschalten()
+            text = ""
+            return
+        }
         if Wortfilter.anstoessig(t) { g.setzeText(Wortfilter.hinweis); return }
         // Antworten nimmt eine Anfrage an (Web chSend → anRqAccept quiet)
         modell.anfrageAnnehmen(c)
