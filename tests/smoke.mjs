@@ -1574,7 +1574,7 @@ await test("Restliche Bilder in Storage (13.12.2026): Chat-Fotos, Sprachnachrich
       delete:function(){ W.push(["del", path]); return Promise.resolve(); }, get:function(){ return Promise.resolve({exists:false, data:function(){ return null; }}); }, onSnapshot:function(){ return function(){}; }}; };
     var col = function(path){ var o = {doc:function(id){ return ref(path+"/"+(id || "auto"+(++n))); }, where:function(){ return o; }, orderBy:function(){ return o; }, limit:function(){ return o; },
       get:function(){ return Promise.resolve({docs:[], empty:true, size:0, forEach:function(){}}); }, onSnapshot:function(){ return function(){}; }}; return o; };
-    fbDb = {collection:function(c){ return col(c); }, batch:function(){ var L = []; return {set:function(r, v){ L.push(["set", r.path, v]); }, update:function(r, v){ L.push(["upd", r.path, v]); }, delete:function(r){ L.push(["del", r.path]); },
+    fbDb = {runTransaction:function(fn){ var L = []; return Promise.resolve(fn({get:function(r){ return r.get(); }, set:function(r, v){ L.push([r, v]); }})).then(function(x){ L.forEach(function(e){ W.push(["set", e[0].path, e[1]]); }); return x; }); }, collection:function(c){ return col(c); }, batch:function(){ var L = []; return {set:function(r, v){ L.push(["set", r.path, v]); }, update:function(r, v){ L.push(["upd", r.path, v]); }, delete:function(r){ L.push(["del", r.path]); },
       commit:function(){ W.push.apply(W, L); return Promise.resolve(); }}; }};
     var restore = function(){ fbDb = keep.fbDb; window.rpStorage = keep.rs; fstGet = keep.fg; PROF = keep.prof; chCommit = keep.cc; ST_ON = false; };
     var d0 = "data:image/jpeg;base64,"+btoa("JPEG-"+"y".repeat(300)), out = {};
@@ -12867,6 +12867,42 @@ await test("Story-Plus wie Instagram: runder Knopf unten rechts am eigenen Bild,
   await rp(`stClose(true); ST.own = []; true`);
 });
 
+await test("Neue Story teilen: Leiste zeigt „Wird geteilt“, Fehler mit „Erneut versuchen“, nie eine zweite Story (Doppeltipp, neuer Versuch, schon angekommen, ohne Netz)", async () => {
+  await seed();
+  const r = await rp(`(function(){
+    var DB = {}, log = [], keep = {fbDb:fbDb, own:ST.own, prof:PROF, on:ST_ON}, out = {}, mode = "ok", PX = "data:image/jpeg;base64,"+btoa("JPEG");
+    var ref = function(p){ return {id:p.split("/").pop(), path:p, collection:function(c){ return col(p+"/"+c); }, get:function(){ return Promise.resolve({exists:!!DB[p], data:function(){ return DB[p]; }}); }}; };
+    var col = function(p){ var o = {doc:function(id){ return ref(p+"/"+(id || "auto"+Math.random())); }, get:function(){ return Promise.resolve({docs:[]}); }, onSnapshot:function(){ return function(){}; }}; o.where = o.orderBy = o.limit = function(){ return o; }; return o; };
+    fbDb = {collection:col, runTransaction:function(fn){ log.push(mode); if(mode==="weg") return Promise.reject({code:"unavailable"}); var L = [];
+      return Promise.resolve(fn({get:function(x){ return x.get(); }, set:function(x, v){ L.push([x.path, v]); }})).then(function(v){ L.forEach(function(e){ DB[e[0]] = e[1]; }); if(mode==="antwort") throw {code:"unavailable"}; return v; }); }};
+    var st = function(){ return Object.keys(DB).filter(function(k){ return /^stories\\/u_me\\/items\\/[^/]+$/.test(k); }); };
+    var wait = function(fn){ return new Promise(function(res){ var k = 0; (function w(){ if(fn() || ++k > 80) return res(); setTimeout(w, 25); })(); }); };
+    var start = function(){ stNew(); STED.img = PX; STED.th = PX; stRender(); };
+    var txt = function(){ var b = document.querySelector("#stPop .sn-go"), e = document.querySelector("#stPop .sn-err"); return [b && b.textContent, b && b.disabled, e && e.textContent, $("stPop").classList.contains("fx-stgone")]; };
+    var u0 = acct.user; ST_ON = false; acct.user = {uid:"u_me"}; PROF = {name:"me"}; ST.own = []; DB["stidx/u_me"] = {l:[{s:"alt", exp:Date.now()+3600e3, lv:"f"}]};
+    var box = $("stRowBox") || document.body.appendChild(Object.assign(document.createElement("div"), {id:"stRowBox"})); stRowRender();
+    // 1) Server weg: Entwurf bleibt, Hinweis und „Erneut versuchen“
+    start(); mode = "weg"; stPost(); stPost();
+    out.lauf = document.querySelector("#stRowBox .st-me > i").textContent; stNew(); out.keineZweite = STED.img===PX && STED.busy;
+    return wait(function(){ return STED && !STED.busy; }).then(function(){ out.weg = txt(); out.versuche1 = log.length; out.sid = STED.sid; out.name1 = document.querySelector("#stRowBox .st-me > i").textContent;
+      // 2) geschrieben, aber die Antwort geht verloren
+      mode = "antwort"; stPost(); return wait(function(){ return STED && !STED.busy; }); }).then(function(){ out.nachAntwort = st().length;
+      // 3) neuer Versuch findet die Story und legt keine zweite an
+      mode = "ok"; stPost(); return wait(function(){ return !STED; }); }).then(function(){ out.stories = st(); out.idx = DB["stidx/u_me"].l.map(function(e){ return e.s; }); out.own = ST.own.map(function(x){ return x.id; });
+      // 4) ohne Netz: sofort Hinweis, kein Schreibversuch
+      start(); var n = log.length; Object.defineProperty(navigator, "onLine", {configurable:true, get:function(){ return false; }}); stPost(); delete navigator.onLine; out.offline = txt(); out.offN = log.length - n; stEdClose(true); })
+      .then(function(){ fbDb = keep.fbDb; ST.own = keep.own; PROF = keep.prof; ST_ON = keep.on; acct.user = u0; return out; }, function(e){ fbDb = keep.fbDb; ST_ON = keep.on; acct.user = u0; return {err:String(e && e.message || e)}; });
+  })()`);
+  ok(!r.err, "Fehler: "+r.err);
+  ok(r.lauf==="Wird geteilt" && r.name1==="Deine Story", "Leiste zeigt das Teilen nicht: "+JSON.stringify(r));
+  ok(r.keineZweite, "Plus während des Teilens fängt eine zweite Story an");
+  ok(r.versuche1===1, "Doppeltipp: "+r.versuche1+" Schreibversuche statt 1");
+  ok(r.weg[0]==="Erneut versuchen" && !r.weg[1] && /^Nicht geteilt/.test(r.weg[2]||"") && !r.weg[3], "Fehler nicht klar gezeigt: "+JSON.stringify(r.weg));
+  ok(r.nachAntwort===1 && r.stories.length===1 && r.stories[0].endsWith("/"+r.sid) && r.own.join()===r.sid, "Neuer Versuch legt eine zweite Story an: "+JSON.stringify(r));
+  ok(r.idx.join()==="alt,"+r.sid, "Verzeichnis falsch: "+r.idx);
+  ok(r.offline[0]==="Erneut versuchen" && /kein Internet/.test(r.offline[2]||"") && r.offN===0, "Ohne Netz falsch: "+JSON.stringify(r.offline));
+});
+
 await test("Stories: Leiste im Entdecken (Freunde/Abos, neu zuerst), ansehen im Vollbild ohne Rand mit Ort/Text/Antwort/Herz, erstellen als Vollbildseite (Text, Zurückwischen) aus Mediathek, eigene Story mit Gesehen/Highlight, Dauer 24/48 h", async () => {
   await seed();
   await rp(`(function(){ window.__sets = []; window.__sent = [];
@@ -12874,7 +12910,7 @@ await test("Stories: Leiste im Entdecken (Freunde/Abos, neu zuerst), ansehen im 
     var D = function(v){ return {exists:!!v, data:function(){ return v; }}; };
     var mk = function(path){ return {doc:function(id){ var p = path+"/"+(id||"auto"); return {id:id||"s_new", get:function(){ return Promise.resolve(D(/img\\/0$/.test(p) ? {d:PX} : null)); }, set:function(d){ __sets.push([p, d]); return Promise.resolve(); }, delete:function(){ return Promise.resolve(); }, collection:function(n){ return mk(p+"/"+n); }}; },
       orderBy:function(){ return this; }, limit:function(){ return this; }, where:function(){ return this; }, get:function(){ return Promise.resolve({docs:[]}); }, onSnapshot:function(){ return function(){}; }}; };
-    fbDb = {runTransaction:function(){ return new Promise(function(){}); }, collection:function(n){ return mk(n); }, batch:function(){ return {set:function(r, d){ __sets.push([r && r.id, d]); if(d && d.from && d.at) __sent.push(d); }, commit:function(){ return Promise.resolve(); }}; }};
+    fbDb = {runTransaction:function(fn){ var L = []; return Promise.resolve(fn({get:function(r){ return r.get(); }, set:function(r, v){ L.push([r, v]); }})).then(function(x){ L.forEach(function(e){ __sets.push([e[0].id, e[1]]); }); return x; }); }, collection:function(n){ return mk(n); }, batch:function(){ return {set:function(r, d){ __sets.push([r && r.id, d]); if(d && d.from && d.at) __sent.push(d); }, commit:function(){ return Promise.resolve(); }}; }};
     FR.friends = [{uid:"u1", name:"Anna"}, {uid:"u2", name:"Bert"}]; CHPROF.u1 = {name:"Anna"}; CHPROF.u2 = {name:"Bert"}; PROF = {name:"tester"};
     var now = Date.now();
     ST.by = {u1:[{id:"s1", by:"u1", lv:"f", to:[], at:now-3600000, exp:now+3600000*40, th:PX, pl:{n:"Joe's Pizza", c:"essen", la:40.7305, lo:-74.0021}, tr:"New York", name:"Anna", tx:"Bester Slice der Stadt"}],
@@ -12984,7 +13020,7 @@ await test("Neue Story Runde 3 (19.12.2026): Raster mit Kamera/Mediathek, Sortie
     var D = function(v){ return {exists:!!v, data:function(){ return v; }}; };
     var mk = function(path){ return {doc:function(id){ var p = path+"/"+(id||"auto"); return {id:id||"s_new", get:function(){ return Promise.resolve(D(null)); }, set:function(d){ __sets.push([p, d]); return Promise.resolve(); }, delete:function(){ return Promise.resolve(); }, collection:function(n){ return mk(p+"/"+n); }}; },
       orderBy:function(){ return this; }, limit:function(){ return this; }, where:function(){ return this; }, get:function(){ return Promise.resolve({docs:[]}); }, onSnapshot:function(){ return function(){}; }}; };
-    fbDb = {runTransaction:function(){ return new Promise(function(){}); }, collection:function(n){ return mk(n); }, batch:function(){ return {set:function(r, d){ __sets.push([r && r.id, d]); }, commit:function(){ return Promise.resolve(); }}; }};
+    fbDb = {runTransaction:function(fn){ var L = []; return Promise.resolve(fn({get:function(r){ return r.get(); }, set:function(r, v){ L.push([r, v]); }})).then(function(x){ L.forEach(function(e){ __sets.push([e[0].id, e[1]]); }); return x; }); }, collection:function(n){ return mk(n); }, batch:function(){ return {set:function(r, d){ __sets.push([r && r.id, d]); }, commit:function(){ return Promise.resolve(); }}; }};
     FR.friends = [{uid:"u1", name:"Hannah"}]; CHPROF.u1 = {name:"Hannah"}; PROF = {name:"tester"}; ST.own = []; ST.by = {}; ST.at = Date.now();
     var c = document.createElement("canvas"); c.width = 300; c.height = 400; var g = c.getContext("2d"); g.fillStyle = "#FF0000"; g.fillRect(0, 0, 300, 200); g.fillStyle = "#0000FF"; g.fillRect(0, 200, 300, 200);
     var IMG = c.toDataURL("image/png"), now = Date.now(), td = todayKey(), dd = function(k, n){ return new Date(parseD(k).getTime() + n*864e5).toISOString().slice(0, 10); };
