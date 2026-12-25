@@ -1,0 +1,27 @@
+Attributes: Button, 0x106aa0dc0, {{179.0, 738.0}, {44.0, 44.0}}, identifier: 'chevron.down', label: 'Nach unten'
+Element subtree:
+ →Button, 0x106aa0dc0, {{179.0, 738.0}, {44.0, 44.0}}, identifier: 'chevron.down', label: 'Nach unten'
+Path to element:
+ →Button, 0x106aa0dc0, {{179.0, 738.0}, {44.0, 44.0}}, identifier: 'chevron.down', label: 'Nach unten'
+Query chain:
+ →Find: Target Application 'com.yovamo.app'
+  Output: {
+    Application, 0x114043340, pid: 90171, label: 'Yovamo'
+  }
+  ↪︎Find: Descendants matching type Button
+    Output: {
+      Button, 0x1140126c0, {{16.0, 62.0}, {44.0, 44.0}}, identifier: 'BackButton', label: 'Chats'
+      Button, 0x114012a80, {{76.0, 62.0}, {116.0, 44.0}}, identifier: 'chat-kopf-name', label: 'Ludwig'
+      Button, 0x1140130c0, {{350.0, 66.0}, {28.0, 36.0}}, identifier: 'chat-kopf-mehr', label: 'Weitere Optionen'
+      Button, 0x114042440, {{179.0, 738.0}, {44.0, 44.0}}, identifier: 'chevron.down', label: 'Nach unten'
+      Button, 0x1140426c0, {{10.0, 792.0}, {42.0, 42.0}}, identifier: 'plus', label: 'Anhängen'
+      Button, 0x114042bc0, {{350.0, 792.0}, {42.0, 42.0}}, identifier: 'mic', label: 'Sprachnachricht aufnehmen'
+    }
+    ↪︎Find: Elements matching predicate 'label BEGINSWITH "Nach unten"'
+      Output: {
+        Button, 0x114010640, {{179.0, 738.0}, {44.0, 44.0}}, identifier: 'chevron.down', label: 'Nach unten'
+      }
+      ↪︎Find: First Match
+        Output: {
+          Button, 0x106bba800, {{179.0, 738.0}, {44.0, 44.0}}, identifier: 'chevron.down', label: 'Nach unten'
+        }

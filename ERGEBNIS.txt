@@ -1,0 +1,126 @@
+Test Case '-[YovamoUITests.ChatAblaufTests testAeltereLadenOhneSprung]' passed (46.868 seconds).
+Test Case '-[YovamoUITests.ChatAblaufTests testArchivierterChatMitteWischen]' passed (32.266 seconds).
+Test Case '-[YovamoUITests.ChatAblaufTests testArchivierterChatRandWischen]' passed (37.683 seconds).
+Test Case '-[YovamoUITests.ChatAblaufTests testArchivUeberMenue]' passed (31.181 seconds).
+Test Case '-[YovamoUITests.ChatAblaufTests testArchivZurueck]' passed (26.457 seconds).
+Test Case '-[YovamoUITests.ChatAblaufTests testChatkopfMenue]' passed (34.049 seconds).
+Test Case '-[YovamoUITests.ChatAblaufTests testChatMitteWischenZurUebersicht]' passed (27.134 seconds).
+Test Case '-[YovamoUITests.ChatAblaufTests testChatOeffnenOhneSprung]' passed (18.957 seconds).
+Test Case '-[YovamoUITests.ChatAblaufTests testChatOhneLeiste]' passed (23.285 seconds).
+Test Case '-[YovamoUITests.ChatAblaufTests testChatRandWischenZurUebersicht]' passed (24.423 seconds).
+Test Case '-[YovamoUITests.ChatAblaufTests testChatScrollenLaesstLeisteGross]' passed (41.778 seconds).
+Test Case '-[YovamoUITests.ChatAblaufTests testChatZurueckKnopf]' passed (23.953 seconds).
+Test Case '-[YovamoUITests.ChatAblaufTests testFavoritImChatOhneSpaetenHinweis]' passed (37.440 seconds).
+Test Case '-[YovamoUITests.ChatAblaufTests testFixierteChatsOeffnenDenGetipptenUndZurueck]' passed (41.853 seconds).
+/Users/runner/work/Reiseplanung/Reiseplanung/apple/YovamoUITests/ChatAblaufTests.swift:797: error: -[YovamoUITests.ChatAblaufTests testFixierteNachrichtSofortAuchBeimRollen] : XCTAssertEqualWithAccuracy failed: ("760.8333333333334") is not equal to ("437.0") +/- ("218.5") - fixierte Nachricht steht nicht mittig
+Test Case '-[YovamoUITests.ChatAblaufTests testFixierteNachrichtSofortAuchBeimRollen]' failed (20.230 seconds).
+/Users/runner/work/Reiseplanung/Reiseplanung/apple/YovamoUITests/ChatAblaufTests.swift:797: error: -[YovamoUITests.ChatAblaufTests testFixierteNachrichtSofortAuchBeimRollen] : XCTAssertEqualWithAccuracy failed: ("760.8333333333334") is not equal to ("437.0") +/- ("218.5") - fixierte Nachricht steht nicht mittig
+Test Case '-[YovamoUITests.ChatAblaufTests testFixierteNachrichtSofortAuchBeimRollen]' failed (18.775 seconds).
+Test Case '-[YovamoUITests.ChatAblaufTests testFixierteUmsortieren]' passed (24.335 seconds).
+Test Case '-[YovamoUITests.ChatAblaufTests testFixiertHalten]' passed (73.941 seconds).
+Test Case '-[YovamoUITests.ChatAblaufTests testFotoAnsichtAntworten]' passed (18.343 seconds).
+Test Case '-[YovamoUITests.ChatAblaufTests testFotoAnsichtBlaetternUndStern]' passed (24.191 seconds).
+Test Case '-[YovamoUITests.ChatAblaufTests testFotoAnsichtLeistenEinAus]' passed (20.271 seconds).
+Test Case '-[YovamoUITests.ChatAblaufTests testFotoAnsichtMenueUndTeilen]' passed (30.028 seconds).
+Test Case '-[YovamoUITests.ChatAblaufTests testFotoAnsichtSchliessenBeimLetztenFoto]' passed (20.035 seconds).
+Test Case '-[YovamoUITests.ChatAblaufTests testFotoBearbeitenScharfUndZoombar]' passed (10.873 seconds).
+Test Case '-[YovamoUITests.ChatAblaufTests testFotoHaltenOeffnetNicht]' passed (16.958 seconds).
+Test Case '-[YovamoUITests.ChatAblaufTests testFotoHochkantOhneLeerraum]' passed (11.613 seconds).
+Test Case '-[YovamoUITests.ChatAblaufTests testFotoZoom]' passed (17.347 seconds).
+Test Case '-[YovamoUITests.ChatAblaufTests testFuerAlleLoeschen]' passed (41.452 seconds).
+Test Case '-[YovamoUITests.ChatAblaufTests testGelesenerChatOeffnetUnten]' passed (18.747 seconds).
+Test Case '-[YovamoUITests.ChatAblaufTests testLangerVerlaufOeffnet]' passed (17.811 seconds).
+Test Case '-[YovamoUITests.ChatAblaufTests testLoeschenMitAuswahl]' passed (49.971 seconds).
+Test Case '-[YovamoUITests.ChatAblaufTests testMenueBilder]' passed (19.670 seconds).
+Test Case '-[YovamoUITests.ChatAblaufTests testNachrichtHaltenBild]' passed (25.671 seconds).
+Test Case '-[YovamoUITests.ChatAblaufTests testNachrichtHaltenOhneSprung]' passed (34.527 seconds).
+Test Case '-[YovamoUITests.ChatAblaufTests testNachrichtInfoSeite]' passed (35.657 seconds).
+/Users/runner/work/Reiseplanung/Reiseplanung/apple/YovamoUITests/ChatAblaufTests.swift:756: error: -[YovamoUITests.ChatAblaufTests testNachUntenKnopfMittigUndWirkt] : XCTAssertEqual failed: ("XCTWaiterResult(rawValue: 2)") is not equal to ("XCTWaiterResult(rawValue: 1)") - Tipp auf „Nach unten“ bringt den Verlauf nicht ans Ende
+Test Case '-[YovamoUITests.ChatAblaufTests testNachUntenKnopfMittigUndWirkt]' failed (51.945 seconds).
+Test Case '-[YovamoUITests.ChatAblaufTests testNachUntenKnopfMittigUndWirkt]' passed (44.422 seconds).
+Test Case '-[YovamoUITests.ChatAblaufTests testNeuerChatVonUnten]' passed (14.705 seconds).
+Test Case '-[YovamoUITests.ChatAblaufTests testPlusFotosHochwischen]' passed (35.311 seconds).
+Test Case '-[YovamoUITests.ChatAblaufTests testPlusTeilenImBereichOhneSprung]' passed (60.606 seconds).
+Test Case '-[YovamoUITests.ChatAblaufTests testSucheImChat]' passed (43.339 seconds).
+/Users/runner/work/Reiseplanung/Reiseplanung/apple/YovamoUITests/ChatAblaufTests.swift:435: error: -[YovamoUITests.ChatAblaufTests testTastaturLangerVerlaufZeigtNeueste] : XCTAssertTrue failed - neueste Nachricht nach dem Öffnen der Tastatur nicht sichtbar (1)
+Test Case '-[YovamoUITests.ChatAblaufTests testTastaturLangerVerlaufZeigtNeueste]' failed (19.437 seconds).
+/Users/runner/work/Reiseplanung/Reiseplanung/apple/YovamoUITests/ChatAblaufTests.swift:435: error: -[YovamoUITests.ChatAblaufTests testTastaturLangerVerlaufZeigtNeueste] : XCTAssertTrue failed - neueste Nachricht nach dem Öffnen der Tastatur nicht sichtbar (1)
+Test Case '-[YovamoUITests.ChatAblaufTests testTastaturLangerVerlaufZeigtNeueste]' failed (21.362 seconds).
+Test Case '-[YovamoUITests.ChatAblaufTests testTastaturVerdecktVerlaufNicht]' passed (26.321 seconds).
+Test Case '-[YovamoUITests.ChatAblaufTests testTippInVerlaufSchliesstTastatur]' passed (23.657 seconds).
+Test Case '-[YovamoUITests.ChatAblaufTests testTipptBlaseUntenImVerlauf]' passed (12.186 seconds).
+Test Case '-[YovamoUITests.ChatAblaufTests testWeiterleitenMitAuswahl]' passed (41.928 seconds).
+Test Case '-[YovamoUITests.ChatAblaufTests testZurueckWischenAbgebrochen]' passed (24.003 seconds).
+Test Case '-[YovamoUITests.ChatTastaturFaelleTests testFallAntwortLeiste]' passed (25.306 seconds).
+Test Case '-[YovamoUITests.ChatTastaturFaelleTests testFallAusMitteilung]' passed (16.925 seconds).
+/Users/runner/work/Reiseplanung/Reiseplanung/apple/YovamoUITests/ChatTastaturFaelleTests.swift:57: error: -[YovamoUITests.ChatTastaturFaelleTests testFallEmojiWechsel] : XCTAssertTrue failed - emoji: Nachricht nach dem Öffnen der Tastatur nicht sichtbar
+Test Case '-[YovamoUITests.ChatTastaturFaelleTests testFallEmojiWechsel]' failed (24.879 seconds).
+/Users/runner/work/Reiseplanung/Reiseplanung/apple/YovamoUITests/ChatTastaturFaelleTests.swift:57: error: -[YovamoUITests.ChatTastaturFaelleTests testFallEmojiWechsel] : XCTAssertTrue failed - emoji: Nachricht nach dem Öffnen der Tastatur nicht sichtbar
+Test Case '-[YovamoUITests.ChatTastaturFaelleTests testFallEmojiWechsel]' failed (23.819 seconds).
+Test Case '-[YovamoUITests.ChatTastaturFaelleTests testFallFotoAmEnde]' passed (14.036 seconds).
+Test Case '-[YovamoUITests.ChatTastaturFaelleTests testFallMehrzeilig]' passed (22.750 seconds).
+Test Case '-[YovamoUITests.ChatTastaturFaelleTests testFallNachHintergrund]' passed (27.353 seconds).
+Test Case '-[YovamoUITests.ChatTastaturFaelleTests testFallNeueNachrichtBeimOeffnen]' passed (15.519 seconds).
+/Users/runner/work/Reiseplanung/Reiseplanung/apple/YovamoUITests/ChatTastaturFaelleTests.swift:57: error: -[YovamoUITests.ChatTastaturFaelleTests testFallNeueNachrichten] : XCTAssertTrue failed - neue-nachrichten: Nachricht nach dem Öffnen der Tastatur nicht sichtbar
+Test Case '-[YovamoUITests.ChatTastaturFaelleTests testFallNeueNachrichten]' failed (24.182 seconds).
+/Users/runner/work/Reiseplanung/Reiseplanung/apple/YovamoUITests/ChatTastaturFaelleTests.swift:57: error: -[YovamoUITests.ChatTastaturFaelleTests testFallNeueNachrichten] : XCTAssertTrue failed - neue-nachrichten: Nachricht nach dem Öffnen der Tastatur nicht sichtbar
+Test Case '-[YovamoUITests.ChatTastaturFaelleTests testFallNeueNachrichten]' failed (24.228 seconds).
+/Users/runner/work/Reiseplanung/Reiseplanung/apple/YovamoUITests/ChatTastaturFaelleTests.swift:217: error: -[YovamoUITests.ChatTastaturFaelleTests testFallNeueNachrichtenGeladen] : XCTAssertTrue failed - Verlauf lädt nicht
+Test Case '-[YovamoUITests.ChatTastaturFaelleTests testFallNeueNachrichtenGeladen]' failed (15.499 seconds).
+/Users/runner/work/Reiseplanung/Reiseplanung/apple/YovamoUITests/ChatTastaturFaelleTests.swift:57: error: -[YovamoUITests.ChatTastaturFaelleTests testFallNeueNachrichtenGeladen] : XCTAssertTrue failed - ungelesen: Nachricht nach dem Öffnen der Tastatur nicht sichtbar
+Test Case '-[YovamoUITests.ChatTastaturFaelleTests testFallNeueNachrichtenGeladen]' failed (18.530 seconds).
+Test Case '-[YovamoUITests.ChatTastaturFaelleTests testFallNeueNachrichtTastaturOffen]' passed (17.094 seconds).
+Test Case '-[YovamoUITests.ChatTastaturFaelleTests testFallTippBeimAusrollen]' passed (26.645 seconds).
+/Users/runner/work/Reiseplanung/Reiseplanung/apple/YovamoUITests/ChatTastaturFaelleTests.swift:57: error: -[YovamoUITests.ChatTastaturFaelleTests testFallZweimalAufZu] : XCTAssertTrue failed - auf-zu-1: Nachricht nach dem Öffnen der Tastatur nicht sichtbar
+Test Case '-[YovamoUITests.ChatTastaturFaelleTests testFallZweimalAufZu]' failed (20.859 seconds).
+/Users/runner/work/Reiseplanung/Reiseplanung/apple/YovamoUITests/ChatTastaturFaelleTests.swift:57: error: -[YovamoUITests.ChatTastaturFaelleTests testFallZweimalAufZu] : XCTAssertTrue failed - auf-zu-1: Nachricht nach dem Öffnen der Tastatur nicht sichtbar
+Test Case '-[YovamoUITests.ChatTastaturFaelleTests testFallZweimalAufZu]' failed (19.716 seconds).
+Test Case '-[YovamoUITests.KarteAblaufTests testErledigteGestapeltRolltMit]' passed (18.855 seconds).
+Test Case '-[YovamoUITests.KarteAblaufTests testGemerktUmschalterWeisseKapsel]' passed (17.998 seconds).
+Test Case '-[YovamoUITests.KarteAblaufTests testGewaehlterTagBleibtNachReiterwechsel]' passed (39.450 seconds).
+Test Case '-[YovamoUITests.KarteAblaufTests testKartenBereichRastetGrossUndHalbhochEin]' passed (45.799 seconds).
+Test Case '-[YovamoUITests.KarteAblaufTests testKartenBereichXObenRechts]' passed (30.731 seconds).
+Test Case '-[YovamoUITests.KarteAblaufTests testKartenMenueFilterBereich]' passed (21.865 seconds).
+Test Case '-[YovamoUITests.KarteAblaufTests testKompakterPlanEtappeAuge]' passed (19.198 seconds).
+Test Case '-[YovamoUITests.KarteAblaufTests testLeisteNachKartenBereichSofortDa]' passed (36.787 seconds).
+Test Case '-[YovamoUITests.KarteAblaufTests testOhneNetzHinweisStattKarte]' passed (18.836 seconds).
+Test Case '-[YovamoUITests.KarteAblaufTests testOrtAusTagesleisteZoomtUndBleibtSichtbar]' passed (14.898 seconds).
+Test Case '-[YovamoUITests.KarteAblaufTests testReiseMenueOeffnenSchliessen]' passed (15.364 seconds).
+Test Case '-[YovamoUITests.KarteAblaufTests testReiseMenueSeiteZurueckMenueSofortDa]' passed (24.533 seconds).
+Test Case '-[YovamoUITests.KarteAblaufTests testSucheOeffnenWegwischen]' passed (15.751 seconds).
+Test Case '-[YovamoUITests.KarteAblaufTests testTagesleisteEinklappenUndAusklappen]' passed (15.684 seconds).
+Test Case '-[YovamoUITests.KarteAblaufTests testTagesleisteRollenLaesstLeisteGross]' passed (16.180 seconds).
+Test Case '-[YovamoUITests.KarteAblaufTests testTagesleisteScrollenUndVerschieben]' passed (18.579 seconds).
+Test Case '-[YovamoUITests.KarteAblaufTests testTagesleisteWischenOhneMenue]' passed (49.552 seconds).
+Test Case '-[YovamoUITests.KarteAblaufTests testVorschlaegeAufDemWegReiter]' passed (18.105 seconds).
+Test Case '-[YovamoUITests.KarteAblaufTests testWegpunktLoeschenMitKreisen]' passed (26.701 seconds).
+Test Case '-[YovamoUITests.KarteLeistungTests testKarteMessen]' passed (151.815 seconds).
+Test Case '-[YovamoUITests.PlanerAblaufTests testGemerktAufUndZu]' passed (32.095 seconds).
+Test Case '-[YovamoUITests.PlanerAblaufTests testOrtskarteAufUndWegziehen]' passed (28.247 seconds).
+Test Case '-[YovamoUITests.PlanerAblaufTests testOrtskarteHochziehenStattScrollen]' passed (33.264 seconds).
+Test Case '-[YovamoUITests.PlanerAblaufTests testPlanerReisefaden]' passed (13.563 seconds).
+Test Case '-[YovamoUITests.PlanerAblaufTests testReiseseitePlanerTagesplanZurueck]' passed (23.283 seconds).
+Test Case '-[YovamoUITests.PlanerAblaufTests testTagesplanAbhakenOhneSpringen]' passed (18.314 seconds).
+Test Case '-[YovamoUITests.PlanerAblaufTests testTagesplanLoeschenMitRueckgaengig]' passed (13.514 seconds).
+Test Case '-[YovamoUITests.PlanerAblaufTests testTagesrueckblickWischenUndSchliessen]' passed (22.027 seconds).
+Test Case '-[YovamoUITests.PlanerAblaufTests testUnterkunftNachtFuerNacht]' passed (20.617 seconds).
+Test Case '-[YovamoUITests.PlanerAblaufTests testUnterwegsStartVonNach]' passed (16.251 seconds).
+Test Case '-[YovamoUITests.ProfilAblaufTests testEinstellungenZurueckSchrittweise]' passed (23.872 seconds).
+Test Case '-[YovamoUITests.ProfilAblaufTests testEntdeckenFilterBereich]' passed (14.483 seconds).
+Test Case '-[YovamoUITests.ProfilAblaufTests testEntdeckenVollbildScrollen]' passed (15.292 seconds).
+Test Case '-[YovamoUITests.ProfilAblaufTests testFreundeUndGruppen]' passed (26.069 seconds).
+Test Case '-[YovamoUITests.ProfilAblaufTests testMitteilungenJeArt]' passed (26.262 seconds).
+Test Case '-[YovamoUITests.ProfilAblaufTests testMitteilungenZurueckWischen]' passed (13.956 seconds).
+Test Case '-[YovamoUITests.ProfilAblaufTests testNeueStoryFotoauswahl]' passed (16.720 seconds).
+Test Case '-[YovamoUITests.ProfilAblaufTests testNeueStoryUnterschriftUndVollbild]' passed (29.494 seconds).
+Test Case '-[YovamoUITests.ProfilAblaufTests testProfilFotoVollbildKnoepfe]' passed (11.303 seconds).
+Test Case '-[YovamoUITests.RundgangAblaufTests testAusprobierenUndZurueck]' passed (20.665 seconds).
+Test Case '-[YovamoUITests.RundgangAblaufTests testBereichSchliessenFuehrtZurueck]' passed (19.193 seconds).
+Test Case '-[YovamoUITests.RundgangAblaufTests testKartenAblauf]' passed (22.741 seconds).
+Test Case '-[YovamoUITests.RundgangAblaufTests testProbenBeobachter]' passed (48.612 seconds).
+Test Case '-[YovamoUITests.RundgangAblaufTests testProbenPlanen]' passed (95.485 seconds).
+Test Case '-[YovamoUITests.RundgangAblaufTests testProbenTeilen]' passed (80.225 seconds).
+Test Case '-[YovamoUITests.RundgangAblaufTests testProbenUnterwegs]' passed (80.858 seconds).
+Test Case '-[YovamoUITests.RundgangAblaufTests testSchlussUndFreiAnsehen]' passed (28.484 seconds).
+Test Case '-[YovamoUITests.SeitenBreiteTests testKeineSeiteRagtSeitlichUeberDenRand]' passed (45.638 seconds).
+Test Case '-[YovamoUITests.SucheAblaufTests testSuchfeldFestUndBeimScrollenWegUndWieder]' passed (20.985 seconds).
