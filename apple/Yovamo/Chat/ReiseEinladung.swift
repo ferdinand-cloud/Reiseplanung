@@ -6,7 +6,7 @@ import YovamoKern
 /// Einladung zu einer Reise annehmen/ablehnen (Web invAccept/invDecline in 05-export-offline.js).
 /// Gemeinsame Stelle: Chat (Reise-Karte) nutzt sie, Mitteilungen/Reisen können sie mitbenutzen.
 enum ReiseEinladung {
-    private static var mail: String { Auth.auth().currentUser?.email?.lowercased() ?? "" }
+    private static var mail: String { AngemeldetesKonto.mail?.lowercased() ?? "" }
     private static func ref(_ id: String) -> DocumentReference { Firestore.firestore().collection("trips").document(id) }
 
     /// Offene Einladung an mich? nil = keine (mehr); sonst true = als Beobachter

@@ -26,12 +26,15 @@ function presStart(){ if(PRS.started) return; PRS.started = true; presBeat(); fr
 // Status der anderen Person im offenen Zweier-Chat
 function presWatch(force, stop){
   var u = !stop && chPage && chOpen && !chNewOn && !chIsGrp(chOpen) ? chPartner(chOpen) : "";
-  if(!force && u===PRS.u) return; if(PRS.un){ try { PRS.un(); } catch(e){} PRS.un = null; } PRS.u = u; PRS.d = null; clearInterval(PRS.tick); PRS.tick = 0; presShow();
+  if(!force && u===PRS.u) return; if(u!==PRS.u) PRS.n = 0; clearTimeout(PRS.nt); if(PRS.un){ try { PRS.un(); } catch(e){} PRS.un = null; } PRS.u = u; PRS.d = null; clearInterval(PRS.tick); PRS.tick = 0; presShow();
   if(!u || !fbDb || !acct.user || !onOn()) return;
   try { PRS.un = fbDb.collection("pres").doc(u).onSnapshot(function(d){ if(PRS.u!==u) return; PRS.d = d.exists ? d.data() : null; presShow(); },
-    function(){ if(PRS.u===u){ PRS.d = null; presShow(); } }); } catch(e){ PRS.un = null; }
+    function(){ if(PRS.u!==u) return; PRS.d = null; presShow();
+      // Neuer Chat: der Server erlaubt das Lesen erst, wenn es den Chat gibt, und der Horcher ist nach dem Fehler tot → dreimal bald, danach alle 5 min neu
+      PRS.n = (PRS.n || 0) + 1; PRS.nt = setTimeout(function(){ if(PRS.u===u) presWatch(true); }, presPause(PRS.n)); }); } catch(e){ PRS.un = null; }
   PRS.tick = setInterval(presShow, 30000);
 }
+function presPause(n){ return n <= 3 ? 5000*n : 300000; }
 function presText(d){
   if(!d || !d.t) return ""; var now = Date.now();
   if(d.v && now - d.t < 90000) return "online";
@@ -58,10 +61,12 @@ function presListSync(){
   var want = {}, me = acct.user && acct.user.uid;
   if(chPage && me && fbDb && onOn()) CH.list.forEach(function(c){ if(c.grp || chDelHid(c)) return; var u = chOther(c); if(u && !chGone(u)) want[u] = 1; });
   Object.keys(PRL).forEach(function(u){ if(!want[u]){ try { if(PRL[u].un) PRL[u].un(); } catch(e){} delete PRL[u]; } });
-  Object.keys(want).forEach(function(u){ if(PRL[u] && !(PRL[u].err && Date.now() - PRL[u].err > 300000)) return;   // nach einem Lesefehler ist der Horcher tot: frühestens nach 5 min neu
-    var x = PRL[u] = {d:null, un:null};
-    try { x.un = fbDb.collection("pres").doc(u).onSnapshot(function(d){ if(PRL[u]!==x) return; var was = presOnline(u); x.d = d.exists ? d.data() : null; if(was!==presOnline(u)) presListRedraw(); },
-      function(){ if(PRL[u]===x){ x.d = null; x.err = Date.now(); presListRedraw(); } }); } catch(e){ x.un = null; } });
+  Object.keys(want).forEach(function(u){ var n = PRL[u] && PRL[u].n || 0;
+    if(PRL[u] && !(PRL[u].err && Date.now() - PRL[u].err > presPause(n))) return;   // nach einem Lesefehler ist der Horcher tot: bald neu, dann alle 5 min
+    var x = PRL[u] = {d:null, un:null, n:n};
+    pfReihe(function(frei){ if(PRL[u]!==x || !fbDb){ frei(); return; }
+    try { x.un = fbDb.collection("pres").doc(u).onSnapshot(function(d){ frei(); if(PRL[u]!==x) return; var was = presOnline(u); x.d = d.exists ? d.data() : null; if(was!==presOnline(u)) presListRedraw(); },
+      function(){ frei(); if(PRL[u]===x){ x.d = null; x.err = Date.now(); x.n++; presListRedraw(); } }); } catch(e){ x.un = null; frei(); } }); });
   presListRedraw(); clearInterval(PRLT); PRLT = Object.keys(PRL).length ? setInterval(function(){ if(!chPage){ presListSync(); return; } presListRedraw(); }, 30000) : 0;
 }
 // nur die Punkte tauschen, die Liste nicht neu aufbauen (kein Zucken)

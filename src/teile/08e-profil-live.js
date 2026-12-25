@@ -9,8 +9,18 @@ var PFL = {s:{}, t:0, max:200, tm:0, cr:false};
 function pfWatch(u){
   if(!u || u==="_" || typeof u!=="string" || !fbDb || !acct.user) return; var e = PFL.s[u]; if(e && !(e.err && Date.now() - e.err > 300000)){ e.at = ++PFL.t; return; }   // nach einem Lesefehler ist der Zuhörer tot: frühestens nach 5 min neu
   e = PFL.s[u] = {at:++PFL.t, un:null};
-  try { e.un = fbDb.collection("profiles").doc(u).onSnapshot(function(d){ if(PFL.s[u]!==e) return; pfGot(u, d.exists ? d.data() : null); }, function(){ e.un = null; e.err = Date.now(); }); } catch(x){ e.un = null; }
+  pfReihe(function(frei){ if(PFL.s[u]!==e || !fbDb){ frei(); return; }
+    try { e.un = fbDb.collection("profiles").doc(u).onSnapshot(function(d){ frei(); if(PFL.s[u]!==e) return; pfGot(u, d.exists ? d.data() : null); }, function(){ frei(); e.un = null; e.err = Date.now(); }); } catch(x){ e.un = null; frei(); } });
   pfTrim();
+}
+/* Bei vielen Chats (Prüfung 25.12.2026, 60 Chats) meldeten sich beim Öffnen der Übersicht 60 Profil- und 60 Online-Zuhörer auf einmal an;
+   der danach geöffnete Chat stand hinten an und blieb so lange leer. Deshalb höchstens PFR.max unbeantwortete Anmeldungen gleichzeitig,
+   die nächste folgt nach der Antwort (spätestens nach 5 s) – dazwischen kommt der geöffnete Chat dran. start(frei) ruft frei() nach der ersten Antwort. */
+var PFR = {q:[], n:0, max:8};
+function pfReihe(start){ PFR.q.push(start); pfWeiter(); }
+function pfWeiter(){
+  while(PFR.n < PFR.max && PFR.q.length) (function(start){ var fertig = false, t = 0, frei = function(){ if(fertig) return; fertig = true; clearTimeout(t); PFR.n--; setTimeout(pfWeiter, 0); };
+    PFR.n++; t = setTimeout(frei, 5000); start(frei); })(PFR.q.shift());
 }
 function pfTrim(){ var K = Object.keys(PFL.s); if(K.length <= PFL.max) return;
   K.sort(function(a, b){ return PFL.s[a].at - PFL.s[b].at; }).slice(0, K.length - PFL.max).forEach(function(u){ var e = PFL.s[u]; delete PFL.s[u]; if(e && e.un) try { e.un(); } catch(x){} }); }

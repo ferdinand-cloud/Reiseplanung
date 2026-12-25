@@ -1,6 +1,5 @@
 import Foundation
 import FirebaseFirestore
-import FirebaseAuth
 import YovamoKern
 
 // Zuständig: Thread „Fotos und Profil in der iPhone-App bauen“.
@@ -51,8 +50,8 @@ enum FotoSozial {
         }
     }
 
-    private static var ich: String { Auth.auth().currentUser?.uid ?? "" }
-    private static var mail: String { Auth.auth().currentUser?.email?.lowercased() ?? "" }
+    private static var ich: String { AngemeldetesKonto.uid ?? "" }
+    private static var mail: String { AngemeldetesKonto.mail?.lowercased() ?? "" }
     private static var jetzt: Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
     private static func sammlung(_ reise: String, _ name: String) -> CollectionReference {
         Firestore.firestore().collection("trips").document(reise).collection(name)

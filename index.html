@@ -350,10 +350,11 @@ body.ro .jp-day.none{display:none}
 body.ro [data-act=sugtoggle],body.ro .sugs{display:none !important}
 body.ro .jp-t[readonly]{background:transparent}
 
-.notrip{display:grid;gap:12px;padding:6px 2px 20px}
-.notrip h2{margin:0;font:600 22.5px/1.1 var(--f-display)}
-.notrip p{margin:0;color:var(--muted);font-size:14.5px}
-.notrip .btn{justify-content:center;padding:12px 14px;font-size:15px}
+/* div davor: ohne Reise trägt auch der body die Klasse notrip, sonst träfen diese Regeln jeden Absatz und Knopf der App */
+div.notrip{display:grid;gap:12px;padding:6px 2px 20px}
+div.notrip h2{margin:0;font:600 22.5px/1.1 var(--f-display)}
+div.notrip p{margin:0;color:var(--muted);font-size:14.5px}
+div.notrip .btn{justify-content:center;padding:12px 14px;font-size:15px}
 body.gated .tabbar,body.kb-sheet .tabbar,body.notrip .tabs,body.notrip #rail,body.notrip .rail,body.notrip #tripBtn,body.notrip #srchBtn,body.notrip [data-act=opentrip]{display:none !important}
 /* Wunschliste: aufgeräumter Kopf und kompakte Zeilen */
 .wtop{display:flex;gap:8px;align-items:center}
@@ -2267,7 +2268,9 @@ body.chkb .top{transform:translateY(var(--chtop,0px))}
 .ch-pln .cic svg{width:15px;height:15px}
 .ch-plb small{font-size:12.5px;color:var(--muted)}
 .ch-plb small i{font-style:normal;font-weight:600}
-.ch-pla{display:flex;flex-wrap:nowrap;gap:6px;margin-top:4px;align-items:center}
+/* Ortskarte: Merken · Einplanen · Lesezeichen · Karte passen nebeneinander (vorher war der Kartenknopf rechts abgeschnitten, 25.12.2026); schmal = zweite Zeile */
+.ch-msgs .ch-pl:has(.ch-pla){width:284px}
+.ch-pla{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;align-items:center}
 .ch-pla .btn{padding:6px 10px;font-size:13px;display:inline-flex;align-items:center;gap:4px}
 .ch-pla .btn svg{width:14px;height:14px}
 .ch-pla .ch-map{width:32px;height:32px;flex:0 0 32px;background:var(--fill)}
@@ -6595,6 +6598,10 @@ body.k2e :is(#layers,#laySub) .lcats.shut,body.k2e :is(#layers,#laySub) .lines[h
 #tripMenu button.tm-brw .ii{width:16px;height:16px}
 /* Chat-Design je Chat (Ferdinand 08.12.2026, Entwurf A): Hintergrund, eigene Blasenfarbe, Muster, größere Schrift – nur für mich.
    Gilt am offenen Chat (#chView.conv) und an der Vorschau der Seite Chat-Design (.chl-pv). */
+/* Eigener Hintergrund: Der Chat nimmt die Farben, die zum gewählten Grund passen, nicht die des Geräts – sonst stand im Dunkelmodus
+   auf hellem Grund weiße Schrift in weißen Blasen (Nachtprüfung 25.12.2026). Werte = helle bzw. dunkle Farbtabelle der App */
+#chView.conv.chlk-bg:not(.chlk-dk),.chl-pv.chlk-bg:not(.chlk-dk){color-scheme:light; color:#1C1C1E; --ink:#1C1C1E; --muted:#7E8088; --wish:#7E8088; --sheet:#FFFFFF; --bg:#FFFFFF; --card:#FFFFFF; --chip:#F2F2F4; --line:rgba(60,60,67,.14); --sep:rgba(60,60,67,.14); --hair:rgba(60,60,67,.14); --fill:rgba(118,118,128,.12); --fill2:rgba(118,118,128,.08); --accent:#467B95; --onac:#FFFFFF; --ok:#467B95; --acsh:0 3px 10px rgba(70,123,149,.28); --del:#C4584F; --err:#C4584F; --glass:rgba(255,255,255,.62); --glass-hi:rgba(255,255,255,.78); --glass-bd:rgba(255,255,255,.75); --kn-bg:rgba(255,255,255,.72); --kn-bd:rgba(255,255,255,.8); --kn-ink:#1C1C1E; --kn-ai:#1C1C1E; --kn-sh:0 0 0 .5px rgba(0,0,0,.06),0 4px 16px rgba(0,0,0,.08); --lg-bg:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.05)),color-mix(in srgb,#FFFFFF 26%,transparent); --lg-bd:rgba(255,255,255,.6); --lg-sh:inset 0 1px 0 rgba(255,255,255,.8),inset 0 -1px 0 rgba(255,255,255,.2),inset 0 0 0 .5px rgba(255,255,255,.14),0 8px 26px rgba(0,0,0,.14),0 1px 3px rgba(0,0,0,.08); --sh1:0 0 0 .5px rgba(0,0,0,.05),0 2px 10px rgba(0,0,0,.06); --sh2:0 0 0 .5px rgba(0,0,0,.05),0 10px 30px rgba(0,0,0,.10); --oe-grund:#F2F2F7; --oe-block:#FFFFFF; --seg-on:#FFFFFF; --pg-isl:rgba(255,255,255,.78); --pg-btn:rgba(255,255,255,.72); --sr-isl:rgba(255,255,255,.78); --sr-fill:rgba(118,118,128,.12); --sr-btn:rgba(255,255,255,.72); --a1:rgba(255,255,255,.78); --a1t:rgba(118,118,128,.06); --a1b:rgba(255,255,255,.8)}
+#chView.conv.chlk-dk,.chl-pv.chlk-dk{color-scheme:dark; color:#F2F2F7; --ink:#F2F2F7; --muted:#98989F; --wish:#98989F; --sheet:#1C1C1E; --bg:#1C1C1E; --card:#2C2C2E; --chip:#2C2C2E; --line:rgba(84,84,88,.55); --sep:rgba(84,84,88,.55); --hair:rgba(84,84,88,.55); --fill:rgba(118,118,128,.24); --fill2:rgba(118,118,128,.16); --accent:#86B4CB; --onac:#10151F; --ok:#86B4CB; --acsh:0 3px 10px rgba(0,0,0,.35); --del:#D2706A; --err:#D2706A; --glass:rgba(28,28,30,.66); --glass-hi:rgba(44,44,46,.82); --glass-bd:rgba(255,255,255,.09); --kn-bg:rgba(44,44,46,.82); --kn-bd:rgba(255,255,255,.08); --kn-ink:#F2F2F7; --kn-ai:#F2F2F7; --kn-sh:0 1px 2px rgba(0,0,0,.34),0 8px 24px rgba(0,0,0,.4); --lg-bg:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.02)),color-mix(in srgb,#1C1C1E 34%,transparent); --lg-bd:rgba(255,255,255,.16); --lg-sh:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(255,255,255,.05),0 10px 30px rgba(0,0,0,.42); --sh1:0 1px 2px rgba(0,0,0,.3),0 4px 14px rgba(0,0,0,.3); --sh2:0 1px 2px rgba(0,0,0,.3),0 12px 34px rgba(0,0,0,.45); --oe-grund:#1C1C1E; --oe-block:#2C2C2E; --seg-on:#636366; --pg-isl:#2C2C2E; --pg-btn:rgba(255,255,255,.10); --sr-isl:#2C2C2E; --sr-fill:rgba(118,118,128,.24); --sr-btn:rgba(255,255,255,.10); --a1:#2C2C2E; --a1t:rgba(255,255,255,.03); --a1b:rgba(255,255,255,.1)}
 #chView.conv.chlk-bg,.chl-pv.chlk-bg{background-color:var(--chlbg,var(--sheet))}
 #chView.conv.chlk-ph,.chl-pv.chlk-ph{background-image:linear-gradient(rgba(255,255,255,.42),rgba(255,255,255,.42)),var(--chlph);background-size:cover;background-position:center}
 #chView.conv.chlk-pat:not(.chlk-ph),.chl-pv.chlk-pat:not(.chlk-ph){background-image:radial-gradient(rgba(60,60,67,.09) 1.1px,transparent 1.6px),radial-gradient(rgba(60,60,67,.06) 1.1px,transparent 1.6px);background-size:26px 26px,26px 26px;background-position:0 0,13px 13px}
@@ -7079,7 +7086,7 @@ body.k2e #layers .l-hd b,body.k2e #laySub .ls-hd b{grid-column:2;grid-row:2}
 #aiPop .ai-top [data-ai=close]{order:9}
 /* hohe Bereiche mit wenig Inhalt (Highlight, Platzhalter …): Hauptaktion trotzdem ganz unten */
 .sh-on > .ag-card.sh-card:has(> .sh-foot){display:flex;flex-direction:column}
-.sh-on > .ag-card.sh-card:has(> .sh-foot) > *{flex-shrink:0}
+.sh-on > .ag-card.shf > *{flex-shrink:0}
 .sh-on > .ag-card.sh-card > .sh-foot{margin-top:auto}
 /* Kommentare zum Foto (Bereich von unten im Foto-Vollbild): × rechts (Regel 08.12.2026) */
 .pv-ph > .x{grid-column:3;grid-row:1}
@@ -8405,7 +8412,9 @@ body.chfdrag,body.chfdrag *{-webkit-user-select:none !important;user-select:none
 .chm-row{justify-content:flex-start !important}
 .chm-row > span{flex:1;text-align:left}
 .chpv-menu .chm-row > span{order:0}.chpv-menu .chm-row > i{order:1}
-.chm-head .chm-av{margin:0 4px 0 0 !important}
+/* 44er Bild in der 36er Spalte des Bereichskopfs lag direkt am Namen */
+.pop > .pop-card > .pop-head.chm-head{grid-template-columns:44px minmax(0,1fr) 36px;gap:12px}
+.chm-head .chm-av{margin:0 !important}
 /* Tagesleiste: Wischen wie im Tagesplan (Ferdinand 20.12.2026, kein Menü): rechts→links Löschen (rot), links→rechts Gemerkt (blau); dahinter gedämpft, über der Schwelle kräftig */
 #kvPlan .kvp-r.kvsw{overflow:hidden;border-radius:12px}
 #kvPlan .kvp-r.kvsw::before{content:"Löschen";position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-end;padding:0 14px;border-radius:12px;background:rgba(118,118,128,.16);color:var(--muted);font:600 13px/1 var(--f-body);transition:background-color .22s ease,color .22s ease}
@@ -9875,6 +9884,7 @@ body.chfv-on #catPop,body.chfv-on .cfpop{z-index:98}
 body.chfv-on .addmenu.jpmenu{z-index:99}
 body.chfv-on .toast{z-index:100}
 .chfv-th0{display:flex;align-items:center;gap:10px}
+.pop > .pop-card > .pop-head.chfv-th0{grid-template-columns:42px minmax(0,1fr) 36px;gap:12px}
 .chfv-th0 img{width:42px;height:42px;border-radius:8px;object-fit:cover}
 .chfv-th0 span{flex:1;display:flex;flex-direction:column;min-width:0}
 .chfv-th0 small{color:var(--muted);font-size:12.5px}
@@ -10141,8 +10151,7 @@ input.kst-rate{display:block;width:100%;height:46px;margin:0 0 10px;padding:0 16
 .ch-selr .ch-msg,.ch-selr .ch-msg *{pointer-events:none}
 .ch-sck{flex:0 0 26px;width:26px;height:26px;border-radius:50%;box-sizing:border-box;border:1.25px solid color-mix(in srgb,var(--ink) 38%,transparent);display:grid;place-items:center;color:#fff;transition:background .15s,border-color .15s}
 .ch-sck svg{width:16px;height:16px;opacity:0;transition:opacity .15s}
-.ch-selr.on .ch-sck{background:var(--ink);border-color:var(--ink)}
-.dark .ch-selr.on .ch-sck{color:#1C1C1E}
+.ch-selr.on .ch-sck{background:var(--ink);border-color:var(--ink);color:var(--sheet)}
 .ch-selr.on .ch-sck svg{opacity:1}
 .ch-selr.na .ch-sck{visibility:hidden}
 .ch-conv.sel .ch-from{margin-left:36px}
@@ -16566,7 +16575,9 @@ function chReQuote(m, solo){ var r = m.re; if(!r || !r.id) return ""; var me = a
 // Uhrzeit in der Blase (unten rechts am Textende)
 // Fixierte Nachricht im Verlauf erkennbar (Ferdinand 19.12.2026, wie WhatsApp): feine Stecknadel vor der Uhrzeit
 function chPinMk(m){ var c = chOpen && CH.byId[chOpen]; return c && c.pin && c.pin.id===m.id ? "<i class=\"ch-btpin\" aria-label=\"Fixiert\">"+ic("fix")+"</i>" : ""; }
-function chBt(m){ return "<span class=\"ch-bt\">"+chPinMk(m)+(m.pend ? ic("clock", "ii") : esc(new Date(m.at||0).toLocaleTimeString("de-DE", {hour:"2-digit", minute:"2-digit"})))+"</span>"; }
+function chBt(m){ return "<span class=\"ch-bt\">"+chPinMk(m)+(m.pend ? ic("clock", "ii") : chUhr(m.at))+"</span>"; }
+// „09:05“ ohne toLocaleTimeString: das kostete bei langen Verläufen ein Drittel des Aufbaus (einmal je Nachricht)
+function chUhr(t){ var d = new Date(+t || 0), z = function(n){ return n < 10 ? "0"+n : ""+n; }; return z(d.getHours())+":"+z(d.getMinutes()); }
 // Eine Blase: Zitat · Fotos · Sprachnachricht · Text
 function chOneBub(m, txt, tm){ var q = chReQuote(m), box = q || m.al || m.vo;
   if(!box) return txt ? "<div class=\"ch-bub\">"+txt+tm+"</div>" : "";
@@ -16749,7 +16760,14 @@ function chFails(){ return (CHFAIL[chOpen] || []).map(function(f){ var m = Objec
 function chRetry(k){ var cid = chOpen, L = CHFAIL[cid] || [], f = L.filter(function(x){ return x.k===k; })[0]; if(!f || !acct.user) return;
   L.splice(L.indexOf(f), 1); var msg = Object.assign({}, f.msg, {at:Date.now()}); if(f.x && f.x.al){ chAlGo(cid, msg, f.x.al); return; } if(f.x && f.x.vo){ vrGo(cid, msg, f.x.vo); return; } renderChMsgs(true);
   chCommit(cid, msg).catch(function(e){ chFailAdd(cid, msg, e); }); }
-function chGrow(){ var i = $("chIn"); if(!i) return; i.style.height = "auto"; i.style.height = Math.min(120, i.scrollHeight)+"px"; chCompUpd(); }
+/* Höhe der Eingabe nach dem Text. „auto“ zum Nachmessen ändert kurz die Höhe des Verlaufs, der Browser rechnet dann alle Nachrichten neu
+   (bei 700 Nachrichten je Buchstabe über 100 ms, Prüfung 25.12.2026). Deshalb nur nachmessen, wenn sich die Zeilenzahl ändern kann:
+   Text passt nicht mehr, oder das Feld ist mehrzeilig und der Text wurde nicht bloß verlängert. */
+function chGrow(){ var i = $("chIn"); if(!i) return; var v = i.value, alt = i._gv, h = i.offsetHeight;
+  if(!i._ein){ var cs = getComputedStyle(i); i._ein = (parseFloat(cs.lineHeight) || 22) * 1.6 + (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0); }
+  i._gv = v;
+  if(!(i.style.height && alt!==undefined && i.scrollHeight <= h && (h < i._ein || v.indexOf(alt)===0))){ i.style.height = "auto"; i.style.height = Math.min(120, i.scrollHeight)+"px"; }
+  chCompUpd(); }
 function chNewDone(u){ if(!chNewOn) return; chNewOn = false; chNewQ = ""; var hd = document.querySelector("#chView .ch-head"); if(hd) hd.innerHTML = chHeadIn(u); var nr = $("chNewRes"); if(nr) nr.remove(); }
 /* ---------- Sprachnachrichten ----------
    Ist nichts eingegeben, steht statt Senden der Aufnahme-Knopf (Symbol IC.voice = Mikrofon). Gedrückt halten = aufnehmen, loslassen = senden,
@@ -17664,6 +17682,7 @@ function cbnTop(c, L){
 function cbnSlideIn(el){ el.classList.remove("cbn-out"); el.style.transform = ""; if(el.hidden){ el.hidden = false; el.classList.add("cbn-in"); void el.offsetWidth; el.classList.remove("cbn-in"); } }
 function chBanShow(cid, c, L){
   var el = cbnEl(); if(!el || !c || !L) return;
+  if(chPage && chOpen===cid) return;   // in den 200 ms bis hierher geöffnet: kein Hinweis über dem offenen Chat (25.12.2026)
   // Schnellantwort ist aufgeklappt: neue Nachricht als eigener Banner darüber, die Schnellantwort bleibt unverändert
   if(CBN.open && !el.hidden && !el.classList.contains("cbn-out")){ chBan2Show(cid, c, L); return; }
   chBan2Hide(); CBN.cid = cid; CBN.mid = (L.ev && L.ev.mid) || ""; CBN.open = false;
@@ -17924,12 +17943,15 @@ function presStart(){ if(PRS.started) return; PRS.started = true; presBeat(); fr
 // Status der anderen Person im offenen Zweier-Chat
 function presWatch(force, stop){
   var u = !stop && chPage && chOpen && !chNewOn && !chIsGrp(chOpen) ? chPartner(chOpen) : "";
-  if(!force && u===PRS.u) return; if(PRS.un){ try { PRS.un(); } catch(e){} PRS.un = null; } PRS.u = u; PRS.d = null; clearInterval(PRS.tick); PRS.tick = 0; presShow();
+  if(!force && u===PRS.u) return; if(u!==PRS.u) PRS.n = 0; clearTimeout(PRS.nt); if(PRS.un){ try { PRS.un(); } catch(e){} PRS.un = null; } PRS.u = u; PRS.d = null; clearInterval(PRS.tick); PRS.tick = 0; presShow();
   if(!u || !fbDb || !acct.user || !onOn()) return;
   try { PRS.un = fbDb.collection("pres").doc(u).onSnapshot(function(d){ if(PRS.u!==u) return; PRS.d = d.exists ? d.data() : null; presShow(); },
-    function(){ if(PRS.u===u){ PRS.d = null; presShow(); } }); } catch(e){ PRS.un = null; }
+    function(){ if(PRS.u!==u) return; PRS.d = null; presShow();
+      // Neuer Chat: der Server erlaubt das Lesen erst, wenn es den Chat gibt, und der Horcher ist nach dem Fehler tot → dreimal bald, danach alle 5 min neu
+      PRS.n = (PRS.n || 0) + 1; PRS.nt = setTimeout(function(){ if(PRS.u===u) presWatch(true); }, presPause(PRS.n)); }); } catch(e){ PRS.un = null; }
   PRS.tick = setInterval(presShow, 30000);
 }
+function presPause(n){ return n <= 3 ? 5000*n : 300000; }
 function presText(d){
   if(!d || !d.t) return ""; var now = Date.now();
   if(d.v && now - d.t < 90000) return "online";
@@ -17956,10 +17978,12 @@ function presListSync(){
   var want = {}, me = acct.user && acct.user.uid;
   if(chPage && me && fbDb && onOn()) CH.list.forEach(function(c){ if(c.grp || chDelHid(c)) return; var u = chOther(c); if(u && !chGone(u)) want[u] = 1; });
   Object.keys(PRL).forEach(function(u){ if(!want[u]){ try { if(PRL[u].un) PRL[u].un(); } catch(e){} delete PRL[u]; } });
-  Object.keys(want).forEach(function(u){ if(PRL[u] && !(PRL[u].err && Date.now() - PRL[u].err > 300000)) return;   // nach einem Lesefehler ist der Horcher tot: frühestens nach 5 min neu
-    var x = PRL[u] = {d:null, un:null};
-    try { x.un = fbDb.collection("pres").doc(u).onSnapshot(function(d){ if(PRL[u]!==x) return; var was = presOnline(u); x.d = d.exists ? d.data() : null; if(was!==presOnline(u)) presListRedraw(); },
-      function(){ if(PRL[u]===x){ x.d = null; x.err = Date.now(); presListRedraw(); } }); } catch(e){ x.un = null; } });
+  Object.keys(want).forEach(function(u){ var n = PRL[u] && PRL[u].n || 0;
+    if(PRL[u] && !(PRL[u].err && Date.now() - PRL[u].err > presPause(n))) return;   // nach einem Lesefehler ist der Horcher tot: bald neu, dann alle 5 min
+    var x = PRL[u] = {d:null, un:null, n:n};
+    pfReihe(function(frei){ if(PRL[u]!==x || !fbDb){ frei(); return; }
+    try { x.un = fbDb.collection("pres").doc(u).onSnapshot(function(d){ frei(); if(PRL[u]!==x) return; var was = presOnline(u); x.d = d.exists ? d.data() : null; if(was!==presOnline(u)) presListRedraw(); },
+      function(){ frei(); if(PRL[u]===x){ x.d = null; x.err = Date.now(); x.n++; presListRedraw(); } }); } catch(e){ x.un = null; frei(); } }); });
   presListRedraw(); clearInterval(PRLT); PRLT = Object.keys(PRL).length ? setInterval(function(){ if(!chPage){ presListSync(); return; } presListRedraw(); }, 30000) : 0;
 }
 // nur die Punkte tauschen, die Liste nicht neu aufbauen (kein Zucken)
@@ -17981,8 +18005,18 @@ var PFL = {s:{}, t:0, max:200, tm:0, cr:false};
 function pfWatch(u){
   if(!u || u==="_" || typeof u!=="string" || !fbDb || !acct.user) return; var e = PFL.s[u]; if(e && !(e.err && Date.now() - e.err > 300000)){ e.at = ++PFL.t; return; }   // nach einem Lesefehler ist der Zuhörer tot: frühestens nach 5 min neu
   e = PFL.s[u] = {at:++PFL.t, un:null};
-  try { e.un = fbDb.collection("profiles").doc(u).onSnapshot(function(d){ if(PFL.s[u]!==e) return; pfGot(u, d.exists ? d.data() : null); }, function(){ e.un = null; e.err = Date.now(); }); } catch(x){ e.un = null; }
+  pfReihe(function(frei){ if(PFL.s[u]!==e || !fbDb){ frei(); return; }
+    try { e.un = fbDb.collection("profiles").doc(u).onSnapshot(function(d){ frei(); if(PFL.s[u]!==e) return; pfGot(u, d.exists ? d.data() : null); }, function(){ frei(); e.un = null; e.err = Date.now(); }); } catch(x){ e.un = null; frei(); } });
   pfTrim();
+}
+/* Bei vielen Chats (Prüfung 25.12.2026, 60 Chats) meldeten sich beim Öffnen der Übersicht 60 Profil- und 60 Online-Zuhörer auf einmal an;
+   der danach geöffnete Chat stand hinten an und blieb so lange leer. Deshalb höchstens PFR.max unbeantwortete Anmeldungen gleichzeitig,
+   die nächste folgt nach der Antwort (spätestens nach 5 s) – dazwischen kommt der geöffnete Chat dran. start(frei) ruft frei() nach der ersten Antwort. */
+var PFR = {q:[], n:0, max:8};
+function pfReihe(start){ PFR.q.push(start); pfWeiter(); }
+function pfWeiter(){
+  while(PFR.n < PFR.max && PFR.q.length) (function(start){ var fertig = false, t = 0, frei = function(){ if(fertig) return; fertig = true; clearTimeout(t); PFR.n--; setTimeout(pfWeiter, 0); };
+    PFR.n++; t = setTimeout(frei, 5000); start(frei); })(PFR.q.shift());
 }
 function pfTrim(){ var K = Object.keys(PFL.s); if(K.length <= PFL.max) return;
   K.sort(function(a, b){ return PFL.s[a].at - PFL.s[b].at; }).slice(0, K.length - PFL.max).forEach(function(u){ var e = PFL.s[u]; delete PFL.s[u]; if(e && e.un) try { e.un(); } catch(x){} }); }
@@ -18347,8 +18381,11 @@ function pushDiag(){
 var CHDN = {on:320, off:120, vis:false, cid:null, seen:0, raf:0, q:false, ro:null, box:null};
 function chDnBtn(){ return document.querySelector("#chView .ch-dn"); }
 // sichtbare Nachrichten als gesehen merken (höchster Zeitstempel einer Nachricht, deren Oberkante im Bild ist)
-function chDnSeen(box){ var bb = box.getBoundingClientRect().bottom, ms = box.querySelectorAll(".ch-msg[data-mid]");
-  for(var i = ms.length - 1; i >= 0; i--){ if(ms[i].getBoundingClientRect().top < bb - 8){ var m = chMsgById(ms[i].getAttribute("data-mid")); if(m && (m.at||0) > CHDN.seen) CHDN.seen = m.at || 0; return; } } }
+// (in jedem Bild beim Rollen: unterste sichtbare per Halbierung suchen statt alle Nachrichten zu messen)
+function chDnSeen(box){ var bb = box.getBoundingClientRect().bottom - 8, ms = box.getElementsByClassName("ch-msg"), lo = 0, hi = ms.length - 1, i = -1, mi;
+  while(lo <= hi){ mi = (lo + hi) >> 1; if(ms[mi].getBoundingClientRect().top < bb){ i = mi; lo = mi + 1; } else hi = mi - 1; }
+  while(i >= 0 && !ms[i].getAttribute("data-mid")) i--;
+  if(i >= 0){ var m = chMsgById(ms[i].getAttribute("data-mid")); if(m && (m.at||0) > CHDN.seen) CHDN.seen = m.at || 0; } }
 function chDnCount(){ var me = acct.user && acct.user.uid, hid = chHidden(), n = 0;
   chMsgs.forEach(function(m){ if(m.from && m.from!==me && !m.sys && !hid[m.id] && (m.at||0) > CHDN.seen) n++; }); return n; }
 function chDnUpd(){ var box = $("chMsgs"), b = chDnBtn(); if(!box || !b || !chOpen){ if(b) b.classList.remove("on"); CHDN.vis = false; return; }
@@ -18358,11 +18395,13 @@ function chDnUpd(){ var box = $("chMsgs"), b = chDnBtn(); if(!box || !b || !chOp
   chDnSeen(box);
   CHDN.vis = CHDN.vis ? rest > CHDN.off : rest > CHDN.on;
   // Lage: 12 px über der Unterkante des Verlaufs (Eingabe, Antwort-/Entwurfsleiste und Tastatur werden so mit berücksichtigt)
-  b.style.bottom = Math.max(0, cv.clientHeight - (box.offsetTop + box.offsetHeight)) + 12 + "px";
+  // Nur schreiben, was sich ändert: das hier läuft in jedem Bild beim Rollen. Neuer Text im Zähler rief sonst jedes Mal den Beobachter der
+  // Leiste (nbSync) und eine volle Neuberechnung der Seite – bei 600 Nachrichten ruckelte das Rollen (Prüfung 25.12.2026).
+  var unt = Math.max(0, cv.clientHeight - (box.offsetTop + box.offsetHeight)) + 12 + "px"; if(b.style.bottom!==unt) b.style.bottom = unt;
   var n = CHDN.vis ? chDnCount() : 0, z = b.querySelector(".ch-dnn");
-  z.textContent = n > 99 ? "99+" : n; z.hidden = !n; b.classList.toggle("on", CHDN.vis);
-  b.setAttribute("aria-label", n ? "Nach unten, "+n+" neue Nachricht"+(n===1 ? "" : "en") : "Nach unten");
-  b.tabIndex = CHDN.vis ? 0 : -1; }
+  var zt = n > 99 ? "99+" : String(n), al = n ? "Nach unten, "+n+" neue Nachricht"+(n===1 ? "" : "en") : "Nach unten", ti = CHDN.vis ? 0 : -1;
+  if(z.textContent!==zt) z.textContent = zt; if(z.hidden!==!n) z.hidden = !n; if(b.classList.contains("on")!==CHDN.vis) b.classList.toggle("on", CHDN.vis);
+  if(b.getAttribute("aria-label")!==al) b.setAttribute("aria-label", al); if(b.tabIndex!==ti) b.tabIndex = ti; }
 function chDnQ(){ if(CHDN.q) return; CHDN.q = true; requestAnimationFrame(function(){ CHDN.q = false; chDnUpd(); }); }
 document.addEventListener("scroll", function(e){ if(e.target && e.target.id==="chMsgs") chDnQ(); }, true);
 /* Bewegung wie in der Claude-App (Ferdinand 20.12.2026: „noch nicht flüssig genug“): EINE weiche Kurve, gleich wie die iPhone-App
@@ -18621,7 +18660,7 @@ document.addEventListener("selectstart", function(e){ if(CHFD) e.preventDefault(
    Drei Stufen: (1) Optionen als 4×2-Raster + darunter randlos die Vorschau (Fotos oder zuletzt gewählter Reiter), Nachrichtenfeld direkt
    über dem Panel; (2) hochgezogen bis ~40 % der Höhe: Optionen weichen einer Kopfzeile (Umschalter Fotos | Orte, × rechts), das Panel
    legt sich über das Nachrichtenfeld, noch kein Scrollen; (3) bis unter die Statusleiste, jetzt scrollbar, bei Orte mit Suche.
-   Fotos = neueste Fotos aus den eigenen Jovamo-Reisen (die Mediathek darf eine Web-App nicht lesen), Orte = zuletzt angesehen + Gemerkt.
+   Fotos = neueste Fotos aus den eigenen Yovamo-Reisen (die Mediathek darf eine Web-App nicht lesen), Orte = zuletzt angesehen + Gemerkt.
    Ein Tipp schickt Foto bzw. Ort sofort. Bewegung nach docs/BEWEGUNG.md: nur transform, 1050 px/s mit Apple-Kurve, Ziehen folgt dem Finger,
    Wisch-Schwelle wischGo. Das Nachrichtenfeld gleitet über chSetH (FLIP) auf das Panel, wie bei der Tastatur. */
 var CX = {on:false, st:0, tab:"ph", q:"", h:[0, 0, 0, 0], y:0, drag:null, t:0, gap:8, oh:0, pr:0};   // gap = Abstand zum Rand links/rechts/unten (wie WhatsApp)
@@ -19129,7 +19168,7 @@ function chFvStern(mid){ var cid = chOpen, an = !chFvStars(cid)[mid], o = {}; if
   chFvUpd(); chiUpd(); toast(an ? "Mit Stern markiert" : "Stern entfernt", false); }
 /* ---------- Foto holen (Daten-URL) und als Datei ---------- */
 function chFvDaten(x){ return chAlDaten(x.key).then(function(d){ return d || x.it.th; }); }
-function chFvDatei(x){ return chFvDaten(x).then(function(d){ if(!d) throw new Error("Foto"); return new File([d2blob(d)], "jovamo-foto.jpg", {type:"image/jpeg"}); }); }
+function chFvDatei(x){ return chFvDaten(x).then(function(d){ if(!d) throw new Error("Foto"); return new File([d2blob(d)], "yovamo-foto.jpg", {type:"image/jpeg"}); }); }
 /* ---------- Weiterleiten: ein einzelnes Foto an einen Freund (Ort nur bei eigenen Fotos mit) ---------- */
 var CHFVW = null;
 function chFvFwd(x){ x = x || chFvCur(); if(!x) return; if(!FR.friends.length){ toast("Werdet zuerst Freunde (Freundschaftsanfrage)", false); return; }
@@ -19171,7 +19210,7 @@ function chFvTAkt(v){ var T0 = CHFVT; if(!T0) return; var x = T0.x;
   if(v==="zurueck"){ T0.schritt = T0.schritt==="ort" && T0.tid ? "ort" : ""; if(T0.schritt==="ort") T0.tid = ""; chFvTRender(); return; }
   if(v==="reise" || v==="ort" || v==="titel"){ T0.schritt = v; T0.tid = ""; chFvTRender(); return; }
   if(v==="fwd"){ closeCatPop(); CHFVT = null; chFvFwd(x); return; }
-  if(v==="speichern"){ chFvDaten(x).then(function(d){ if(!d) throw 0; var a = document.createElement("a"); a.href = d; a.download = "jovamo-foto.jpg"; document.body.appendChild(a); a.click(); a.remove(); }).catch(function(){ toast("Foto nicht verfügbar", false); }); return; }
+  if(v==="speichern"){ chFvDaten(x).then(function(d){ if(!d) throw 0; var a = document.createElement("a"); a.href = d; a.download = "yovamo-foto.jpg"; document.body.appendChild(a); a.click(); a.remove(); }).catch(function(){ toast("Foto nicht verfügbar", false); }); return; }
   if(v==="teilen"){ chFvDatei(x).then(function(f){ if(navigator.canShare && navigator.canShare({files:[f]})) return navigator.share({files:[f]}); throw new Error("x"); })
       .catch(function(e){ if(e && e.name==="AbortError") return; toast("Teilen ist in diesem Browser nicht möglich – nutze „Speichern“", false); }); return; }
   if(v==="kopieren"){ chFvKopieren(x); return; }
@@ -19329,7 +19368,7 @@ function chSelShare(){ var ids = chSelIds(), cid = chOpen; if(!ids.length) retur
     if(navigator.share) return navigator.share({text:txt}).then(done, function(){});
     try { navigator.clipboard.writeText(txt).then(function(){ toast("Kopiert", false); done(); }, function(){ toast("Teilen nicht möglich", false); }); } catch(x){ toast("Teilen nicht möglich", false); } };
   if(!keys.length || !navigator.share || !navigator.canShare) return viaText();
-  Promise.all(keys.map(function(x, i){ return chAlDaten(x.k).then(function(d){ d = d || x.th; return d ? new File([d2blob(d)], "jovamo-foto-"+(i+1)+".jpg", {type:"image/jpeg"}) : null; }); }))
+  Promise.all(keys.map(function(x, i){ return chAlDaten(x.k).then(function(d){ d = d || x.th; return d ? new File([d2blob(d)], "yovamo-foto-"+(i+1)+".jpg", {type:"image/jpeg"}) : null; }); }))
   .then(function(F){ F = F.filter(Boolean); var o = {files:F}; if(txt) o.text = txt; if(!F.length || !navigator.canShare(o)) return viaText(); return navigator.share(o).then(done, function(){}); }); }
 /*@@ src/teile/08n-chat-ungelesen-zahl.js @@*/
 /* ---------- Anzahl ungelesener Nachrichten je Chat (Ferdinand 19.12.2026, Vorbild WhatsApp) ----------
@@ -19534,7 +19573,8 @@ function ncJump(c, l){ var hs = [].slice.call(c.querySelectorAll(".nc-lbl[data-n
 var CHFC = "alle", CHFL = "";   // Kapsel (alle/unr/grp/trip) · Liste ("" | "fav" | "g:<Gruppen-ID>")
 var CHF_CAPS = [["alle", "Alle"], ["unr", "Ungelesen"], ["grp", "Gruppen"], ["trip", "Reisen"]];
 function chFav(c){ return !!cfgGet(c, "fav"); }
-function chFavSet(cid, on){ if(!CH.byId[cid]) return; chCfgDo(cid, {fav:on ? true : chFV()}, "Favorit nicht gespeichert"); toast(on ? "Zu Favoriten hinzugefügt" : "Aus Favoriten entfernt", false); }
+function chFavSet(cid, on){ if(!CH.byId[cid] && cid!==chOpen) return;   // neuer Chat ohne Nachricht: gilt schon (chcfg hängt nur an der Person)
+  chCfgDo(cid, {fav:on ? true : chFV()}, "Favorit nicht gespeichert"); toast(on ? "Zu Favoriten hinzugefügt" : "Aus Favoriten entfernt", false); }
 function chFlGroup(){ return CHFL.indexOf("g:")===0 ? fgGet(CHFL.slice(2)) : null; }
 function chFlName(){ if(CHFL==="fav") return "Favoriten"; var g = chFlGroup(); return g ? g.n : ""; }
 function chCapOk(c, k){ return k==="unr" ? chUnread(c) : k==="grp" ? !!c.grp && !c.trip : k==="trip" ? !!c.trip : true; }
@@ -19542,7 +19582,7 @@ function chListOk(c, l){ if(!l) return true; if(l==="fav") return chFav(c);
   var g = l.indexOf("g:")===0 ? fgGet(l.slice(2)) : null; if(!g || c.grp) return false; return fgMem(g).indexOf(chOther(c)) > -1; }
 function chFiltOn(){ if(CHFL.indexOf("g:")===0 && !chFlGroup()) CHFL = "";   // Gruppe inzwischen gelöscht: sonst leere Übersicht ohne sichtbaren Filter
   return CHFC!=="alle" || !!CHFL; }
-function chFiltList(){ return CH.list.filter(function(c){ return !chDelHid(c) && chCapOk(c, CHFC) && chListOk(c, CHFL); })
+function chFiltList(){ return CH.list.filter(function(c){ return !chDelHid(c) && !anRq(c) && chCapOk(c, CHFC) && chListOk(c, CHFL); })
   .sort(function(a, b){ return ((b.last||{}).at || b.at || 0) - ((a.last||{}).at || a.at || 0); }); }
 // Filter zurücksetzen (Reiter „Chats“ erneut antippen, Seite neu öffnen)
 function chFiltReset(){ CHFC = "alle"; CHFL = ""; }
@@ -19554,7 +19594,7 @@ function chFiltBarHTML(){ var nm = chFlName();
   return "<div class=\"chf-bar\"><div class=\"chf-caps\" role=\"group\" aria-label=\"Chats filtern\">"+first+CHF_CAPS.slice(1).map(function(x){ return cap(x[0], x[1]); }).join("")+"</div>"+
     "<button type=\"button\" class=\"chf-btn"+(CHFL ? " on" : "")+"\" data-act=\"chfmenu\" aria-haspopup=\"menu\" aria-label=\"Nach Favoriten oder Freundesgruppen filtern\">"+CHFICO+"</button></div>"; }
 function chFiltMenuHTML(){ var me = chMe(); if(!me) return "";
-  var cnt = function(l){ return CH.list.filter(function(c){ return !chDelHid(c) && chListOk(c, l); }).length; };
+  var cnt = function(l){ return CH.list.filter(function(c){ return !chDelHid(c) && !anRq(c) && chListOk(c, l); }).length; };
   var it = function(l, icn, t, fill){ var on = CHFL===l;
     return "<button type=\"button\" class=\"cfl-it\" data-act=\"chflist\" data-v=\""+esc(l)+"\" role=\"menuitemradio\" aria-checked=\""+on+"\"><span class=\"ai\">"+(fill ? icf(icn) : ic(icn))+"</span><span class=\"chf-t\">"+esc(t)+"</span>"+
       (on ? "<em class=\"chf-ok\">"+ic("ok")+"</em>" : l ? "<em class=\"chf-n\">"+cnt(l)+"</em>" : "")+"</button>"; };
@@ -19615,10 +19655,10 @@ function chkMenu(btn){ if(!chOpen || chNewOn) return; var was = $("jpMenu"), sam
   var m = $("jpMenu"); if(m) m.setAttribute("aria-label", "Optionen für diesen Chat"); }
 function chkAct(a){ var cid = chOpen; if(!cid) return; var c = CH.byId[cid];
   if(a==="chksearch"){ chsStart(); return; }
-  if(a==="chkmute"){ chMuteSet(c, null, function(){}); toast(chMuted(c) ? "Stumm geschaltet" : "Ton wieder an", false); return; }
+  if(a==="chkmute"){ chMuteSet(c || {id:cid}); return; }
   if(a==="chkprof"){ pfoOpen(chPartner(cid)); return; }
   if(a==="chkinfo"){ chiOpen(); return; }
-  if(a==="chkfav"){ chFavSet(cid, !chFav(c || {})); return; }
+  if(a==="chkfav"){ chFavSet(cid, !chFav(c || {id:cid})); return; }
   if(a==="chksel"){ chSelStart(null, "alle"); return; }
   if(a==="chkadd"){ chkAddOpen(); return; } }
 /* „Zu Reise hinzufügen“: Bereich von unten mit den eigenen Reisen; Tipp → bekannter Bereich „Reise teilen“ (cxTripAsk) mit vorgewählter Einladung
@@ -33016,7 +33056,9 @@ function kbAway(el){ var a = document.activeElement; if(a && el && el.contains(a
    unten über die volle Breite, das × allein oben rechts. shHead liefert die Aktion als .sh-foot direkt hinter dem Kopf;
    hier wandert sie ans Ende desselben Bereichs (bleibt im selben Formular → Absenden geht weiter) und klebt dort unten. */
 function footPlace(){ var L = document.querySelectorAll(".sh-foot"); for(var i = 0; i < L.length; i++){ var f = L[i], n = f.nextElementSibling;
-  if(n && !n.classList.contains("sh-foot") && f.parentNode) f.parentNode.appendChild(f); } }
+  if(n && !n.classList.contains("sh-foot") && f.parentNode) f.parentNode.appendChild(f);
+  // Klasse statt „:has(> .sh-foot) > *“ (app.css): ein * hinter :has() ließ den Browser bei JEDER Änderung alle Elemente der Seite neu gestalten
+  var k = f.parentNode; if(k && k.classList && !k.classList.contains("shf")) k.classList.add("shf"); } }
 new MutationObserver(footPlace).observe(document.documentElement, {childList:true, subtree:true});
 /* Kopf nahtlos (08.12.2026, Entwurf A): erst beim Scrollen bekommt der Kopf weiches Glas (.hd-scr) */
 document.addEventListener("scroll", function(e){
@@ -42417,7 +42459,7 @@ function messText(e){
 }
 function messShare(list){
   var tx = list.map(messText).join("\n\n")+"\n\n"+JSON.stringify(list);
-  if(navigator.share) navigator.share({title:"Jovamo Messung", text:tx}).catch(function(){});
+  if(navigator.share) navigator.share({title:"Yovamo Messung", text:tx}).catch(function(){});
   else messCopy(tx);
 }
 function messCopy(tx){

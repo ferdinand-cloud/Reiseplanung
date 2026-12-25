@@ -1,6 +1,6 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1227** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1243** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
 ## Wartet auf deine Entscheidung (4)
 
@@ -9,7 +9,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Codequalität und Leistung analysieren](wartet-auf-dich/2026-12-19-code-analyse.md) – welche Funde zuerst angegangen werden (Vorschlag Paket 1 „Schnell und billig“) · Vorschläge in docs/analyse-2026-12-19/0-gesamtbericht.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFT6ZuJYVTKvYfo753C5qVV8))
 - [Fotos zur Einmalansicht im Chat](wartet-auf-dich/2026-12-25-einmalansicht-fotos.md) – Regeln Firestore (30) + Storage (7) veröffentlichen (vorher lassen sich keine Einmal-Fotos senden) · Vorschläge in der Entscheidungskarte im Thread · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?overviewTab=parasol&parasolOver=cmsg_01GME3cZcV3f7wrHLAnvkHqFCc9EjWkdkuHnc6yGV8bX44))
 
-## Zu testen am iPhone (150)
+## Zu testen am iPhone (152)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
@@ -157,20 +157,20 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Entdecken mit 200 Yovamo-Empfehlungen füllen](zu-testen/2026-12-24-entdecken-yovamo-empfehlungen.md) – Entdecken › Inspiration durchscrollen (221 Yovamo-Empfehlungen mit Foto, „Offiziell · Stadt“, lädt ab 100 nach), Profil @yovamo zeigt „Offiziell“ · v1221 (iPhone-App: Zweig iphone/entdecken-yovamo, wartet auf Mac-Kapazität bei GitHub)
 - [Push-Mitteilungen in der iPhone-App bauen](zu-testen/2026-12-24-push-iphone.md) – Push am iPhone (TestFlight-Build ab 1002 oder Xcode-Bau von main e57d61a0e) – App öffnen, Mitteilungen erlauben; dann von der Web-App oder einem anderen Konto eine Chat-Nachricht schicken, während die iPhone-App geschlossen ist → Mitteilung mit Name und Text, Tipp öffnet den Chat. Herz/Kommentar → Mitteilung, Tipp öffnet die Mitteilungen.
 - [Neuen Rundgang in der iPhone-App bauen](zu-testen/2026-12-24-rundgang-iphone-bauen.md) – iPhone-App › Profil › Einstellungen › Hilfe und Info › „Was kann Yovamo?“: Karten antippen und wischen, einen der drei Wege wählen, „Selbst ausprobieren“ und zurück, am Ende „Beispielreise weiter ansehen“; danach muss die eigene Reise unverändert da sein. Abgemeldet: „Was ist Yovamo?“ im Anmeldefenster · iPhone-App, Zweig iphone/app-rundgang
+- [Neueste Nachricht bei offener Tastatur zeigen](zu-testen/2026-12-25-chat-tastatur-neueste.md) – vorsorgliche Verbesserung, Fehler im Simulator nicht nachgestellt (12 Fälle). iPhone-App: Chat öffnen, ins Nachrichtenfeld tippen – steht die neueste Nachricht direkt über dem Feld? Wenn nicht: Lage merken (ungelesene/„Neue Nachrichten“, aus Mitteilung, schon unten) + Bildschirmfoto · main 0c205c673
 - [Eigener Mitteilungston: Esel „I-A“ (iPhone-App)](zu-testen/2026-12-25-esel-ton.md) – Einstellungen › Mitteilungen › Ton: Esel (Standard), Wal, Drache, Biber, iPhone-Standard, Antippen spielt; Chat-Info › Mitteilungston setzt eigenen Ton je Chat; Push bei geschlossener App klingt danach · TestFlight 1004
+- [Messenger über Nacht prüfen und verbessern](zu-testen/2026-12-25-messenger-nachtpruefung.md) – Messenger auf dem iPhone, zehn Schritte, die nur ein echtes Gerät zeigt · Web v1243, iPhone-App nach Neu-Holen in Xcode
 - [Nachrichteninfo beim Linksziehen in Zweier-Chats](zu-testen/2026-12-25-nachrichteninfo-linksziehen.md) – Im Zweier-Chat eigene Nachricht nach links ziehen öffnet die Nachrichteninfo (wie in Gruppen), Web und iPhone-App · v1222
 - [Push-Mitteilungen wie WhatsApp (iPhone)](zu-testen/2026-12-25-push-wie-whatsapp.md) – Chat-Mitteilung bekommen, App normal öffnen und den Chat lesen → Mitteilung ist aus der Mitteilungszentrale weg, Mitteilungen anderer ungelesener Chats bleiben; Zahl am App-Symbol = ungelesene Chats; Mitteilung lange drücken › Antworten › Senden kommt im Chat an, ohne dass die App aufgeht · nächster TestFlight-Build
 - [Tipp-Anzeige mit drei Punkten im Chat](zu-testen/2026-12-25-tipp-anzeige.md) – iPhone-App – schreibt jemand im Chat, steht unten eine Blase mit drei hüpfenden Punkten (Web hatte sie schon) · iPhone-App nach Neu-Holen in Xcode
 
-## In Arbeit (7)
+## In Arbeit (5)
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
 - [iPhone-App auf dem Mac bauen und prüfen](in-arbeit/2026-12-13-mac-bauen-pruefen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVW2DNBzX3sB3UjQH5BpQPa))
 - [Native iPhone-App aufbauen](in-arbeit/2026-12-13-native-iphone-app.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF989DzAEc1ZsqAXmiKKZXvd))
 - [Chat-Scrollen flüssig mit 120 Hz (iPhone-App)](in-arbeit/2026-12-20-chat-scrollen-120hz.md) – entschieden: 20.12.2026 – erst messen (Instruments am Mac), dann gezielt beheben · Thread: Chat-Scrollen flüssig mit 120 Hz
 - [Automatische Titelbilder für Reisen ohne Foto](in-arbeit/2026-12-21-automatische-titelbilder.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFF1gQTvMGKkCmkr9xt6za1s)
-- [Neueste Nachricht bei offener Tastatur zeigen](in-arbeit/2026-12-25-chat-tastatur-neueste.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?overviewTab=parasol&parasolOver=cmsg_01GME3cZcV3f7wrHLAnvkHqFHkkFMP8Wjr1vX4SvNBovor))
-- [Messenger über Nacht prüfen und verbessern](in-arbeit/2026-12-25-messenger-nachtpruefung.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?overviewTab=parasol&parasolOver=cmsg_01GME3cZcV3f7wrHLAnvkHqFJr5w9pNTMBSg1FLgq9wB8g)
 
 ## Als Nächstes (0, in dieser Reihenfolge)
 

@@ -415,6 +415,34 @@ final class ChatAblaufTests: XCTestCase {
         XCTAssertLessThanOrEqual(eingabe.frame.maxY, app.keyboards.firstMatch.frame.minY + 1, "Tastatur verdeckt das Eingabefeld")
     }
 
+    /// Langer Verlauf (LazyVStack schätzt Höhen): Tastatur auf → die neueste Nachricht steht über dem Feld, nicht
+    /// „etwas weiter oben“ dahinter (Ferdinand 25.12.2026, ChatTastaturAnker); auch beim zweiten Öffnen der Tastatur
+    @MainActor func testTastaturLangerVerlaufZeigtNeueste() {
+        app = XCUIApplication()
+        app.launchArguments = ["-vorschau", "chat-lang"]
+        app.launch()
+        XCTAssertTrue(app.navigationBars["Chats"].waitForExistence(timeout: 10), "Chat-Übersicht erscheint nicht")
+        zeile("Ludwig").tap()
+        XCTAssertTrue(eingabe.waitForExistence(timeout: 10), "Chat mit langem Verlauf öffnet nicht")
+        let letzte = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Lang 549:'")).firstMatch
+        XCTAssertTrue(letzte.waitForExistence(timeout: 5), "letzte Nachricht fehlt")
+        sleep(1)
+        for runde in 1...2 {
+            eingabe.tap()
+            XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 4), "Tastatur erscheint nicht (\(runde))")
+            sleep(1)
+            bild("tastatur-lang-\(runde)")
+            XCTAssertTrue(letzte.exists && letzte.isHittable, "neueste Nachricht nach dem Öffnen der Tastatur nicht sichtbar (\(runde))")
+            XCTAssertLessThanOrEqual(letzte.frame.maxY, eingabe.frame.minY + 1, "neueste Nachricht liegt hinter dem Feld (\(runde))")
+            XCTAssertGreaterThan(letzte.frame.maxY, eingabe.frame.minY - 60, "Verlauf steht über der Eingabe zu weit oben (\(runde))")
+            // Tastatur zu (Tipp in den Verlauf), dann zweite Runde
+            letzte.tap()
+            let weg = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: app.keyboards.firstMatch)
+            wait(for: [weg], timeout: 4)
+            sleep(1)
+        }
+    }
+
     /// Tipp in den Verlauf oberhalb der Tastatur schließt sie wie bei WhatsApp (Ferdinand 19.12.2026)
     @MainActor func testTippInVerlaufSchliesstTastatur() {
         starten()
