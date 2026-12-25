@@ -110,11 +110,13 @@ extension ChatTeilen {
 
     public static func reiseLetzte(_ name: String) -> String { "Reise · " + name }
 
-    /// Weiterleiten (`chFwdTo`): Text, Ort, Foto und Tag gehen als neue Nachricht mit `fwd: true`; nil = für diese Art nicht
-    /// vorgesehen (Alben, Abstimmungen, Sprachnachrichten, Reisen, Kontakte, PDFs wie im Web). `ort` = Zeile `last.place`.
+    /// Weiterleiten (`chFwdTo`): Text, Ort, Foto, Tag, Kontakt und Reise „Nur ansehen“ gehen als neue Nachricht mit
+    /// `fwd: true`; nil = so nicht weiterleitbar: Abstimmungen, Sprachnachrichten, Reise-Einladungen (gelten der eingeladenen
+    /// Person) sowie Alben und PDFs, deren Dateien erst in den Ziel-Chat kopiert werden (`ChatLoeschen.weiterleitbar`).
+    /// `ort` = Zeile `last.place`.
     public static func weiterleitung(_ m: ChatNachricht) -> (nachricht: [String: Any], ort: String)? {
         if !m.album.isEmpty || m.umfrage != nil || m.sprache != nil || m.bild != nil
-            || m.reise != nil || m.kontakt != nil || m.dokument != nil || m.system != nil { return nil }
+            || m.dokument != nil || m.system != nil || m.geloescht || m.einmal != nil { return nil }
         var n: [String: Any] = ["t": m.text, "fwd": true]
         var ort = ""
         if let f = m.foto, let roh = m.fotoRoh {
@@ -132,8 +134,49 @@ extension ChatTeilen {
             n["day"] = foundation(roh)
             ort = tagLetzte(t)
         }
+        if let k = m.kontakt {
+            n["ct"] = ["u": k.uid, "n": k.name]
+            ort = kontaktLetzte(k.name)
+        }
+        if let r = m.reise {
+            guard r.rolle == "view", let roh = m.reiseRoh else { return nil }
+            n["trip"] = foundation(roh)
+            ort = reiseLetzte(r.name)
+        }
         if ort.isEmpty && m.text.isEmpty { return nil }
         return (n, ort)
+    }
+
+    /// höchstens so viele Chats auf einmal (Web `CHFWMAX`)
+    public static let weiterleitenMax = 10
+
+    /// Ziele für „Weiterleiten an“ (Web `chFwdZiele`): Chats neueste zuerst (ohne Anfragen und Gesperrte), dann Freunde ohne Chat
+    /// nach Name. `suche` trifft den Namen, bei Gruppen auch die Mitglieder.
+    public static func weiterleitZiele(chats: [Chat], freunde: [String], ich: String, suche: String,
+                                       gesperrt: (String) -> Bool, anfrage: (Chat) -> Bool,
+                                       titel: (Chat) -> String, name: (String) -> String) -> (chats: [Chat], freunde: [String]) {
+        var da = Set<String>()
+        var C: [Chat] = []
+        for c in chats.sorted(by: { $0.at != $1.at ? $0.at > $1.at : $0.id < $1.id }) {
+            da.insert(c.id)
+            if !c.gruppe {
+                let u = c.partner(ich: ich)
+                if u.isEmpty || gesperrt(u) { continue }
+            }
+            if anfrage(c) { continue }
+            if ChatLogik.passt(titel(c), suche: suche)
+                || (c.gruppe && c.mitglieder.contains { $0 != ich && ChatLogik.passt(name($0), suche: suche) }) { C.append(c) }
+        }
+        let F = freunde.filter { !da.contains(ChatKennung.zweier(ich, $0)) && !gesperrt($0) && ChatLogik.passt(name($0), suche: suche) }
+            .sorted { name($0).localizedCaseInsensitiveCompare(name($1)) == .orderedAscending }
+        return (C, F)
+    }
+
+    /// Meldung nach dem Weiterleiten (Web `chFwdGo`)
+    public static func weiterleitMeldung(nachrichten n: Int, ziele: [String], fehler: [String]) -> String {
+        if fehler.count == ziele.count { return "Weiterleiten fehlgeschlagen" }
+        if !fehler.isEmpty { return "Nicht weitergeleitet an " + fehler.joined(separator: ", ") }
+        return (n == 1 ? "An " : "\(n) Nachrichten an ") + (ziele.count == 1 ? ziele[0] : "\(ziele.count) Chats") + " weitergeleitet"
     }
 
     /// Zeile `last.place` für einen geteilten Tag (chLastPl: „Gruppe · Name“ oder „Tag n · Reise“)

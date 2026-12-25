@@ -30,7 +30,7 @@ final class ChatModell {
     var hinweis: String?
     /// Geladener Verlauf je Chat (für die Nachrichtensuche der Übersicht)
     var geladen: [String: [ChatNachricht]] = [:]
-    /// nicht gesendete Texte/Sprachnachrichten je Chat (bis zum Beenden der App, wie CHFAIL der Web-App)
+    /// nicht gesendete Nachrichten je Chat (CHFAIL der Web-App); dazu auf dem Gerät, übersteht einen Neustart (ChatNichtGesendet.swift)
     var fehlgeschlagen: [String: [GespraechModell.Fehlgeschlagen]] = [:]
     /// Entwürfe je Chat (nur auf dem Gerät, ChatGesten.swift)
     var entwuerfe: [String: ChatEntwurf] = [:]
@@ -38,15 +38,6 @@ final class ChatModell {
     /// Chat der laufenden Sprachnachricht verlässt (mit @ObservationIgnored kam sie nie, Ferdinand 16.12.2026)
     var offenerChat: String?
 
-    /// Durchsuchbarer Text einer Nachricht (chsText): Text, Ort, Abstimmung mit Antworten, Dokument
-    static func suchText(_ m: ChatNachricht) -> String {
-        if m.system != nil { return "" }
-        var t = [m.text]
-        if let o = m.ort { t.append(o.name) }
-        if let u = m.umfrage { t.append(u.frage + " · " + u.antworten.map(\.text).joined(separator: " ")) }
-        if let d = m.dokument { t.append(d.name) }
-        return t.filter { !$0.isEmpty }.joined(separator: " · ")
-    }
     @ObservationIgnored var abgeglichen: [String: String] = [:]
     private(set) var laedt = true
     /// eigene Lesestellen einmal geladen: erst dann sind „ungelesen“ und die Linie „Neue Nachrichten“ verlässlich (Kaltstart über Mitteilung)
@@ -70,6 +61,7 @@ final class ChatModell {
             stoppen(ganz: !ich.isEmpty)
             ich = uid
             entwuerfe = ChatEntwurf.alle(ich: uid)
+            nichtGesendetLaden()
         }
         laedt = chats.isEmpty
         // Postausgang dieses Kontos (nach einem Kontowechsel; beim Start stößt ihn ChatHinweisSchicht an)
@@ -170,8 +162,10 @@ final class ChatModell {
         // nichts vom alten Konto stehen lassen (Verlauf, Suche, Entwürfe, nicht Gesendetes; Nachtprüfung 25.12.2026)
         lokal = [:]
         geladen = [:]
+        ChatSuchBestand.shared.leeren()
         entwuerfe = [:]
         fehlgeschlagen = [:]
+        umfrageEntwuerfe = [:]
         angenommen = []
         abgeglichen = [:]
         offenerChat = nil
@@ -188,9 +182,33 @@ final class ChatModell {
         ChatEinstellung.zusammen(neu: lokal[c.id] ?? einstellungen[c.id], alt: c.altEinstellung)
     }
 
+    /// Mitglieder, die ich in dieser Gruppe mit @ erwähnen kann (nicht ich, keine Blockierten und gelöschten Konten; Web `erwLeute`)
+    func erwaehnbar(_ c: Chat?) -> [ChatErwaehnung.Person] {
+        guard let c, c.gruppe else { return [] }
+        return c.mitglieder.filter { $0 != ich && !Sicherheit.shared.istBlockiert($0) && personen.personen[$0]?.geloescht != true }
+            .map { ChatErwaehnung.Person(uid: $0, name: name($0)) }
+    }
+    /// Wen nennt dieser Text mit „@Name“? (uid → Name)
+    func erwaehnungen(_ cid: String, text: String) -> [String: String] {
+        text.contains("@") ? ChatErwaehnung.finden(text, leute: erwaehnbar(chat(cid))) : [:]
+    }
+
+    /// Chat, wie ich ihn in der Übersicht sehe: ohne meine nur für mich gelöschte letzte Nachricht, in Gruppen ohne Blockierte
+    func sicht(_ c: Chat) -> Chat {
+        let b = c.gruppe ? Sicherheit.shared.blockiert : []
+        return ChatLogik.sicht(c, einstellung: einstellung(c), blockiert: b, geladen: ChatLogik.letzteBlockiert(c, b) ? geladen[c.id] ?? [] : [],
+                               ich: ich, name: name)
+    }
+
+    /// angefangene Abstimmung je Chat: bleibt nach dem Wegwischen stehen, bis sie gesendet ist (Ferdinand 25.12.2026, Web CHPOLL)
+    @ObservationIgnored var umfrageEntwuerfe: [String: UmfrageEntwurf] = [:]
+
     /// ungelesen oder von Hand „als ungelesen“ markiert (`unr`)
     func ungelesen(_ c: Chat) -> Bool {
-        ChatLogik.ungelesen(c, ich: ich, chread: gelesen[c.id] ?? 0) || einstellung(c).ungelesenMarkiert
+        if einstellung(c).ungelesenMarkiert { return true }
+        // zuletzt schrieb ein Blockierter: nur ungelesen, wenn auch andere geschrieben haben (Web chUnread, 25.12.2026)
+        if ChatLogik.letzteBlockiert(c, Sicherheit.shared.blockiert) { return UngelesenZahl.shared.zahl(c, modell: self) > 0 }
+        return ChatLogik.ungelesen(c, ich: ich, chread: gelesen[c.id] ?? 0)
     }
 
     /// Zahl am Reiter „Chats“ (chBadge): ungelesene Chats ohne archivierte und gelöschte

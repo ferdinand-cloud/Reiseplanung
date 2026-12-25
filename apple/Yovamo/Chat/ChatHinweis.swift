@@ -4,7 +4,7 @@ import YovamoKern
 /// Hinweis bei neuer Chat-Nachricht in der App (Web 08c-chat-hinweis.js, Entwurf A): Glas-Banner oben mit Profilbild,
 /// Name, „jetzt“ und bis zu zwei Zeilen Text. Antippen = Chat öffnen · nach oben wischen = weg · nach unten ziehen =
 /// aufklappen mit Antwortfeld (Schnellantwort). Zugeklappt nach 5 s weg, aufgeklappt nach 20 s ohne Eingabe.
-/// Kein Hinweis für stumme Chats und den gerade offenen Chat. Ersetzt keine Push-Mitteilungen (kommen mit dem Apple-Konto).
+/// Kein Hinweis für stumme (außer ich werde mit @ erwähnt) und archivierte Chats, Blockierte in Gruppen und den gerade offenen Chat. Ersetzt keine Push-Mitteilungen (kommen mit dem Apple-Konto).
 @Observable
 final class ChatHinweis {
     static let shared = ChatHinweis()
@@ -46,7 +46,9 @@ final class ChatHinweis {
             let alt = gezeigt[c.id] ?? 0
             gezeigt[c.id] = max(alt, l.at)
             if erster || l.at <= alt || self.alt(l.at) || l.von == modell.ich || l.von.isEmpty { continue }
-            if modell.offenerChat == c.id || modell.einstellung(c).stumm == true { continue }
+            let ein = modell.einstellung(c)
+            if modell.offenerChat == c.id || ein.archiviert || (ein.stumm == true && !ChatErwaehnung.neu(c, ich: modell.ich)) { continue }
+            if c.gruppe && Sicherheit.shared.istBlockiert(l.von) { continue }
             if !MitteilungsArt.an("chat") { continue }   // Fotos/Profil-Thread: Einstellungen › Mitteilungen › Chat aus (Web ntOn("chat"))
             let text = l.text.isEmpty ? (l.foto ? (l.ort.isEmpty ? "Foto" : l.ort.contains("Foto") ? l.ort : "Foto · \(l.ort)") : (l.ort.isEmpty ? "Neue Nachricht" : l.ort)) : l.text
             let e = Eintrag(cid: c.id, von: l.von, text: text, at: l.at)
@@ -62,7 +64,9 @@ final class ChatHinweis {
         let alt = gezeigtEv[c.id] ?? 0
         gezeigtEv[c.id] = max(alt, e.at)
         if erster || e.at <= alt || self.alt(e.at) || !e.fuerMich(modell.ich) { return }
-        if modell.offenerChat == c.id || modell.einstellung(c).stumm == true || !MitteilungsArt.an("chat") { return }
+        let ein = modell.einstellung(c)
+        if modell.offenerChat == c.id || ein.archiviert || ein.stumm == true || !MitteilungsArt.an("chat") { return }
+        if c.gruppe && Sicherheit.shared.istBlockiert(e.von) { return }
         let h = Eintrag(cid: c.id, von: e.von, text: e.text, at: e.at, ereignis: true)
         withAnimation(.spring(duration: 0.4, bounce: 0.15)) {
             if aufgeklappt, aktuell != nil { oben = h } else { aktuell = h; aufgeklappt = false }

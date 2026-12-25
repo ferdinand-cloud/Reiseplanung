@@ -55,8 +55,10 @@ public enum ChatSenden {
     }
 
     /// Textnachricht `{from, t, at, re?}`
-    public static func textNachricht(von: String, text: String, at: Int64, antwortAuf: ChatNachricht? = nil) -> [String: Any] {
+    public static func textNachricht(von: String, text: String, at: Int64, antwortAuf: ChatNachricht? = nil,
+                                     erwaehnt: [String: String] = [:]) -> [String: Any] {
         var m: [String: Any] = ["from": von, "t": text, "at": at]
+        if !erwaehnt.isEmpty { m["mn"] = erwaehnt }
         if let a = antwortAuf { m["re"] = zitat(a) }
         return m
     }
@@ -65,10 +67,12 @@ public enum ChatSenden {
     /// Zweier-Chat zusätzlich `members` (sortiert) und `names` – Gruppen nie (`chDocSet`). Nie `read` (Regeln 10).
     public static func chatFelder(cid: String, ich: String, meinName: String, partner: String, partnerName: String,
                                   at: Int64, letzteText: String, ort: String = "", foto: Bool = false,
-                                  sprache: Bool = false) -> [String: Any] {
+                                  sprache: Bool = false, erwaehnt: [String: String] = [:]) -> [String: Any] {
         var last: [String: Any] = ["t": String(letzteText.prefix(vorschauMax)), "from": ich, "at": at, "place": ort, "ph": foto]
         if sprache { last["vo"] = true }
         var o: [String: Any] = ["at": at, "last": last, "typ": [ich: 0]]
+        // mit @ Erwähnte: Mitteilung auch bei stummer Gruppe, „@“ in der Übersicht (25.12.2026)
+        if !erwaehnt.isEmpty { o["mnt"] = erwaehnt.mapValues { _ in at } }
         if !ChatKennung.istGruppe(cid) && !partner.isEmpty {
             o["members"] = [ich, partner].sorted()
             o["names"] = [ich: meinName, partner: partnerName]

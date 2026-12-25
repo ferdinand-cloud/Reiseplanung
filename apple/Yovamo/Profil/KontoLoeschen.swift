@@ -112,11 +112,13 @@ struct KontoLoeschenBereich: View {
         feld = false
         meldung = nil
         arbeitet = true
+        Online.shared.gesperrt = Auth.auth().currentUser?.uid
         do {
             try await KontoLoeschenDienst.loeschen(passwort: passwort)
             arbeitet = false
             fertig()
         } catch {
+            Online.shared.gesperrt = nil
             arbeitet = false
             meldung = error.localizedDescription
         }
