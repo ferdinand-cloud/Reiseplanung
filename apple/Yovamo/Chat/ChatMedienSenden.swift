@@ -245,12 +245,13 @@ extension GespraechModell {
         if Beispielschutz.an { setzeText(Beispielschutz.text); return false }
         guard !ich.isEmpty else { return false }
         if let f = ChatTeilen.dokumentFehler(name: name, typ: "application/pdf", groesse: daten.count) { setzeText(f); return false }
-        let at = ChatLogik.jetztMs()
-        let id = ChatTeilen.dokumentId(jetzt: at)
+        let id = ChatTeilen.dokumentId(jetzt: ChatLogik.jetztMs())
         var oben = false
         do {
             try await Self.hochladen("chats/\(cid)/docs/\(id)", daten, typ: "application/pdf", ich: ich)
             oben = true
+            // Zeit erst jetzt: sonst rutschte das PDF bei langsamem Netz über inzwischen geschriebene Nachrichten und galt als gelesen
+            let at = ChatLogik.jetztMs()
             var m = ChatTeilen.dokument(id: id, name: name, groesse: daten.count)
             m["from"] = ich; m["at"] = at
             let b = Firestore.firestore().batch()
@@ -268,13 +269,14 @@ extension GespraechModell {
     }
 
     /// Sprachnachricht senden (AAC-Datei aus der Aufnahme)
-    func spracheSenden(datei: URL, dauer: Double, welle: String, antwortAuf: ChatNachricht?, ich: String,
+    /// `kennung` = Nachrichten-ID der wartenden Blase (`Fehlgeschlagen.id`)
+    func spracheSenden(kennung: String, datei: URL, dauer: Double, welle: String, antwortAuf: ChatNachricht?, ich: String,
                        meinName: String, partner: String, partnerName: String) async -> Bool {
         if Beispielschutz.an { setzeText(Beispielschutz.text); return false }
         guard !ich.isEmpty, let daten = try? Data(contentsOf: datei), !daten.isEmpty else { return false }
         guard daten.count < 6_000_000 else { setzeText("Die Sprachnachricht ist zu groß"); return false }
         let msgs = Firestore.firestore().collection("chats").document(cid).collection("msgs")
-        let ref = msgs.document()
+        let ref = msgs.document(kennung)
         let id = ref.documentID
         var oben = false
         do {
@@ -310,11 +312,19 @@ final class SprachAufnahme {
     private(set) var dauer: TimeInterval = 0
     private(set) var pegel: [Double] = []
     private(set) var fehler: String?
+    /// nach 2 Minuten von selbst beendet: der Chat schickt sie dann ab (Web: „Höchstens 2 Minuten – gesendet“)
+    private(set) var vonSelbstBeendet = 0
+    @ObservationIgnored private var startet = false
+    @ObservationIgnored private var abgebrochen = false
     @ObservationIgnored private var recorder: AVAudioRecorder?
     @ObservationIgnored private var takt: Timer?
     @ObservationIgnored private var datei: URL?
 
     func starten() async {
+        guard !laeuft, !startet else { return }
+        startet = true
+        abgebrochen = false
+        defer { startet = false }
         fehler = nil
         guard await AVAudioApplication.requestRecordPermission() else {
             fehler = "Kein Zugriff aufs Mikrofon. Erlauben in Einstellungen › Yovamo."
@@ -324,6 +334,8 @@ final class SprachAufnahme {
         do {
             // nicht auf dem Hauptthread (Xcode „AVAudioSession Hang Risk“, TonSitzung.swift)
             try await TonSitzung.aktivieren(.playAndRecord, modus: .spokenAudio, optionen: [.defaultToSpeaker])
+            // Chat inzwischen verlassen: keine Aufnahme im Hintergrund beginnen
+            if abgebrochen { TonSitzung.beenden(); return }
             let url = FileManager.default.temporaryDirectory.appendingPathComponent("sprache-\(UUID().uuidString).m4a")
             let r = try AVAudioRecorder(url: url, settings: [
                 AVFormatIDKey: kAudioFormatMPEG4AAC,
@@ -350,7 +362,13 @@ final class SprachAufnahme {
 
     private func messen() {
         guard let r = recorder else { return }
-        if !r.isRecording { laeuft = false; takt?.invalidate(); return }
+        if !r.isRecording {
+            // 2 Minuten voll: abschicken wie die Web-App (vorher war die Aufnahme weg). Unterbrochen (Anruf): die Leiste bleibt
+            // stehen, Senden oder Verwerfen entscheidet die Person
+            takt?.invalidate()
+            if dauer >= Self.maxDauer - 1 { vonSelbstBeendet += 1 }
+            return
+        }
         r.updateMeters()
         dauer = r.currentTime
         pegel.append(pow(10, Double(r.averagePower(forChannel: 0)) / 20))
@@ -360,6 +378,10 @@ final class SprachAufnahme {
     func beenden(behalten: Bool) -> (datei: URL, dauer: Double, welle: String)? {
         takt?.invalidate()
         takt = nil
+        abgebrochen = true
+        // ohne laufende Aufnahme nichts anfassen: `beenden` kommt bei jedem Verlassen des Chats und hielt sonst die
+        // weiterlaufende Sprachnachricht an
+        guard recorder != nil || datei != nil else { return nil }
         let d = recorder?.currentTime ?? dauer
         recorder?.stop()
         recorder = nil

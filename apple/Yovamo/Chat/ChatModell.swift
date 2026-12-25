@@ -30,6 +30,8 @@ final class ChatModell {
     var hinweis: String?
     /// Geladener Verlauf je Chat (für die Nachrichtensuche der Übersicht)
     var geladen: [String: [ChatNachricht]] = [:]
+    /// nicht gesendete Texte/Sprachnachrichten je Chat (bis zum Beenden der App, wie CHFAIL der Web-App)
+    var fehlgeschlagen: [String: [GespraechModell.Fehlgeschlagen]] = [:]
     /// Entwürfe je Chat (nur auf dem Gerät, ChatGesten.swift)
     var entwuerfe: [String: ChatEntwurf] = [:]
     /// gerade offener Chat (kein Hinweis-Banner für ihn). Beobachtet: die Sprachleiste oben erscheint, sobald man den
@@ -47,6 +49,8 @@ final class ChatModell {
     }
     @ObservationIgnored var abgeglichen: [String: String] = [:]
     private(set) var laedt = true
+    /// eigene Lesestellen einmal geladen: erst dann sind „ungelesen“ und die Linie „Neue Nachrichten“ verlässlich (Kaltstart über Mitteilung)
+    private(set) var gelesenDa = false
     private(set) var fehler: String?
     let personen = ChatPersonen()
     private(set) var ich = ""
@@ -59,10 +63,12 @@ final class ChatModell {
 
     func starten(uid: String) {
         guard FirebaseStart.an, uid != ich || horcher.isEmpty else { return }
-        stoppen()
+        stoppen(ganz: uid != ich && !ich.isEmpty)
         ich = uid
         entwuerfe = ChatEntwurf.alle(ich: uid)
         laedt = true
+        // Postausgang dieses Kontos (nach einem Kontowechsel; beim Start stößt ihn ChatHinweisSchicht an)
+        ChatPostausgangLauf.shared.abarbeiten()
         personen.beobachten([uid])
         horcher.append(db.collection("chats").whereField("members", arrayContains: uid).addSnapshotListener { [weak self] s, f in
             MainActor.assumeIsolated { self?.chatsGeladen(s, f) }
@@ -74,6 +80,7 @@ final class ChatModell {
                     let at = Self.ms(v)
                     if at > (self.gelesen[k] ?? 0) { self.gelesen[k] = at }
                 }
+                if !self.gelesenDa { self.gelesenDa = true }
             }
         })
         horcher.append(db.collection("chcfg").document(uid).collection("c").addSnapshotListener { [weak self] s, _ in
@@ -91,6 +98,9 @@ final class ChatModell {
         laedt = false
         if let f {
             fehler = "Chats konnten nicht geladen werden (\((f as NSError).code))."
+            // Horcher sind nach einem Fehler tot: freigeben, damit `starten` sie neu setzt
+            horcher.forEach { $0.remove() }
+            horcher = []
             return
         }
         fehler = nil
@@ -120,7 +130,8 @@ final class ChatModell {
         _ = try? await db.collection("chats").whereField("members", arrayContains: ich).getDocuments(source: .server)
     }
 
-    func stoppen() {
+    /// `ganz`: Konto gewechselt oder abgemeldet – auch Verlauf, Entwürfe und nicht Gesendetes verwerfen
+    func stoppen(ganz: Bool = true) {
         horcher.forEach { $0.remove() }
         horcher = []
         ChatHinweis.shared.zuruecksetzen()
@@ -130,7 +141,18 @@ final class ChatModell {
         einstellungen = [:]
         zugestelltGeschrieben = [:]
         gelesenJe = [:]
+        gelesenDa = false
         ich = ""
+        guard ganz else { return }
+        // nichts vom alten Konto stehen lassen (Verlauf, Suche, Entwürfe, nicht Gesendetes; Nachtprüfung 25.12.2026)
+        lokal = [:]
+        geladen = [:]
+        entwuerfe = [:]
+        fehlgeschlagen = [:]
+        angenommen = []
+        abgeglichen = [:]
+        offenerChat = nil
+        SprachSpieler.shared.stopp()
     }
 
     // MARK: Abfragen

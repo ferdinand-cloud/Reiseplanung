@@ -121,6 +121,10 @@ final class GespraechModell {
                 }
                 self.laedt = false
                 if let f {
+                    // ein Horcher ist nach einem Fehler tot: freigeben, damit `starten` ihn neu setzen kann
+                    self.horcher?.remove()
+                    self.horcher = nil
+                    self.gelesenJe = [:]
                     self.fehler = "Nachrichten konnten nicht geladen werden (\((f as NSError).code))."
                     return
                 }
@@ -135,7 +139,13 @@ final class GespraechModell {
                     self.gelesenJe[id] = a.type == .removed ? nil : ChatNachricht(id: id, felder: a.document.data())
                 }
                 let neu = docs.map { d in self.gelesenJe[d.documentID] ?? ChatNachricht(id: d.documentID, felder: d.data()) }
-                if neu.count < ChatLogik.seite && self.reserve.isEmpty { self.aeltereMoeglich = false }
+                // nur der Server weiß, ob es ältere gibt – der Zwischenspeicher hält oft nur wenige Nachrichten
+                let ausSpeicher = s?.metadata.isFromCache ?? true
+                if !ausSpeicher && neu.count < ChatLogik.seite && self.reserve.isEmpty { self.aeltereMoeglich = false }
+                // mehr als eine Seite neuer Nachrichten: der alte Verlauf schließt nicht an → Lücke füllen
+                if !ausSpeicher, let l = ChatLogik.luecke(alt: self.nachrichten, neu: neu) {
+                    self.lueckeFuellen(nach: l.nach, vor: l.vor, neu: neu)
+                }
                 let zusammen = ChatLogik.zusammenfuehren(alt: self.nachrichten, neu: neu)
                 // angekommene Foto-Nachricht löst ihre wartende Blase ab – ohne Bewegung, an derselben Stelle
                 let erledigt = ChatLogik.angekommen(self.ausstehend.map(\.id), in: neu.map(\.id))
@@ -159,6 +169,31 @@ final class GespraechModell {
                     self.nachrichten = zusammen
                 }
             }
+        }
+    }
+
+    /// Verlaufslücke (mehr als eine Seite neuer Nachrichten seit dem letzten Öffnen): sofort nur das neue Fenster zeigen, das
+    /// Fehlende im Hintergrund in Ablage und Reserve holen. Bis dahin (oder ohne Netz) lädt Hochscrollen lückenlos vom Server.
+    private func lueckeFuellen(nach: Int64, vor: Int64, neu: [ChatNachricht]) {
+        let alt = bekannt.filter { $0.at <= nach }
+        reserve = []
+        aeltereMoeglich = true
+        nachrichten = neu
+        Task { [weak self] in
+            guard let anfrage = self?.msgs.whereField("at", isLessThan: vor).order(by: "at").limit(to: 300) else { return }
+            var ab = nach
+            var dazu: [ChatNachricht] = []
+            for _ in 0..<20 {
+                guard let s = try? await anfrage.start(after: [ab]).getDocuments(source: .server), let self else { return }
+                self.merken(s.documents)
+                dazu += s.documents.map { ChatNachricht(id: $0.documentID, felder: $0.data()) }
+                guard s.documents.count == 300, let l = dazu.last, l.at > ab else { break }
+                ab = l.at
+            }
+            guard let self, let erste = self.nachrichten.first else { return }
+            // inzwischen von Hand hochgescrollt: nur, was davor liegt
+            let ids = Set(self.nachrichten.map(\.id))
+            self.reserve = (alt + dazu).filter { $0.at <= erste.at && !ids.contains($0.id) }
         }
     }
 
@@ -190,7 +225,7 @@ final class GespraechModell {
             let s = try await msgs.order(by: "at").end(before: [erste.at]).limit(toLast: ChatLogik.seite).getDocuments()
             merken(s.documents)
             let alt = s.documents.map { ChatNachricht(id: $0.documentID, felder: $0.data()) }
-            if alt.count < ChatLogik.seite { aeltereMoeglich = false }
+            if alt.count < ChatLogik.seite && !s.metadata.isFromCache { aeltereMoeglich = false }
             let ids = Set(nachrichten.map(\.id))
             let dazu = alt.filter { !ids.contains($0.id) }
             if !dazu.isEmpty { nachrichten = dazu + nachrichten }
@@ -200,11 +235,12 @@ final class GespraechModell {
     }
 
     /// Nachrichten in die dauerhafte Ablage übernehmen (neuester Stand je Nachricht, z. B. Reaktionen, Stimmen);
-    /// gespeichert wird gebündelt nach 1,5 s im Hintergrund
+    /// gespeichert wird gebündelt nach 1,5 s im Hintergrund. Eigene, noch nicht bestätigte Nachrichten NIE ablegen: lehnt der
+    /// Server sie ab, stünde sie sonst für immer nur auf diesem iPhone im Verlauf (Nachtprüfung 25.12.2026)
     private func merken(_ docs: [QueryDocumentSnapshot]) {
         guard !docs.isEmpty else { return }
         var geaendert = false
-        for d in docs where !d.metadata.hasPendingWrites || ablage[d.documentID] == nil {
+        for d in docs where !d.metadata.hasPendingWrites {
             ablage[d.documentID] = ChatAblage.felderSicher(d.data())
             ablageNeu.insert(d.documentID)
             geaendert = true
@@ -294,7 +330,7 @@ final class GespraechModell {
         let ns = error as NSError
         if ns.domain == FirestoreErrorDomain && ns.code == FirestoreErrorCode.Code.permissionDenied.rawValue
             || ns.domain == StorageErrorDomain && ns.code == StorageErrorCode.unauthorized.rawValue {
-            sendeFehler = "\(was) nicht gesendet: keine Berechtigung (Speicher-Regeln noch nicht veröffentlicht?)"
+            sendeFehler = "\(was) nicht gesendet: keine Berechtigung"
         } else {
             sendeFehler = "\(was) nicht gesendet. Bitte erneut versuchen."
         }
@@ -304,14 +340,28 @@ final class GespraechModell {
     /// Kennung der zuletzt mit `sendenRoh` gesendeten Nachricht (Platzhalter merkt sich seine Abstimmung)
     @ObservationIgnored private(set) var zuletztGesendet: String?
 
-    /// Nicht gesendete Texte (CHFAIL der Web-App): bleiben blass mit rotem „!“ im Verlauf, Antippen sendet erneut
+    /// Nicht gesendete Texte und Sprachnachrichten (CHFAIL der Web-App): bleiben blass mit rotem „!“ im Verlauf, Antippen sendet erneut.
+    /// Sprachnachrichten stehen schon während des Hochladens da (`laeuft`), damit sie ohne Netz nicht unsichtbar warten.
     struct Fehlgeschlagen: Identifiable {
-        let id = UUID().uuidString
+        struct Ton { let datei: URL; let dauer: Double; let welle: String }
+        /// bei Sprachnachrichten die Kennung der späteren Nachricht (steht sie im Verlauf, verschwindet diese Blase)
+        var id = UUID().uuidString
         let text: String
         let antwortAuf: ChatNachricht?
         let at: Int64
+        var ton: Ton?
+        var laeuft = false
     }
-    var fehlgeschlagen: [Fehlgeschlagen] = []
+    /// liegt im ChatModell: überlebt das Verlassen des Chats (vorher ging der Text beim Zurückgehen verloren)
+    var fehlgeschlagen: [Fehlgeschlagen] {
+        get { ChatModell.shared.fehlgeschlagen[cid] ?? [] }
+        set { ChatModell.shared.fehlgeschlagen[cid] = newValue.isEmpty ? nil : newValue }
+    }
+    /// noch zu zeigende Blasen (ohne die, deren Nachricht schon im Verlauf steht)
+    var offeneFehlgeschlagene: [Fehlgeschlagen] {
+        let l = fehlgeschlagen
+        return l.isEmpty ? l : l.filter { nachricht($0.id) == nil }
+    }
 
     /// Fotos, die gerade hochladen (WhatsApp-Art, Ferdinand 17.12.2026): stehen sofort mit Ladekreis im Verlauf
     struct Ausstehend: Identifiable {
@@ -406,6 +456,10 @@ extension GespraechModell {
                 guard f != nil else { return }
                 MainActor.assumeIsolated { self?.setzeText("Stimme nicht gespeichert") }
             }
+        // Hinweis für die Person, die gefragt hat (wie Web chVote)
+        if let ev = ChatEreignis.stimme(zu: m, antworten: a, ich: ich, at: ChatLogik.jetztMs()) {
+            chatRef.updateData(["ev": ev])
+        }
     }
 
     /// Beenden darf, wer sie gestellt hat (bei Platzhalter-Abstimmungen alle Mitreisenden)

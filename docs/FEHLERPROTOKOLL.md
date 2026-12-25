@@ -6,6 +6,13 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 25.12.2026 · Messenger-Nachtprüfung iPhone (Auftrag Ferdinand 25.12.2026)
+
+**Meldung:** Systematische Durchsicht von `apple/Yovamo/Chat`, keine Einzelmeldung. Funde aus dem Code; am Gerät noch nicht nachgestellt.
+**Ursachen und Lösungen:** Verlauf: Lücke nach über 100 neuen Nachrichten, Ende aus dem Zwischenspeicher, Ladekreis ohne Ende nach „Chat leeren“, unbestätigte Nachrichten dauerhaft abgelegt, Horcher nach Fehler tot · Springen: Zitat, Foto, Chat-Info und Alle Medien luden nicht nach · Senden: nicht Gesendetes nur bis zum Verlassen des Chats, Sprachnachricht bei Fehler verloren und Senden solange gesperrt, Doppelversand beim HD-Umschalten, Einmal-Foto bei Fehler verloren, angefangener Text von der Bildunterschrift überschrieben, PDF mit Zeit vor dem Hochladen · Ton: Aufnahme nach 2 Minuten verworfen (Web sendet sie), andere Apps blieben nach dem Abspielen stumm, Verlassen des Chats gab die Tonsitzung der laufenden Nachricht frei · Konto: beim Abmelden blieb der Chat-Zustand stehen, Postausgang nicht nach Konto getrennt · Hinweise: Banner für alte Nachrichten beim Start, Banner für den offenen Chat nach Rückkehr aus einem Banner-Chat, keine Meldung bei Abstimmung · Anzeige: Suche der Übersicht fand Gelöschtes, „Neue Nachrichten“ beim Kaltstart falsch, Name weg bei Profilfehler, entfernt aus Gruppe hieß „Dieses Konto wurde gelöscht“, langer Gruppenname, Foto-Vollbild lud endlos.
+**Commit/Version:** Zweig `iphone/chat-nachtpruefung`.
+**Test:** Kern `ChatOeffnenTests` (4 neue), `ChatEreignisTests.stimmeMeldenWieWeb`; Rest von Hand am iPhone.
+
 ## 25.12.2026 · Messenger-Nachtprüfung Web (Auftrag Ferdinand 25.12.2026)
 
 **Meldung:** Systematische Durchsicht des Web-Chats (08*.js), keine Einzelmeldung. Fehler im Code gefunden und mit Test nachgestellt.

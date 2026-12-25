@@ -360,7 +360,8 @@ struct ChatListe: View {
     private func nachrichtTreffer(_ q: String, in chats: [Chat]) -> [Treffer] {
         var L: [Treffer] = []
         for c in chats {
-            for m in modell.geladen[c.id] ?? [] {
+            let e = modell.einstellung(c)
+            for m in modell.geladen[c.id] ?? [] where ChatLogik.sichtbar(m, e) {
                 let t = ChatModell.suchText(m)
                 if !t.isEmpty && ChatLogik.passt(t, suche: q) { L.append(Treffer(chat: c, nachricht: m, text: t)) }
             }
