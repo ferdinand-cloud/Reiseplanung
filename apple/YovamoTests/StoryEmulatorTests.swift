@@ -18,13 +18,30 @@ struct StoryEmulatorTests {
         UIColor.orange.setFill()
         c.fill(CGRect(x: 0, y: 0, width: 40, height: 60))
     }
-    private var db: FirebaseFirestore.Firestore { FirebaseFirestore.Firestore.firestore() }
-    private var datei: FirebaseStorage.Storage { FirebaseStorage.Storage.storage() }
+
+    // Alle Firebase-Aufrufe nonisolated mit lokal angelegten Referenzen (Swift 6: Firebase-Objekte sind nicht Sendable) und nur
+    // mit einfachen Werten als Ergebnis. Standard-Instanzen, die `FirebaseStart.emulatorEinrichten` auf den Emulator stellt.
 
     /// Sicherung: nie gegen ein echtes Projekt
-    private func neuesKonto() async throws -> String {
+    nonisolated private static func neuesKonto() async throws -> String {
         try #require(FirebaseApp.app()?.options.projectID == "demo-rp", "Emulator nicht eingerichtet")
         return try await Auth.auth().createUser(withEmail: "t\(UUID().uuidString.prefix(8))@example.com", password: "geheim123").user.uid
+    }
+
+    nonisolated private static func stories(_ ich: String) async throws -> [String] {
+        let ref = FirebaseFirestore.Firestore.firestore().collection("stories").document(ich).collection("items")
+        return try await ref.getDocuments(source: .server).documents.map(\.documentID)
+    }
+
+    nonisolated private static func verzeichnis(_ ich: String) async throws -> [String] {
+        let ref = FirebaseFirestore.Firestore.firestore().collection("stidx").document(ich)
+        let d = try await ref.getDocument(source: .server).data()
+        return (d?["l"] as? [[String: Any]] ?? []).compactMap { $0["s"] as? String }
+    }
+
+    nonisolated private static func dateiLaden(_ ich: String, _ sid: String) async throws -> Data {
+        let ref = FirebaseStorage.Storage.storage().reference(withPath: "stories/\(ich)/\(sid)")
+        return try await ref.data(maxSize: 1_000_000)
     }
 
     private func auftrag(_ ich: String) -> StoryAuftrag {
@@ -36,26 +53,23 @@ struct StoryEmulatorTests {
         return a
     }
 
-    private func stories(_ ich: String) async throws -> [String] {
-        try await db.collection("stories").document(ich).collection("items").getDocuments(source: .server).documents.map(\.documentID)
-    }
-
-    private func verzeichnis(_ ich: String) async throws -> [String] {
-        let d = try await db.collection("stidx").document(ich).getDocument(source: .server).data()
-        return (d?["l"] as? [[String: Any]] ?? []).compactMap { $0["s"] as? String }
+    /// genau diese eine Story, auch im Verzeichnis
+    private func nurDiese(_ a: StoryAuftrag) async throws {
+        let da = try await Self.stories(a.ich), verz = try await Self.verzeichnis(a.ich)
+        #expect(da == [a.id])
+        #expect(verz == [a.id])
     }
 
     @Test func teilenUndZweiterVersuch() async throws {
-        let ich = try await neuesKonto()
-        let a = auftrag(ich)
-        try await StorySenden.senden(a, jpeg: Self.jpeg) { _ in }
-        #expect(try await stories(ich) == [a.id])
-        #expect(try await verzeichnis(ich) == [a.id])
-        #expect(try await datei.reference(withPath: "stories/\(ich)/\(a.id)").data(maxSize: 1_000_000) == Self.jpeg)
+        let ich = try await Self.neuesKonto()
+        let a = auftrag(ich), jpeg = Self.jpeg
+        try await StorySenden.senden(a, jpeg: jpeg) { _ in }
+        try await nurDiese(a)
+        let geladen = try await Self.dateiLaden(ich, a.id)
+        #expect(geladen == jpeg)
         // Antwort ging verloren: noch einmal mit derselben Kennung
-        try await StorySenden.senden(a, jpeg: Self.jpeg) { _ in }
-        #expect(try await stories(ich) == [a.id])
-        #expect(try await verzeichnis(ich) == [a.id])
+        try await StorySenden.senden(a, jpeg: jpeg) { _ in }
+        try await nurDiese(a)
     }
 
     /// nur die Datei, wie ein Versuch, der danach abbrach. nonisolated wie `StorySenden`; dieselbe Standard-Instanz, die
@@ -69,37 +83,37 @@ struct StoryEmulatorTests {
     }
 
     @Test func dateiSchonObenUndGleichzeitig() async throws {
-        let ich = try await neuesKonto()
+        let ich = try await Self.neuesKonto()
         let a = auftrag(ich)
-        try await Self.dateiHochladen(a, Self.jpeg)
-        async let eins: Void = StorySenden.senden(a, jpeg: Self.jpeg) { _ in }
-        async let zwei: Void = StorySenden.senden(a, jpeg: Self.jpeg) { _ in }
+        let jpeg = Self.jpeg
+        try await Self.dateiHochladen(a, jpeg)
+        async let eins: Void = StorySenden.senden(a, jpeg: jpeg) { _ in }
+        async let zwei: Void = StorySenden.senden(a, jpeg: jpeg) { _ in }
         _ = try await (eins, zwei)
-        #expect(try await stories(ich) == [a.id])
-        #expect(try await verzeichnis(ich) == [a.id])
+        try await nurDiese(a)
     }
 
     @Test func gruppeUndMarkierte() async throws {
-        let ich = try await neuesKonto()
+        let ich = try await Self.neuesKonto()
         var a = auftrag(ich)
         a.stufe = "g"; a.an = ["freund"]; a.engeFreunde = true; a.teilbar = false; a.markiert = [ich, "freund"]
         try await StorySenden.senden(a, jpeg: Self.jpeg) { _ in }
-        #expect(try await stories(ich) == [a.id])
+        try await nurDiese(a)
     }
 
     /// ganzer Weg wie in der App: Auftrag, Hochladen, „Geteilt“
     @Test func hochladenBisGeteilt() async throws {
-        let ich = try await neuesKonto()
+        let ich = try await Self.neuesKonto()
         let h = StoryHochladen(ordner: nil, weg: { try await StorySenden.senden($0, jpeg: $1, fortschritt: $2) })
         let a = auftrag(ich)
         #expect(h.teilen(a, jpeg: Self.jpeg, melden: false))
         for _ in 0..<150 where h.liste[a.id]?.zustand == .laeuft { try await Task.sleep(for: .milliseconds(100)) }
         #expect(h.liste[a.id]?.zustand == .fertig)
-        #expect(try await stories(ich) == [a.id])
+        try await nurDiese(a)
     }
 
     @Test func fremderOrdnerWirdAbgelehnt() async throws {
-        _ = try await neuesKonto()
+        _ = try await Self.neuesKonto()
         var abgelehnt = false
         do { try await StorySenden.senden(auftrag("jemand-anders"), jpeg: Self.jpeg) { _ in } } catch { abgelehnt = StorySenden.abgelehnt(error) }
         #expect(abgelehnt)
