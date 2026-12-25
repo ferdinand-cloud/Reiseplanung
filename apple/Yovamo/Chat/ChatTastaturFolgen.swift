@@ -141,7 +141,7 @@ final class TastaturProtokoll {
     static let vorschau = ProcessInfo.processInfo.arguments.contains("-vorschau")
     private static let schluessel = "rp-kbdiag"
     /// am Gerät eingeschaltet (/kbdiag)
-    private(set) var geraet = UserDefaults.standard.bool(forKey: schluessel)
+    private(set) var geraet = UserDefaults.standard.bool(forKey: TastaturProtokoll.schluessel)
     var text = ""
     @ObservationIgnored private var start = Date()
     var sichtbar: Bool { Self.vorschau || geraet }
@@ -159,7 +159,7 @@ final class TastaturProtokoll {
         var u = utsname()
         uname(&u)
         let modell = withUnsafeBytes(of: &u.machine) { b in String(decoding: b.prefix { $0 != 0 }, as: UTF8.self) }
-        text = "iOS \(UIDevice.current.systemVersion) · \(modell) · Skala \(UIScreen.main.scale)"
+        text = "iOS \(UIDevice.current.systemVersion) · \(modell)"
     }
 
     static func neu(_ zeile: String) {
@@ -205,3 +205,35 @@ struct TastaturProtokollText: View {
         }
     }
 }
+/// Tastatur-Meldungen von iOS für die ganze App: Dauer/Kurve (meist 0,25 s, Kurve 7 = Tastaturkurve) und Rückrufe
+/// beim Öffnen (`keyboardWillShow`) und nach dem Öffnen (`keyboardDidShow`).
+@MainActor
+final class TastaturTakt {
+    static let shared = TastaturTakt()
+    private(set) var dauer: Double = 0.25
+    private(set) var kurve: UInt = 7
+    var beimOeffnen: [() -> Void] = []
+    var nachOeffnen: [() -> Void] = []
+    var beimSchliessen: [() -> Void] = []
+    private var beobachter: [NSObjectProtocol] = []
+
+    private init() {
+        let nc = NotificationCenter.default
+        beobachter.append(nc.addObserver(forName: UIResponder.keyboardWillShowNotification, object: nil, queue: .main) { [weak self] n in
+            let d = (n.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? NSNumber)?.doubleValue
+            let k = (n.userInfo?[UIResponder.keyboardAnimationCurveUserInfoKey] as? NSNumber)?.uintValue
+            MainActor.assumeIsolated {
+                if let d, d > 0 { self?.dauer = d }
+                if let k { self?.kurve = k }
+                self?.beimOeffnen.forEach { $0() }
+            }
+        })
+        beobachter.append(nc.addObserver(forName: UIResponder.keyboardDidShowNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.nachOeffnen.forEach { $0() } }
+        })
+        beobachter.append(nc.addObserver(forName: UIResponder.keyboardWillHideNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.beimSchliessen.forEach { $0() } }
+        })
+    }
+}
+
