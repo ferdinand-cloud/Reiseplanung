@@ -158,7 +158,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Neuen Rundgang in der iPhone-App bauen](zu-testen/2026-12-24-rundgang-iphone-bauen.md) – iPhone-App › Profil › Einstellungen › Hilfe und Info › „Was kann Yovamo?“: Karten antippen und wischen, einen der drei Wege wählen, „Selbst ausprobieren“ und zurück, am Ende „Beispielreise weiter ansehen“; danach muss die eigene Reise unverändert da sein. Abgemeldet: „Was ist Yovamo?“ im Anmeldefenster · iPhone-App, Zweig iphone/app-rundgang
 - [Push-Mitteilungen wie WhatsApp (iPhone)](zu-testen/2026-12-25-push-wie-whatsapp.md) – Chat-Mitteilung bekommen, App normal öffnen und den Chat lesen → Mitteilung ist aus der Mitteilungszentrale weg, Mitteilungen anderer ungelesener Chats bleiben; Zahl am App-Symbol = ungelesene Chats; Mitteilung lange drücken › Antworten › Senden kommt im Chat an, ohne dass die App aufgeht · nächster TestFlight-Build
 
-## In Arbeit (10)
+## In Arbeit (11)
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
 - [iPhone-App auf dem Mac bauen und prüfen](in-arbeit/2026-12-13-mac-bauen-pruefen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVW2DNBzX3sB3UjQH5BpQPa))
@@ -168,6 +168,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Neueste Nachricht bei offener Tastatur zeigen](in-arbeit/2026-12-25-chat-tastatur-neueste.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?overviewTab=parasol&parasolOver=cmsg_01GME3cZcV3f7wrHLAnvkHqFHkkFMP8Wjr1vX4SvNBovor))
 - [Fotos zur Einmalansicht im Chat](in-arbeit/2026-12-25-einmalansicht-fotos.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?overviewTab=parasol&parasolOver=cmsg_01GME3cZcV3f7wrHLAnvkHqFCc9EjWkdkuHnc6yGV8bX44))
 - [Eigener Mitteilungston: Esel „I-A“ (iPhone-App)](in-arbeit/2026-12-25-esel-ton.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFRHjhUTzaaQRqbmCkMzJCoK))
+- [Messenger über Nacht prüfen und verbessern](in-arbeit/2026-12-25-messenger-nachtpruefung.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?overviewTab=parasol&parasolOver=cmsg_01GME3cZcV3f7wrHLAnvkHqFJr5w9pNTMBSg1FLgq9wB8g)
 - [Nachrichteninfo beim Linksziehen in Zweier-Chats](in-arbeit/2026-12-25-nachrichteninfo-linksziehen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?overviewTab=parasol&parasolOver=cmsg_01GME3cZcV3f7wrHLAnvkHqF35PfAMk37MkUVH1XDcUFkj))
 - [Tipp-Anzeige mit drei Punkten im Chat](in-arbeit/2026-12-25-tipp-anzeige.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?overviewTab=parasol&parasolOver=cmsg_01GME3cZcV3f7wrHLAnvkHqFMP7QvFTBSTWKT9khWZ9Uj9))
 
