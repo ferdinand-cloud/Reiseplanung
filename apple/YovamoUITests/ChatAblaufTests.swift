@@ -687,6 +687,14 @@ final class ChatAblaufTests: XCTestCase {
         pfeil.tap()
         XCTAssertTrue(app.navigationBars["Weiterleiten an"].firstMatch.waitForExistence(timeout: 4) || app.staticTexts["Weiterleiten an"].firstMatch.waitForExistence(timeout: 1),
                       "„Weiterleiten an“ erscheint nicht")
+        // mehrere Ziele (25.12.2026): Senden erst nach der Wahl, Zahl im Knopf
+        let senden = app.buttons["chat-weiterleiten-senden"].firstMatch
+        XCTAssertTrue(senden.waitForExistence(timeout: 3), "Senden-Knopf fehlt")
+        XCTAssertFalse(senden.isEnabled, "Senden ohne Ziel möglich")
+        let ziele = app.buttons.matching(identifier: "chat-weiterleiten-ziel")
+        XCTAssertGreaterThan(ziele.count, 1, "keine Chats zur Wahl")
+        ziele.element(boundBy: 0).tap(); ziele.element(boundBy: 1).tap()
+        XCTAssertEqual(senden.label, "An 2 Chats senden")
         sleep(1); bild("weiterleiten-2-an")
         app.swipeDown(velocity: .fast); sleep(1)
         XCTAssertTrue(ende.exists, "Auswahl endet beim Schließen von „Weiterleiten an“")

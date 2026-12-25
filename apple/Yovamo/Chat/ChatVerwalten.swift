@@ -246,22 +246,6 @@ extension ChatModell {
         try await b.commit()
     }
 
-    /// Weiterleiten an einen Freund (`chFwdTo`): neue Nachricht im Zweier-Chat, legt ihn bei Bedarf an
-    func weiterleiten(_ m: ChatNachricht, an u: String) async throws {
-        try Beispielschutz.pruefen()
-        guard !ich.isEmpty, let w = ChatTeilen.weiterleitung(m) else { throw NSError(domain: "Chat", code: 2) }
-        let cid = ChatKennung.zweier(ich, u)
-        let at = ChatLogik.jetztMs()
-        var n = w.nachricht
-        n["from"] = ich; n["at"] = at
-        let b = db.batch()
-        b.setData(ChatSenden.chatFelder(cid: cid, ich: ich, meinName: personen.personen[ich]?.name ?? "", partner: u,
-                                        partnerName: name(u), at: at, letzteText: m.text, ort: w.ort),
-                  forDocument: db.collection("chats").document(cid), merge: true)
-        b.setData(n, forDocument: db.collection("chats").document(cid).collection("msgs").document())
-        try await b.commit()
-    }
-
     /// Erste Nachricht aus „Neuer Chat“ (chNewPick → chSend): Zweier-Chat bei Bedarf anlegen, Text senden
     func ersteNachricht(an u: String, text: String) async throws -> String {
         try Beispielschutz.pruefen()

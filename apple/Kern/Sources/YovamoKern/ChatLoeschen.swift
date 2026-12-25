@@ -19,7 +19,7 @@ public enum ChatLoeschen {
     }
 
     public static func weiterleitbar(_ m: ChatNachricht) -> Bool {
-        !m.geloescht && m.einmal == nil && (!m.album.isEmpty || ChatTeilen.weiterleitung(m) != nil)
+        !m.geloescht && m.einmal == nil && (!m.album.isEmpty || m.dokument != nil || ChatTeilen.weiterleitung(m) != nil)
     }
 
     /// Gewählte in Chat-Reihenfolge (so werden sie weitergeleitet)

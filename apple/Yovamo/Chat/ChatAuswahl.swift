@@ -167,14 +167,6 @@ struct GeloeschtBlase: View {
 }
 
 extension ChatModell {
-    /// Mehrere Nachrichten in Chat-Reihenfolge an einen Freund weiterleiten (Web `chFwdMany`): Text/Ort wie `weiterleiten`,
-    /// Fotos werden kopiert (`fotosWeiterleiten`); nacheinander, damit die Reihenfolge beim Empfänger stimmt
-    func nachrichtenWeiterleiten(_ ms: [ChatNachricht], aus quelle: String, an u: String) async throws {
-        for m in ms where ChatLoeschen.weiterleitbar(m) {
-            if m.album.isEmpty { try await weiterleiten(m, an: u) } else { try await fotosWeiterleiten(m, aus: quelle, an: u) }
-        }
-    }
-
     /// Fürs Teilen-Blatt: Text der Nachrichten plus Fotos der Alben (vom Gerät/Storage)
     func teilenInhalt(_ ms: [ChatNachricht], aus quelle: String) async -> [Any] {
         var dinge: [Any] = []

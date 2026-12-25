@@ -256,9 +256,10 @@ public struct ChatNachricht: Identifiable, Sendable, Hashable {
     public let geloescht: Bool
     /// uid → Emoji
     public let reaktionen: [String: String]
-    /// Rohdaten von `photo` und `day` (Weiterleiten schickt sie unverändert wie chFwdTo)
+    /// Rohdaten von `photo`, `day` und `trip` (Weiterleiten schickt sie unverändert wie chFwdTo)
     public let fotoRoh: JSONWert?
     public let tagRoh: JSONWert?
+    public let reiseRoh: JSONWert?
 
     public init(id: String, felder d: [String: Any]) {
         self.id = id
@@ -283,6 +284,7 @@ public struct ChatNachricht: Identifiable, Sendable, Hashable {
         sprache = Sprachnachricht(d["vo"])
         ankunft = Ankunft(d["eta"])
         reise = GeteilteReise(d["trip"])
+        reiseRoh = reise == nil ? nil : JSONWert(beliebig: d["trip"])
         kontakt = GeteilterKontakt(d["ct"])
         dokument = ChatDokument(d["doc"])
         einmal = EinmalFoto(d["eo"], geoeffnet: d["ev"])

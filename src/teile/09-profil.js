@@ -794,7 +794,8 @@ function fgClose(back){ clearInterval(fgTick); var m = PWF && PWF.mail; PWF = nu
   if(back && m){ var a = $("acMail"); if(a && !a.value.trim()) a.value = m; } }
 document.addEventListener("keydown", function(ev){ var el = $("fgPop"); if(ev.key==="Escape" && el && !el.hidden && !(PWF && PWF.busy)){ ev.stopPropagation(); fgClose(); } }, true);
 // lokale Kopie entfernen (Abmelden und Konto löschen)
-function acctLocalClear(msg){
+function acctLocalClear(msg){ chVsLeeren();   // gemerkter Text für die Chat-Suche
+ 
   try { Object.keys(localStorage).forEach(function(k){ if(k===KEY || /^rp-(linked|pend)/.test(k)) localStorage.removeItem(k); }); } catch(e){}
   pend = {}; delPend = {}; S = fresh(); acctInitSigs(); pickDefaultDay(); renderAll(); acct.user = null; acct.msg = msg; renderGate();
 }

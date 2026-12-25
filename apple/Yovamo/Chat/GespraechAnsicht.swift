@@ -430,16 +430,10 @@ struct GespraechAnsicht: View {
         }
         // Weiterleiten mit Auswahl (IMG_3579, 20.12.2026): alle gewählten in Chat-Reihenfolge, Fotos werden kopiert
         .sheet(item: $weiterleitAuswahl) { w in
-            WeiterleitenWahl(modell: modell, titel: w.nachrichten.count == 1 ? "Weiterleiten an" : "\(w.nachrichten.count) Nachrichten weiterleiten an") { u in
+            WeiterleitenWahl(modell: modell, reisen: reisen,
+                             titel: w.nachrichten.count == 1 ? "Weiterleiten an" : "\(w.nachrichten.count) Nachrichten weiterleiten an") { ziele in
                 auswahlEnde()
-                Task {
-                    do {
-                        try await modell.nachrichtenWeiterleiten(w.nachrichten, aus: cid, an: u)
-                        try? await Task.sleep(for: .milliseconds(500))   // erst den Bereich schließen lassen, dann melden
-                        modell.hinweis = (w.nachrichten.count == 1 ? "An " : "\(w.nachrichten.count) Nachrichten an ") + "\(modell.name(u)) weitergeleitet"
-                    }
-                    catch { modell.hinweis = "Weiterleiten fehlgeschlagen" }
-                }
+                modell.weiterleiten(w.nachrichten, aus: cid, an: ziele, reisen: reisen)
             }
         }
         .sheet(item: $teilenInhalt) { t in Group { TeilenBlatt(dinge: t.dinge).presentationDetents([.medium, .large]) }.blattGrund() }
@@ -636,7 +630,7 @@ struct GespraechAnsicht: View {
             let id = cid
             LetzteLage.merken { if $0.chat == id { $0.chat = nil } }
             g.tippenStopp(ich: modell.ich)
-            _ = aufnahme.beenden(behalten: false)
+            aufnahme.pausieren()   // Chat-Info, Profil: Aufnahme bleibt erhalten (vorher verworfen, 25.12.2026)
             g.stoppen()
             // Sprachnachricht läuft weiter; oben erscheint die Leiste (SprachLeiste in ChatHinweis.swift, Ferdinand 14.12.2026)
         }
@@ -1337,7 +1331,7 @@ struct GespraechAnsicht: View {
         auswahl = []
     }
 
-    /// Aufnahme läuft: roter Punkt, Zeit, Pegel; Verwerfen links, Senden rechts (wie „festgestellt“ in der Web-App)
+    /// Aufnahme läuft: roter Punkt (angehalten: Mikrofon = weiter aufnehmen), Zeit, Pegel; Verwerfen links, Senden rechts (wie „festgestellt“ in der Web-App)
     private func aufnahmeLeiste(_ c: Chat?) -> some View {
         HStack(spacing: 10) {
             Button {
@@ -1352,7 +1346,19 @@ struct GespraechAnsicht: View {
             .buttonStyle(FlaechenStil())
             .accessibilityLabel("Sprachnachricht verwerfen")
             HStack(spacing: 8) {
-                Circle().fill(Farbe.loeschen).frame(width: 9, height: 9)
+                if aufnahme.pausiert {
+                    Button { Task { await aufnahme.weiter() } } label: {
+                        Image(systemName: "mic.fill")
+                            .font(.system(size: 16))
+                            .foregroundStyle(Farbe.loeschen)
+                            .frame(width: 34, height: 42)
+                    }
+                    .buttonStyle(FlaechenStil())
+                    .accessibilityLabel("Weiter aufnehmen")
+                    .padding(.leading, -10)
+                } else {
+                    Circle().fill(Farbe.loeschen).frame(width: 9, height: 9)
+                }
                 Text(ChatSenden.dauerText(aufnahme.dauer)).font(.subheadline.monospacedDigit())
                 HStack(spacing: 2) {
                     ForEach(Array(aufnahme.pegel.suffix(28).enumerated()), id: \.offset) { _, p in

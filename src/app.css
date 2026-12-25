@@ -10543,3 +10543,7 @@ body.k2e #tripMenu:has(.tm-top + .tm-body > .tm-acts) .tm-grip{margin-bottom:12p
    Höhe der Folie statt transform – das Foto-Zoomen setzt transform am Bild, das Herunterziehen am Track */
 #pvLayer .pv-wrap.full .pv-slide{transition:height var(--up-t) var(--up-e),margin-top var(--up-t) var(--up-e)}
 #pvLayer:has(.pv-panel) .pv-wrap.full .pv-slide{height:calc(38dvh - env(safe-area-inset-top,0px) - 16px);margin-top:calc(env(safe-area-inset-top,0px) + 8px)}
+/* Weiterleiten an (25.12.2026): Liste wie „Neuer Chat“, Senden unten volle Breite – auch bei kurzer Liste am unteren Rand */
+.nc-card.fw-card{display:flex;flex-direction:column}
+.nc-card.fw-card > *{flex:none}
+.nc-card.fw-card > .nc-res{flex:1 0 auto}

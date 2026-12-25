@@ -122,7 +122,7 @@ function chRefresh(){
   });
 }
 // Herunterziehen zum Aktualisieren: gemeinsamer Kreisel ptrAdd (26-effekte.js, BEWEGUNG.md Block 6 Nr. 6)
-function chStopAll(){ if(chMsgUnsub){ chMsgUnsub(); chMsgUnsub = null; } CH = {list:[], byId:{}, got:false}; CHMC = {}; CHPRE = {}; chPendId = null; chOpen = null; CHOLD = {}; CHFAIL = {}; CHPEND = {}; CHRAUS = {}; chBadge(); }
+function chStopAll(){ if(chMsgUnsub){ chMsgUnsub(); chMsgUnsub = null; } CH = {list:[], byId:{}, got:false}; CHMC = {}; CHPRE = {}; chPendId = null; chOpen = null; CHOLD = {}; CHFAIL = {}; CHPEND = {}; CHRAUS = {}; chLsPreAt = 0; chBadge(); }
 function openChPage(cid, after, force){
   if(cid) pushClear(cid);
   // Chat mit unbekanntem Verlauf: erst laden, dann öffnen (kein leerer Chat, der sich danach füllt)
@@ -534,14 +534,13 @@ function chListRow(c, i, pv0){ var me = acct.user && acct.user.uid, u = chOther(
 function chHl(t, q, cut){ t = String(t||""); var i = norm(t).indexOf(q); if(i < 0) return esc(t);
   var a = 0; if(cut && i > 24){ a = t.lastIndexOf(" ", i - 18); a = a < 0 || a < i - 40 ? i - 24 : a + 1; }
   return (a ? "…" : "")+esc(t.slice(a, i))+"<mark class=\"ch-hl\">"+esc(t.slice(i, i + q.length))+"</mark>"+esc(t.slice(i + q.length)); }
-// Suche: Chats nach Name, Gruppenname und Mitgliedern; dazu Nachrichten mit dem Suchwort (aus dem geladenen Verlauf jedes Chats)
+// Suche: Chats nach Name, Gruppenname und Mitgliedern; dazu Nachrichten mit dem Suchwort aus dem ganzen Verlauf jedes Chats (08s-chat-suche.js)
 function chSearchHTML(q){ var me = acct.user && acct.user.uid, hits = [], msgs = [];
   CH.list.forEach(function(c){ var nm = c.grp ? chGrpName(c) : chName(chOther(c));
     var mem = (c.members||[]).filter(function(u){ return u!==me; }).map(function(u){ return chName(u); });
     if(norm(nm).indexOf(q) > -1) hits.push({c:c});
     else { var mm = mem.filter(function(n){ return norm(n).indexOf(q) > -1; }); if(mm.length) hits.push({c:c, pv:ic("group", "ii")+chHl(mm.join(", "), q)}); }
-    var hid = chHideOf(c), clr = chClrAt(c);   // geleert oder „Für mich gelöscht“: auch über die Suche nicht mehr zu finden
-    (CHMC[c.id] || []).forEach(function(m){ if(hid[m.id] || (m.at||0) <= clr) return; var t = chsText(m); if(!m.del && t && norm(t).indexOf(q) > -1) msgs.push({c:c, m:m, t:t}); }); });
+    chVsList(c).forEach(function(m){ if(chVsHit(m, q)) msgs.push({c:c, m:m, t:m.t}); }); });
   msgs.sort(function(a, b){ return (b.m.at||0) - (a.m.at||0); });
   var h = "";
   if(hits.length) h += "<p class=\"ch-slbl\">Chats</p><div class=\"ls-list ch-list\">"+hits.map(function(x, i){ return chListRow(x.c, i, x.pv); }).join("")+"</div>";
@@ -549,8 +548,8 @@ function chSearchHTML(q){ var me = acct.user && acct.user.uid, hits = [], msgs =
     var who = x.m.from===me ? "Du: " : c.grp ? chName(x.m.from)+": " : "";
     return "<button type=\"button\" class=\"ls-row\" data-act=\"chopenm\" data-v=\""+esc(c.id)+"\" data-m=\""+esc(x.m.id)+"\">"+(c.grp ? chGrpAv(c, "ch-av") : chAv(u, "ch-av"))+
       "<span class=\"ls-t\"><span class=\"ch-l1\"><b>"+esc(c.grp ? chGrpName(c) : chName(u))+"</b><small class=\"ch-when\">"+chTime(x.m.at)+"</small></span>"+
-      "<span class=\"ch-l2\"><small class=\"ch-pv ch-mpv\">"+(x.m.t ? "" : ic(x.m.photo ? "camera" : x.m.poll ? "poll" : "pin", "ii"))+esc(who)+chHl(x.t, q, true)+"</small></span></span></button>"; }).join("")+"</div>";
-  var ld = CH.list.some(function(c){ return !CHMC[c.id]; }) && chLsPreOn;
+      "<span class=\"ch-l2\"><small class=\"ch-pv ch-mpv\">"+(!x.m.i ? "" : x.m.i==="doc" ? cxIc("doc").replace("<svg", "<svg class=\"ii\"") : ic(x.m.i, "ii"))+esc(who)+chHl(x.t, q, true)+"</small></span></span></button>"; }).join("")+"</div>";
+  var ld = chLsPreOn;
   if(!h) h = "<div class=\"ch-none ch-snone\"><b>Keine Treffer</b><small>"+(ld ? "Nachrichten werden noch geladen …" : "Kein Chat und keine Nachricht mit „"+esc(chLsQ.trim())+"“.")+"</small></div>";
   return h; }
 function chListBody(){ var me = acct.user && acct.user.uid, h = "";
@@ -567,9 +566,10 @@ function chLsPut(el, force){ var hd = chListHead(), bd = chListBody(), pg = el.q
   if(!force && rs && el.__hh===hd){ if(rs.__b!==bd){ rs.innerHTML = bd; rs.__b = bd; } else return false; }
   else { el.innerHTML = "<div class=\"pf ch-page\">"+hd+"<div class=\"ch-res\">"+bd+"</div></div>"; el.__hh = hd; pg = el.querySelector(".ch-page"); rs = pg.querySelector(".ch-res"); rs.__b = bd; }
   pg.classList.toggle("sq", !!chLsQ); var i = pg.querySelector(".ch-sin"); if(i && i.value!==chLsQ) i.value = chLsQ; return true; }
-// Suche: beim ersten Antippen den Verlauf aller Chats laden, damit auch Nachrichten gefunden werden
-function chLsPre(){ var miss = CH.list.filter(function(c){ return !CHMC[c.id]; }); if(!miss.length) return; chLsPreOn = true;
-  Promise.all(miss.map(function(c){ return chPre(c.id); })).then(function(){ chLsPreOn = false; if(chPage && chLsQ) renderCh(); }); }
+// Suche: beim Antippen den ganzen Verlauf aller Chats bereitlegen (vom Gerät, Fehlendes vom Server), damit auch Nachrichten gefunden werden
+var chLsPreAt = 0;
+function chLsPre(){ if(chLsPreOn || Date.now() - chLsPreAt < 60000) return; chLsPreOn = true; chLsPreAt = Date.now();
+  chVsAlle().then(function(){ chLsPreOn = false; if(chPage && chLsQ) renderCh(); }); }
 function chLsSet(v){ chLsQ = v; if(chLsQ) chLsPre(); renderCh(); var v0 = $("chView"); if(v0 && !chOpen && !chNewOn) v0.scrollTop = 0; }
 /* Rechner ab 1100 px: Chatliste links (#chSide), offenes Gespräch rechts daneben – kein Hin und Her */
 var CHWIDE = window.matchMedia ? matchMedia("(min-width:1100px) and (min-height:501px)") : {matches:false};

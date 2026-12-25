@@ -310,6 +310,9 @@ extension GespraechModell {
 final class SprachAufnahme {
     static let maxDauer: TimeInterval = 120
     private(set) var laeuft = false
+    /// angehalten: Chat-Info/Profil über dem Chat (Ferdinand 25.12.2026) oder unterbrochen (Anruf) – die Leiste bleibt mit
+    /// „Weiter aufnehmen“, Senden und Verwerfen stehen
+    private(set) var pausiert = false
     private(set) var dauer: TimeInterval = 0
     private(set) var pegel: [Double] = []
     private(set) var fehler: String?
@@ -346,34 +349,88 @@ final class SprachAufnahme {
                 AVEncoderAudioQualityKey: AVAudioQuality.medium.rawValue
             ])
             r.isMeteringEnabled = true
-            guard r.record(forDuration: Self.maxDauer) else { TonSitzung.beenden(); fehler = "Aufnahme ließ sich nicht starten"; return }
+            guard r.record() else { TonSitzung.beenden(); fehler = "Aufnahme ließ sich nicht starten"; return }
             recorder = r
             datei = url
             pegel = []
             dauer = 0
             laeuft = true
+            pausiert = false
             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-            takt = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
-                MainActor.assumeIsolated { self?.messen() }
-            }
+            taktStarten()
         } catch {
             TonSitzung.beenden()   // sonst bliebe Musik anderer Apps stumm
             fehler = "Aufnahme ließ sich nicht starten"
         }
     }
 
+    /// `.common`: misst auch, während der Verlauf rollt (sonst griffe die Grenze von 2 Minuten zu spät)
+    private func taktStarten() {
+        takt?.invalidate()
+        let t = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.messen() }
+        }
+        RunLoop.main.add(t, forMode: .common)
+        takt = t
+    }
+
     private func messen() {
         guard let r = recorder else { return }
         if !r.isRecording {
-            // 2 Minuten voll: abschicken wie die Web-App (vorher war die Aufnahme weg). Unterbrochen (Anruf): die Leiste bleibt
-            // stehen, Senden oder Verwerfen entscheidet die Person
+            // unterbrochen (Anruf): die Leiste bleibt stehen, Weiter, Senden oder Verwerfen entscheidet die Person
             takt?.invalidate()
-            if dauer >= Self.maxDauer - 1 { vonSelbstBeendet += 1 }
+            pausiert = true
             return
         }
         r.updateMeters()
         dauer = r.currentTime
         pegel.append(pow(10, Double(r.averagePower(forChannel: 0)) / 20))
+        if dauer >= Self.maxDauer {
+            // 2 Minuten voll: abschicken wie die Web-App (vorher war die Aufnahme weg)
+            r.pause()
+            takt?.invalidate()
+            vonSelbstBeendet += 1
+        }
+    }
+
+    /// Anhalten, ohne zu verwerfen: beim Öffnen der Chat-Info und jedem anderen Verdecken des Chats. Das Mikrofon ist danach aus.
+    /// Wird der Chat ganz verlassen, verschwindet die Aufnahme mit ihm (`deinit` räumt die Datei weg)
+    func pausieren() {
+        abgebrochen = true   // eine gerade erst startende Aufnahme nicht im Hintergrund beginnen
+        guard laeuft, let r = recorder else { return }
+        takt?.invalidate()
+        takt = nil
+        guard !pausiert else { return }
+        dauer = max(dauer, r.currentTime)
+        r.pause()
+        pausiert = true
+        TonSitzung.beenden()
+    }
+
+    func weiter() async {
+        guard laeuft, pausiert, !startet, recorder != nil else { return }
+        startet = true
+        abgebrochen = false
+        defer { startet = false }
+        SprachSpieler.shared.stopp()
+        do { try await TonSitzung.aktivieren(.playAndRecord, modus: .spokenAudio, optionen: [.defaultToSpeaker]) } catch {
+            fehler = "Aufnahme lässt sich nicht fortsetzen. Senden geht weiter."
+            return
+        }
+        // inzwischen gesendet, verworfen oder Chat verdeckt
+        guard !abgebrochen, laeuft, let r = recorder else { TonSitzung.beenden(); return }
+        guard r.record() else {
+            TonSitzung.beenden()
+            fehler = "Aufnahme lässt sich nicht fortsetzen. Senden geht weiter."
+            return
+        }
+        pausiert = false
+        fehler = nil
+        taktStarten()
+    }
+
+    deinit {
+        if let datei { try? FileManager.default.removeItem(at: datei) }
     }
 
     /// Aufnahme beenden: Datei, Dauer und Wellenform; verwerfen = nil
@@ -388,6 +445,7 @@ final class SprachAufnahme {
         recorder?.stop()
         recorder = nil
         laeuft = false
+        pausiert = false
         TonSitzung.beenden()
         guard let datei else { return nil }
         self.datei = nil
@@ -404,14 +462,13 @@ final class SprachAufnahme {
 // MARK: - Fotos weiterleiten (Kreis neben dem Foto, WhatsApp; vorher „Alben weiterleiten ist noch nicht verfügbar“)
 
 extension ChatModell {
-    /// Album an einen Freund weiterleiten: jede Datei aus diesem Chat holen und in den Ziel-Chat hochladen
+    /// Album in einen anderen Chat weiterleiten: jede Datei aus diesem Chat holen und in den Ziel-Chat hochladen
     /// (Storage-Regeln: Dateien gehören je Chat, by = eigene uid), dann Nachricht `{t, fwd, al}` wie beim Senden.
     /// `nur`: einzelne Fotos des Albums (Fotoansicht leitet nur das gezeigte Foto weiter, wie WhatsApp)
-    func fotosWeiterleiten(_ m: ChatNachricht, aus quelle: String, an u: String, nur: [AlbumBild]? = nil) async throws {
+    func fotosWeiterleiten(_ m: ChatNachricht, aus quelle: String, in ziel: String, nur: [AlbumBild]? = nil) async throws {
         try Beispielschutz.pruefen()
         let bilder = nur ?? m.album
         guard !ich.isEmpty, !bilder.isEmpty else { throw NSError(domain: "Chat", code: 2) }
-        let ziel = ChatKennung.zweier(ich, u)
         let msgs = db.collection("chats").document(ziel).collection("msgs")
         let ich = self.ich
         var al: [[String: Any]] = []
@@ -432,9 +489,7 @@ extension ChatModell {
             var n: [String: Any] = ["from": ich, "at": at, "t": m.text, "fwd": true]
             n["al"] = al
             let batch = db.batch()
-            batch.setData(ChatSenden.chatFelder(cid: ziel, ich: ich, meinName: personen.personen[ich]?.name ?? "", partner: u,
-                                                partnerName: name(u), at: at, letzteText: m.text,
-                                                ort: al.count == 1 ? "Foto" : "\(al.count) Fotos", foto: true),
+            batch.setData(zielFelder(ziel, at: at, text: m.text, ort: al.count == 1 ? "Foto" : "\(al.count) Fotos", foto: true),
                           forDocument: db.collection("chats").document(ziel), merge: true)
             batch.setData(n, forDocument: msgs.document())
             try await batch.commit()
@@ -444,10 +499,10 @@ extension ChatModell {
         }
     }
 
-    nonisolated private static func hochladen(_ pfad: String, _ daten: Data, ich: String) async throws {
+    nonisolated static func hochladen(_ pfad: String, _ daten: Data, ich: String, typ: String = "image/jpeg") async throws {
         try Beispielschutz.pruefen()
         let meta = StorageMetadata()
-        meta.contentType = "image/jpeg"
+        meta.contentType = typ
         meta.customMetadata = ["by": ich]
         _ = try await Storage.storage().reference(withPath: pfad).putDataAsync(daten, metadata: meta)
     }
