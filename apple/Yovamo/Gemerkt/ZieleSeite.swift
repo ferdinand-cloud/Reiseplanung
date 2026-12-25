@@ -588,7 +588,7 @@ struct ZielDetail: View {
                     Image(systemName: "xmark").font(.system(size: 14, weight: .semibold)).foregroundStyle(Farbe.loeschen)
                         .frame(width: 32, height: 32)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(FlaechenStil())
                 .accessibilityLabel("„\(o.name)“ löschen")
             }
         }
@@ -626,6 +626,7 @@ private struct ZielRundKnopfInhalt: View {
                 .glassEffect(haupt ? .identity : .regular.interactive(), in: Circle())
             Text(text).font(.footnote).foregroundStyle(Farbe.text)
         }
+        .contentShape(Rectangle())
     }
 }
 

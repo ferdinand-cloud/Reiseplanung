@@ -305,7 +305,7 @@ struct FotoKommentareBereich: View {
                     Text(a.von == ich ? "Antwort auf deinen Kommentar" : "Antwort an \(ProfilLader.shared.name(a.von))")
                     Spacer()
                     Button { antwortAuf = nil } label: { Image(systemName: "xmark").frame(width: 28, height: 28) }
-                        .buttonStyle(.plain)
+                        .buttonStyle(FlaechenStil())
                         .accessibilityLabel("Antwort abbrechen")
                 }
                 .font(.system(size: 12.5))
@@ -457,7 +457,7 @@ private struct KommentarZeile: View {
                         .contentTransition(.symbolEffect(.replace))
                         .frame(width: 30, height: 30)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(FlaechenStil())
                 .sensoryFeedback(.impact(weight: .light), trigger: meins)
                 .accessibilityLabel(meins ? "Gefällt mir nicht mehr" : "Gefällt mir")
             } else if herzen > 0 {
