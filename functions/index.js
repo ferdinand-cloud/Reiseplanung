@@ -29,7 +29,7 @@ import { logger } from "firebase-functions";
 import * as webpush from "web-push";
 import { CloudBillingClient } from "@google-cloud/billing";
 import { mail, adresse, kennung, ziel, rateMail, tagOk, ABSENDER, eigenerLink } from "./lib/mail-logik.js";
-import { meldenswert, empfaenger, stumm, inhalt, abo, bremsStufe, rate, MAX_GERAETE, absender, schonGelesen, nachricht, aktiv, neueReaktion, reaktionInhalt, MAX_ALTER_MS, ABSENDER as APP_ADRESSE } from "./lib/push-logik.js";
+import { meldenswert, empfaenger, stumm, erwaehnt, inhalt, abo, bremsStufe, rate, MAX_GERAETE, absender, schonGelesen, nachricht, aktiv, neueReaktion, reaktionInhalt, MAX_ALTER_MS, ABSENDER as APP_ADRESSE } from "./lib/push-logik.js";
 import { faellig, erinnerung, reisende, beobachter, reiseAus, reiseNachricht, markiert, markiertNachricht, freund, freundNachricht, SUCH_TAGE } from "./lib/beobachter-logik.js";
 
 import { kommentarEmpf, kommentarText, artAus, reiseAenderung, reiseText, beobAnfrage, ankuendigung, tipp, artNachricht, FRISCH_MS, storyHerz, storyHerzText } from "./lib/mitteilung-logik.js";
@@ -202,9 +202,10 @@ export const pushChat = onDocumentCreated({ document: "chats/{cid}/msgs/{mid}", 
     if (blk.exists) return; // Empfänger hat den Absender blockiert
     if (schonGelesen(rd.exists ? rd.data() : null, cid, msg)) return; // verspätet zugestellt (z. B. Wiederholung), aber schon im Chat gelesen
     const p = pref.exists ? pref.data() : null;
-    if (!p || stumm(cfg.exists ? cfg.data() : null, p)) return;
+    const erw = erwaehnt(chat, msg, uid);
+    if (!p || stumm(cfg.exists ? cfg.data() : null, p, erw)) return;
     if (aktiv(p)) { offen++; return; } // App gerade offen → eigener Hinweis in der App statt Push
-    const payload = nachricht(inhalt(chatN, msg, cid, p.pv !== "name"));
+    const payload = nachricht(inhalt(chatN, msg, cid, p.pv !== "name", erw));
     const subs = await db.collection(`push/${uid}/subs`).orderBy("at", "desc").limit(MAX_GERAETE).get();
     await Promise.all(subs.docs.map(async (s) => {
       const a = abo(s.data());

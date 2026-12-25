@@ -35,11 +35,21 @@ export function empfaenger(chat, from) {
   return [...new Set(m)].filter((u) => typeof u === "string" && u && u !== from).slice(0, MAX_EMPF);
 }
 
-/** Persönlich ausgeschaltet? cfg = chcfg/{uid}/c/{cid}, pref = push/{uid} */
-export function stumm(cfg, pref) {
+/** Persönlich ausgeschaltet? cfg = chcfg/{uid}/c/{cid}, pref = push/{uid}.
+    Archivierte Chats bleiben immer still; eine @-Erwähnung kommt auch bei stummer Gruppe an (beides Ferdinand 25.12.2026). */
+export function stumm(cfg, pref, erw = false) {
   if (pref && pref.off && pref.off.chat) return true;
-  if (cfg && cfg.mute) return true;
+  if (cfg && cfg.arc) return true;
+  if (cfg && cfg.mute && !erw) return true;
   return false;
+}
+
+/** Wird diese Person in der Nachricht mit @ erwähnt? msgs/{mid}.mn = {uid: Name im Text}, nur in Gruppen.
+    Der Name muss wirklich mit @ im Text stehen, sonst ließe sich „stumm“ mit unsichtbaren Erwähnungen umgehen. */
+export function erwaehnt(chat, msg, uid) {
+  if (!chat || !chat.grp || !msg || !msg.mn || typeof msg.mn !== "object" || Array.isArray(msg.mn)) return false;
+  const n = Object.prototype.hasOwnProperty.call(msg.mn, uid) ? msg.mn[uid] : null;
+  return typeof n === "string" && !!n.trim() && String(msg.t || "").includes("@" + n);
 }
 
 function kurz(s, n) { s = String(s || "").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : s; }
@@ -65,13 +75,14 @@ export function art(msg) {
     Text = Nachricht oder Art. Zusätzlich für das Zusammenfassen im Service Worker (Gestaltung B):
     wer (Absender), grp/gname (Gruppe), np (keine Vorschau).
     vorschau = false („nur Neue Nachricht von …“, Einstellung je Person push/{uid}.pv === "name"): kein Inhalt auf dem Sperrbildschirm */
-export function inhalt(chat, msg, cid, vorschau = true) {
+export function inhalt(chat, msg, cid, vorschau = true, erw = false) {
   const names = (chat && chat.names) || {};
   const wer = kurz(names[msg.from] || "Jemand", 40);
   const grp = !!(chat && chat.grp);
   const gname = grp ? kurz(chat.name || (chat.trip ? "Reisechat" : "Gruppe"), 40) : "";
   let text = vorschau ? (kurz(msg.t, 140) || art(msg)) : "Neue Nachricht";
   if (!vorschau && !grp) text = "Neue Nachricht von " + wer;
+  if (erw) text = vorschau ? "Hat dich erwähnt: " + text : "Hat dich erwähnt";
   const o = {
     title: grp ? kurz(wer + " in " + gname, 80) : wer,
     body: text,
