@@ -50,6 +50,18 @@ func chatVorschau(_ name: String) -> AnyView? {
         m.vorschauFuellen(ich: ChatBeispiel.ich, chats: chats, gelesen: m.gelesen)
         ChatModell.shared.geladen = GespraechModell.vorschau
         return AnyView(NavigationStack { GespraechAnsicht(cid: "u2_u_me", modell: m, reisen: []) })
+    case "chat-tippt":
+        // Oberflächentest „Tippt …“ (25.12.2026): Ludwig schreibt gerade (typ ~50 s in der Zukunft, damit die Blase im Test sicher steht)
+        let chats = m.chats.map { c -> Chat in
+            guard c.id == "u2_u_me" else { return c }
+            let n = Int64(Date().timeIntervalSince1970 * 1000)
+            return Chat(id: c.id, felder: ["members": ["u2", ChatBeispiel.ich], "names": ["u2": "Ludwig"], "at": n - 90_000_000,
+                                           "typ": ["u2": n + 50_000] as [String: Any]],
+                        ich: ChatBeispiel.ich)
+        }
+        m.vorschauFuellen(ich: ChatBeispiel.ich, chats: chats, gelesen: m.gelesen)
+        ChatModell.shared.geladen = GespraechModell.vorschau
+        return AnyView(NavigationStack { GespraechAnsicht(cid: "u2_u_me", modell: m, reisen: []) })
     case "chat-lang":
         // Oberflächentest „Langer gespeicherter Verlauf“ (20.12.2026): Ludwig mit 550 Nachrichten aus der Ablage auf dem iPhone,
         // unterschiedlich lang, Antworten, über 18 Tage – wie der Chat, der die App beim Öffnen einfror. Startet in der Übersicht.

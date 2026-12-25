@@ -183,7 +183,15 @@ struct GespraechAnsicht: View {
                 // Fotos, die gerade hochladen: sofort sichtbar mit Ladekreis (WhatsApp, 17.12.2026)
                 ForEach(g.ausstehend) { a in ausstehendZeile(a) }
                 ForEach(g.fehlgeschlagen) { f in fehlZeile(f, c: c) }
+                // „Tippt …“ wie WhatsApp (Ferdinand 25.12.2026): drei hüpfende Punkte als letzte Blase (TipptBlase.swift)
+                if let c, !tipptGerade.isEmpty {
+                    TipptBlase(namen: c.gruppe ? tipptGerade.map(modell.name).joined(separator: ", ") : "")
+                        .padding(.top, 4)
+                        .id("tippt")
+                        .transition(.tipptBlase)
+                }
             }
+            .animation(.spring(duration: 0.32, bounce: 0.3), value: tipptGerade)
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
             .scrollTargetLayout()
@@ -817,6 +825,10 @@ struct GespraechAnsicht: View {
             modell.entwurf(cid, text: text, antwort: antwort?.id)
         }
         .onChange(of: g.nachrichten.count) { entwurfAntwortSetzen() }
+        // „Tippt …“-Blase erscheint: stand man unten, bleibt sie im Bild (wie Web chTypUpd atEnd)
+        .onChange(of: tipptGerade.isEmpty) { _, leer in
+            if !leer && letzteSichtbar { withAnimation(.smooth(duration: 0.3)) { position.scrollTo(edge: .bottom) } }
+        }
         .onChange(of: g.laedt) {
             // beim Öffnen zur ersten ungelesenen Nachricht springen (Trennlinie direkt unter dem Kopf)
             guard !g.laedt, !neuGesetzt else { return }
@@ -1230,6 +1242,12 @@ struct GespraechAnsicht: View {
                                       meinName: mein, partner: partner, partnerName: pn)
             sendet = false
         }
+    }
+
+    /// wer gerade schreibt (ohne mich), neu berechnet mit der Uhr `uhr` (Blase im Verlauf und Zeile im Kopf)
+    private var tipptGerade: [String] {
+        guard let c = modell.chat(cid) else { return [] }
+        return ChatLogik.tippen(c, ich: modell.ich, jetzt: ChatLogik.jetztMs(uhr))
     }
 
     @ViewBuilder
