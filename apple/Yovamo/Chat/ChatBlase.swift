@@ -189,7 +189,8 @@ struct BlasenText: View {
         let verweise = ChatVerweise.finden(text)
         // unsichtbarer Platzhalter am Textende hält Platz für die Uhrzeit frei; mit Häkchen zwei Geviert-Leerzeichen mehr
         // (2 × 11 pt ≥ 3 pt Abstand + 16 pt Häkchen)
-        (inhalt(verweise) + (Text("\u{2002}\u{2002}") + FixiertMarke.zeit(zeit, fixiert: fixiert) + Text(haken != .keiner && !zeit.isEmpty ? "\u{2003}\u{2003}" : "")).font(.caption2.monospacedDigit()).foregroundStyle(Color.clear))
+        let platz: String = haken != .keiner && !zeit.isEmpty ? "\u{2003}\u{2003}" : ""
+        (inhalt(verweise) + (Text("\u{2002}\u{2002}") + FixiertMarke.zeit(zeit, fixiert: fixiert) + Text(verbatim: platz)).font(.caption2.monospacedDigit()).foregroundStyle(Color.clear))
             .font(.system(size: gross ? 19 : 16))
             .foregroundStyle(farbe)
             .tint(farbe)
