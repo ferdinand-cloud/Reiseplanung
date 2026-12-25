@@ -172,4 +172,52 @@ final class ChatTastaturFaelleTests: XCTestCase {
             sleep(1)
         }
     }
+
+    /// Fall 9: neue Nachricht trifft ein, während die Tastatur aufgeht (Vorschau „chat-neu-kommt“: nach 1,2 s)
+    @MainActor func testFallNeueNachrichtBeimOeffnen() {
+        starten("chat-neu-kommt")
+        XCTAssertTrue(eingabe.waitForExistence(timeout: 10), "Chat öffnet nicht")
+        let neu = app.staticTexts["Gerade angekommen, bis gleich!"].firstMatch
+        if neu.exists { XCTFail("Nachricht kam zu früh – Zeit in der Vorschau verlängern"); return }
+        eingabe.tap()
+        XCTAssertTrue(neu.waitForExistence(timeout: 5), "neue Nachricht trifft nicht ein")
+        pruefe(neu, "neu-beim-oeffnen")
+    }
+
+    /// Fall 10: Start direkt im Chat wie aus einer Mitteilung (springt zur neuesten Nachricht), dann Tipp ins Feld
+    @MainActor func testFallAusMitteilung() {
+        starten("chat-mitteilung")
+        XCTAssertTrue(eingabe.waitForExistence(timeout: 10), "Chat öffnet nicht")
+        let letzte = app.staticTexts["Bis morgen am Bahnhof!"].firstMatch
+        XCTAssertTrue(letzte.waitForExistence(timeout: 5), "neueste Nachricht fehlt")
+        sleep(2)
+        bild("tastatur-mitteilung-vorher")
+        eingabe.tap()
+        pruefe(letzte, "mitteilung")
+    }
+
+    /// Fall 11: neue Nachricht trifft ein, während die Tastatur schon offen ist
+    @MainActor func testFallNeueNachrichtTastaturOffen() {
+        starten("chat-neu-kommt")
+        XCTAssertTrue(eingabe.waitForExistence(timeout: 10), "Chat öffnet nicht")
+        eingabe.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 4))
+        let neu = app.staticTexts["Gerade angekommen, bis gleich!"].firstMatch
+        XCTAssertTrue(neu.waitForExistence(timeout: 5), "neue Nachricht trifft nicht ein")
+        sleep(1)
+        pruefe(neu, "neu-tastatur-offen")
+    }
+
+    /// Fall 12: ungelesener Chat, Verlauf kommt wie vom Server → springt an „Neue Nachrichten“; dann Tipp ins Feld.
+    /// Prüft: was vorher direkt über der Eingabe stand, bleibt über ihr (Fall 1 öffnete in der Vorschau unten, ohne Sprung)
+    @MainActor func testFallNeueNachrichtenGeladen() throws {
+        starten("chat-neu-ungelesen")
+        XCTAssertTrue(eingabe.waitForExistence(timeout: 10), "Chat öffnet nicht")
+        XCTAssertTrue(app.staticTexts["Neue Nachrichten"].firstMatch.waitForExistence(timeout: 5), "Trennlinie „Neue Nachrichten“ fehlt")
+        sleep(2)
+        bild("tastatur-ungelesen-vorher")
+        let ziel = try XCTUnwrap(untersteSichtbare(Self.anna), "keine Nachricht über der Eingabe sichtbar")
+        eingabe.tap()
+        pruefe(ziel, "ungelesen")
+    }
 }
