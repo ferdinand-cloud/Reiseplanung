@@ -244,6 +244,8 @@ public struct ChatNachricht: Identifiable, Sendable, Hashable {
     public let reise: GeteilteReise?
     public let kontakt: GeteilterKontakt?
     public let dokument: ChatDokument?
+    /// Foto zur Einmalansicht (`eo`, 25.12.2026, ChatEinmal.swift)
+    public let einmal: EinmalFoto?
     public let system: SystemNachricht?
     public let antwortAuf: Zitat?
     public let story: StoryAntwort?
@@ -281,6 +283,7 @@ public struct ChatNachricht: Identifiable, Sendable, Hashable {
         reise = GeteilteReise(d["trip"])
         kontakt = GeteilterKontakt(d["ct"])
         dokument = ChatDokument(d["doc"])
+        einmal = EinmalFoto(d["eo"], geoeffnet: d["ev"])
         system = SystemNachricht(d["sys"])
         antwortAuf = Zitat(d["re"])
         story = StoryAntwort(d["sr"])
@@ -295,6 +298,7 @@ public struct ChatNachricht: Identifiable, Sendable, Hashable {
     public var kurztext: String {
         if geloescht { return "Nachricht gelöscht" }
         if !text.isEmpty { return text }
+        if einmal != nil { return EinmalFoto.kurztext }
         if !album.isEmpty { return album.count == 1 ? "Foto" : "\(album.count) Fotos" }
         if bild != nil { return "Foto" }
         if let f = foto { return f.name.isEmpty ? "Foto" : f.name }

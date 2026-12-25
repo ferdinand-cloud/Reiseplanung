@@ -28,6 +28,7 @@ public enum ChatSenden {
         let t = m.text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
         let s: String
         if !t.isEmpty { s = t }
+        else if m.einmal != nil { s = EinmalFoto.kurztext }
         else if let v = m.sprache { s = "Sprachnachricht · " + dauerText(v.dauer) }
         else if let f = m.foto { s = "Foto · " + f.name }
         else if let o = m.ort { s = "Ort · " + o.name }
