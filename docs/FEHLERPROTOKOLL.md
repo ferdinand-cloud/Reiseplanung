@@ -6,6 +6,13 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 25.12.2026 · iPhone: per @Sticker markierte Person fehlt in „Personen markieren“
+
+**Meldung:** Ferdinand 25.12. (Build 1005): „Wenn man bei einer Story jemand auf dem Foto markiert ist die Person nicht in dem Menü markiert“.
+**Ursache (aus dem Code):** `StorySticker.person` enthielt nur den Namen und wurde als Text ins Bild gerechnet. Die Markierten (`tg`, `tagIn`) kamen allein aus der Menü-Auswahl. Die Person bekam deshalb auch keine Mitteilung, kein Foto unter „Mit mir“ und sah die Story nur, wenn sie ohnehin zum Kreis gehörte.
+**Lösung:** Der Sticker trägt die Kennung; Markierte = Sticker + Menü-Auswahl, jede Person einmal (`StoryMarkierung` im Kern). Sticker gelöscht = nicht mehr markiert, außer zusätzlich im Menü gewählt. Im Menü abgewählt = Sticker weg, Bild neu gerechnet (`StoryBearbeiten.rechnen`), wie Instagram: Sticker = Markierung. Schon geteilte Stories bleiben unverändert.
+**Commit/Version:** Zweig `iphone/story-markierung`. **Test:** Kern `StoryMarkierungTests`, `StoryMarkierungBildTests`, Oberflächentest `testNeueStoryPersonStickerImMenue`.
+
 ## 25.12.2026 · Web: im Menü abgewählte Person blieb als @Sticker auf dem Story-Foto
 
 **Meldung:** Beim Prüfen der iPhone-Meldung „Person auf dem Foto ist nicht im Menü markiert“ im Web gefunden (dort gibt es nur Sticker für schon im Menü Gewählte, der gemeldete Fall selbst tritt nicht auf).
