@@ -179,14 +179,14 @@ final class PushAppDelegate: NSObject, UIApplicationDelegate, UNUserNotification
     // Bewusst die Fassung MIT completionHandler, nicht `async`: Bei der async-Fassung meldet Swift das Ende auf irgendeinem
     // Hintergrund-Thread an iOS, UIKit verlangt dafür den Haupt-Thread („Call must be made on main thread“) und beendet die App
     // (Absturz beim Antippen einer Mitteilung, 25.12.2026, FALLEN 3). Deshalb hier `fertig` immer auf dem MainActor.
-    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
-                                            withCompletionHandler completionHandler: @escaping () -> Void) {
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
         let info = response.notification.request.content.userInfo
         let go = info["go"] as? String ?? ""
         let cid = info["cid"] as? String ?? ""
         let aktion = response.actionIdentifier
         let text = (response as? UNTextInputNotificationResponse)?.userText ?? ""
-        Self.verarbeiten(aktion: aktion, go: go, cid: cid, text: text, fertig: Fertig(melden: completionHandler))
+        if aktion == PushAntworten.antworten { await PushAntworten.senden(cid: cid, text: text) }
+        else if aktion == UNNotificationDefaultActionIdentifier { await PushGeraet.shared.oeffnen(go: go, cid: cid) }
     }
 
     /// Rückmeldung an iOS; wird nur auf dem MainActor ausgelöst (siehe `verarbeiten`)
