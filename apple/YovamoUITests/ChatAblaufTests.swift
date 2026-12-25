@@ -1213,10 +1213,13 @@ final class ChatAblaufTests: XCTestCase {
         app.buttons["Sprachnachricht abspielen"].firstMatch.tap()
         XCTAssertTrue(tempo.waitForExistence(timeout: 5), "Tempo-Knopf erscheint beim Abspielen nicht")
         XCTAssertTrue(app.buttons["Sprachnachricht anhalten"].firstMatch.waitForExistence(timeout: 3), "Nachricht spielt nicht")
+        // eigener Knopf, nicht die ganze Blase: nur dann beweist der Tipp in seine Mitte, dass er das Tempo umschaltet
+        XCTAssertLessThan(tempo.frame.width, 80, "Tempo ist kein eigenes Element, sondern die ganze Blase")
+        XCTAssertTrue(tempo.label.hasPrefix("Tempo "), "Beschriftung des Tempo-Knopfs: \(tempo.label)")
         let anfang = tempo.label
         var gesehen = [anfang]
         for _ in 0..<2 {
-            tempo.tap()
+            tempo.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
             expectation(for: NSPredicate(format: "label != %@", gesehen[gesehen.count - 1]), evaluatedWith: tempo)
             waitForExpectations(timeout: 3)
             gesehen.append(tempo.label)
