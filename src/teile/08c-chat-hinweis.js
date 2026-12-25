@@ -22,6 +22,7 @@ function cbnTop(c, L){
 function cbnSlideIn(el){ el.classList.remove("cbn-out"); el.style.transform = ""; if(el.hidden){ el.hidden = false; el.classList.add("cbn-in"); void el.offsetWidth; el.classList.remove("cbn-in"); } }
 function chBanShow(cid, c, L){
   var el = cbnEl(); if(!el || !c || !L) return;
+  if(chPage && chOpen===cid) return;   // in den 200 ms bis hierher geöffnet: kein Hinweis über dem offenen Chat (25.12.2026)
   // Schnellantwort ist aufgeklappt: neue Nachricht als eigener Banner darüber, die Schnellantwort bleibt unverändert
   if(CBN.open && !el.hidden && !el.classList.contains("cbn-out")){ chBan2Show(cid, c, L); return; }
   chBan2Hide(); CBN.cid = cid; CBN.mid = (L.ev && L.ev.mid) || ""; CBN.open = false;

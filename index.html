@@ -2267,7 +2267,9 @@ body.chkb .top{transform:translateY(var(--chtop,0px))}
 .ch-pln .cic svg{width:15px;height:15px}
 .ch-plb small{font-size:12.5px;color:var(--muted)}
 .ch-plb small i{font-style:normal;font-weight:600}
-.ch-pla{display:flex;flex-wrap:nowrap;gap:6px;margin-top:4px;align-items:center}
+/* Ortskarte: Merken · Einplanen · Lesezeichen · Karte passen nebeneinander (vorher war der Kartenknopf rechts abgeschnitten, 25.12.2026); schmal = zweite Zeile */
+.ch-msgs .ch-pl:has(.ch-pla){width:284px}
+.ch-pla{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;align-items:center}
 .ch-pla .btn{padding:6px 10px;font-size:13px;display:inline-flex;align-items:center;gap:4px}
 .ch-pla .btn svg{width:14px;height:14px}
 .ch-pla .ch-map{width:32px;height:32px;flex:0 0 32px;background:var(--fill)}
@@ -17664,6 +17666,7 @@ function cbnTop(c, L){
 function cbnSlideIn(el){ el.classList.remove("cbn-out"); el.style.transform = ""; if(el.hidden){ el.hidden = false; el.classList.add("cbn-in"); void el.offsetWidth; el.classList.remove("cbn-in"); } }
 function chBanShow(cid, c, L){
   var el = cbnEl(); if(!el || !c || !L) return;
+  if(chPage && chOpen===cid) return;   // in den 200 ms bis hierher geöffnet: kein Hinweis über dem offenen Chat (25.12.2026)
   // Schnellantwort ist aufgeklappt: neue Nachricht als eigener Banner darüber, die Schnellantwort bleibt unverändert
   if(CBN.open && !el.hidden && !el.classList.contains("cbn-out")){ chBan2Show(cid, c, L); return; }
   chBan2Hide(); CBN.cid = cid; CBN.mid = (L.ev && L.ev.mid) || ""; CBN.open = false;

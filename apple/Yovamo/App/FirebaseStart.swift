@@ -1,6 +1,7 @@
 import Foundation
 import FirebaseCore
 import FirebaseAppCheck
+import FirebaseAuth
 import FirebaseFirestore
 
 /// Startet Firebase nur, wenn die Konfigurationsdatei im App-Paket liegt.
@@ -41,6 +42,15 @@ enum FirebaseStart {
         Task.detached(priority: .utility) { ChatFotoAblage.insBackup() }
         bereit = true
     }
+}
+
+/// Wer ist angemeldet? Für Ansichten (`body` und berechnete Werte), die auch ohne eingerichtetes Firebase laufen:
+/// `Auth.auth()` stürzt ohne `GoogleService-Info.plist` ab (Vorschau und Oberflächentests auf GitHub, 25.12.2026).
+/// Ansichten lesen deshalb hier statt `Auth.auth()` (Test FirebaseZugriffTests).
+enum AngemeldetesKonto {
+    private static var nutzer: FirebaseAuth.User? { FirebaseApp.app() == nil ? nil : Auth.auth().currentUser }
+    static var uid: String? { nutzer?.uid }
+    static var mail: String? { nutzer?.email }
 }
 
 /// App Attest für ausgelieferte Bauten (Entitlement erst mit bezahltem Apple-Konto).

@@ -1,5 +1,4 @@
 import SwiftUI
-import FirebaseAuth
 import YovamoKern
 
 // Zuständig: Thread „Fotos und Profil in der iPhone-App bauen“.
@@ -196,7 +195,7 @@ private struct StoryPerson: View {
     @Environment(\.dismiss) private var schliessen
 
     private var aktuellesBild: StoryBild? { stapel.bilder.indices.contains(index) ? stapel.bilder[index] : nil }
-    private var ich: String { Auth.auth().currentUser?.uid ?? "" }
+    private var ich: String { AngemeldetesKonto.uid ?? "" }
     /// (Besitzer, Story) der aktuellen echten Story
     private var echteStory: (von: String, sid: String)? {
         if case let .story(von, sid)? = aktuellesBild?.quelle { return (von, sid) }
@@ -260,7 +259,7 @@ private struct StoryPerson: View {
                     }
                     Spacer()
                     // Story melden / Person blockieren (Apple 1.2, wie repStory); nur echte Stories anderer
-                    if case let .story(von, sid)? = aktuellesBild?.quelle, von != Auth.auth().currentUser?.uid {
+                    if case let .story(von, sid)? = aktuellesBild?.quelle, von != AngemeldetesKonto.uid {
                         Menu {
                             Button("Story melden", systemImage: "flag") {
                                 meldung = .story(besitzer: von, id: sid, name: ProfilLader.shared.name(von), text: aktuellesBild?.text ?? "")

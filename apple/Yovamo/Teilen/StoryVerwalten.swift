@@ -123,6 +123,7 @@ struct StoryGesehenListe: View {
         }
         .bereich()
         .task {
+            guard FirebaseStart.an else { liste = []; return }
             let q = try? await Firestore.firestore().collection("stories").document(ich).collection("items").document(sid).collection("v").getDocuments()
             liste = (q?.documents ?? []).map { d in
                 let v = d.data()
@@ -254,6 +255,7 @@ struct StoryArchiv: View {
     }
 
     private func laden() async {
+        guard FirebaseStart.an else { liste = []; return }
         let q = try? await Firestore.firestore().collection("stories").document(ich).collection("items")
             .order(by: "at", descending: true).limit(to: 200).getDocuments()
         liste = (q?.documents ?? []).map { StoryEintrag(id: $0.documentID, von: ich, felder: $0.data()) }
