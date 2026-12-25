@@ -31,6 +31,7 @@ struct ErwaehnungsListe: View {
                     }
                 }
                 .scrollBounceBehavior(.basedOnSize)
+                .scrollGrundAus()
                 // höchstens viereinhalb Zeilen: man sieht, dass es weitergeht
                 .frame(height: min(CGFloat(L.count), 4.5) * Self.zeile)
                 .clipShape(.rect(cornerRadius: 22))
