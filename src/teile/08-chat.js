@@ -476,17 +476,18 @@ function chMsgsHTML(){
     var d = new Date(m.at||0).toDateString(); if(d!==lastDay){ lastDay = d; h += "<div class=\"ch-day\">"+esc(new Date(m.at||0).toLocaleDateString("de-DE", {weekday:"short", day:"numeric", month:"long"}))+"</div>"; }
     if(mk && m.from!==me && (m.at||0) > mk.at){ mk = null; h += "<div class=\"ch-new\" id=\"chNewMk\"><span>Neue Nachrichten</span></div>"; }
     if(m.sys){ h += "<div class=\"ch-sys\">"+esc(chSysText(m))+"</div>"; return; }
-    var mine = m.from===me, nx = L[i+1], tail = !nx || nx.from!==m.from || nx.sys || (nx.at - m.at) > 300000, pv0 = L[i-1];
-    if(grp && !mine && (!pv0 || pv0.from!==m.from || pv0.sys || (m.at - pv0.at) > 300000 || new Date(pv0.at||0).toDateString()!==d)) h += "<small class=\"ch-from\">"+esc(chName(m.from))+"</small>";
+    var mine = m.from===me, nx = L[i+1], tail = !nx || nx.from!==m.from || nx.sys || (nx.at - m.at) > 300000 || new Date(nx.at||0).toDateString()!==d, pv0 = L[i-1];
+    // „Weiche Folge“ (Ferdinand 25.12.2026): kopf = erste, tail = letzte Blase einer Folge; bfv/bfn = hat Vorgänger/Nachfolger in der Folge (kleine Ecke zur Absenderseite), bfe = eng an der nächsten Blase (beide ohne Karte)
+    var kopf = !pv0 || pv0.from!==m.from || pv0.sys || (m.at - pv0.at) > 300000 || new Date(pv0.at||0).toDateString()!==d;
+    if(grp && !mine && kopf) h += "<small class=\"ch-from\">"+esc(chName(m.from))+"</small>";
     // WhatsApp-Darstellung (Ferdinand 17.12.2026): Zitat, Fotos, Sprachnachricht und Text in EINER Blase, solange keine Karte
     // dabei ist; Uhrzeit in jeder Blase (Karte 17.12.: „Uhrzeit in jeder Blase“), Haken weiter unter der letzten Blase
-    var one = !(m.poll || m.photo || m.place || m.eta || m.day || m.trip || m.ct || m.doc || m.sr || m.eo), tm = chBt(m), txt = m.t ? erwTxt(chLinkTxt(m.t), m) : "";
+    var one = chOne(m), tm = chBt(m), txt = m.t ? erwTxt(chLinkTxt(m.t), m) : "";
     // „Für alle gelöscht“ (08m-chat-auswahl.js): nur noch der Hinweis in der Blase, wie WhatsApp
     var emo = !m.del && one && chEmoOnly(m), body = m.del ? chDelBub(m, mine, tm) : emo ? chEmoBub(m, emo, tm) : one ? chOneBub(m, txt, tm) :
-      chReQuote(m, true)+(m.sr ? chStoryRef(m) : "")+(m.al ? chAlHTML(m) : "")+(m.poll ? chPollHTML(m) : "")+(m.photo ? chPhotoCard(m.photo, esc(m.id)) : "")+(m.place ? chPlaceCard(m.place, esc(m.id)) : "")+(m.eta ? chEtaCard(m.eta) : "")+(m.day ? (m.day.gn ? chGrpCard : chDayCard)(m.day, esc(m.id)) : "")+(m.trip ? chTripCard(m.trip, esc(m.id)) : "")+(m.ct ? chCtCard(m.ct, esc(m.id)) : "")+(m.doc ? chDocCard(m.doc, esc(m.id), m.pend) : "")+(m.eo ? chEoCard(m, tm) : "")+(m.vo ? chVoHTML(m, tm) : "")+(txt ? "<div class=\"ch-bub\">"+txt+tm+"</div>" : (m.vo || m.eo ? "" : "<small class=\"ch-tm ch-tmk\">"+chPinMk(m)+(m.pend || chWart(m) ? chWartIc() : chTime(m.at, true))+"</small>"));
-    var row = "<div class=\"ch-msg"+(mine?" me":"")+(tail?" tail":"")+(m.fail?" fail":"")+(m.pend?" pend":"")+(m.del?" gone":"")+"\" data-mid=\""+esc(m.id)+"\">"+body+(m.del ? "" : chLinkCard(m)+
-      chRxHTML(m))+(m.fail ? "<button type=\"button\" class=\"ch-fail\" data-act=\"chretry\" data-v=\""+esc(m.fail)+"\" aria-label=\"Nicht gesendet – antippen sendet erneut\">!</button><small class=\"ch-tm ch-failt\">Nicht gesendet</small>" :
-        tail && mine && !m.pend && !m.del && !chWart(m) ? "<small class=\"ch-tm\">"+rdTickHTML(m)+"</small>" : "")+"</div>";
+      chReQuote(m, true)+(m.sr ? chStoryRef(m) : "")+(m.al ? chAlHTML(m) : "")+(m.poll ? chPollHTML(m) : "")+(m.photo ? chPhotoCard(m.photo, esc(m.id)) : "")+(m.place ? chPlaceCard(m.place, esc(m.id)) : "")+(m.eta ? chEtaCard(m.eta) : "")+(m.day ? (m.day.gn ? chGrpCard : chDayCard)(m.day, esc(m.id)) : "")+(m.trip ? chTripCard(m.trip, esc(m.id)) : "")+(m.ct ? chCtCard(m.ct, esc(m.id)) : "")+(m.doc ? chDocCard(m.doc, esc(m.id), m.pend) : "")+(m.eo ? chEoCard(m, tm) : "")+(m.vo ? chVoHTML(m, tm) : "")+(txt ? "<div class=\"ch-bub\">"+txt+tm+"</div>" : (m.vo || m.eo ? "" : "<small class=\"ch-tm ch-tmk\">"+chPinMk(m)+(m.pend || chWart(m) ? chWartIc() : chTime(m.at, true))+chBtRd(m)+"</small>"));
+    var row = "<div class=\"ch-msg"+(mine?" me":"")+(tail?" tail":" bfn"+(one && chOne(nx) ? " bfe" : ""))+(kopf?"":" bfv")+(m.fail?" fail":"")+(m.pend?" pend":"")+(m.del?" gone":"")+"\" data-mid=\""+esc(m.id)+"\">"+body+(m.del ? "" : chLinkCard(m)+
+      chRxHTML(m))+(m.fail ? "<button type=\"button\" class=\"ch-fail\" data-act=\"chretry\" data-v=\""+esc(m.fail)+"\" aria-label=\"Nicht gesendet – antippen sendet erneut\">!</button><small class=\"ch-tm ch-failt\">Nicht gesendet</small>" : "")+"</div>";
     h += CHSEL ? chSelWrap(m, row) : row;   // Auswahl zum Löschen: Kreis links (08m-chat-auswahl.js)
   });
   return h;
@@ -1209,7 +1210,11 @@ function chReQuote(m, solo){ var r = m.re; if(!r || !r.id) return ""; var me = a
 // Uhrzeit in der Blase (unten rechts am Textende)
 // Fixierte Nachricht im Verlauf erkennbar (Ferdinand 19.12.2026, wie WhatsApp): feine Stecknadel vor der Uhrzeit
 function chPinMk(m){ var c = chOpen && CH.byId[chOpen]; return c && c.pin && c.pin.id===m.id ? "<i class=\"ch-btpin\" aria-label=\"Fixiert\">"+ic("fix")+"</i>" : ""; }
-function chBt(m){ return "<span class=\"ch-bt\">"+chPinMk(m)+(m.pend || chWart(m) ? chWartIc() : chUhr(m.at))+"</span>"; }
+function chBt(m){ return "<span class=\"ch-bt\">"+chPinMk(m)+(m.pend || chWart(m) ? chWartIc() : chUhr(m.at))+chBtRd(m)+"</span>"; }
+// nur Blase (Zitat, Fotos, Sprache, Text), keine Karte dabei
+function chOne(m){ return !(m.poll || m.photo || m.place || m.eta || m.day || m.trip || m.ct || m.doc || m.sr || m.eo); }
+// Häkchen in jeder eigenen Blase neben der Uhrzeit (Ferdinand 25.12.2026, Entwurf A „Weiche Folge“; vorher nur unter der letzten Blase einer Folge)
+function chBtRd(m){ return m.pend || m.del || m.fail || chWart(m) ? "" : rdTickHTML(m); }
 // „09:05“ ohne toLocaleTimeString: das kostete bei langen Verläufen ein Drittel des Aufbaus (einmal je Nachricht)
 function chUhr(t){ var d = new Date(+t || 0), z = function(n){ return n < 10 ? "0"+n : ""+n; }; return z(d.getHours())+":"+z(d.getMinutes()); }
 // Eine Blase: Zitat · Fotos · Sprachnachricht · Text
@@ -1285,7 +1290,7 @@ function chActOpen(el){
   // in Bildschirm-Koordinaten rechnen und für den vollen Bildschirm anordnen (die Tastatur geht gleich zu); Versatz des sichtbaren Bereichs gleicht chActPos aus
   var vv = window.visualViewport, vT = vv ? vv.offsetTop : 0, top0 = 60, bot0 = 28; r = {top:r.top - vT, bottom:r.bottom - vT, left:r.left, right:r.right, width:r.width, height:r.height};
   var a = document.createElement("div"); a.id = "chAct"; a.setAttribute("role", "dialog"); a.setAttribute("aria-modal", "true"); a.setAttribute("aria-label", "Nachricht");
-  var mm = el.cloneNode(true); mm.className = el.className.replace(/\b(rsw|rhl|tail)\b/g, "")+" cha-msg"; mm.removeAttribute("data-mid"); mm.style.transform = ""; mm.querySelectorAll("[data-act],.ch-reic,.ch-tm").forEach(function(x){ if(x.classList.contains("ch-reic") || x.classList.contains("ch-tm")) x.remove(); else x.removeAttribute("data-act"); });
+  var mm = el.cloneNode(true); mm.className = el.className.replace(/\b(rsw|rhl|tail|bfn|bfv|bfe)\b/g, "")+" cha-msg"; mm.removeAttribute("data-mid"); mm.style.transform = ""; mm.querySelectorAll("[data-act],.ch-reic,.ch-tm").forEach(function(x){ if(x.classList.contains("ch-reic") || x.classList.contains("ch-tm")) x.remove(); else x.removeAttribute("data-act"); });
   mm.style.left = r.left+"px"; mm.style.top = r.top+"px"; mm.style.width = r.width+"px";
   var my = (m.rx || {})[me] || "";
   var rx = document.createElement("div"); rx.className = "cha-rx"; rx.innerHTML = gone ? "" : CHRX.map(function(e){ return "<button type=\"button\" data-cha=\"rx\" data-e=\""+e+"\""+(my===e ? " class=\"sel\"" : "")+" aria-label=\"Reaktion "+e+"\">"+e+"</button>"; }).join("")+"<button type=\"button\" class=\"cha-more\" data-cha=\"more\" aria-label=\"Weitere Reaktionen\">"+ic("plus")+"</button>";

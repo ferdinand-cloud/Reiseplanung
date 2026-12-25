@@ -60,7 +60,7 @@ struct NachrichtZeile: View, Equatable {
             cid: cid,
             sprache: m.sprache.map { AnyView(SprachBlase(cid: cid, nachricht: m.id, vo: $0, eigen: eigen, von: m.von, name: modell.name(m.von),
                                                          zeit: m.text.isEmpty ? zeit : "", personen: modell.personen,
-                                                         mitHintergrund: false)) },
+                                                         mitHintergrund: false, mehr: { halten?(m, rahmenSpeicher.rahmen) })) },
             text: m.text, erwaehnt: Array(m.erwaehnungen.values), zeit: zeit,
             zitatTippen: { if let r = m.antwortAuf { aktion(.zitat(r.id)) } },
             albumTippen: { aktion(.album($0)) })
@@ -165,7 +165,8 @@ struct NachrichtZeile: View, Equatable {
                 EinmalBlase(zustand: ChatEinmal.zustand(e, von: m.von, ich: modell.ich, mitglieder: einmalMitglieder),
                             eigen: eigen, zeit: zeit) { aktion(.einmal) }
             }
-            if !eine, let v = m.sprache { SprachBlase(cid: cid, nachricht: m.id, vo: v, eigen: eigen, von: m.von, name: modell.name(m.von), zeit: zeit, personen: modell.personen) }
+            if !eine, let v = m.sprache { SprachBlase(cid: cid, nachricht: m.id, vo: v, eigen: eigen, von: m.von, name: modell.name(m.von), zeit: zeit, personen: modell.personen,
+                                                                  mehr: { halten?(m, rahmenSpeicher.rahmen) }) }
             if !eine && !m.text.isEmpty {
                 BlasenText(text: m.text, zeit: zeit, farbe: eigen || aussehen.hintergrund.dunkel ? .white : Farbe.text, gross: aussehen.gross,
                            erwaehnt: Array(m.erwaehnungen.values))
@@ -227,7 +228,9 @@ struct NachrichtZeile: View, Equatable {
         // die Ebene erscheint mitten in der Berührung, dadurch löst der Knopf darunter nicht mehr aus
         .simultaneousGesture(LongPressGesture(minimumDuration: 0.35).onEnded { _ in halten?(m, rahmenSpeicher.rahmen) })
         .accessibilityAction(named: "Reagieren und mehr") { halten?(m, rahmenSpeicher.rahmen) }
-        .accessibilityElement(children: .combine)
+        // Sprachnachricht: Abspielen und Tempo einzeln erreichbar (Mac-Prüfung 25.12.2026: zusammengefasst traf VoiceOver nur die
+        // ganze Blase, das Tempo ließ sich nicht umschalten); alle anderen Nachrichten bleiben ein Element
+        .accessibilityElement(children: m.sprache == nil ? .combine : .contain)
         // fixierte Nachricht: Stecknadel vor der Uhrzeit (ChatFixiertMarke.swift); VoiceOver/Tests lesen „Fixiert“ als Wert
         .accessibilityValue(fixiert ? "Fixiert" : "")
         .environment(\.nachrichtFixiert, fixiert)
@@ -931,6 +934,8 @@ struct SprachBlase: View {
     var zeit = ""
     var personen: ChatPersonen?
     var mitHintergrund = true
+    /// VoiceOver-Aktion „Reagieren und mehr“ am Abspielknopf (die Blase ist hier kein einzelnes Element, siehe NachrichtZeile)
+    var mehr: (() -> Void)?
     @Environment(\.chatAussehen) private var aussehen
     @Environment(\.nachrichtFixiert) private var fixiertMarke
     private var spieler: SprachSpieler { .shared }
@@ -960,6 +965,7 @@ struct SprachBlase: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(aktiv && spieler.spielt ? "Sprachnachricht anhalten" : "Sprachnachricht abspielen")
+            .accessibilityAction(named: "Reagieren und mehr") { mehr?() }
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .center, spacing: 2) {
                     ForEach(Array(balken.enumerated()), id: \.offset) { i, w in

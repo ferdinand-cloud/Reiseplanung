@@ -5767,16 +5767,22 @@ body.mapspace .k2dock .k2t small{color:#6e6e73}
 #jpMenu .frm-end{color:var(--danger,#C25450)}
 .ag-row .abo-b{margin-left:6px}
 .fr-more svg{width:20px;height:20px}
-/* Sprechblasen wie WhatsApp (Ferdinand 07.12.2026): letzte Blase einer Gruppe mit Zipfel unten zur Seite des Absenders,
-   eigene in Akzentblau rechts, fremde hell links. Der Zipfel erbt die Farbe der Blase (Maske). */
-.ch-msg>.ch-bub{position:relative;border-radius:18px}
-.ch-msg.tail>.ch-bub{border-bottom-left-radius:6px}
-.ch-msg.me.tail>.ch-bub{border-bottom-left-radius:18px;border-bottom-right-radius:6px}
-.ch-msg.tail>.ch-bub::after{content:"";position:absolute;bottom:0;left:-7px;width:13px;height:15px;background:inherit;pointer-events:none;
-  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 15'%3E%3Cpath d='M13 0v15H5C2.5 15 .6 14.6 0 14c3.2-.6 6.3-3.4 7-8.5V0z'/%3E%3C/svg%3E") center/100% 100% no-repeat;
-  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 15'%3E%3Cpath d='M13 0v15H5C2.5 15 .6 14.6 0 14c3.2-.6 6.3-3.4 7-8.5V0z'/%3E%3C/svg%3E") center/100% 100% no-repeat}
-.ch-msg.me.tail>.ch-bub::after{left:auto;right:-7px;transform:scaleX(-1)}
-.ch-msg:not(.me)>.ch-bub{background:color-mix(in srgb,var(--ink) 7%,var(--sheet))}   /* deckend, damit der Zipfel keine dunklere Naht bildet */
+/* Sprechblasen „Weiche Folge“ (Ferdinand 25.12.2026, Entwurf A; ersetzt den Zipfel vom 07.12.2026): kein Zipfel, Ecken 20 px,
+   in einer Folge sind die Ecken zur Absenderseite klein (6 px): bfv = hat Vorgänger, bfn = hat Nachfolger in der Folge.
+   Eigene in Akzentblau rechts, fremde hell links. Uhrzeit und Häkchen stehen in jeder eigenen Blase (.ch-bt .ch-rd). */
+.ch-msg>.ch-bub,.ch-msg>.ch-eo{position:relative;border-radius:20px}
+.ch-msg.bfn:not(.me)>.ch-bub,.ch-msg.bfn:not(.me)>.ch-eo{border-bottom-left-radius:6px}
+.ch-msg.bfv:not(.me)>.ch-bub,.ch-msg.bfv:not(.me)>.ch-eo{border-top-left-radius:6px}
+.ch-msg.me.bfn>.ch-bub,.ch-msg.me.bfn>.ch-eo{border-bottom-right-radius:6px}
+.ch-msg.me.bfv>.ch-bub,.ch-msg.me.bfv>.ch-eo{border-top-right-radius:6px}
+.ch-msg.bfe{margin-bottom:-2px}
+.ch-msg:not(.me)>.ch-bub{background:color-mix(in srgb,var(--ink) 7%,var(--sheet))}
+/* Häkchen neben der Uhrzeit in der Blase: gesendet/zugestellt in Schriftfarbe der Blase, gelesen hellblau (dunkles Design: tiefblau, aus --onac gemischt) */
+.ch-bt .ch-rd{width:15px;height:10px;margin-left:3px;vertical-align:-1px;color:inherit}
+.ch-bt .ch-rd svg{width:100%;height:100%;vertical-align:0}
+.ch-bt .ch-rd.s3{color:color-mix(in srgb,var(--onac,#fff) 45%,#1E9BFF)}
+.ch-bto .ch-rd.s3,#chView.conv.chlk-me .ch-msg.me .ch-bt .ch-rd.s3,.chl-pv.chlk-me .ch-msg.me .ch-bt .ch-rd.s3{color:#A6E1FF}
+.ch-tm.ch-tmk:has(.ch-rd){display:inline-flex;align-items:center;gap:3px}
 /* REGEL (Ferdinand 07.12.): Seiten lassen sich nie seitlich verschieben. Ausnahmen nur gewollte Querlisten (scroll-snap x, z. B. Fotos) und die Karte. */
 .ag-card,.chi{overflow-x:hidden;overscroll-behavior-x:none}
 /* Ebene selbst nie Scroll-Container (sonst ist sie während des Hereinschiebens seitlich verschiebbar): nur abschneiden */
@@ -9823,32 +9829,30 @@ img.st-x{opacity:0}
 
 /* Chat wie WhatsApp (Ferdinand 17.12.2026): Zitat, Fotos, Sprachnachricht und Text in EINER Blase, Uhrzeit in jeder Blase,
    Fotos randlos mit Zeit im Bild, Ladekreis auf noch nicht gesendeten Fotos */
-.ch-bt{float:right;position:relative;top:.42em;margin:0 -3px 0 10px;font-size:11px;line-height:1.35;opacity:.68;white-space:nowrap;font-variant-numeric:tabular-nums;-webkit-user-select:none;user-select:none}
+.ch-bt{float:right;position:relative;top:.42em;margin:0 -3px 0 10px;font-size:11px;line-height:1.35;color:color-mix(in srgb,currentColor 68%,transparent);white-space:nowrap;font-variant-numeric:tabular-nums;-webkit-user-select:none;user-select:none}
 .ch-bt svg{width:11px;height:11px;vertical-align:-1px}
 .ch-btpin{font-style:normal;margin-right:3px}.ch-btpin svg{width:10px;height:10px;vertical-align:-1px}
 .ch-box{display:flex;flex-direction:column;padding:4px;min-width:140px}
 .ch-box.ch-bal{width:248px;max-width:100%}
-.ch-box>.ch-al{width:100%;border-radius:14px}
+.ch-box>.ch-al{width:100%;border-radius:16px}
 .ch-box>.ch-rq+.ch-al{margin-top:0}
 .ch-cap{padding:5px 8px 3px}
 /* Fotos ohne Rahmen wie WhatsApp (Ferdinand 19.12.2026, IMG_3507/3508): nur Foto = keine Blase, kein Zipfel;
    Foto mit Bildunterschrift = Foto bündig oben und an den Seiten, Text darunter. Rahmen 4 px nur noch mit Zitat/Sprache */
 .ch-msg>.ch-bub.ch-fo{padding:0;background:none!important;box-shadow:none}
-.ch-msg.tail>.ch-bub.ch-fo::after{display:none}
-.ch-msg>.ch-bub.ch-fo>.ch-al{border-radius:18px}
+.ch-msg>.ch-bub.ch-fo>.ch-al{border-radius:inherit}
 .ch-msg>.ch-bub.ch-fb{padding:0}
-.ch-msg>.ch-bub.ch-fb>.ch-al{border-radius:18px 18px 0 0}
+.ch-msg>.ch-bub.ch-fb>.ch-al{border-radius:inherit;border-bottom-left-radius:0;border-bottom-right-radius:0}
 .ch-msg>.ch-bub.ch-fb>.ch-cap{padding:6px 12px 8px}
 /* Einzelne Emojis groß ohne Blase (Ferdinand 25.12.2026, wie WhatsApp), Uhrzeit in einer Kapsel in Blasenfarbe darunter (08w-chat-emoji.js) */
 .ch-msg>.ch-bub.ch-emo{display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding:4px 0 0;background:none!important;box-shadow:none}
 .ch-msg.me>.ch-bub.ch-emo{align-items:flex-end}
-.ch-msg.tail>.ch-bub.ch-emo::after{display:none}
 .ch-msg+.ch-msg>.ch-bub.ch-emo{margin-top:8px}
 .ch-emob{display:flex;gap:4px;margin:0;padding:0;border:0;background:none;color:var(--ink);font-family:"Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji",sans-serif;font-size:64px;line-height:1.16;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 .ch-emo.n2 .ch-emob{font-size:50px}.ch-emo.n3 .ch-emob{font-size:38px}
 .ch-emob>span{display:block}
 .ch-emo>.ch-bt{float:none;top:0;margin:0;padding:3px 9px;border-radius:11px;opacity:1;color:color-mix(in srgb,var(--ink) 68%,transparent);background:color-mix(in srgb,var(--ink) 7%,var(--sheet))}
-.ch-msg.me>.ch-emo>.ch-bt{color:var(--onac,#fff);background:var(--accent)}
+.ch-msg.me>.ch-emo>.ch-bt{color:var(--onac,#fff);background:var(--acglas),var(--accent)}
 #chView.conv.chlk-bg .ch-msg:not(.me)>.ch-emo>.ch-bt{background:#fff}
 #chView.conv.chlk-dk .ch-msg:not(.me)>.ch-emo>.ch-bt{background:#3D424D;color:rgba(242,242,247,.8)}
 #chView.conv.chlk-me .ch-msg.me>.ch-emo>.ch-bt{background:var(--chlme);color:#fff}
@@ -10104,6 +10108,7 @@ input.kst-rate{display:block;width:100%;height:46px;margin:0 0 10px;padding:0 16
 .sn-isl .st-txf{margin:0 14px 12px}
 .sn-foot{position:absolute;left:0;right:0;bottom:0;padding:18px 16px calc(var(--sab) + 12px);background:linear-gradient(transparent,var(--sheet) 16px);z-index:2}
 .sn-go{all:unset;cursor:pointer;display:block;width:100%;box-sizing:border-box;text-align:center;padding:15px;border-radius:26px;background:var(--acglas),var(--accent,#467B95);color:var(--onac,#fff);font:600 16.5px/1.2 var(--f-body)}
+.sn-err{margin:0 0 10px;text-align:center;font:400 14px/1.35 var(--f-body);color:#C4584F}
 .sn-go:disabled{opacity:.6;cursor:default}
 #jpMenu:is([data-kind=stsort],[data-kind=sttrip]){z-index:8700}
 #jpMenu:is([data-kind=stsort],[data-kind=sttrip]) .cm-t small{display:block;font:400 12.5px/1.3 var(--f-body);color:var(--muted)}
@@ -15908,17 +15913,18 @@ function chMsgsHTML(){
     var d = new Date(m.at||0).toDateString(); if(d!==lastDay){ lastDay = d; h += "<div class=\"ch-day\">"+esc(new Date(m.at||0).toLocaleDateString("de-DE", {weekday:"short", day:"numeric", month:"long"}))+"</div>"; }
     if(mk && m.from!==me && (m.at||0) > mk.at){ mk = null; h += "<div class=\"ch-new\" id=\"chNewMk\"><span>Neue Nachrichten</span></div>"; }
     if(m.sys){ h += "<div class=\"ch-sys\">"+esc(chSysText(m))+"</div>"; return; }
-    var mine = m.from===me, nx = L[i+1], tail = !nx || nx.from!==m.from || nx.sys || (nx.at - m.at) > 300000, pv0 = L[i-1];
-    if(grp && !mine && (!pv0 || pv0.from!==m.from || pv0.sys || (m.at - pv0.at) > 300000 || new Date(pv0.at||0).toDateString()!==d)) h += "<small class=\"ch-from\">"+esc(chName(m.from))+"</small>";
+    var mine = m.from===me, nx = L[i+1], tail = !nx || nx.from!==m.from || nx.sys || (nx.at - m.at) > 300000 || new Date(nx.at||0).toDateString()!==d, pv0 = L[i-1];
+    // „Weiche Folge“ (Ferdinand 25.12.2026): kopf = erste, tail = letzte Blase einer Folge; bfv/bfn = hat Vorgänger/Nachfolger in der Folge (kleine Ecke zur Absenderseite), bfe = eng an der nächsten Blase (beide ohne Karte)
+    var kopf = !pv0 || pv0.from!==m.from || pv0.sys || (m.at - pv0.at) > 300000 || new Date(pv0.at||0).toDateString()!==d;
+    if(grp && !mine && kopf) h += "<small class=\"ch-from\">"+esc(chName(m.from))+"</small>";
     // WhatsApp-Darstellung (Ferdinand 17.12.2026): Zitat, Fotos, Sprachnachricht und Text in EINER Blase, solange keine Karte
     // dabei ist; Uhrzeit in jeder Blase (Karte 17.12.: „Uhrzeit in jeder Blase“), Haken weiter unter der letzten Blase
-    var one = !(m.poll || m.photo || m.place || m.eta || m.day || m.trip || m.ct || m.doc || m.sr || m.eo), tm = chBt(m), txt = m.t ? erwTxt(chLinkTxt(m.t), m) : "";
+    var one = chOne(m), tm = chBt(m), txt = m.t ? erwTxt(chLinkTxt(m.t), m) : "";
     // „Für alle gelöscht“ (08m-chat-auswahl.js): nur noch der Hinweis in der Blase, wie WhatsApp
     var emo = !m.del && one && chEmoOnly(m), body = m.del ? chDelBub(m, mine, tm) : emo ? chEmoBub(m, emo, tm) : one ? chOneBub(m, txt, tm) :
-      chReQuote(m, true)+(m.sr ? chStoryRef(m) : "")+(m.al ? chAlHTML(m) : "")+(m.poll ? chPollHTML(m) : "")+(m.photo ? chPhotoCard(m.photo, esc(m.id)) : "")+(m.place ? chPlaceCard(m.place, esc(m.id)) : "")+(m.eta ? chEtaCard(m.eta) : "")+(m.day ? (m.day.gn ? chGrpCard : chDayCard)(m.day, esc(m.id)) : "")+(m.trip ? chTripCard(m.trip, esc(m.id)) : "")+(m.ct ? chCtCard(m.ct, esc(m.id)) : "")+(m.doc ? chDocCard(m.doc, esc(m.id), m.pend) : "")+(m.eo ? chEoCard(m, tm) : "")+(m.vo ? chVoHTML(m, tm) : "")+(txt ? "<div class=\"ch-bub\">"+txt+tm+"</div>" : (m.vo || m.eo ? "" : "<small class=\"ch-tm ch-tmk\">"+chPinMk(m)+(m.pend || chWart(m) ? chWartIc() : chTime(m.at, true))+"</small>"));
-    var row = "<div class=\"ch-msg"+(mine?" me":"")+(tail?" tail":"")+(m.fail?" fail":"")+(m.pend?" pend":"")+(m.del?" gone":"")+"\" data-mid=\""+esc(m.id)+"\">"+body+(m.del ? "" : chLinkCard(m)+
-      chRxHTML(m))+(m.fail ? "<button type=\"button\" class=\"ch-fail\" data-act=\"chretry\" data-v=\""+esc(m.fail)+"\" aria-label=\"Nicht gesendet – antippen sendet erneut\">!</button><small class=\"ch-tm ch-failt\">Nicht gesendet</small>" :
-        tail && mine && !m.pend && !m.del && !chWart(m) ? "<small class=\"ch-tm\">"+rdTickHTML(m)+"</small>" : "")+"</div>";
+      chReQuote(m, true)+(m.sr ? chStoryRef(m) : "")+(m.al ? chAlHTML(m) : "")+(m.poll ? chPollHTML(m) : "")+(m.photo ? chPhotoCard(m.photo, esc(m.id)) : "")+(m.place ? chPlaceCard(m.place, esc(m.id)) : "")+(m.eta ? chEtaCard(m.eta) : "")+(m.day ? (m.day.gn ? chGrpCard : chDayCard)(m.day, esc(m.id)) : "")+(m.trip ? chTripCard(m.trip, esc(m.id)) : "")+(m.ct ? chCtCard(m.ct, esc(m.id)) : "")+(m.doc ? chDocCard(m.doc, esc(m.id), m.pend) : "")+(m.eo ? chEoCard(m, tm) : "")+(m.vo ? chVoHTML(m, tm) : "")+(txt ? "<div class=\"ch-bub\">"+txt+tm+"</div>" : (m.vo || m.eo ? "" : "<small class=\"ch-tm ch-tmk\">"+chPinMk(m)+(m.pend || chWart(m) ? chWartIc() : chTime(m.at, true))+chBtRd(m)+"</small>"));
+    var row = "<div class=\"ch-msg"+(mine?" me":"")+(tail?" tail":" bfn"+(one && chOne(nx) ? " bfe" : ""))+(kopf?"":" bfv")+(m.fail?" fail":"")+(m.pend?" pend":"")+(m.del?" gone":"")+"\" data-mid=\""+esc(m.id)+"\">"+body+(m.del ? "" : chLinkCard(m)+
+      chRxHTML(m))+(m.fail ? "<button type=\"button\" class=\"ch-fail\" data-act=\"chretry\" data-v=\""+esc(m.fail)+"\" aria-label=\"Nicht gesendet – antippen sendet erneut\">!</button><small class=\"ch-tm ch-failt\">Nicht gesendet</small>" : "")+"</div>";
     h += CHSEL ? chSelWrap(m, row) : row;   // Auswahl zum Löschen: Kreis links (08m-chat-auswahl.js)
   });
   return h;
@@ -16641,7 +16647,11 @@ function chReQuote(m, solo){ var r = m.re; if(!r || !r.id) return ""; var me = a
 // Uhrzeit in der Blase (unten rechts am Textende)
 // Fixierte Nachricht im Verlauf erkennbar (Ferdinand 19.12.2026, wie WhatsApp): feine Stecknadel vor der Uhrzeit
 function chPinMk(m){ var c = chOpen && CH.byId[chOpen]; return c && c.pin && c.pin.id===m.id ? "<i class=\"ch-btpin\" aria-label=\"Fixiert\">"+ic("fix")+"</i>" : ""; }
-function chBt(m){ return "<span class=\"ch-bt\">"+chPinMk(m)+(m.pend || chWart(m) ? chWartIc() : chUhr(m.at))+"</span>"; }
+function chBt(m){ return "<span class=\"ch-bt\">"+chPinMk(m)+(m.pend || chWart(m) ? chWartIc() : chUhr(m.at))+chBtRd(m)+"</span>"; }
+// nur Blase (Zitat, Fotos, Sprache, Text), keine Karte dabei
+function chOne(m){ return !(m.poll || m.photo || m.place || m.eta || m.day || m.trip || m.ct || m.doc || m.sr || m.eo); }
+// Häkchen in jeder eigenen Blase neben der Uhrzeit (Ferdinand 25.12.2026, Entwurf A „Weiche Folge“; vorher nur unter der letzten Blase einer Folge)
+function chBtRd(m){ return m.pend || m.del || m.fail || chWart(m) ? "" : rdTickHTML(m); }
 // „09:05“ ohne toLocaleTimeString: das kostete bei langen Verläufen ein Drittel des Aufbaus (einmal je Nachricht)
 function chUhr(t){ var d = new Date(+t || 0), z = function(n){ return n < 10 ? "0"+n : ""+n; }; return z(d.getHours())+":"+z(d.getMinutes()); }
 // Eine Blase: Zitat · Fotos · Sprachnachricht · Text
@@ -16717,7 +16727,7 @@ function chActOpen(el){
   // in Bildschirm-Koordinaten rechnen und für den vollen Bildschirm anordnen (die Tastatur geht gleich zu); Versatz des sichtbaren Bereichs gleicht chActPos aus
   var vv = window.visualViewport, vT = vv ? vv.offsetTop : 0, top0 = 60, bot0 = 28; r = {top:r.top - vT, bottom:r.bottom - vT, left:r.left, right:r.right, width:r.width, height:r.height};
   var a = document.createElement("div"); a.id = "chAct"; a.setAttribute("role", "dialog"); a.setAttribute("aria-modal", "true"); a.setAttribute("aria-label", "Nachricht");
-  var mm = el.cloneNode(true); mm.className = el.className.replace(/\b(rsw|rhl|tail)\b/g, "")+" cha-msg"; mm.removeAttribute("data-mid"); mm.style.transform = ""; mm.querySelectorAll("[data-act],.ch-reic,.ch-tm").forEach(function(x){ if(x.classList.contains("ch-reic") || x.classList.contains("ch-tm")) x.remove(); else x.removeAttribute("data-act"); });
+  var mm = el.cloneNode(true); mm.className = el.className.replace(/\b(rsw|rhl|tail|bfn|bfv|bfe)\b/g, "")+" cha-msg"; mm.removeAttribute("data-mid"); mm.style.transform = ""; mm.querySelectorAll("[data-act],.ch-reic,.ch-tm").forEach(function(x){ if(x.classList.contains("ch-reic") || x.classList.contains("ch-tm")) x.remove(); else x.removeAttribute("data-act"); });
   mm.style.left = r.left+"px"; mm.style.top = r.top+"px"; mm.style.width = r.width+"px";
   var my = (m.rx || {})[me] || "";
   var rx = document.createElement("div"); rx.className = "cha-rx"; rx.innerHTML = gone ? "" : CHRX.map(function(e){ return "<button type=\"button\" data-cha=\"rx\" data-e=\""+e+"\""+(my===e ? " class=\"sel\"" : "")+" aria-label=\"Reaktion "+e+"\">"+e+"</button>"; }).join("")+"<button type=\"button\" class=\"cha-more\" data-cha=\"more\" aria-label=\"Weitere Reaktionen\">"+ic("plus")+"</button>";
@@ -22639,7 +22649,7 @@ function stRowList(){ var P = stPeople().filter(function(u){ return (ST.by[u]||[
 function stRowHTML(){
   if(!acct.user) return ""; var own = stOwnLive(), ownSeen = stSeenAll(own);
   var h = "<div class=\"st-row\" role=\"list\" aria-label=\"Stories\"><div class=\"st-c st-me"+(own.length ? (ownSeen ? " has seen" : " has") : "")+"\" role=\"listitem\"><button type=\"button\" class=\"st-ring\" data-act=\""+(own.length ? "stopen" : "stnew")+"\" data-u=\""+esc(acct.user.uid)+"\" aria-label=\""+(own.length ? "Deine Story ansehen" : "Story erstellen")+"\"><em>"+avHTML("st-av")+"</em></button>"+
-    "<button type=\"button\" class=\"st-plus\" data-act=\"stnew\" aria-label=\"Neue Story\">"+ic("plus")+"</button><i>Deine Story</i></div>";
+    "<button type=\"button\" class=\"st-plus\" data-act=\"stnew\" aria-label=\"Neue Story\">"+ic("plus")+"</button><i>"+(STUP ? "Wird geteilt" : "Deine Story")+"</i></div>";
   stRowList().forEach(function(x){ h += "<div class=\"st-c"+(x.seen ? " seen" : x.cf ? " cf" : "")+"\" role=\"listitem\"><button type=\"button\" class=\"st-ring\" data-act=\"stopen\" data-u=\""+esc(x.u)+"\" aria-label=\"Story von "+esc(chName(x.u))+(x.seen ? "" : ", neu")+"\"><em>"+chAv(x.u, "st-av")+"</em></button><i>"+esc(chName(x.u))+"</i></div>"; });
   return h+"</div>"; }
 function stRowRender(){ var el = $("stRowBox"); if(el) el.innerHTML = stRowHTML(); }
@@ -22813,7 +22823,7 @@ function stIdxWrite(extra){ if(!fbDb || !acct.user) return Promise.resolve(); va
 /* ---------- Erstellen: Bereich von unten, Reiter Kamera/Mediathek · Aus meinen Reisen ---------- */
 function stEl(){ var el = $("stPop"); if(!el){ el = document.createElement("div"); el.id = "stPop"; el.className = "stpg"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Neue Story"); el.hidden = true; document.body.appendChild(el); } return el; }
 function stCreator(){ return !!(PROF && PROF.creator===true); }
-function stNew(){ if(!acct.user){ toast("Bitte anmelden", false); return; } closeMenus(); closeJpMore();
+function stNew(){ if(!acct.user){ toast("Bitte anmelden", false); return; } if(STED && STED.busy && STED.sid){ toast("Deine Story wird noch geteilt", false); return; } closeMenus(); closeJpMore();
   STED = {tab:"cam", so:lsGet("rp-stso") || "z", trip:"", day:"", tx:"", img:"", file:null, ph:null, src:null, pl:null, tr:"", lv:stCreator() ? "a" : "f", g:"", plq:"", plOpen:false, txOpen:false, visOpen:false, busy:false, ed:null, out:"", oth:""}; stRender(); }
 function stEdClose(now){ var el = $("stPop"); if(STED && STED.fs) sfClose(true); STED = null; if(!el || el.hidden) return; el.classList.remove("on");
   if(now || reduceMotion){ el.hidden = true; el.innerHTML = ""; return; } clearTimeout(el.__t); el.__t = setTimeout(function(){ if(!STED){ el.hidden = true; el.innerHTML = ""; } }, 520); }
@@ -22832,7 +22842,7 @@ function stRender(){
       return "<button type=\"button\" role=\"tab\" aria-selected=\""+on+"\" class=\""+(on ? "on" : "")+"\" data-act=\"sttab\" data-v=\""+v[0]+"\">"+ic(v[1])+"<span>"+v[2]+"</span></button>"; }).join("")+"</div>";
     h += U.busy ? "<p class=\"note sn-hint\">Foto wird geladen …</p>" : U.tab==="trip" ? snTripHTML(U) : snCamHTML(U);
   } else h += snPrevHTML(U)+snSetHTML(U);
-  var foot = has ? "<div class=\"sn-foot\"><button type=\"button\" class=\"sn-go\" data-act=\"stpost\""+(U.busy ? " disabled" : "")+">"+(U.busy ? "Teilt …" : "Teilen")+"</button></div>" : "";
+  var foot = has ? "<div class=\"sn-foot\">"+(U.err ? "<p class=\"sn-err\" role=\"alert\">"+esc(U.err)+"</p>" : "")+"<button type=\"button\" class=\"sn-go\" data-act=\"stpost\""+(U.busy ? " disabled" : "")+">"+(U.busy ? "Teilt …" : U.err ? "Erneut versuchen" : "Teilen")+"</button></div>" : "";
   var first = el.hidden; el.innerHTML = top+"<div class=\"stpg-body st-card"+(has ? " sn-step2" : " sn-step1")+"\">"+h+"</div>"+foot+"<input id=\"stFile\" type=\"file\" accept=\"image/*\" hidden><input id=\"stCam\" type=\"file\" accept=\"image/*\" capture=\"environment\" hidden>";
   if(first){ clearTimeout(el.__t); el.hidden = false; if(reduceMotion) el.classList.add("on"); else { void el.offsetWidth; requestAnimationFrame(function(){ el.classList.add("on"); }); } }
   card = el.querySelector(".stpg-body"); if(card){ card.scrollTop = st0; if(!has) card.addEventListener("scroll", function(){ if(STED && !STED.img) STED.gridTop = card.scrollTop; }, {passive:true}); }
@@ -22855,32 +22865,50 @@ function stTripPick(k){ var x = hlUnkey(k); if(!STED || !hlOk(x)) return; STED.b
     var p = hlPlace(x), t = S.trips[x.t] || {}; STED.img = r[0].d; STED.th = r[1].d; STED.busy = false;
     STED.pl = isFinite(p.la) ? {n:p.n||"Ort", c:p.c||"sight", la:p.la, lo:p.lo, addr:p.addr||"", tr:t.name||""} : null; STED.tr = t.name || ""; stRender(); sfAuto(); },
     function(){ if(STED){ STED.busy = false; stRender(); } toast("Foto konnte nicht geladen werden", false); }); }
+// Kennung wie Firestore (20 Zeichen). Sie steht je Entwurf fest: ein erneuter Versuch trifft dieselbe Story, nie eine zweite (Ferdinand 25.12.2026)
+function stSid(){ var A = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789", r = crypto.getRandomValues(new Uint8Array(20)), s = ""; r.forEach(function(n){ s += A[n % 62]; }); return s; }
+var ST_MAXMS = 60000;   // ohne Antwort so lange, dann „nicht geteilt“ (Storage versucht es sonst 10 Minuten still weiter)
+function stFail(U, msg){ if(STED!==U){ toast("Story nicht geteilt: "+msg, false); return; } U.busy = false; U.err = "Nicht geteilt: "+msg; stRender(); }
 function stPost(){ var U = STED; if(!U || !U.img || U.busy || !fbDb || !acct.user) return;
   // Bearbeitet (oder Querformat mit Farbverlauf-Rand), aber noch nicht zusammengerechnet: erst rechnen, dann teilen
-  if(!U.out && U.ed && sfEdited(U.ed, SFSRC && SFSRC.src===U.img ? SFSRC.base : null)){ U.busy = true; stRender(); sfCompose().then(function(r){ if(!STED) return; STED.busy = false; if(r){ STED.out = r.d; STED.oth = r.th; } stPost(); }); return; }
+  if(!U.out && U.ed && sfEdited(U.ed, SFSRC && SFSRC.src===U.img ? SFSRC.base : null)){ U.busy = true; stRender(); sfCompose().then(function(r){ if(STED!==U) return; U.busy = false; if(r){ U.out = r.d; U.oth = r.th; } stPost(); }); return; }
   var IMG = U.out || U.img, TH = U.out ? (U.oth || U.th) : U.th;
-  var me = acct.user.uid, now = Date.now(), exp = now + stDur()*3600000, ref = stCol(me).doc(), g = U.lv==="g" ? ((Array.isArray(FG) ? FG : []).filter(function(x){ return x.id===U.g; })[0]) : null;
+  var me = acct.user.uid, now = Date.now(), exp = now + stDur()*3600000, g = U.lv==="g" ? ((Array.isArray(FG) ? FG : []).filter(function(x){ return x.id===U.g; })[0]) : null;
   if(U.lv==="g" && !g){ toast("Wähle eine Gruppe", false); return; }
   var pl = U.pl ? {n:U.pl.n, c:U.pl.c, la:U.pl.la, lo:U.pl.lo, addr:U.pl.addr||""} : null;
-  var tx = String(U.tx||"").trim().slice(0, 200); if(ugcStop(tx)) return; var d = {by:me, lv:U.lv, at:now, tx:tx, exp:stTs(exp), th:TH||"", pl:pl, tr:(U.pl && U.pl.tr) || U.tr || "", name:(PROF && PROF.name)||""};
+  var tx = String(U.tx||"").trim().slice(0, 200); if(ugcStop(tx)) return;
+  if(!navigator.onLine){ stFail(U, "kein Internet. Dein Entwurf bleibt hier."); return; }
+  if(!U.sid) U.sid = stSid();
+  var ref = stCol(me).doc(U.sid), sid = U.sid, d = {by:me, lv:U.lv, at:now, tx:tx, exp:stTs(exp), th:TH||"", pl:pl, tr:(U.pl && U.pl.tr) || U.tr || "", name:(PROF && PROF.name)||""};
   if(U.fw===false) d.fw = false;
   if(g) d.to = g.m.slice(0, 200);
   if(g && g.id==="enge") d.cf = true;   // Enge Freunde (19.12.2026): Merkmal für die Anzeige „Enge Freunde“, gelesen wird weiter über lv "g" + to
   var tgs = (U.tg || []).slice(0, 20); if(tgs.length) d.tg = tgs;
-  var x = {id:ref.id, tx:tx, by:me, lv:U.lv, cf:!!d.cf, to:d.to||[], at:now, exp:exp, th:d.th, pl:pl, tr:d.tr, name:d.name, tg:tgs};
-  U.busy = true; stRender();
+  var x = {id:sid, tx:tx, by:me, lv:U.lv, cf:!!d.cf, to:d.to||[], at:now, exp:exp, th:d.th, pl:pl, tr:d.tr, name:d.name, tg:tgs};
+  U.busy = true; U.err = ""; stRender();
   // seit 13.12.2026: Bild als Datei stories/{ich}/{sid} in Storage; Sichtbarkeit zusätzlich in den Metadaten (Storage-Regeln (4) lesen höchstens 2 Dokumente)
   var md = {by:me, lv:U.lv, exp:String(exp)}; if(d.to) md.to = d.to.join(","); if(tgs.length) md.tg = tgs.join(",");
-  (spOn() ? spPut("stories/"+me+"/"+ref.id, d2blob(IMG), {contentType:"image/jpeg", customMetadata:md}).then(function(){ return true; },
+  var over = false, clock = setTimeout(function(){ if(over) return; over = true; stFail(U, "keine Antwort vom Server."); }, ST_MAXMS);
+  (spOn() ? spPut("stories/"+me+"/"+sid, d2blob(IMG), {contentType:"image/jpeg", customMetadata:md}).then(function(){ return true; },
     function(e){ errNote("Storage-Upload Story: "+((e && (e.code||e.message))||e), e && e.stack, "storage"); return false; }) : Promise.resolve(false)).then(function(viaSt){
-  if(viaSt){ d.st = 1; STSP[ref.id] = 1; }
-  var b = fbDb.batch(); b.set(ref, d); if(!viaSt) b.set(ref.collection("img").doc("0"), {d:IMG});
-  b.set(fbDb.collection("stidx").doc(me), {l:stOwnLive().concat([x]).map(function(y){ return {s:y.id, exp:stTs(y.exp), lv:y.lv}; })});
-  // Markierte (Regeln (19)): Eintrag in ihrem Verzeichnis tagIn (Mitteilung + Push „hat dich in einer Story markiert“)
-  tgs.forEach(function(u){ b.set(fbDb.collection("tagIn").doc(u).collection("items").doc("s_"+me+"_"+ref.id), {k:"s", t:me, p:ref.id, by:me, byn:String(d.name||"").slice(0, 60), pl:String((pl && pl.n) || "").slice(0, 120), at:now, sh:false}); });
-  STIMG[ref.id] = IMG; CVTH[ref.id] = d.th;
-  b.commit().then(function(){ if(!stOwnGet(x.id)) ST.own.unshift(x); stEdClose(); stRowRender(); toast("Story geteilt · "+stDur()+" h sichtbar", false); },
-    function(e){ if(viaSt) spDel("stories/"+me+"/"+ref.id).catch(function(){}); if(STED){ STED.busy = false; stRender(); } toast("Story nicht geteilt: "+((e && e.code)==="permission-denied" ? "keine Berechtigung (Firestore-Regeln)" : (e && e.message) || "Fehler"), false); }); }); }
+    if(viaSt) d.st = 1;
+    // Transaktion statt Batch: scheitert ohne Netz sofort (ein Batch wartete still und kam später doch an = doppelte Story)
+    // und legt nichts an, wenn ein früherer Versuch schon angekommen ist
+    return fbDb.runTransaction(function(t){ var idx = fbDb.collection("stidx").doc(me);
+      return t.get(ref).then(function(old){ if(old.exists) return old.data() || {};
+        return t.get(idx).then(function(ix){ var L = ix.exists && Array.isArray((ix.data()||{}).l) ? ix.data().l.filter(function(e){ return e && e.s!==sid && stMs(e.exp) > now; }) : [];
+          t.set(ref, d); if(!viaSt) t.set(ref.collection("img").doc("0"), {d:IMG});
+          t.set(idx, {l:L.concat([{s:sid, exp:stTs(exp), lv:U.lv}])});
+          return null; }); }); });
+  }).then(function(old){ clearTimeout(clock); over = true;
+    // Markierte (Regeln (19)): Eintrag in ihrem Verzeichnis tagIn (Mitteilung + Push „hat dich in einer Story markiert“), je Person einzeln
+    // (die Regeln schlagen je Person nach, ein gemeinsames Schreiben stößt an die Grenze von 20 Zugriffen, Fehler 08.12.); feste Kennung = nie doppelt
+    tgs.forEach(function(u){ fbDb.collection("tagIn").doc(u).collection("items").doc("s_"+me+"_"+sid).set({k:"s", t:me, p:sid, by:me, byn:String(d.name||"").slice(0, 60), pl:String((pl && pl.n) || "").slice(0, 120), at:now, sh:false}).catch(function(){}); });
+    if(old ? old.st : d.st) STSP[sid] = 1; if(old){ x.at = +old.at || x.at; x.exp = stMs(old.exp) || x.exp; }
+    STIMG[sid] = IMG; CVTH[sid] = d.th;
+    if(!stOwnGet(sid)) ST.own.unshift(x); if(STED===U) stEdClose(); stRowRender(); toast("Story geteilt · "+stDur()+" h sichtbar", false); },
+  function(e){ clearTimeout(clock); if(over) return; over = true;   // Bild bleibt liegen: der nächste Versuch überschreibt dieselbe Datei
+    stFail(U, (e && e.code)==="permission-denied" ? "keine Berechtigung." : "keine Verbindung zum Server."); }); }
 /* ---------- Archiv (nur für dich): alle eigenen Stories, auch abgelaufene ---------- */
 function stArOpen(){ if(!acct.user) return; STAR = true; stArRender(); }
 function stArClose(){ STAR = false; var el = $("stArPop"); if(el){ el.hidden = true; el.innerHTML = ""; el.classList.remove("sh-on"); } if($("acctPop").hidden && $("tripPop").hidden) document.body.classList.remove("glass"); }
@@ -22898,7 +22926,7 @@ function stAct(a, t){
     case "stclose": stEdClose(); break;
     case "sttab": if(STED){ STED.tab = t.getAttribute("data-v"); if(STED.tab==="trip" && STED.img && !STED.pl){ STED.img = ""; } stRender(); } break;
     case "stpick": var fi = $("stFile"); if(fi) fi.click(); break;
-    case "stunpick": if(STED){ STED.img = ""; STED.pl = null; STED.tr = ""; STED.src = null; STED.ed = null; STED.out = ""; STED.oth = ""; STED.plOpen = STED.txOpen = STED.visOpen = false; stRender(); } break;
+    case "stunpick": if(STED){ STED.img = ""; STED.sid = ""; STED.err = ""; STED.pl = null; STED.tr = ""; STED.src = null; STED.ed = null; STED.out = ""; STED.oth = ""; STED.plOpen = STED.txOpen = STED.visOpen = false; stRender(); } break;
     case "stcam": var fc = $("stCam"); if(fc) fc.click(); break;
     case "stphpick": stTripPick(t.getAttribute("data-k")); break;
     case "stsort": jpPopover("stsort", t, snSortMenu(), "stsort"); break;
@@ -42152,7 +42180,7 @@ document.addEventListener("click", function(e){ var b = e.target.closest && e.ta
    bis das Hochladen fertig ist, dann ist er farbig. Fehler: die Story kommt zurück. Beim Öffnen einer Story dreht sich der Ring am Profilbild,
    bis das ganze Bild geladen ist. ---------- */
 var STUP = null;
-function stRingUp(on){ var c = document.querySelector("#stRowBox .st-me"); if(c) c.classList.toggle("fx-up", !!on); }
+function stRingUp(on){ var c = document.querySelector("#stRowBox .st-me"); if(c) { c.classList.toggle("fx-up", !!on); var n = c.querySelector(":scope > i"); if(n) n.textContent = on ? "Wird geteilt" : "Deine Story"; } }
 (function(){
   var p0 = stPost; stPost = function(){ var el = $("stPop"), pv = el && el.querySelector(".st-prev img"), r = pv && pv.getBoundingClientRect(), src = pv && pv.src;
     var res = p0.apply(this, arguments);

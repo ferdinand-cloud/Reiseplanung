@@ -798,7 +798,10 @@ final class ChatAblaufTests: XCTestCase {
         // schnell nach oben wischen und sofort, solange der Verlauf noch rollt, auf „Fixiert“ tippen
         app.swipeDown(velocity: .fast)
         leiste.tap()
-        sleep(2)
+        // langsamer Simulator (GitHub): der Sprung braucht dort mehrere Schritte (`einmitten`), darum bis zu 5 s auf die Stelle warten
+        let bis = Date().addingTimeInterval(5)
+        repeat { usleep(400_000) }
+        while Date() < bis && !(ziel.exists && abs(ziel.frame.midY - app.frame.midY) <= app.frame.height * 0.25)
         bild("fixiert-3-aus-dem-rollen")
         XCTAssertTrue(ziel.exists && ziel.isHittable, "Tipp auf „Fixiert“ aus dem Rollen springt nicht zur Nachricht")
         let mitte = app.frame.midY
@@ -1215,5 +1218,37 @@ final class ChatAblaufTests: XCTestCase {
         let t = eingabe.value as? String ?? ""
         XCTAssertTrue(t.hasPrefix("Hallo @") && t.count > 8, "Name nicht eingesetzt: \(t)")
         bild("erwaehnen-eingesetzt")
+    }
+
+    /// Sprachnachricht abspielen: der Tempo-Knopf erscheint und schaltet reihum 1× → 1,5× → 2× → 1× (Ferdinand 25.12.2026)
+    @MainActor func testSprachnachrichtTempo() {
+        app = XCUIApplication()
+        // die App merkt sich das zuletzt gewählte Tempo: der Test vergleicht darum mit dem Anfang statt mit „1×“
+        app.launchArguments = ["-vorschau", "chat-sprache"]
+        app.launch()
+        XCTAssertTrue(eingabe.waitForExistence(timeout: 10), "Chat mit Sprachnachrichten öffnet nicht")
+        let tempo = app.buttons["chat-sprache-tempo"].firstMatch
+        XCTAssertFalse(tempo.exists, "Tempo-Knopf steht schon vor dem Abspielen da")
+        bild("sprache-ruhig")
+        app.buttons["Sprachnachricht abspielen"].firstMatch.tap()
+        XCTAssertTrue(tempo.waitForExistence(timeout: 5), "Tempo-Knopf erscheint beim Abspielen nicht")
+        XCTAssertTrue(app.buttons["Sprachnachricht anhalten"].firstMatch.waitForExistence(timeout: 3), "Nachricht spielt nicht")
+        // eigener Knopf, nicht die ganze Blase: nur dann beweist der Tipp in seine Mitte, dass er das Tempo umschaltet
+        XCTAssertLessThan(tempo.frame.width, 80, "Tempo ist kein eigenes Element, sondern die ganze Blase")
+        XCTAssertTrue(tempo.label.hasPrefix("Tempo "), "Beschriftung des Tempo-Knopfs: \(tempo.label)")
+        let anfang = tempo.label
+        var gesehen = [anfang]
+        for _ in 0..<2 {
+            tempo.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            expectation(for: NSPredicate(format: "label != %@", gesehen[gesehen.count - 1]), evaluatedWith: tempo)
+            waitForExpectations(timeout: 3)
+            gesehen.append(tempo.label)
+        }
+        bild("sprache-tempo")
+        XCTAssertEqual(Set(gesehen).count, 3, "nicht drei Stufen: \(gesehen)")
+        tempo.tap()
+        expectation(for: NSPredicate(format: "label == %@", anfang), evaluatedWith: tempo)
+        waitForExpectations(timeout: 3)
+        XCTAssertTrue(app.buttons["Sprachnachricht anhalten"].firstMatch.exists, "Tempowechsel hält die Nachricht an")
     }
 }
