@@ -5,129 +5,102 @@
 # ZWEIG-ABLAUF (seit 13.12.2026, Ferdinand): Jeder Thread pusht apple/-Änderungen auf seinen Zweig iphone/<bereich>.
 # Dieser Lauf holt main dazu, übersetzt (Vor-Check), testet und führt NUR BEI GRÜN in main zusammen.
 # Rot bleibt auf dem Zweig des Verursachers und blockiert die anderen nicht. Jeder Zweig hat eine eigene Warteschlange.
-# Pushes der Action auf main starten keinen neuen Lauf (GITHUB_TOKEN); nur wenn main sich während des Laufs in apple/
-# geändert hat, startet sie einen Prüflauf auf main.
+# Pushes der Action auf main starten keinen neuen Lauf (GITHUB_TOKEN); darum stößt sie nach dem Zusammenführen selbst
+# einen Lauf auf main an.
 #
-# SCHNELL / SAMMELLAUF (seit 16.12.2026, Ferdinand, Option 3 + Bündeln):
-# Ein Push auf iphone/* prüft nur schnell (Kern, Übersetzen, Unit-Tests YovamoTests, Release-Bau, Start-Check, ca. 10–15 min)
-# und führt NICHT selbst zusammen.
-#   – Commit-Nachricht (eine im Push) enthält [main] → schnell prüfen; bei Grün kommt der Zweig in die Warteschlange
-#     (Zweig bereit/<bereich> = geprüfter Commit) und der SAMMELLAUF wird angestoßen.
+# SCHNELL + NACHTS (seit 25.12.2026, Ferdinand, Karte „Nachts gesammelt“; ersetzt Option 3 + Sammellauf vom 16.12.):
+# Ein Push auf iphone/* prüft nur schnell (Kern, Übersetzen, Unit-Tests YovamoTests, Release-Bau, Start-Check, ca. 10–15 min).
+#   – Commit-Nachricht (eine im Push) enthält [main] → schnell prüfen; bei Grün geht der Zweig (mit main zusammengeführt)
+#     DIREKT nach main. Danach stößt die Action einen Lauf auf main an (schnell + Simulator-Bilder).
 #   – Commit-Nachricht enthält [ui] → schnell + Oberflächentests (Ablauf-Bilder), ohne Zusammenführen.
 #   – workflow_dispatch auf den Zweig mit zusammenfuehren=true bzw. oberflaechentests=true wirkt wie [main] bzw. [ui].
-# SAMMELLAUF (workflow_dispatch auf main mit sammellauf=true; auch von Hand unter Actions › iPhone-App › Run workflow):
-#   Job „sammeln“ (Linux) führt main + alle Zweige bereit/* zusammen (Konflikt → Zweig fliegt raus), Job „bauen“ (Mac)
-#   prüft das Bündel EINMAL voll inkl. Oberflächentests (YovamoUITests). Grün → alles gemeinsam nach main, bereit/* gelöscht.
-#   Rot bei einem Zweig → dieser fliegt raus. Rot bei mehreren → Halbieren: neuer Sammellauf nur mit der ersten Hälfte,
-#   der Rest folgt im nächsten Sammellauf, bis der Verursacher allein rot ist. Ergebnis je Zweig als Commit-Status
-#   „Sammellauf“ am geprüften Commit (pending / success / failure). Immer nur ein Sammellauf gleichzeitig.
-# Läufe auf main (Bilder nach dem Zusammenführen) prüfen schnell; die Oberflächentests liefen im Sammellauf.
+# NACHTLAUF (Zeitplan, jede Nacht 03:17 Uhr deutscher Zeit, auf main): schnell + Oberflächentests (YovamoUITests) über alles.
+#   Hat sich apple/ seit dem letzten grünen Nachtlauf nicht geändert, startet kein Mac. Rot → Issue „Nachtlauf iPhone-
+#   Oberflächentests rot“ (Ferdinand bekommt eine Mitteilung), am nächsten Tag beheben; grün → Issue wird geschlossen.
+#   Ergebnis zusätzlich als Commit-Status „Nachtlauf“ am geprüften main-Commit. Von Hand: workflow_dispatch auf main
+#   mit oberflaechentests=true (gilt wie ein Nachtlauf).
 name: iPhone-App
 on:
   push:
     branches: [main, "iphone/**"]
     paths: ["apple/**", ".github/workflows/iphone-app.yml"]
+  schedule:
+    - cron: "17 3 * * *"          # nicht zur vollen Stunde: GitHub verschiebt Zeitpläne bei Last
+      timezone: "Europe/Berlin"
   workflow_dispatch:
     inputs:
       zusammenfuehren:
-        description: "Thread-Zweig: Oberflächentests laufen lassen und bei Grün in main zusammenführen"
+        description: "Thread-Zweig: schnell prüfen und bei Grün direkt in main zusammenführen"
         type: boolean
         default: false
       oberflaechentests:
-        description: "Oberflächentests (YovamoUITests) laufen lassen, ohne zusammenzuführen"
+        description: "Oberflächentests (YovamoUITests) laufen lassen, ohne zusammenzuführen (auf main = Nachtlauf von Hand)"
         type: boolean
         default: false
-      sammellauf:
-        description: "Sammellauf (auf main starten): alle Zweige bereit/* gebündelt voll prüfen und bei Grün nach main"
-        type: boolean
-        default: false
-      nur:
-        description: "Sammellauf nur mit diesen bereit-Zweigen (z. B. 'chat haupt'; leer = alle)"
-        type: string
-        default: ""
 concurrency:
-  group: iphone-app-${{ inputs.sammellauf && 'sammellauf' || github.ref }}
-  cancel-in-progress: false   # laufender Lauf endet, nur der neueste wartet (Sammellauf liest die Warteschlange erst beim Start)
+  group: iphone-app-${{ github.event_name == 'schedule' && 'nacht' || github.ref }}
+  cancel-in-progress: false   # laufender Lauf endet, nur der neueste wartet
 permissions:
-  contents: write   # Zusammenführen in main, Zweige bereit/*, iphone-sammel, Bilder
-  actions: write    # Läufe anstoßen
-  statuses: write   # Commit-Status „Sammellauf“ je Zweig
+  contents: write   # Zusammenführen in main, Bilder-Zweige
+  actions: write    # Lauf auf main anstoßen
+  statuses: write   # Commit-Status „nach main“ / „Nachtlauf“
+  issues: write     # Meldung bei rotem Nachtlauf
 jobs:
-  sammeln:
-    if: inputs.sammellauf
+  # Nur nachts: lohnt sich ein Mac? (apple/ seit dem letzten grünen Nachtlauf unverändert → nein)
+  nacht:
+    if: github.event_name == 'schedule'
     runs-on: ubuntu-latest
     outputs:
-      liste: ${{ steps.s.outputs.liste }}
-      anzahl: ${{ steps.s.outputs.anzahl }}
+      noetig: ${{ steps.n.outputs.noetig }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main
           fetch-depth: 0
-      - name: main + bereit/* zusammenführen
-        id: s
+      - name: Änderungen seit dem letzten grünen Nachtlauf
+        id: n
         env:
           GH_TOKEN: ${{ github.token }}
-          NUR: ${{ inputs.nur }}
-          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          git config user.name "iPhone-App Action"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git fetch -q origin '+refs/heads/bereit/*:refs/remotes/origin/bereit/*' || true
-          LISTE=""; N=0
-          for R in $(git for-each-ref --format='%(refname:strip=4)' refs/remotes/origin/bereit/ | sort); do
-            if [ -n "$NUR" ] && ! grep -qw -- "$R" <<<"$NUR"; then continue; fi
-            SHA=$(git rev-parse "origin/bereit/$R")
-            if git merge --no-edit -q -m "Sammellauf: iphone/$R" "origin/bereit/$R"; then
-              LISTE="$LISTE $R=$SHA"; N=$((N+1)); echo "im Bündel: iphone/$R ${SHA:0:7}"
-            else
-              git merge --abort
-              echo "::warning::iphone/$R lässt sich nicht mit main/Bündel zusammenführen – aus der Warteschlange genommen"
-              git push -q origin --force-with-lease="refs/heads/bereit/$R:$SHA" ":refs/heads/bereit/$R" || true
-              gh api -X POST "repos/${{ github.repository }}/statuses/$SHA" -f state=failure -f context=Sammellauf \
-                -f description="Konflikt mit main – git pull origin main, lösen, erneut mit [main] pushen" -f target_url="$RUN" >/dev/null || true
-            fi
-          done
-          echo "liste=${LISTE# }" >> "$GITHUB_OUTPUT"
-          echo "anzahl=$N" >> "$GITHUB_OUTPUT"
-          if [ "$N" = 0 ]; then echo "Warteschlange leer – kein Mac nötig"; exit 0; fi
-          git push -q -f origin HEAD:refs/heads/iphone-sammel
-          echo "Bündel ($N): $LISTE → iphone-sammel $(git rev-parse --short HEAD)"
+          ALT=$(gh api "repos/${{ github.repository }}/actions/workflows/iphone-app.yml/runs?event=schedule&status=success&per_page=1" \
+            --jq '.workflow_runs[0].head_sha // ""')
+          if [ -n "$ALT" ] && git cat-file -e "$ALT^{commit}" 2>/dev/null && git diff --quiet "$ALT" HEAD -- apple/ .github/workflows/iphone-app.yml; then
+            echo "apple/ seit dem letzten grünen Nachtlauf (${ALT:0:7}) unverändert – kein Mac nötig"; echo "noetig=0" >> "$GITHUB_OUTPUT"
+          else
+            echo "Nachtlauf über $(git rev-parse --short HEAD) (zuletzt grün: ${ALT:0:7})"; echo "noetig=1" >> "$GITHUB_OUTPUT"
+          fi
 
   bauen:
-    needs: sammeln
-    if: ${{ !cancelled() && (needs.sammeln.result == 'skipped' || (needs.sammeln.result == 'success' && needs.sammeln.outputs.anzahl != '0')) }}
+    needs: nacht
+    if: ${{ !cancelled() && (needs.nacht.result == 'skipped' || (needs.nacht.result == 'success' && needs.nacht.outputs.noetig == '1')) }}
     runs-on: macos-26
-    timeout-minutes: 90   # Sammellauf mit Oberflächentests ca. 50–60 min; schnelle Läufe ca. 10–15 min
+    timeout-minutes: 90   # Nachtlauf mit Oberflächentests ca. 50–60 min; schnelle Läufe ca. 10–15 min
     defaults:
       run:
         working-directory: apple
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.sammellauf && 'iphone-sammel' || '' }}
           fetch-depth: 0
 
-      - name: Art des Laufs (schnell, Warteschlange oder Sammellauf)
+      - name: Art des Laufs (schnell, nach main oder Nachtlauf)
         id: art
         working-directory: .
         env:
           NACHRICHTEN: ${{ toJSON(github.event.commits.*.message) }}
           ZF: ${{ inputs.zusammenfuehren }}
           UI: ${{ inputs.oberflaechentests }}
-          SAMMEL: ${{ inputs.sammellauf }}
         run: |
-          MAIN=0; UIT=0; SL=0
-          if [ "$SAMMEL" = "true" ]; then SL=1; UIT=1
-          elif [[ "$GITHUB_REF" == refs/heads/iphone/* ]]; then
+          MAIN=0; UIT=0; NACHT=0
+          if [[ "$GITHUB_REF" == refs/heads/iphone/* ]]; then
             if [ "$ZF" = "true" ] || grep -qF "[main]" <<<"$NACHRICHTEN"; then MAIN=1; fi
           fi
           if [ "$UI" = "true" ] || grep -qF "[ui]" <<<"$NACHRICHTEN"; then UIT=1; fi
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ] || { [ "$GITHUB_REF" = refs/heads/main ] && [ "$UIT" = 1 ]; }; then NACHT=1; UIT=1; fi
           echo "zusammenfuehren=$MAIN" >> "$GITHUB_OUTPUT"
           echo "oberflaeche=$UIT" >> "$GITHUB_OUTPUT"
-          echo "sammel=$SL" >> "$GITHUB_OUTPUT"
-          if [ "$SL" = 1 ]; then echo "SAMMELLAUF: ${{ needs.sammeln.outputs.liste }}"
-          elif [ "$MAIN" = 1 ]; then echo "SCHNELL, bei Grün in die Warteschlange für den Sammellauf"
+          echo "nacht=$NACHT" >> "$GITHUB_OUTPUT"
+          if [ "$NACHT" = 1 ]; then echo "NACHTLAUF: schnell + Oberflächentests über main"
+          elif [ "$MAIN" = 1 ]; then echo "SCHNELL, bei Grün direkt nach main"
           elif [ "$UIT" = 1 ]; then echo "Schnell + Oberflächentests, ohne Zusammenführen"
           else echo "SCHNELL: ohne Oberflächentests, ohne Zusammenführen (für main: Commit mit [main] pushen)"; fi
 
@@ -263,9 +236,9 @@ jobs:
             exit 1
           fi
 
-      # Oberflächentests nur vor dem Zusammenführen ([main]) oder auf Wunsch ([ui]); ein fehlgeschlagener Test läuft einmal neu:
+      # Oberflächentests nur im Nachtlauf oder auf Wunsch ([ui]); ein fehlgeschlagener Test läuft einmal neu:
       # sie scheitern im ausgelasteten Simulator gelegentlich an XCTest selbst („Lost connection“, Zeitüberschreitung der Abfrage).
-      - name: Oberflächentests (YovamoUITests, nur vor dem Zusammenführen)
+      - name: Oberflächentests (YovamoUITests, nachts oder mit [ui])
         if: steps.art.outputs.oberflaeche == '1'
         run: |
           set -o pipefail
@@ -311,7 +284,7 @@ jobs:
         run: |
           [ "$(ls | wc -l)" -gt 0 ] || exit 0
           Z="ablauf-bilder-$(echo "$GITHUB_REF_NAME" | tr '/' '-')"
-          [ "${{ steps.art.outputs.sammel }}" = 1 ] && Z="ablauf-bilder-sammellauf"
+          [ "${{ steps.art.outputs.nacht }}" = 1 ] && Z="ablauf-bilder-nacht"
           echo "${{ github.sha }}" > STAND.txt
           git init -q -b "$Z"
           git config user.name "iPhone-App Action"
@@ -320,66 +293,61 @@ jobs:
           git commit -qm "Ablauf-Bilder zu ${{ github.sha }}"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "$Z" && echo "Zweig $Z"
 
-      - name: Grün → in die Warteschlange (Thread-Zweig mit [main])
+      # [main] grün → Zweig (mit main zusammengeführt, siehe oben) direkt nach main. Bewegt sich main inzwischen, wird neu
+      # zusammengeführt (ohne erneute Prüfung; der Lauf auf main danach und der Nachtlauf prüfen den Gesamtstand).
+      - name: Grün → direkt nach main (Thread-Zweig mit [main])
         if: startsWith(github.ref, 'refs/heads/iphone/') && steps.art.outputs.zusammenfuehren == '1'
         working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          B="${GITHUB_REF_NAME#iphone/}"; B="${B//\//-}"
-          git push -q -f origin "${{ github.sha }}:refs/heads/bereit/$B"
-          gh api -X POST "repos/${{ github.repository }}/statuses/${{ github.sha }}" -f state=pending -f context=Sammellauf \
-            -f description="schnell grün, wartet auf den Sammellauf" \
-            -f target_url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" >/dev/null || true
-          gh api -X POST "repos/${{ github.repository }}/actions/workflows/iphone-app.yml/dispatches" -f ref=main -f 'inputs[sammellauf]=true' \
-            && echo "In der Warteschlange (bereit/$B), Sammellauf angestoßen"
+          R="repos/${{ github.repository }}"
+          status() { gh api -X POST "$R/statuses/${{ github.sha }}" -f state="$1" -f context="nach main" -f description="$2" -f target_url="$RUN" >/dev/null || true; }
+          for i in 1 2 3 4 5; do
+            if git push -q origin HEAD:main; then break; fi
+            [ "$i" = 5 ] && { status failure "main hat sich zu oft bewegt – erneut mit [main] pushen"; echo "::error::main hat sich zu oft bewegt"; exit 1; }
+            sleep $((i*5)); git fetch -q origin main
+            git merge --no-edit -q origin/main || { git merge --abort; status failure "Konflikt mit neuem main – git pull origin main, lösen, erneut mit [main] pushen"; echo "::error::Konflikt mit neuem main"; exit 1; }
+          done
+          M=$(git rev-parse --short HEAD)
+          status success "in main ($M)"
+          echo "In main: ${GITHUB_REF_NAME} → $M"
+          gh api -X POST "$R/actions/workflows/iphone-app.yml/dispatches" -f ref=main >/dev/null && echo "Lauf auf main angestoßen (Bilder)"
 
-      # Sammellauf grün → Bündel nach main, Warteschlange leeren (nur Einträge, die seitdem nicht neu gepusht wurden).
-      # Rot → bei einem Zweig: raus; bei mehreren: halbieren (neuer Sammellauf mit der ersten Hälfte).
-      - name: Sammellauf abschließen
-        if: always() && steps.art.outputs.sammel == '1'
+      # Nachtlauf: Ergebnis als Commit-Status am main-Commit und als Issue (rot → öffnen bzw. ergänzen, grün → schließen).
+      - name: Nachtlauf melden
+        if: always() && steps.art.outputs.nacht == '1'
         working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
-          LISTE: ${{ needs.sammeln.outputs.liste }}
           OK: ${{ job.status }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          git config user.name "iPhone-App Action"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          R="repos/${{ github.repository }}"
-          status() { gh api -X POST "$R/statuses/$1" -f state="$2" -f context=Sammellauf -f description="$3" -f target_url="$RUN" >/dev/null || true; }
-          raus() { git push -q origin --force-with-lease="refs/heads/bereit/$1:$2" ":refs/heads/bereit/$1" || true; }
-          set -- $LISTE; N=$#
+          R="repos/${{ github.repository }}"; T="Nachtlauf iPhone-Oberflächentests rot"
+          [ "$OK" = "cancelled" ] && { echo "abgebrochen – keine Meldung"; exit 0; }
+          NR=$(gh api "$R/issues?state=open&per_page=100" --jq "[.[]|select(.title==\"$T\")][0].number // \"\"")
+          KURZ=$(git rev-parse --short HEAD)
           if [ "$OK" = "success" ]; then
-            for i in 1 2 3 4 5; do
-              if git push -q origin HEAD:main; then echo "Bündel in main: $(git rev-parse --short HEAD)"; break; fi
-              [ "$i" = 5 ] && { echo "::error::main hat sich zu oft bewegt – Sammellauf erneut anstoßen"; exit 1; }
-              sleep $((i*5)); git fetch -q origin main
-              git merge --no-edit -q origin/main || { echo "::error::Konflikt mit neuem main – Sammellauf erneut anstoßen"; exit 1; }
-            done
-            for E in $LISTE; do raus "${E%%=*}" "${E#*=}"; status "${E#*=}" success "in main ($(git rev-parse --short HEAD))"; echo "in main: iphone/${E%%=*}"; done
-            gh api -X POST "$R/actions/workflows/iphone-app.yml/dispatches" -f ref=main >/dev/null && echo "Lauf auf main angestoßen (Bilder)"
-          elif [ "$OK" = "cancelled" ]; then
-            echo "abgebrochen – Warteschlange bleibt"; exit 0
-          elif [ "$N" = 1 ]; then
-            E=$1; raus "${E%%=*}" "${E#*=}"; status "${E#*=}" failure "Sammellauf rot (Oberflächen-/Unit-Tests) – beheben, erneut mit [main] pushen"
-            echo "::error::iphone/${E%%=*} ist rot und aus der Warteschlange genommen"
-          else
-            H=$(( (N+1)/2 )); NUR=""
-            for E in "${@:1:$H}"; do NUR="$NUR ${E%%=*}"; done
-            echo "::warning::Bündel aus $N Zweigen rot – halbiere, nächster Sammellauf nur mit:$NUR"
-            gh api -X POST "$R/actions/workflows/iphone-app.yml/dispatches" -f ref=main -f 'inputs[sammellauf]=true' -f "inputs[nur]=${NUR# }" >/dev/null
+            gh api -X POST "$R/statuses/${{ github.sha }}" -f state=success -f context=Nachtlauf -f description="Oberflächentests grün" -f target_url="$RUN" >/dev/null || true
+            if [ -n "$NR" ]; then
+              gh api -X POST "$R/issues/$NR/comments" -f body="Wieder grün mit main $KURZ: $RUN" >/dev/null
+              gh api -X PATCH "$R/issues/$NR" -f state=closed >/dev/null && echo "Issue #$NR geschlossen"
+            fi
             exit 0
           fi
-          # Warteschlange nicht leer (neue [main]-Zweige oder Rest nach Halbieren) → nächster Sammellauf
-          git fetch -q --prune origin '+refs/heads/bereit/*:refs/remotes/origin/bereit/*' || true
-          if [ -n "$(git for-each-ref refs/remotes/origin/bereit/)" ]; then
-            gh api -X POST "$R/actions/workflows/iphone-app.yml/dispatches" -f ref=main -f 'inputs[sammellauf]=true' >/dev/null && echo "Weitere Zweige warten – nächster Sammellauf angestoßen"
+          gh api -X POST "$R/statuses/${{ github.sha }}" -f state=failure -f context=Nachtlauf -f description="rot – am nächsten Tag beheben" -f target_url="$RUN" >/dev/null || true
+          ROT=$(grep -E "Test case .* failed" apple/build/xcodebuild.log 2>/dev/null | sed -E "s/.*Test case '([^']+)'.*/- \1/" | sort -u | head -30)
+          [ -z "$ROT" ] && ROT="- (kein Oberflächentest rot – ein früherer Schritt ist gescheitert, siehe Lauf)"
+          TEXT=$(printf 'Nachtlauf über main %s ist rot: %s\n\nRote Tests (auch solche, die erst im 2. Versuch grün wurden):\n%s\n\nAblauf-Bilder: Zweig ablauf-bilder-nacht (git fetch origin ablauf-bilder-nacht). Beheben auf dem zuständigen Zweig iphone/<bereich> (apple/ZUSTAENDIGKEIT.md), dann mit [main] pushen. Der nächste grüne Nachtlauf schließt dieses Issue.' "$KURZ" "$RUN" "$ROT")
+          if [ -n "$NR" ]; then
+            gh api -X POST "$R/issues/$NR/comments" -f body="$TEXT" >/dev/null && echo "Issue #$NR ergänzt"
+          else
+            gh api -X POST "$R/issues" -f title="$T" -f body="$TEXT" --jq '"Issue #\(.number) angelegt"'
           fi
 
       - name: Bildschirmfoto der gestarteten App
-        if: github.ref == 'refs/heads/main' && steps.art.outputs.sammel != '1'
+        if: github.ref == 'refs/heads/main'
         continue-on-error: true
         run: |
           U=${{ steps.sim.outputs.udid }}
@@ -405,7 +373,7 @@ jobs:
       # Artefakte lassen sich in der Cloud-Umgebung der Threads nicht laden → Bilder zusätzlich in den Zweig iphone-bilder
       # (nur erzeugte Bilder, jeder Lauf ersetzt den Zweig ganz; Abruf: git fetch origin iphone-bilder).
       - name: Bilder in Zweig iphone-bilder
-        if: always() && github.ref == 'refs/heads/main' && steps.art.outputs.sammel != '1'
+        if: always() && github.ref == 'refs/heads/main'
         continue-on-error: true
         working-directory: apple/build/bilder
         run: |
