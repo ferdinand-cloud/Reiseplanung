@@ -1,0 +1,4 @@
+/Users/runner/work/Reiseplanung/Reiseplanung/apple/YovamoUITests/ChatAblaufTests.swift:805: error: -[YovamoUITests.ChatAblaufTests testFixierteNachrichtSofortAuchBeimRollen] : XCTAssertEqualWithAccuracy failed: ("760.8333435058594") is not equal to ("437.0") +/- ("218.5") - fixierte Nachricht steht nicht mittig
+Test Case '-[YovamoUITests.ChatAblaufTests testFixierteNachrichtSofortAuchBeimRollen]' failed (30.627 seconds).
+/Users/runner/work/Reiseplanung/Reiseplanung/apple/YovamoUITests/ChatAblaufTests.swift:805: error: -[YovamoUITests.ChatAblaufTests testFixierteNachrichtSofortAuchBeimRollen] : XCTAssertEqualWithAccuracy failed: ("760.8333435058594") is not equal to ("437.0") +/- ("218.5") - fixierte Nachricht steht nicht mittig
+Test Case '-[YovamoUITests.ChatAblaufTests testFixierteNachrichtSofortAuchBeimRollen]' failed (22.142 seconds).
