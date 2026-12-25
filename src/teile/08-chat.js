@@ -498,6 +498,7 @@ function renderChMsgs(stick){
   else if(anc){ var a = box.querySelector(".ch-msg[data-mid=\""+anc+"\"]"); if(a) box.scrollTop += a.getBoundingClientRect().top - box.getBoundingClientRect().top - off; }
   if(keep) chJmpTop = box.scrollTop;
   if(CHSEL) chSelAlign(box);
+  if(CHS) chsMark();   // neue Nachricht während der Suche: gewählter Treffer bleibt markiert
   fillPhotos(box); vpUi(); chTypUpd(); chDnQ();
 }
 function chPickHTML(){

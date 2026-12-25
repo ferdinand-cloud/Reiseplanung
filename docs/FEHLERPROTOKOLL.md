@@ -1880,3 +1880,5 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Festgestellte Sprachaufnahme: Bei einem Anruf oder beim Wechsel aus der App lief die Uhr weiter; nach 2 Minuten ging die Aufnahme ungefragt raus, sofort beim Zurückkommen. Jetzt hält sie an (`vrHalt`), das Mikrofon wird frei, Senden oder Verwerfen entscheidet die Person; die Dauer zählt die Unterbrechung nicht mit.
 - Roter Aufnahmepunkt lag seit 17.12. am Rand der Leiste statt neben der Zeit, und der Punkt an der Abspielstelle blinkte: zwei Regeln für `.ch-vdot`. Die Aufnahme heißt jetzt `.ch-vrdot`.
 - Test: „Messenger-Prüfung: unterbrochene Aufnahme …“ (mit nachgebautem Mikrofon; echter Anruf nicht nachgestellt).
+- Schnellantwort im Banner (v1233): Die Lesezeit der beantworteten Nachricht fehlte, weil der Chat erst nach dem Senden als gelesen galt. Jetzt vorher.
+- Suche im Chat (v1233): Ein Treffer in einer Blase mit Foto oder Zitat ersetzte den ganzen Inhalt durch den Text, Foto, Zitat und Uhrzeit verschwanden bis zum nächsten Treffer. Kam eine neue Nachricht, war die Markierung weg. Jetzt markiert `chsMark` nur das Wort. Test: „Suche im Chat lässt Foto … stehen“.

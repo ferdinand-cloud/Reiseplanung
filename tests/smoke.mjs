@@ -1879,7 +1879,9 @@ await test("Chat-Hinweis: Glas-Banner mit Bild und Name, ziehen = Schnellantwort
   ok((await page.locator("#chBan .cbn-tx").innerText()).includes("High Line") && (await page.inputValue("#cbnIn"))==="Gern, 9 Uhr?", "Schnellantwort wurde von der neuen Nachricht überschrieben");
   const b1 = await page.locator("#chBan").boundingBox(), b2 = await page.locator("#chBan2").boundingBox();
   ok(b2.y < b1.y && b2.y + b2.height <= b1.y + 1, "Neuer Banner nicht über der Schnellantwort / Schnellantwort nicht nach unten gerutscht");
+  await rp(`window.__folge = []; window.__cmr = chMarkRead; window.__ccm = chCommit; chMarkRead = function(c){ __folge.push("gelesen"); return __cmr(c); }; chCommit = function(c, m){ __folge.push("senden"); return __ccm(c, m); }; true`);
   await page.press("#cbnIn", "Enter"); await page.waitForTimeout(350);
+  ok(await rp(`var f = __folge.join(); chMarkRead = __cmr; chCommit = __ccm; f==="gelesen,senden"`), "Schnellantwort muss den Chat vor dem Senden als gelesen melden (sonst fehlt die Lesezeit)");
   ok(await rp(`window.__chdoc && window.__chdoc.last.t==="Gern, 9 Uhr?" && window.__chid==="c1" && CBN.cid2==="c3"`), "Antwort ging nicht an den ursprünglichen Chat");
   ok(await visible("#chBan2"), "Neuer Banner verschwindet mit dem Senden der Antwort");
   ok(!(await visible("#toast")) || !(await page.locator("#toast").innerText()).includes("Gesendet"), "Nach der Schnellantwort erscheint „Gesendet“");
@@ -12151,6 +12153,17 @@ await test("Messenger-Prüfung (25.12.2026): unterbrochene Aufnahme (Anruf, App 
   await page.tap("#chVRec [data-act=vrdel]"); await page.waitForTimeout(200);
   ok(await rp(`!VR && __sent.length===1`), "Verworfene Aufnahme gesendet");
   await rp(`window.MediaRecorder = __mr; navigator.mediaDevices.getUserMedia = __gum; closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
+});
+await test("Messenger-Prüfung (25.12.2026): Suche im Chat lässt Foto, Zitat und Uhrzeit der Blase stehen, Treffer bleibt bei neuer Nachricht markiert", async () => {
+  await seed(); const TH = "data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==";
+  await rp(`window.__M = [{id:"m1", from:"u1", t:"Am Strand heute", at:Date.now()-600000, al:[{id:"a1", th:"${TH}", w:40, h:30}], re:{id:"m0", from:"u_me", t:"Strand?"}}, {id:"m2", from:"u_me", t:"Schön", at:Date.now()-500000}]; ${CHMOCK} openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && document.querySelectorAll("#chMsgs .ch-msg").length===2`), null, {timeout:4000});
+  await rp(`window.__vor = document.querySelector('#chMsgs [data-mid="m1"] .ch-bub').innerHTML; chsStart(); chsSet("strand"); chsGo(0); true`);
+  const da = `(function(){ var e = document.querySelector('#chMsgs [data-mid="m1"]'), k = e.querySelectorAll("mark"); return e.classList.contains("chs-cur") && k.length===1 && k[0].textContent==="Strand" && !k[0].closest(".ch-rq") && !!e.querySelector(".ch-al img, .ch-al [data-act]") && !!e.querySelector(".ch-rq") && e.querySelector(".ch-bub").textContent===(function(){ var d = document.createElement("div"); d.innerHTML = __vor; return d.textContent; })(); })()`;
+  ok(await rp(da), "Markieren verändert die Blase: "+await rp(`document.querySelector('#chMsgs [data-mid="m1"]').innerHTML.slice(0, 600)`));
+  await rp(`renderChMsgs(); true`); ok(await rp(da), "Markierung nach neuer Nachricht weg");
+  await rp(`chsMarkOff(); true`); ok(await rp(`!document.querySelector("#chMsgs mark, #chMsgs .chs-cur") && document.querySelector('#chMsgs [data-mid="m1"] .ch-bub').innerHTML===__vor`), "Blase nach der Suche nicht wie vorher");
+  await rp(`chsEnd(); closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
 await test("Messenger-Prüfung (25.12.2026): keine Lücke im Verlauf, Sprung zu älterer Nachricht lädt nach, Geleertes und Gelöschtes nicht auffindbar, Fixierung bleibt für andere", async () => {
   await seed();

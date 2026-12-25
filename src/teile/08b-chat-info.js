@@ -156,7 +156,15 @@ function chsStart(){ if(!chOpen) return; chiClose(true); CHS = {q:"", hits:[], i
     i.addEventListener("keydown", function(e){ if(e.key==="Enter"){ e.preventDefault(); if(CHS && CHS.hits.length) chsGo(0); i.blur(); } });
     try { i.focus({preventScroll:true}); } catch(e){ i.focus(); } } }
 function chsSet(v){ if(!CHS) return; CHS.q = v; var q = norm(v.trim()); CHS.hits = q ? chiMsgs().filter(function(m){ return norm(chsText(m)).indexOf(q) > -1; }).reverse() : []; CHS.i = -1; chsMarkOff(); chsBar(); }
-function chsMarkOff(){ document.querySelectorAll("#chMsgs .ch-msg.chs-cur").forEach(function(e){ e.classList.remove("chs-cur"); var b = e.querySelector(".ch-bub"); if(b && b.__t != null){ b.innerHTML = b.__t; b.__t = null; } }); }
+function chsMarkOff(){ var box = $("chMsgs"); if(!box) return; box.querySelectorAll(".ch-msg.chs-cur").forEach(function(e){ e.classList.remove("chs-cur"); });
+  box.querySelectorAll("mark.ch-hl").forEach(function(k){ var p = k.parentNode; while(k.firstChild) p.insertBefore(k.firstChild, k); p.removeChild(k); p.normalize(); }); }
+/* Treffer zeigen: Rahmen um die Blase, Suchwort markieren – nur im Text, Foto, Zitat und Uhrzeit bleiben unberührt (vorher wurde der ganze
+   Inhalt der Blase durch den Text ersetzt, seit alles in einer Blase steht verschwand dabei das Foto; 25.12.2026) */
+function chsMark(){ var m = CHS && CHS.hits[CHS.i], q = CHS ? norm(CHS.q.trim()) : "", e = m && document.querySelector("#chMsgs .ch-msg[data-mid=\""+m.id+"\"]"); if(!e) return;
+  e.classList.add("chs-cur"); if(!q) return;
+  var w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), L = [], n; while((n = w.nextNode())) if(!n.parentNode.closest(".ch-rq,small,.ch-bt,svg")) L.push(n);
+  L.forEach(function(x){ var i = norm(x.data).indexOf(q); if(i < 0 || i + q.length > x.data.length) return;
+    var t = x.splitText(i); t.splitText(q.length); var k = document.createElement("mark"); k.className = "ch-hl"; t.parentNode.replaceChild(k, t); k.appendChild(t); }); }
 // Leiste unten: ↑ älter · ↓ neuer in einer Kapsel, Mitte leise „2 von 5“, rechts Kalender (verstecktes Datumsfeld)
 function chsBar(){ var cv = document.querySelector("#chView .ch-conv"), bar = $("chsBar"); if(!CHS || !cv) return;
   if(!bar){ bar = document.createElement("div"); bar.id = "chsBar"; bar.className = "chs-bar";
@@ -169,8 +177,7 @@ function chsBar(){ var cv = document.querySelector("#chView .ch-conv"), bar = $(
   bs[0].disabled = !n || i >= n-1; bs[1].disabled = i <= 0;
   bar.querySelector(".chs-n").textContent = !q ? "" : !n ? "Keine Treffer" : i < 0 ? n+" Treffer" : (i+1)+" von "+n; }
 function chsGo(i){ if(!CHS || !CHS.hits[i]) return; CHS.i = i;
-  var m = CHS.hits[i]; chsMarkOff(); chReJump(m.id); var e = document.querySelector("#chMsgs .ch-msg[data-mid=\""+m.id+"\"]");
-  if(e){ e.classList.add("chs-cur"); var b = e.querySelector(".ch-bub"); if(b && m.t){ b.__t = b.innerHTML; b.innerHTML = chHl(m.t, norm(CHS.q.trim())).replace(/\n/g, "<br>"); } }
+  var m = CHS.hits[i]; chsMarkOff(); chReJump(m.id); chsMark();
   chsBar(); }
 // Tipp in den Chat beendet die Suche (wie die Tastatur beim Schreiben, Ferdinand 20.12.2026); Blasen reagieren trotzdem
 document.addEventListener("click", function(e){ if(!CHS || !e.target || !e.target.closest || !e.target.closest("#chMsgs")) return; chsEnd(); }, true);

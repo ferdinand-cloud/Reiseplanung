@@ -70,7 +70,8 @@ function chBanSend(){
   if(!txt || !cid || !me || !fbDb) return; var u = chIsGrp(cid) ? "" : chPartner(cid); if(u && chGone(u)) return;
   var msg = {from:me, t:txt, at:Date.now()};
   chBanHide();   // scheitert es, steht der Text mit rotem ! im Chat (chFailAdd) und geht nicht verloren
-  chCommit(cid, msg).then(function(){ if(typeof chMarkRead==="function") chMarkRead(cid); }, function(e){ chFailAdd(cid, msg, e); });
+  if(typeof chMarkRead==="function") chMarkRead(cid);   // vor dem Senden: danach ist die eigene Nachricht die letzte und die Lesezeit ginge verloren (25.12.2026)
+  chCommit(cid, msg).then(function(){}, function(e){ chFailAdd(cid, msg, e); });
 }
 /* iOS verschiebt beim Tippen manchmal den sichtbaren Bereich: Banner bleibt an dessen Oberkante */
 function cbnVV(){ var vv = window.visualViewport, t = (vv ? Math.max(0, vv.offsetTop) : 0)+"px"; [cbnEl(), cbnEl2()].forEach(function(el){ if(el) el.style.setProperty("--cbn-vt", t); }); }
