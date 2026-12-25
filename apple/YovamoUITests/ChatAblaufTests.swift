@@ -432,7 +432,9 @@ final class ChatAblaufTests: XCTestCase {
             XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 4), "Tastatur erscheint nicht (\(runde))")
             sleep(1)
             bild("tastatur-lang-\(runde)")
-            XCTAssertTrue(letzte.exists && letzte.isHittable, "neueste Nachricht nach dem Öffnen der Tastatur nicht sichtbar (\(runde))")
+            let ablauf = app.descendants(matching: .any)["tastatur-protokoll"].firstMatch
+            let prot = ablauf.exists ? ablauf.label : "kein Protokoll"
+            XCTAssertTrue(letzte.exists && letzte.isHittable, "neueste Nachricht nach dem Öffnen der Tastatur nicht sichtbar (\(runde)) – \(prot)")
             XCTAssertLessThanOrEqual(letzte.frame.maxY, eingabe.frame.minY + 1, "neueste Nachricht liegt hinter dem Feld (\(runde))")
             XCTAssertGreaterThan(letzte.frame.maxY, eingabe.frame.minY - 60, "Verlauf steht über der Eingabe zu weit oben (\(runde))")
             // Tastatur zu (Tipp in den Verlauf), dann zweite Runde

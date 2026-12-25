@@ -241,9 +241,9 @@ struct GespraechAnsicht: View {
             [$0.contentOffset.y, $0.contentSize.height - $0.containerSize.height - $0.contentInsets.top - $0.contentOffset.y, $0.contentInsets.top]
         } action: { _, w in untenRest.y = w[0]; untenRest.echt = w[1]; untenRest.oben = w[2] }
         // Tastatur auf: Verlauf fährt um ihre Höhe mit, stand er unten, bleibt die neueste Nachricht über der Eingabe
-        // (Ferdinand 25.12.2026; mit Tastatur wächst nur der untere Rand, die Stelle blieb teils stehen – ChatTastaturAnker)
+        // (Ferdinand 25.12.2026; die sichtbare Fläche wird kleiner, die Stelle blieb teils stehen – ChatTastaturFolgen.swift)
         .onScrollGeometryChange(for: VerlaufUnten.self) {
-            VerlaufUnten(rand: $0.contentInsets.bottom,
+            VerlaufUnten(sichtbar: $0.containerSize.height - $0.contentInsets.top - $0.contentInsets.bottom,
                          rest: $0.contentSize.height + $0.contentInsets.bottom - $0.containerSize.height - $0.contentOffset.y)
         } action: { alt, neu in tastaturFolger.geaendert(alt, neu, sv: rollFlaeche.scroll, aktiv: !suche.an) }
         .onScrollPhaseChange { _, p in
@@ -257,6 +257,10 @@ struct GespraechAnsicht: View {
         .onScrollTargetVisibilityChange(idType: String.self, threshold: 0.3) { sichtbarMerken($0) }
         .overlay {
             if g.laedt && g.nachrichten.isEmpty { ProgressView() }
+        }
+        // Ablauf des Tastatur-Ankers für die Oberflächentests (nur Vorschau), eigene Ansicht: kein Neuzeichnen des Verlaufs
+        .overlay(alignment: .topLeading) {
+            if TastaturProtokoll.shared.sichtbar { TastaturProtokollText() }
         }
         // „Nach unten“ mittig über der Eingabe (Ferdinand 19.12.2026, IMG_3510). Am Verlauf statt an der Eingabeleiste:
         // dort lag der Knopf per offset außerhalb der safeAreaBar, und Tipps gingen an den Verlauf darunter (Knopf tat nichts).
@@ -614,6 +618,8 @@ struct GespraechAnsicht: View {
         folgen(v, c: c)
         .onAppear {
             haltenWeiche.ziel = { m, r in ohneAnimation { gehalten = GehalteneNachricht(nachricht: m, rahmen: r) } }
+            tastaturFolger.flaeche = rollFlaeche
+            tastaturFolger.ansEnde = { withAnimation(.smooth(duration: 0.25)) { position.scrollTo(edge: .bottom) } }
             // zweites Erscheinen ohne Verlassen = abgebrochenes Zurückwischen: stand der Verlauf unten, unten lassen
             if erschienen {
                 if letzteSichtbar {
@@ -1214,6 +1220,12 @@ struct GespraechAnsicht: View {
         // Fotos werden noch vorbereitet (HD umgeschaltet): sonst gingen sie danach ein zweites Mal in den Entwurf
         guard let c, !fotosLaden else { return }
         let t = text
+        // „/kbdiag“ schaltet das Tastatur-Protokoll an/aus (wie Web-App), wird NIE verschickt (Koordinator 25.12.2026)
+        if t.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "/kbdiag" {
+            TastaturProtokoll.umschalten()
+            text = ""
+            return
+        }
         if Wortfilter.anstoessig(t) { g.setzeText(Wortfilter.hinweis); return }
         // Antworten nimmt eine Anfrage an (Web chSend → anRqAccept quiet)
         modell.anfrageAnnehmen(c)
