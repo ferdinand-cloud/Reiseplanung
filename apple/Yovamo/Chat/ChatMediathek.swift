@@ -244,6 +244,8 @@ private struct MediathekZelle: View {
 struct MediathekSendeLeiste: View {
     let anzahl: Int
     @Binding var unterschrift: String
+    /// Schalter „1“ rechts im Feld wie WhatsApp (nur bei einem Foto); an = keine Bildunterschrift
+    var einmal: Binding<Bool>?
     let bearbeiten: () -> Void
     let senden: () -> Void
 
@@ -260,10 +262,15 @@ struct MediathekSendeLeiste: View {
             .accessibilityLabel("Fotos bearbeiten")
             .accessibilityIdentifier("chat-mediathek-bearbeiten")
 
-            TextField("Bildunterschrift hinzufügen", text: $unterschrift, axis: .vertical)
+            TextField(einmal?.wrappedValue == true ? "Einmalansicht" : "Bildunterschrift hinzufügen", text: $unterschrift, axis: .vertical)
                 .lineLimit(1...4)
-                .padding(.horizontal, 16)
+                .disabled(einmal?.wrappedValue == true)
+                .padding(.leading, 16)
+                .padding(.trailing, einmal == nil ? 16 : 48)
                 .padding(.vertical, 13)
+                .overlay(alignment: .trailing) {
+                    if let einmal { EinmalSchalter(an: einmal, groesse: 26).padding(.trailing, 2) }
+                }
                 .frame(minHeight: 48)
                 .glassEffect(.regular, in: .rect(cornerRadius: 24))
                 .accessibilityIdentifier("chat-mediathek-unterschrift")

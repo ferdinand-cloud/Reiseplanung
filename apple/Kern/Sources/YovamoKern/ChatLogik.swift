@@ -315,7 +315,7 @@ public enum ChatLogik {
     /// Zitat, Fotos, Sprachnachricht und Text in EINER Blase (WhatsApp), solange keine Karte (Ort, Tag, Reise …) dabei ist
     public static func eineBlase(_ m: ChatNachricht) -> Bool {
         m.bild == nil && m.umfrage == nil && m.foto == nil && m.ort == nil && m.ankunft == nil && m.tag == nil
-            && m.reise == nil && m.kontakt == nil && m.dokument == nil && m.story == nil
+            && m.reise == nil && m.kontakt == nil && m.dokument == nil && m.story == nil && m.einmal == nil
     }
 
     /// Höhe eines einzelnen Fotos in der Blase: volle Breite, Seitenverhältnis des Bilds (begrenzt auf 0,6…1,8 wie `chAlHTML`)

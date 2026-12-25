@@ -226,7 +226,8 @@ struct HaltenPunkt: Identifiable {
         let normal = m.system == nil
         if kannSchreiben && normal { p.append(.init(titel: "Antworten", symbol: "arrowshape.turn.up.left") { aktion(.antworten) }) }
         if !m.text.isEmpty { p.append(.init(titel: "Kopieren", symbol: "doc.on.doc") { UIPasteboard.general.string = m.text }) }
-        if normal { p.append(.init(titel: "Weiterleiten", symbol: "paperplane") { aktion(.weiterleiten) }) }
+        // Einmal-Fotos lassen sich nicht weiterleiten (wie WhatsApp)
+        if normal && m.einmal == nil { p.append(.init(titel: "Weiterleiten", symbol: "paperplane") { aktion(.weiterleiten) }) }
         if kannSchreiben && normal {
             p.append(.init(titel: fixiert ? "Fixierung lösen" : "Fixieren", symbol: fixiert ? "pin.slash" : "pin") { aktion(.fixieren) })
         }
