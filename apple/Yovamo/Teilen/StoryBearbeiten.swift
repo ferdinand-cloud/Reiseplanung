@@ -60,7 +60,8 @@ enum StorySticker: Equatable, Hashable {
     case ort(String)
     case tag(String)
     case zeit(String)
-    case person(String)
+    /// Kennung + Name: die Person gilt damit als markiert (`StoryEntwurf.personen`, 25.12.2026)
+    case person(uid: String, name: String)
     case route([String])
     /// SF-Symbol, „18° · Heiter“
     case wetter(String, String)
@@ -129,6 +130,16 @@ struct StoryEntwurf {
     var zeichenFlaeche: CGSize = .zero
     var geaendert: Bool {
         !ebenen.isEmpty || !werte.istOriginal || zoom != 1 || versatz != .zero || !zeichnung.strokes.isEmpty
+    }
+    /// Personen, die als @Sticker auf dem Foto stehen (Reihenfolge der Ebenen, doppelte möglich)
+    var personen: [String] {
+        ebenen.compactMap { if case let .sticker(.person(uid, _)) = $0.art { uid } else { nil } }
+    }
+    /// ohne die @Sticker dieser Personen (im Menü „Personen markieren“ abgewählt)
+    func ohne(_ weg: Set<String>) -> StoryEntwurf {
+        var e = self
+        e.ebenen.removeAll { if case let .sticker(.person(uid, _)) = $0.art { weg.contains(uid) } else { false } }
+        return e
     }
 }
 
@@ -339,7 +350,7 @@ struct StoryEbeneInhalt: View {
         case let .ort(n): kapsel("mappin", n)
         case let .tag(t): kapsel("calendar", t)
         case let .zeit(z): kapsel("clock", z)
-        case let .person(n): kapsel(nil, "@" + n)
+        case let .person(_, n): kapsel(nil, "@" + n)
         case let .wetter(symbol, t): kapsel(symbol, t)
         case let .route(l):
             // Mini-Route: Punkte mit Linie, Namen darunter (höchstens 4)
@@ -1019,7 +1030,7 @@ struct StoryBearbeiten: View {
 
     private func personUebernehmen() {
         guard let u = person.first else { return }
-        stickerHinzu(.person(ProfilLader.shared.name(u)))
+        stickerHinzu(.person(uid: u, name: ProfilLader.shared.name(u)))
     }
 
     // MARK: Ablauf
@@ -1052,23 +1063,38 @@ struct StoryBearbeiten: View {
         guard arbeit.geaendert else { fertig(nil); schliessen(); return }
         rechnet = true
         defer { rechnet = false }
+        fertig(Self.leinwandBild(foto: foto, rand: rand, entwurf: arbeit))
+        schliessen()
+    }
+
+    private static func leinwandBild(foto: UIImage?, rand: (StoryFarbe, StoryFarbe), entwurf: StoryEntwurf) -> UIImage? {
         let breite: CGFloat = 390
-        let r = ImageRenderer(content: StoryLeinwand(foto: foto, rand: rand, entwurf: arbeit).frame(width: breite, height: breite * 16 / 9))
+        let r = ImageRenderer(content: StoryLeinwand(foto: foto, rand: rand, entwurf: entwurf).frame(width: breite, height: breite * 16 / 9))
         r.scale = 1080 / breite
         r.isOpaque = true
-        fertig(r.uiImage)
-        schliessen()
+        return r.uiImage
+    }
+
+    /// Bild eines Entwurfs ohne offenes Vollbild rechnen (@Sticker im Menü abgewählt); nil = nicht gelungen
+    static func rechnen(original: UIImage, entwurf: StoryEntwurf) async -> UIImage? {
+        guard entwurf.geaendert else { return original }
+        guard let cg = StoryBildRechnung.vorbereiten(original),
+              let e = await werteRechnen(StoryBildKiste(bild: cg), entwurf.werte) else { return nil }
+        return leinwandBild(foto: UIImage(cgImage: e.0.bild), rand: (e.1, e.2), entwurf: entwurf)
+    }
+
+    private static func werteRechnen(_ basis: StoryBildKiste, _ w: StoryBildWerte) async -> (StoryBildKiste, StoryFarbe, StoryFarbe)? {
+        await Task.detached(priority: .userInitiated) { () -> (StoryBildKiste, StoryFarbe, StoryFarbe)? in
+            guard let k = StoryBildRechnung.rechnen(basis, w) else { return nil }
+            let (o, u) = StoryBildRechnung.randFarben(k)
+            return (k, o, u)
+        }.value
     }
 
     private func neuRechnen() async {
         guard let basis else { return }
         let w = arbeit.werte
-        let ergebnis = await Task.detached(priority: .userInitiated) { () -> (StoryBildKiste, StoryFarbe, StoryFarbe)? in
-            guard let k = StoryBildRechnung.rechnen(basis, w) else { return nil }
-            let (o, u) = StoryBildRechnung.randFarben(k)
-            return (k, o, u)
-        }.value
-        guard let ergebnis, w == arbeit.werte else { return }
+        guard let ergebnis = await Self.werteRechnen(basis, w), w == arbeit.werte else { return }
         foto = UIImage(cgImage: ergebnis.0.bild)
         rand = (ergebnis.1, ergebnis.2)
     }
