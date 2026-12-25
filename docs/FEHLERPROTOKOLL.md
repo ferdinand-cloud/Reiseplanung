@@ -1941,3 +1941,5 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Neuer Chat (v1241): „online“ fehlte im Kopf, bis man den Chat neu öffnete. Der Server erlaubt das Lesen erst, wenn es den Chat gibt; der abgelehnte Horcher war danach tot. Jetzt verbindet er sich von selbst neu (`presPause`: dreimal bald, dann alle 5 min).
 - Nachrichten auswählen im Dunkelmodus (v1241): Der Haken war weiß auf weiß (Regel hing an `.dark`, die Klasse gibt es nicht).
 - Dateiname beim Teilen von Chat-Fotos hieß „jovamo-foto“ (v1241), jetzt „yovamo-foto“.
+- Chat-Design im Dunkelmodus (v1242): Mit hellem Hintergrund stand weiße Schrift in weißen Blasen, + und Mikrofon waren unsichtbar; mit dunklem Hintergrund im hellen Modus waren Karten kaum lesbar. Jetzt nimmt der Chat die Farbtabelle, die zum gewählten Grund passt (`.chlk-bg`/`.chlk-dk`), auch in der Vorschau.
+- Kopf der Bereiche „Mehr“ (Chat-Zeile) und „Foto teilen“ (v1242): Das 44er Bild ragte aus der 36er Spalte und berührte den Namen.

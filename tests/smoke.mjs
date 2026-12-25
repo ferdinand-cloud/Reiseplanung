@@ -12239,6 +12239,20 @@ await test("Messenger-Prüfung (25.12.2026): neuer Chat – Online-Status kommt 
   ok(f[0]==="rgb(255, 255, 255)" && f[1] && f[1]!==f[0], "Haken nicht sichtbar: "+f.join(" | "));
   await rp(`chSelEnd(); closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
+await test("Messenger-Prüfung (25.12.2026): Chat-Hintergrund bestimmt Schrift und Karten, nicht der Dunkelmodus; Bild und Name im Bereichskopf berühren sich nicht", async () => {
+  await seed();
+  await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-60000}, {id:"m2", from:"u1", t:"", ct:{u:"u2", n:"Clara"}, at:Date.now()-50000}, {id:"m3", from:"u1", t:"", doc:{id:"d", n:"T.pdf", sz:1200}, at:Date.now()-40000}]; ${CHMOCK} openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && chMsgs.length===3`), null, {timeout:4000});
+  const mess = bg => page.evaluate(async bg => { const h = document.documentElement, alt = h.getAttribute("data-theme"), v = document.getElementById("chView"), k = v.className, o = [];
+    const lum = c => { const m = c.match(/[\d.]+/g).map(Number); return {l:(m[0]*.3 + m[1]*.59 + m[2]*.11)/255, a:m[3]===undefined ? 1 : m[3]}; };
+    for(const c of ["chlk-bg", "chlk-dk"]) v.classList.toggle(c, c==="chlk-bg" || bg==="nacht"); v.style.setProperty("--chlbg", bg==="nacht" ? "#2B2F38" : "#E1F0F6");
+    for(const th of ["light", "dark"]){ h.setAttribute("data-theme", th); [...v.querySelectorAll(".ch-msg:not(.me)")].forEach(m => { const b = [...m.querySelectorAll("*")].find(e => { const x = getComputedStyle(e).backgroundColor; return x!=="rgba(0, 0, 0, 0)" && lum(x).a > .5 && e.offsetWidth > 60; }); const tx = [...m.querySelectorAll("b, .ch-bub")][0]; b.style.transition = tx.style.transition = "none"; o.push(+Math.abs(lum(getComputedStyle(b).backgroundColor).l - lum(getComputedStyle(tx).color).l).toFixed(2)); }); }
+    alt ? h.setAttribute("data-theme", alt) : h.removeAttribute("data-theme"); v.className = k; v.style.removeProperty("--chlbg"); return o; }, bg);
+  for(const bg of ["himmel", "nacht"]){ const o = await mess(bg); ok(o.length===6 && o.every(x => x > .5), "Schrift kaum lesbar auf "+bg+": "+o.join(" ")); }
+  await rp(`openChPage(); chMoreOpen("u1_u_me"); true`); await page.waitForTimeout(300);
+  const g = await page.evaluate(() => { const a = document.querySelector("#catPop .chm-av").getBoundingClientRect(), n = document.querySelector("#catPop .chm-head h4").getBoundingClientRect(); return n.left - a.right; });
+  ok(g >= 8, "Name klebt am Bild: "+g); await rp(`closeCatPop(); closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
+});
 await test("Messenger-Prüfung (25.12.2026): Ortskarte im Chat zeigt alle vier Knöpfe ganz, auch bei 320 px Breite", async () => {
   await seed();
   await rp(`window.__M = [{id:"m1", from:"u1", t:"", at:Date.now()-60000, place:{n:"Pantheon", c:"sight", addr:"Piazza della Rotonda", la:41.8986, lo:12.4769}}]; ${CHMOCK} openChPage("u1_u_me"); true`);

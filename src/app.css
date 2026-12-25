@@ -6577,6 +6577,10 @@ body.k2e :is(#layers,#laySub) .lcats.shut,body.k2e :is(#layers,#laySub) .lines[h
 #tripMenu button.tm-brw .ii{width:16px;height:16px}
 /* Chat-Design je Chat (Ferdinand 08.12.2026, Entwurf A): Hintergrund, eigene Blasenfarbe, Muster, größere Schrift – nur für mich.
    Gilt am offenen Chat (#chView.conv) und an der Vorschau der Seite Chat-Design (.chl-pv). */
+/* Eigener Hintergrund: Der Chat nimmt die Farben, die zum gewählten Grund passen, nicht die des Geräts – sonst stand im Dunkelmodus
+   auf hellem Grund weiße Schrift in weißen Blasen (Nachtprüfung 25.12.2026). Werte = helle bzw. dunkle Farbtabelle der App */
+#chView.conv.chlk-bg:not(.chlk-dk),.chl-pv.chlk-bg:not(.chlk-dk){color-scheme:light; color:#1C1C1E; --ink:#1C1C1E; --muted:#7E8088; --wish:#7E8088; --sheet:#FFFFFF; --bg:#FFFFFF; --card:#FFFFFF; --chip:#F2F2F4; --line:rgba(60,60,67,.14); --sep:rgba(60,60,67,.14); --hair:rgba(60,60,67,.14); --fill:rgba(118,118,128,.12); --fill2:rgba(118,118,128,.08); --accent:#467B95; --onac:#FFFFFF; --ok:#467B95; --acsh:0 3px 10px rgba(70,123,149,.28); --del:#C4584F; --err:#C4584F; --glass:rgba(255,255,255,.62); --glass-hi:rgba(255,255,255,.78); --glass-bd:rgba(255,255,255,.75); --kn-bg:rgba(255,255,255,.72); --kn-bd:rgba(255,255,255,.8); --kn-ink:#1C1C1E; --kn-ai:#1C1C1E; --kn-sh:0 0 0 .5px rgba(0,0,0,.06),0 4px 16px rgba(0,0,0,.08); --lg-bg:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.05)),color-mix(in srgb,#FFFFFF 26%,transparent); --lg-bd:rgba(255,255,255,.6); --lg-sh:inset 0 1px 0 rgba(255,255,255,.8),inset 0 -1px 0 rgba(255,255,255,.2),inset 0 0 0 .5px rgba(255,255,255,.14),0 8px 26px rgba(0,0,0,.14),0 1px 3px rgba(0,0,0,.08); --sh1:0 0 0 .5px rgba(0,0,0,.05),0 2px 10px rgba(0,0,0,.06); --sh2:0 0 0 .5px rgba(0,0,0,.05),0 10px 30px rgba(0,0,0,.10); --oe-grund:#F2F2F7; --oe-block:#FFFFFF; --seg-on:#FFFFFF; --pg-isl:rgba(255,255,255,.78); --pg-btn:rgba(255,255,255,.72); --sr-isl:rgba(255,255,255,.78); --sr-fill:rgba(118,118,128,.12); --sr-btn:rgba(255,255,255,.72); --a1:rgba(255,255,255,.78); --a1t:rgba(118,118,128,.06); --a1b:rgba(255,255,255,.8)}
+#chView.conv.chlk-dk,.chl-pv.chlk-dk{color-scheme:dark; color:#F2F2F7; --ink:#F2F2F7; --muted:#98989F; --wish:#98989F; --sheet:#1C1C1E; --bg:#1C1C1E; --card:#2C2C2E; --chip:#2C2C2E; --line:rgba(84,84,88,.55); --sep:rgba(84,84,88,.55); --hair:rgba(84,84,88,.55); --fill:rgba(118,118,128,.24); --fill2:rgba(118,118,128,.16); --accent:#86B4CB; --onac:#10151F; --ok:#86B4CB; --acsh:0 3px 10px rgba(0,0,0,.35); --del:#D2706A; --err:#D2706A; --glass:rgba(28,28,30,.66); --glass-hi:rgba(44,44,46,.82); --glass-bd:rgba(255,255,255,.09); --kn-bg:rgba(44,44,46,.82); --kn-bd:rgba(255,255,255,.08); --kn-ink:#F2F2F7; --kn-ai:#F2F2F7; --kn-sh:0 1px 2px rgba(0,0,0,.34),0 8px 24px rgba(0,0,0,.4); --lg-bg:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.02)),color-mix(in srgb,#1C1C1E 34%,transparent); --lg-bd:rgba(255,255,255,.16); --lg-sh:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(255,255,255,.05),0 10px 30px rgba(0,0,0,.42); --sh1:0 1px 2px rgba(0,0,0,.3),0 4px 14px rgba(0,0,0,.3); --sh2:0 1px 2px rgba(0,0,0,.3),0 12px 34px rgba(0,0,0,.45); --oe-grund:#1C1C1E; --oe-block:#2C2C2E; --seg-on:#636366; --pg-isl:#2C2C2E; --pg-btn:rgba(255,255,255,.10); --sr-isl:#2C2C2E; --sr-fill:rgba(118,118,128,.24); --sr-btn:rgba(255,255,255,.10); --a1:#2C2C2E; --a1t:rgba(255,255,255,.03); --a1b:rgba(255,255,255,.1)}
 #chView.conv.chlk-bg,.chl-pv.chlk-bg{background-color:var(--chlbg,var(--sheet))}
 #chView.conv.chlk-ph,.chl-pv.chlk-ph{background-image:linear-gradient(rgba(255,255,255,.42),rgba(255,255,255,.42)),var(--chlph);background-size:cover;background-position:center}
 #chView.conv.chlk-pat:not(.chlk-ph),.chl-pv.chlk-pat:not(.chlk-ph){background-image:radial-gradient(rgba(60,60,67,.09) 1.1px,transparent 1.6px),radial-gradient(rgba(60,60,67,.06) 1.1px,transparent 1.6px);background-size:26px 26px,26px 26px;background-position:0 0,13px 13px}
@@ -8387,7 +8391,9 @@ body.chfdrag,body.chfdrag *{-webkit-user-select:none !important;user-select:none
 .chm-row{justify-content:flex-start !important}
 .chm-row > span{flex:1;text-align:left}
 .chpv-menu .chm-row > span{order:0}.chpv-menu .chm-row > i{order:1}
-.chm-head .chm-av{margin:0 4px 0 0 !important}
+/* 44er Bild in der 36er Spalte des Bereichskopfs lag direkt am Namen */
+.pop > .pop-card > .pop-head.chm-head{grid-template-columns:44px minmax(0,1fr) 36px;gap:12px}
+.chm-head .chm-av{margin:0 !important}
 /* Tagesleiste: Wischen wie im Tagesplan (Ferdinand 20.12.2026, kein Menü): rechts→links Löschen (rot), links→rechts Gemerkt (blau); dahinter gedämpft, über der Schwelle kräftig */
 #kvPlan .kvp-r.kvsw{overflow:hidden;border-radius:12px}
 #kvPlan .kvp-r.kvsw::before{content:"Löschen";position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-end;padding:0 14px;border-radius:12px;background:rgba(118,118,128,.16);color:var(--muted);font:600 13px/1 var(--f-body);transition:background-color .22s ease,color .22s ease}
@@ -9857,6 +9863,7 @@ body.chfv-on #catPop,body.chfv-on .cfpop{z-index:98}
 body.chfv-on .addmenu.jpmenu{z-index:99}
 body.chfv-on .toast{z-index:100}
 .chfv-th0{display:flex;align-items:center;gap:10px}
+.pop > .pop-card > .pop-head.chfv-th0{grid-template-columns:42px minmax(0,1fr) 36px;gap:12px}
 .chfv-th0 img{width:42px;height:42px;border-radius:8px;object-fit:cover}
 .chfv-th0 span{flex:1;display:flex;flex-direction:column;min-width:0}
 .chfv-th0 small{color:var(--muted);font-size:12.5px}
