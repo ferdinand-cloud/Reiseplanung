@@ -8801,7 +8801,7 @@ await test("Navigation Schritte und Ankunft teilen: Liste der Schritte von unten
   await rp(`navEnd(true)`);
   ok(await page.evaluate(() => window.__upd.length===2) && await rp(`NAVSH===null`), "Beenden nach der Ankunft schreibt noch einmal oder räumt nicht auf");
   // Karte im Chat
-  const card = await rp(`chEtaCard({n:"Washington Square Park", at:new Date(2026, 11, 10, 14, 32).getTime(), mode:"walk", st:"go"})+"|"+chReText({t:"", eta:{n:"MoMA", at:Date.now(), st:"arr"}})`);
+  const card = await rp(`chEtaCard({n:"Washington Square Park", at:new Date(new Date().getFullYear() + 1, 0, 2, 14, 32).getTime(), mode:"walk", st:"go"})+"|"+chReText({t:"", eta:{n:"MoMA", at:Date.now(), st:"arr"}})`);
   ok(/Ankunft 14:32/.test(card) && /Unterwegs zu Washington Square Park · zu Fuß/.test(card) && /Angekommen · MoMA/.test(card), "Karte im Chat falsch: "+card);
 });
 
