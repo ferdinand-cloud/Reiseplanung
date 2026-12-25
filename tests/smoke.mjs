@@ -20377,6 +20377,21 @@ await test("Rundgang 21.12.: Weltkarte im Profil folgt dem Dunkelmodus (Nebenkar
   ok(await rp(`typeof mapDarkOn==="function"`), "gemeinsame Funktion mapDarkOn fehlt");
   await rp(`lsSet("rp-theme", ""); themeApply(); true`);
 });
+await test("Chat: Foto zur Einmalansicht – Web zeigt nur die Blase mit der 1, lädt nie, kein Weiterleiten", async () => {
+  await seed();
+  await rp(`var c = {id:"u1_u_me", members:["u1","u_me"], at:3000, last:{t:"", from:"u1", at:3000, place:"Foto · Einmalansicht", ph:true}};
+    CH.list = [c]; CH.byId = {u1_u_me:c}; chOpen = "u1_u_me";
+    chMsgs = [{id:"e1", from:"u1", at:1000, eo:{id:"e1", w:800, h:600, st:1}}, {id:"e2", from:"u1", at:2000, eo:{id:"e2", w:800, h:600, st:1}, ev:{u_me:1500}},
+      {id:"e3", from:"u_me", at:3000, eo:{id:"e3", w:800, h:600, st:1}, ev:{u1:3100}}, {id:"e4", from:"u_me", at:4000, eo:{id:"e4", w:8, h:6, st:1}}]; true`);
+  const h = await rp(`chMsgsHTML()`);
+  ok((h.match(/class="ch-eo[ "]/g) || []).length===4, "Einmal-Blasen fehlen: "+h.slice(0, 300));
+  ok(!/<img[^>]*e[1-4]/.test(h) && h.indexOf("chats/u1_u_me/eo") < 0, "Web darf das Einmal-Foto nicht laden");
+  ok(await rp(`var s = [chEoState(chMsgs[0]).k, chEoState(chMsgs[1]).k, chEoState(chMsgs[2]).k, chEoState(chMsgs[3]).k].join(); s==="auf,zu,alle,ges" || s`)===true, "Zustand der Blasen falsch");
+  ok(await rp(`chEoLbl({k:"teil", n:1, of:3})==="Von 1 von 3 geöffnet" && chEoLbl({k:"auf"})==="Foto" && chEoLbl({k:"zu"})==="Geöffnet"`), "Beschriftung falsch");
+  ok(await rp(`chReText(chMsgs[0])==="Foto · Einmalansicht" && !chFwdOk(chMsgs[0])`), "Zitattext oder Weiterleiten-Sperre falsch");
+  ok(await rp(`var ok1 = false, alt = toast; toast = function(m){ ok1 = /nur in der iPhone-App/.test(m); }; chEoTap("e1"); var ok2 = false; toast = function(m){ ok2 = /schon geöffnet/.test(m); }; chEoTap("e2"); toast = alt; ok1 && ok2`), "Antippen zeigt keinen Hinweis");
+  await rp(`CH.list = []; CH.byId = {}; chOpen = null; chMsgs = []; true`);
+});
 srv.close();
 if(SHARD){ console.log("@@"+JSON.stringify(results)); process.exit(0); }
 report(results);

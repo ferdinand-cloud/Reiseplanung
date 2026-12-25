@@ -43,6 +43,10 @@ struct NachrichtZeile: View, Equatable {
     private var eine: Bool { ChatLogik.eineBlase(m) }
     /// Uhrzeit in jeder Blase (Ferdinand 17.12.2026, Karte)
     private var zeit: String { ChatLogik.uhrzeit(m.at) }
+    /// Mitglieder für „von n von m geöffnet“ (Zweier-Chat aus der Kennung)
+    private var einmalMitglieder: [String] {
+        modell.chat(cid)?.mitglieder ?? cid.split(separator: "_").map(String.init)
+    }
 
     private var inhaltsBlase: some View {
         InhaltsBlase(
@@ -150,6 +154,11 @@ struct NachrichtZeile: View, Equatable {
             if let r = m.reise { ReiseKarte(reise: r) }
             if let k = m.kontakt { KontaktKarte(kontakt: k, modell: modell) }
             if let d = m.dokument { DokumentKarte(dokument: d) { aktion(.dokument(d)) } }
+            if let e = m.einmal {
+                // Foto zur Einmalansicht (ChatEinmal.swift): nur Symbol und Zustand, nie ein Bild
+                EinmalBlase(zustand: ChatEinmal.zustand(e, von: m.von, ich: modell.ich, mitglieder: einmalMitglieder),
+                            eigen: eigen, zeit: zeit) { aktion(.einmal) }
+            }
             if !eine, let v = m.sprache { SprachBlase(cid: cid, nachricht: m.id, vo: v, eigen: eigen, von: m.von, name: modell.name(m.von), zeit: zeit, personen: modell.personen) }
             if !eine && !m.text.isEmpty {
                 BlasenText(text: m.text, zeit: zeit, farbe: eigen || aussehen.hintergrund.dunkel ? .white : Farbe.text, gross: aussehen.gross)
@@ -157,7 +166,7 @@ struct NachrichtZeile: View, Equatable {
                     .padding(.vertical, 8)
                     .background(eigen ? aussehen.blasenFarbe : (aussehen.hintergrund.dunkel ? Color.white.opacity(0.14) : Farbe.feld),
                                 in: BlasenForm(eigen: eigen, zipfel: ende))
-            } else if !eine && m.sprache == nil {
+            } else if !eine && m.sprache == nil && m.einmal == nil {
                 // Karte ohne Text: Uhrzeit klein darunter (WhatsApp zeigt sie in der Karte)
                 FixiertMarke.zeit(zeit, fixiert: fixiert).font(.caption2.monospacedDigit()).foregroundStyle(Farbe.leise).padding(.horizontal, 6)
             }

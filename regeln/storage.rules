@@ -1,4 +1,5 @@
 rules_version = '2';
+// Stand (7) 25.12.2026: NEU (7) Fotos zur Einmalansicht chats/{chatId}/eo/{nachricht} (Datei-ID = Nachrichten-ID) – hochladen wie Chat-Fotos; laden nur andere Mitglieder (nie der Absender) und nur, solange sie in der Nachricht noch kein ev.{uid} haben; löschen der Absender oder, wer es geöffnet hat (Gruppe: erst wenn alle anderen Mitglieder es geöffnet haben).
 // Stand (6) 20.12.2026: NEU (6) Titelbild aus der Mediathek trips/{reise}/titel/{datei} – lesen alle der Reise (auch Beobachter), hochladen/löschen nur Mitreisende, JPEG < 2 MB, metadata.by = eigene uid, Überschreiben verboten.
 // Stand (5) 19.12.2026: NEU (5) Belegfotos der Abrechnung trips/{reise}/belege/{datei} – lesen, hochladen, löschen nur Mitreisende (keine Beobachter), JPEG < 2 MB, metadata.by = eigene uid, Überschreiben verboten.
 // Stand (4) 13.12.2026: NEU (4) restliche Bilder aus Firestore: Chat-Fotos chats/{chatId}/img/{id}, Sprachnachrichten chats/{chatId}/vo/{id},
@@ -98,6 +99,29 @@ service firebase.storage {
       allow create: if (kind == 'img' || kind == 'vo') && member() && okFile() && resource == null && !blocked();
       allow update: if false;
       allow delete: if (kind == 'img' || kind == 'vo') && member() && resource.metadata.by == request.auth.uid;
+    }
+    // (7) Fotos zur Einmalansicht (25.12.2026, wie WhatsApp „Einmal ansehen“). Datei-ID = Nachrichten-ID: die Regel liest die Nachricht
+    // chats/{chatId}/msgs/{fileId} (1 Lesung, Gruppe +1 für die Mitglieder = 2). Wer ev.{uid} gesetzt hat (geöffnet), lädt nie wieder.
+    match /chats/{chatId}/eo/{fileId} {
+      function signedIn() { return request.auth != null; }
+      function isGrp()    { return chatId.matches('^g[a-z0-9]+$'); }
+      function grpM()     { return firestore.get(/databases/(default)/documents/chats/$(chatId)).data.members; }
+      function member()   { return signedIn() && (isGrp() ? request.auth.uid in grpM() : request.auth.uid in chatId.split('_')); }
+      function other()    { return chatId.split('_')[0] == request.auth.uid ? chatId.split('_')[1] : chatId.split('_')[0]; }
+      function blocked()  { return !isGrp() && (firestore.exists(/databases/(default)/documents/blocks/$(other() + '_' + request.auth.uid))
+                                              || firestore.exists(/databases/(default)/documents/blocks/$(request.auth.uid + '_' + other()))); }
+      function msg()      { return firestore.get(/databases/(default)/documents/chats/$(chatId)/msgs/$(fileId)).data; }
+      function ev()       { return msg().get('ev', {}); }
+      function okFile()   { return fileId.matches('[A-Za-z0-9_-]{1,80}') && request.resource.contentType == 'image/jpeg'
+                              && request.resource.size > 0 && request.resource.size < 2 * 1024 * 1024
+                              && request.resource.metadata.by == request.auth.uid; }
+      allow get: if member() && resource.metadata.by != request.auth.uid
+                 && msg().get('eo', {}).get('id', '') == fileId && !(request.auth.uid in ev().keys());
+      allow list: if false;
+      allow create: if member() && okFile() && resource == null && !blocked();
+      allow update: if false;
+      allow delete: if member() && (resource.metadata.by == request.auth.uid
+                    || (request.auth.uid in ev().keys() && (!isGrp() || ev().keys().hasAll(grpM().removeAll([resource.metadata.by])))));
     }
     // (4) Stories: stories/{owner}/{sid} (sid = Story-Dokument). Sichtbarkeit steht in den Metadaten der Datei (lv, exp in ms, to, tg als Komma-Liste),
     // weil Storage-Regeln höchstens 2 Firestore-Dokumente lesen dürfen. Wie die Firestore-Regel: bis Ablauf in der Stufe, danach nur der Besitzer.

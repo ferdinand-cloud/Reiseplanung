@@ -64,6 +64,9 @@ struct GespraechAnsicht: View {
     @State private var fotos: [EntwurfFoto] = []
     /// HD-Schalter beim Senden (2048 statt 1600 px, Speicherkonzept 17.12.2026); gilt bis zum Senden
     @State private var hd = false
+    /// Schalter „1“: das (einzige) Foto im Entwurf geht als Einmal-Foto (ChatEinmal.swift, 25.12.2026)
+    @State private var einmal = false
+    @State private var einmalAnsicht: ChatNachricht?
     /// Bearbeiten vor dem Senden (Stift im Plus-Bereich, 19.12.2026)
     @State private var fotoBearbeiten = false
     /// „Ort mitsenden“: Aufnahmeort aus den Metadaten als Info am Foto (`al[i].la/lo`), Ferdinand 18.12.2026.
@@ -183,7 +186,15 @@ struct GespraechAnsicht: View {
                 // Fotos, die gerade hochladen: sofort sichtbar mit Ladekreis (WhatsApp, 17.12.2026)
                 ForEach(g.ausstehend) { a in ausstehendZeile(a) }
                 ForEach(g.fehlgeschlagen) { f in fehlZeile(f, c: c) }
+                // „Tippt …“ wie WhatsApp (Ferdinand 25.12.2026): drei hüpfende Punkte als letzte Blase (TipptBlase.swift)
+                if let c, !tipptGerade.isEmpty {
+                    TipptBlase(namen: c.gruppe ? tipptGerade.map(modell.name).joined(separator: ", ") : "")
+                        .padding(.top, 4)
+                        .id("tippt")
+                        .transition(.tipptBlase)
+                }
             }
+            .animation(.spring(duration: 0.32, bounce: 0.3), value: tipptGerade)
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
             .scrollTargetLayout()
@@ -309,6 +320,7 @@ struct GespraechAnsicht: View {
                 .presentationBackground(.clear)
         }
         .onChange(of: gehalten == nil) { _, zu in if zu { haltenEnde = Date() } }
+        .onChange(of: fotos.count) { _, n in if n != 1 { einmal = false } }
         .environment(\.chatReisen, reisen.filter { $0.mitglieder.contains(modell.ich) && !$0.beobachter.contains(modell.ich) })
         .scrollDismissesKeyboard(.interactively)
         .overlay(alignment: .topTrailing) {
@@ -423,7 +435,7 @@ struct GespraechAnsicht: View {
         .sheet(item: $teilenInhalt) { t in Group { TeilenBlatt(dinge: t.dinge).presentationDetents([.medium, .large]) }.blattGrund() }
         .sheet(isPresented: $plusOffen) {
             ChatPlusBereich(modell: modell, reisen: reisen, chatMitglieder: c?.mitglieder ?? cid.split(separator: "_").map(String.init),
-                            hd: hd, hdUmschalten: { hdUmschalten() }) { w in
+                            hd: hd, hdUmschalten: { hdUmschalten() }, einmal: $einmal) { w in
                 switch w {
                 case .fotos: Task { await MediathekZugriff.beiBedarfFragen(); fotoWahl = true }
                 case .kamera: kameraOffen = true
@@ -530,6 +542,11 @@ struct GespraechAnsicht: View {
                 }
             }
             .presentationBackground(.clear)
+        }
+        .fullScreenCover(item: $einmalAnsicht) { m in
+            EinmalFotoAnsicht(nachricht: m, g: g, ich: modell.ich,
+                              mitglieder: c?.mitglieder ?? cid.split(separator: "_").map(String.init),
+                              absender: modell.name(m.von))
         }
         .fullScreenCover(item: $fotoAnsicht) { w in
             ChatFotoVollbild(cid: cid, eintraege: w.eintraege, modell: modell, g: g, reisen: reisen,
@@ -817,6 +834,10 @@ struct GespraechAnsicht: View {
             modell.entwurf(cid, text: text, antwort: antwort?.id)
         }
         .onChange(of: g.nachrichten.count) { entwurfAntwortSetzen() }
+        // „Tippt …“-Blase erscheint: stand man unten, bleibt sie im Bild (wie Web chTypUpd atEnd)
+        .onChange(of: tipptGerade.isEmpty) { _, leer in
+            if !leer && letzteSichtbar { withAnimation(.smooth(duration: 0.3)) { position.scrollTo(edge: .bottom) } }
+        }
         .onChange(of: g.laedt) {
             // beim Öffnen zur ersten ungelesenen Nachricht springen (Trennlinie direkt unter dem Kopf)
             guard !g.laedt, !neuGesetzt else { return }
@@ -970,6 +991,12 @@ struct GespraechAnsicht: View {
                             .buttonStyle(.plain)
                             .disabled(fotosLaden)
                             .accessibilityLabel(hd ? "HD an" : "HD aus")
+                            // Einmalansicht wie WhatsApp (25.12.2026): nur bei genau einem Foto
+                            if fotos.count == 1 {
+                                EinmalSchalter(an: $einmal, groesse: 30)
+                                    .frame(width: 44, height: 64)
+                                    .background(Farbe.feld, in: .rect(cornerRadius: 12))
+                            }
                             // Ort mitsenden (nur wenn ein gewähltes Foto einen Aufnahmeort hat): Nadel, blau = an
                             if fotos.contains(where: \.hatOrt) {
                                 Button { ortMitsenden.toggle() } label: {
@@ -1011,7 +1038,7 @@ struct GespraechAnsicht: View {
                 if aufnahme.laeuft {
                     aufnahmeLeiste(c)
                 } else {
-                EingabeZeile(eingabe: eingabeText, fokus: $fokus, hatFotos: !fotos.isEmpty, sendet: sendet,
+                EingabeZeile(eingabe: eingabeText, fokus: $fokus, hatFotos: !fotos.isEmpty, einmal: einmal && fotos.count == 1, sendet: sendet,
                              plus: { fokus = false; plusOffen = true },
                              aufnehmen: { Task { await aufnahme.starten() } },
                              senden: { senden(c) },
@@ -1048,6 +1075,23 @@ struct GespraechAnsicht: View {
         let a = antwort
         // Ort nur mit Schalter „Ort“ (sonst ohne la/lo, das JPEG selbst hat nie Metadaten)
         let fs = ortMitsenden ? fotos : fotos.map(\.ohneOrt)
+        // Einmal-Foto: ohne Ort, ohne Bildunterschrift (der Text bleibt im Feld stehen), eigener Weg ohne Postausgang
+        if einmal && fs.count == 1, let f = fs.first?.ohneOrt {
+            let a = antwort
+            antwort = nil
+            fotos = []
+            hd = false
+            einmal = false
+            ortMitsenden = Self.ortStandard
+            let partner = c.partner(ich: modell.ich)
+            let mein = modell.personen.personen[modell.ich]?.name ?? ""
+            let pn = partner.isEmpty ? "" : modell.name(partner)
+            Task {
+                _ = await g.einmalSenden(f, antwortAuf: a, ich: modell.ich, meinName: mein, partner: partner, partnerName: pn)
+                withAnimation(.smooth(duration: 0.3)) { position.scrollTo(edge: .bottom) }
+            }
+            return
+        }
         text = ""
         antwort = nil
         fotos = []
@@ -1230,6 +1274,12 @@ struct GespraechAnsicht: View {
                                       meinName: mein, partner: partner, partnerName: pn)
             sendet = false
         }
+    }
+
+    /// wer gerade schreibt (ohne mich), neu berechnet mit der Uhr `uhr` (Blase im Verlauf und Zeile im Kopf)
+    private var tipptGerade: [String] {
+        guard let c = modell.chat(cid) else { return [] }
+        return ChatLogik.tippen(c, ich: modell.ich, jetzt: ChatLogik.jetztMs(uhr))
     }
 
     @ViewBuilder
@@ -1468,6 +1518,12 @@ struct GespraechAnsicht: View {
             meldung = .nachricht(chat: cid, id: m.id, von: m.von, name: modell.name(m.von), text: m.kurztext)
         case .zitat(let id):
             withAnimation(.smooth(duration: 0.35)) { position.scrollTo(id: id, anchor: .center) }
+        case .einmal:
+            guard gehalten == nil, Date().timeIntervalSince(haltenEnde) > 0.6, let e = m.einmal else { return }
+            if m.von == modell.ich { modell.hinweis = "Dein Foto zur Einmalansicht kannst du selbst nicht öffnen"; return }
+            if e.geoeffnet(von: modell.ich) { modell.hinweis = "Dieses Foto wurde schon geöffnet"; return }
+            fokus = false
+            einmalAnsicht = m
         }
     }
 }
@@ -1540,6 +1596,8 @@ nonisolated enum NachrichtAktion {
     case fixieren
     /// Platzhalter-Abstimmung: Alternative (Ort-ID, Name) in den Tagesplan übernehmen
     case platzhalterUebernehmen(String, String)
+    /// Foto zur Einmalansicht öffnen (ChatEinmal.swift)
+    case einmal
 }
 
 // Xcode-Vorschau mit Beispieldaten ohne Firebase (ChatVorschau.swift)
@@ -1563,6 +1621,8 @@ struct EingabeZeile: View {
     @Bindable var eingabe: EingabeText
     var fokus: FocusState<Bool>.Binding
     let hatFotos: Bool
+    /// Einmal-Foto im Entwurf: keine Bildunterschrift
+    var einmal = false
     let sendet: Bool
     let plus: () -> Void
     let aufnehmen: () -> Void
@@ -1582,8 +1642,10 @@ struct EingabeZeile: View {
             .buttonStyle(.plain)
             .disabled(sendet)
             .accessibilityLabel("Anhängen")
-            TextField(hatFotos ? "Bildunterschrift" : "Nachricht", text: $eingabe.wert, axis: .vertical)
+            TextField(einmal ? "Einmalansicht – ohne Bildunterschrift" : hatFotos ? "Bildunterschrift" : "Nachricht",
+                      text: $eingabe.wert, axis: .vertical)
                 .accessibilityIdentifier("chat-eingabe")
+                .disabled(einmal)
                 .lineLimit(1...6)
                 .focused(fokus)
                 .padding(.horizontal, 16)

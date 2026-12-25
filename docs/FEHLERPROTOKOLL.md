@@ -6,6 +6,13 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 25.12.2026 · Messenger-Nachtprüfung Web (Auftrag Ferdinand 25.12.2026)
+
+**Meldung:** Systematische Durchsicht des Web-Chats (08*.js), keine Einzelmeldung. Fehler im Code gefunden und mit Test nachgestellt.
+**Ursachen und Lösungen:** Senden war global gesperrt, bis der Server bestätigte · Fotos und Sprachnachrichten gingen bei Fehlern verloren und trugen den Zeitpunkt vor dem Hochladen · Lücke im Verlauf nach über 100 neuen Nachrichten · Stand aus dem Gerätespeicher galt als vollständig (ältere luden nicht nach) · Sprung zu Zitat/Fixiert fand nur Geladenes · Suche und Vorschau zeigten für mich Gelöschtes · „Für mich löschen“ löste die Fixierung für alle · Kontakt/PDF/Reise wurden leer weitergeleitet · Vorschau nannte Fotos und Sprachnachrichten „Ort“ · Stimme/Fixierung wurden bei Fehler nicht zurückgenommen · nicht Gesendetes blieb nach dem Abmelden im Speicher · Meldungen mit Entwicklertext („Firestore-Regeln …“). Einzeln in `docs/FALLEN.md` 9.
+**Commit/Version:** v1224.
+**Test:** „Messenger-Prüfung (25.12.2026) …“ (zwei Tests).
+
 ## 21.12.2026 · Web-Rundgang (dunkel): Weltkarte im Profil hell
 
 **Meldung:** Nächtlicher Rundgang im Dunkelmodus v1214: Profil › Weltkarte zeigt eine helle Karte im dunklen Profil.

@@ -75,6 +75,8 @@ struct ChatPlusBereich: View {
     /// HD wie im Entwurf über dem Feld (Kopf der hohen Stufe, wie WhatsApp)
     var hd = false
     var hdUmschalten: () -> Void = {}
+    /// Schalter „1“ = Einmalansicht (nur bei genau einem gewählten Foto, ChatEinmal.swift)
+    var einmal: Binding<Bool> = .constant(false)
     /// Bereich schließt, danach startet die Wahl (Auswahl, Kamera, Abstimmung, Datei)
     let waehlen: (PlusWahl) -> Void
     /// fertige Nachricht senden: Nachricht, letzte Zeile, Ort-Zeile der Übersicht
@@ -125,7 +127,7 @@ struct ChatPlusBereich: View {
             // Untere Zeile wie WhatsApp (19.12.2026): Bearbeiten · Bildunterschrift · Senden mit Anzahl
             .safeAreaInset(edge: .bottom) {
                 if anzahl > 0 && album != .reisefotos && seite == nil {
-                    MediathekSendeLeiste(anzahl: anzahl, unterschrift: $unterschrift,
+                    MediathekSendeLeiste(anzahl: anzahl, unterschrift: $unterschrift, einmal: anzahl == 1 ? einmal : nil,
                                          bearbeiten: { weiter(bearbeiten: true) },
                                          senden: { weiter(bearbeiten: false) })
                         .background(.regularMaterial)
