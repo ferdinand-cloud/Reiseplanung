@@ -12164,6 +12164,14 @@ await test("Messenger-Prüfung (25.12.2026): Suche im Chat lässt Foto, Zitat un
   await rp(`renderChMsgs(); true`); ok(await rp(da), "Markierung nach neuer Nachricht weg");
   await rp(`chsMarkOff(); true`); ok(await rp(`!document.querySelector("#chMsgs mark, #chMsgs .chs-cur") && document.querySelector('#chMsgs [data-mid="m1"] .ch-bub').innerHTML===__vor`), "Blase nach der Suche nicht wie vorher");
   await rp(`chsEnd(); closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
+  // Suchen-Taste springt auch in einem langen Verlauf wirklich zum Treffer (Schließen der Tastatur hob den Sprung auf)
+  await rp(`window.__M = []; for(var i = 0; i < 60; i++) __M.push({id:"n"+i, from:i%2 ? "u1" : "u_me", t:i===20 ? "Hafenrundfahrt" : "Nachricht "+i, at:Date.now()-(60-i)*60000}); ${CHMOCK} openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && document.querySelectorAll("#chMsgs .ch-msg").length===60`), null, {timeout:4000}); await page.waitForTimeout(600);
+  await rp(`chsStart(); true`); await page.waitForTimeout(700); await page.type("#chsIn", "hafen"); await page.keyboard.press("Enter");
+  await page.waitForFunction(() => { const r = document.querySelector('#chMsgs [data-mid="n20"]').getBoundingClientRect(); return r.top > 80 && r.bottom < innerHeight - 80; }, null, {timeout:4000}).catch(() => {});
+  await page.waitForTimeout(600);
+  ok(await page.evaluate(() => { const r = document.querySelector('#chMsgs [data-mid="n20"]').getBoundingClientRect(); return r.top > 80 && r.bottom < innerHeight - 80; }), "Suchen-Taste springt nicht zum Treffer");
+  await rp(`chsEnd(); closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
 await test("Messenger-Prüfung (25.12.2026): keine Lücke im Verlauf, Sprung zu älterer Nachricht lädt nach, Geleertes und Gelöschtes nicht auffindbar, Fixierung bleibt für andere", async () => {
   await seed();

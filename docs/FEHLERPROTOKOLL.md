@@ -1882,3 +1882,4 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Test: „Messenger-Prüfung: unterbrochene Aufnahme …“ (mit nachgebautem Mikrofon; echter Anruf nicht nachgestellt).
 - Schnellantwort im Banner (v1233): Die Lesezeit der beantworteten Nachricht fehlte, weil der Chat erst nach dem Senden als gelesen galt. Jetzt vorher.
 - Suche im Chat (v1233): Ein Treffer in einer Blase mit Foto oder Zitat ersetzte den ganzen Inhalt durch den Text, Foto, Zitat und Uhrzeit verschwanden bis zum nächsten Treffer. Kam eine neue Nachricht, war die Markierung weg. Jetzt markiert `chsMark` nur das Wort. Test: „Suche im Chat lässt Foto … stehen“.
+- Suche im Chat (v1234): Die Suchen-Taste und der Kalender sprangen im langen Verlauf nicht zum Treffer, der Chat blieb am Ende stehen (Schließen der Tastatur setzte die Lage danach neu). Jetzt erst Tastatur zu, dann springen (`chsBlur`).

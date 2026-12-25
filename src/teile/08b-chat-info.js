@@ -153,8 +153,11 @@ function chsStart(){ if(!chOpen) return; chiClose(true); CHS = {q:"", hits:[], i
   hd.innerHTML = "<label class=\"chs-f\">"+ic("search")+"<input type=\"text\" id=\"chsIn\" class=\"chs-in\" placeholder=\"Suchen\" aria-label=\"Im Chat suchen\" autocomplete=\"off\" autocorrect=\"off\" spellcheck=\"false\" enterkeyhint=\"search\"></label><button type=\"button\" class=\"chs-x\" data-act=\"chsx\" aria-label=\"Suche beenden\">"+ic("close")+"</button>";
   var cv = document.querySelector("#chView .ch-conv"); if(cv) cv.classList.add("chs-on");
   chsBar(); var i = $("chsIn"); if(i){ i.addEventListener("input", function(){ chsSet(i.value); });
-    i.addEventListener("keydown", function(e){ if(e.key==="Enter"){ e.preventDefault(); if(CHS && CHS.hits.length) chsGo(0); i.blur(); } });
+    i.addEventListener("keydown", function(e){ if(e.key==="Enter"){ e.preventDefault(); chsBlur(i); if(CHS && CHS.hits.length) chsGo(0); } });
     try { i.focus({preventScroll:true}); } catch(e){ i.focus(); } } }
+/* Tastatur schließen, BEVOR der Verlauf springt: chVV setzt beim Schließen die Endlage und hob den Sprung sonst wieder auf – die Suchen-Taste
+   blieb am Ende des Chats stehen (25.12.2026, wie beim Zitat) */
+function chsBlur(i){ if(!i) return; try { i.blur(); } catch(x){} if(typeof chVV==="function") chVV(); }
 function chsSet(v){ if(!CHS) return; CHS.q = v; var q = norm(v.trim()); CHS.hits = q ? chiMsgs().filter(function(m){ return norm(chsText(m)).indexOf(q) > -1; }).reverse() : []; CHS.i = -1; chsMarkOff(); chsBar(); }
 function chsMarkOff(){ var box = $("chMsgs"); if(!box) return; box.querySelectorAll(".ch-msg.chs-cur").forEach(function(e){ e.classList.remove("chs-cur"); });
   box.querySelectorAll("mark.ch-hl").forEach(function(k){ var p = k.parentNode; while(k.firstChild) p.insertBefore(k.firstChild, k); p.removeChild(k); p.normalize(); }); }
@@ -187,7 +190,7 @@ function chsStep(d){ if(!CHS || !CHS.hits.length) return; chsGo(CHS.i < 0 ? 0 : 
 function chsDay(v){ if(!v) return; var p = v.split("-"), t = new Date(+p[0], +p[1]-1, +p[2]).getTime(), L = chiMsgs(); if(!L.length) return;
   var m = null; for(var k = 0; k < L.length; k++){ if((L[k].at||0) >= t){ m = L[k]; break; } }
   if(!m){ m = L[L.length-1]; toast("Keine Nachrichten ab diesem Tag", false); }
-  var i = $("chsIn"); if(i) i.blur(); chsMarkOff(); if(CHS) CHS.i = -1; chsBar(); chReJump(m.id); }
+  chsBlur($("chsIn")); chsMarkOff(); if(CHS) CHS.i = -1; chsBar(); chReJump(m.id); }
 function chsEnd(silent){ if(!CHS) return;
   // erst die Tastatur wie beim Schreiben weich wegnehmen (chVV gleitet mit), dann Kopf/Leiste tauschen – sonst fiel der Chat
   // verspätet und ruckartig nach unten, weil das entfernte Feld die Tastatur erst später schloss (Ferdinand 20.12.2026)
