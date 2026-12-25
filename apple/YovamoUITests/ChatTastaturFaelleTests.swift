@@ -54,7 +54,9 @@ final class ChatTastaturFaelleTests: XCTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 4), "\(fall): Tastatur erscheint nicht")
         sleep(1)
         bild("tastatur-\(fall)")
-        XCTAssertTrue(ziel.exists && ziel.isHittable, "\(fall): Nachricht nach dem Öffnen der Tastatur nicht sichtbar")
+        let ablauf = app.descendants(matching: .any)["tastatur-protokoll"].firstMatch
+        let prot = ablauf.exists ? ablauf.label : "kein Protokoll"
+        XCTAssertTrue(ziel.exists && ziel.isHittable, "\(fall): Nachricht nach dem Öffnen der Tastatur nicht sichtbar – \(prot)")
         XCTAssertLessThanOrEqual(ziel.frame.maxY, eingabe.frame.minY + 1, "\(fall): Nachricht liegt hinter dem Feld")
         XCTAssertLessThanOrEqual(eingabe.frame.maxY, app.keyboards.firstMatch.frame.minY + 1, "\(fall): Tastatur verdeckt das Feld")
     }

@@ -37,6 +37,10 @@ on:
         description: "Oberflächentests (YovamoUITests) laufen lassen, ohne zusammenzuführen (auf main = Nachtlauf von Hand)"
         type: boolean
         default: false
+      nur_tests:
+        description: "Nur diese Oberflächentests (mit Leerzeichen getrennt, z. B. YovamoUITests/ChatTastaturFaelleTests); leer = alle"
+        type: string
+        default: ""
 concurrency:
   # Nachtlauf (auch von Hand auf main) in eigener Gruppe, sonst ersetzt ihn der nächste wartende Push-Lauf auf main
   group: iphone-app-${{ (github.event_name == 'schedule' || (github.ref == 'refs/heads/main' && inputs.oberflaechentests)) && 'nacht' || github.ref }}
@@ -241,15 +245,20 @@ jobs:
       # sie scheitern im ausgelasteten Simulator gelegentlich an XCTest selbst („Lost connection“, Zeitüberschreitung der Abfrage).
       - name: Oberflächentests (YovamoUITests, nachts oder mit [ui])
         if: steps.art.outputs.oberflaeche == '1'
+        env:
+          NUR: ${{ inputs.nur_tests }}
         run: |
           set -o pipefail
+          # Auswahl von Hand (workflow_dispatch nur_tests): schnelle Runde für einzelne Tests, der ganze Satz sprengt 90 min
+          AUSWAHL="-only-testing:YovamoUITests"
+          if [ -n "$NUR" ]; then AUSWAHL=""; for t in $NUR; do AUSWAHL="$AUSWAHL -only-testing:$t"; done; fi
           xcodebuild test-without-building \
             -project Yovamo.xcodeproj -scheme Yovamo \
             -destination "id=${{ steps.sim.outputs.udid }}" \
             -clonedSourcePackagesDirPath build/spm \
             -derivedDataPath build/dd \
             -skipMacroValidation -skipPackagePluginValidation \
-            -only-testing:YovamoUITests \
+            $AUSWAHL \
             -resultBundlePath build/test.xcresult \
             -retry-tests-on-failure -test-iterations 2 \
             CODE_SIGNING_ALLOWED=NO \

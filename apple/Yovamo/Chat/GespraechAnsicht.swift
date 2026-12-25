@@ -251,6 +251,10 @@ struct GespraechAnsicht: View {
         .overlay {
             if g.laedt && g.nachrichten.isEmpty { ProgressView() }
         }
+        // Ablauf des Tastatur-Ankers für die Oberflächentests (nur Vorschau), eigene Ansicht: kein Neuzeichnen des Verlaufs
+        .overlay(alignment: .topLeading) {
+            if TastaturProtokoll.an { TastaturProtokollText() }
+        }
         // „Nach unten“ mittig über der Eingabe (Ferdinand 19.12.2026, IMG_3510). Am Verlauf statt an der Eingabeleiste:
         // dort lag der Knopf per offset außerhalb der safeAreaBar, und Tipps gingen an den Verlauf darunter (Knopf tat nichts).
         // Der Verlauf kennt die Höhe der Leiste als sicheren Bereich, unten ausgerichtet steht der Knopf direkt darüber.
@@ -594,6 +598,7 @@ struct GespraechAnsicht: View {
         folgen(v, c: c)
         .onAppear {
             haltenWeiche.ziel = { m, r in ohneAnimation { gehalten = GehalteneNachricht(nachricht: m, rahmen: r) } }
+            tastaturFolger.ansEnde = { withAnimation(.smooth(duration: 0.25)) { position.scrollTo(edge: .bottom) } }
             // zweites Erscheinen ohne Verlassen = abgebrochenes Zurückwischen: stand der Verlauf unten, unten lassen
             if erschienen {
                 if letzteSichtbar {

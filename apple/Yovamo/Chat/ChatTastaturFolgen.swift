@@ -26,10 +26,15 @@ final class TastaturFolger {
     private var restRuhig: CGFloat = 0
     /// beim Öffnen der Tastatur unten gewesen → nach der Bewegung sicher ans Ende
     private var unten: Date?
+    private var nachpruefen: Task<Void, Never>?
+    /// ans Ende über SwiftUI (`ScrollPosition.scrollTo(edge: .bottom)`): eine nur über UIKit gesetzte Stelle kann SwiftUI beim
+    /// nächsten Layout durch seine eigene ersetzen (GitHub iOS 26: zweites Öffnen der Tastatur blieb stehen)
+    var ansEnde: (() -> Void)?
 
     init() {
         TastaturTakt.shared.beimOeffnen.append { [weak self] in self?.tastaturKommt() }
         TastaturTakt.shared.nachOeffnen.append { [weak self] in self?.tastaturDa() }
+        TastaturTakt.shared.beimSchliessen.append { [weak self] in self?.tastaturGeht() }
     }
 
     /// Geometrie des Verlaufs hat sich geändert (onScrollGeometryChange)
@@ -38,21 +43,52 @@ final class TastaturFolger {
         self.aktiv = aktiv
         let kleiner = alt.sichtbar - neu.sichtbar
         if abs(kleiner) < 0.5 { restRuhig = neu.rest; return }
-        guard aktiv, let sv, !sv.isTracking, kleiner > 0, alt.sichtbar > 0 else { return }
-        guard let z = ChatTastaturAnker.ziel(y: sv.contentOffset.y, ende: NachUntenGleiter.ende(sv),
-                                             restVorher: alt.rest, zuwachs: kleiner) else { return }
+        guard aktiv, let sv, !sv.isTracking, kleiner > 0, alt.sichtbar > 0 else {
+            TastaturProtokoll.neu("g \(Int(alt.sichtbar))→\(Int(neu.sichtbar)) rest \(Int(alt.rest))→\(Int(neu.rest)) übersprungen")
+            return
+        }
+        let y = sv.contentOffset.y, ende = NachUntenGleiter.ende(sv)
+        let z = ChatTastaturAnker.ziel(y: y, ende: ende, restVorher: alt.rest, zuwachs: kleiner)
+        TastaturProtokoll.neu("g \(Int(alt.sichtbar))→\(Int(neu.sichtbar)) rest \(Int(alt.rest))→\(Int(neu.rest)) y \(Int(y)) ende \(Int(ende)) z \(z.map { String(Int($0)) } ?? "-")")
+        guard let z else { return }
         gleiten(sv, nach: z, dauer: TastaturTakt.shared.dauer)
     }
 
     private func tastaturKommt() {
-        unten = aktiv && restRuhig <= ChatTastaturAnker.nahAmEnde ? Date() : nil
+        nachpruefen?.cancel()
+        // Abstand zum Ende direkt an der UIScrollView messen: jetzt hat die Tastatur den Verlauf noch nicht verändert
+        let rest = sv.map { NachUntenGleiter.ende($0) - $0.contentOffset.y } ?? restRuhig
+        unten = aktiv && min(rest, restRuhig) <= ChatTastaturAnker.nahAmEnde ? Date() : nil
+        TastaturProtokoll.neu("k rest \(Int(rest)) ruhig \(Int(restRuhig)) unten \(unten != nil)")
     }
 
-    private func tastaturDa() {
-        guard let t = unten, Date().timeIntervalSince(t) < 2, aktiv, let sv, !sv.isTracking else { return }
+    private func tastaturGeht() {
+        nachpruefen?.cancel()
         unten = nil
-        let ende = NachUntenGleiter.ende(sv)
-        if ende - sv.contentOffset.y > 2 { gleiten(sv, nach: ende, dauer: 0.2) }
+    }
+
+    /// Tastatur steht: stand der Verlauf vorher unten, jetzt und kurz danach (SwiftUI setzt seine Stelle teils später)
+    /// noch einmal ans Ende
+    private func tastaturDa() {
+        guard let t = unten, Date().timeIntervalSince(t) < 2 else { return }
+        unten = nil
+        nachpruefen?.cancel()
+        nachpruefen = Task { @MainActor [weak self] in
+            // sofort, nach 0,35 s und nach 0,8 s
+            for (i, warten) in [0, 350, 450].enumerated() {
+                if warten > 0 { try? await Task.sleep(for: .milliseconds(warten)) }
+                guard !Task.isCancelled, let self else { return }
+                self.ansEndeFalls("d\(i)")
+            }
+        }
+    }
+
+    private func ansEndeFalls(_ wann: String) {
+        guard aktiv, let sv, !sv.isTracking else { return }
+        let ende = NachUntenGleiter.ende(sv), y = sv.contentOffset.y
+        TastaturProtokoll.neu("\(wann) y \(Int(y)) ende \(Int(ende))")
+        guard ende - y > 2 else { return }
+        if let ansEnde { ansEnde() } else { gleiten(sv, nach: ende, dauer: 0.2) }
     }
 
     private func gleiten(_ sv: UIScrollView, nach z: CGFloat, dauer: Double) {
@@ -61,6 +97,20 @@ final class TastaturFolger {
                        options: [UIView.AnimationOptions(rawValue: TastaturTakt.shared.kurve << 16), .beginFromCurrentState, .allowUserInteraction]) {
             sv.contentOffset.y = z
         }
+    }
+}
+
+/// Ablauf des Tastatur-Ankers für die Oberflächentests (nur mit `-vorschau`): die Tests hängen ihn an ihre Fehlermeldung,
+/// damit ein roter Lauf auf GitHub zeigt, was der Verlauf beim Öffnen der Tastatur tat
+@MainActor @Observable
+final class TastaturProtokoll {
+    static let shared = TastaturProtokoll()
+    static let an = ProcessInfo.processInfo.arguments.contains("-vorschau")
+    var text = ""
+    static func neu(_ zeile: String) {
+        guard an else { return }
+        let z = shared.text.split(separator: "|").suffix(24).map(String.init) + [zeile]
+        shared.text = z.joined(separator: "|")
     }
 }
 
@@ -73,6 +123,7 @@ final class TastaturTakt {
     private(set) var kurve: UInt = 7
     var beimOeffnen: [() -> Void] = []
     var nachOeffnen: [() -> Void] = []
+    var beimSchliessen: [() -> Void] = []
     private var beobachter: [NSObjectProtocol] = []
 
     private init() {
@@ -89,5 +140,21 @@ final class TastaturTakt {
         beobachter.append(nc.addObserver(forName: UIResponder.keyboardDidShowNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.nachOeffnen.forEach { $0() } }
         })
+        beobachter.append(nc.addObserver(forName: UIResponder.keyboardWillHideNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.beimSchliessen.forEach { $0() } }
+        })
+    }
+}
+
+/// unsichtbarer Text mit dem Protokoll (Kennung „tastatur-protokoll“) für die Oberflächentests
+struct TastaturProtokollText: View {
+    @State private var p = TastaturProtokoll.shared
+    var body: some View {
+        Text(p.text.isEmpty ? "-" : p.text)
+            .font(.system(size: 1))
+            .foregroundStyle(.clear)
+            .frame(width: 2, height: 2)
+            .allowsHitTesting(false)
+            .accessibilityIdentifier("tastatur-protokoll")
     }
 }
