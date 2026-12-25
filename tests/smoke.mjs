@@ -2401,8 +2401,8 @@ await test("Chat: Nachricht zur Mitte ziehen markiert sie zum Antworten, Zitat s
   b = await box("m27"); x = b.r - 15;
   await tStart(x, b.y); for(const d of [6, 14, 30, 60]) await tMove(x - d, b.y + 1);
   ok(await rp(`var e = $("chInfo"); !!CHI && CHI.v==="rdinfo" && CHI.mid==="m27" && !e.hidden && e.getBoundingClientRect().left > innerWidth - 62 && e.getBoundingClientRect().left < innerWidth - 20 && !document.querySelector("#chMsgs .ch-lz")`), "Zweier-Chat: Nachrichteninfo folgt dem Finger nicht: "+await rp(`var e = $("chInfo"); JSON.stringify([CHI, e && e.getBoundingClientRect().left])`));
-  await tEnd(); await page.waitForTimeout(700);
-  ok(await rp(`!CHI && $("chInfo").hidden`), "Zweier-Chat: kurz gezogene Nachrichteninfo fährt nicht zurück");
+  await page.waitForTimeout(400); await tEnd(); await page.waitForTimeout(700);   // langsam: kein Schwung, nur die kurze Strecke zählt
+  ok(await rp(`!CHI && $("chInfo").hidden`), "Zweier-Chat: kurz gezogene Nachrichteninfo fährt nicht zurück: "+await rp(`var e = $("chInfo"); JSON.stringify([CHI && CHI.v, e && e.hidden, e && e.className, e && e.style.transform])`));
   b = await box("m27"); x = b.r - 15;
   await tStart(x, b.y); for(const d of [6, 14, 60, 120, 180, 230]) await tMove(x - d, b.y + 1); await tEnd(); await page.waitForTimeout(700);
   ok(await rp(`var e = $("chInfo"); !!CHI && CHI.v==="rdinfo" && e.classList.contains("on") && Math.round(e.getBoundingClientRect().left)===0 && e.textContent.indexOf("Gelesen von") > -1 && e.querySelector(".rdi-row .rdi-t").textContent===rdUhr(__lz)`), "Zweier-Chat: Nachrichteninfo mit Lesezeit bleibt nach dem Wischen nicht stehen: "+await rp(`($("chInfo") || {}).textContent`));
@@ -2411,12 +2411,14 @@ await test("Chat: Nachricht zur Mitte ziehen markiert sie zum Antworten, Zitat s
   b = await box("m28"); x = b.r - 15;
   await tStart(x, b.y); for(const d of [6, 14, 30, 60]) await tMove(x - d, b.y + 1); await tEnd(); await page.waitForTimeout(300);
   ok(await rp(`!CHI && !chRe && chOpen==="u1_u_me" && !document.querySelector("#chMsgs .ch-lz")`), "Zweier-Chat: fremde Nachricht nach links löst etwas aus");
+  // Haken bleiben an den eigenen Nachrichten, die Nachrichteninfo ersetzt sie nicht (Ferdinand 25.12.2026)
+  ok(await rp(`var t = document.querySelector("#chMsgs .ch-msg.me.tail .ch-tm .ch-rd"); !!t && t.getBoundingClientRect().width > 0`), "Zweier-Chat: Haken an eigenen Nachrichten fehlen neben der Nachrichteninfo");
   // Gruppe: eigene Nachricht nach links ziehen zieht die Nachrichteninfo als Seite von rechts herein; kurz gezogen fährt sie zurück
   await rp(`CH.byId.u1_u_me = Object.assign({}, CH.byId.u1_u_me, {grp:true}); true`);
   b = await box("m27"); x = b.r - 15;
   await tStart(x, b.y); for(const d of [6, 14, 30, 60]) await tMove(x - d, b.y + 1);
   ok(await rp(`var e = $("chInfo"); !!CHI && CHI.v==="rdinfo" && CHI.mid==="m27" && !e.hidden && e.getBoundingClientRect().left > innerWidth - 62 && e.getBoundingClientRect().left < innerWidth - 20 && !$("chMsgs").classList.contains("lz")`), "Nachrichteninfo folgt dem Finger nicht: "+await rp(`var e = $("chInfo"); JSON.stringify([CHI, e && e.getBoundingClientRect().left])`));
-  await tEnd(); await page.waitForTimeout(700);
+  await page.waitForTimeout(400); await tEnd(); await page.waitForTimeout(700);   // langsam: kein Schwung, nur die kurze Strecke zählt
   ok(await rp(`!CHI && $("chInfo").hidden`), "Kurz gezogene Nachrichteninfo fährt nicht zurück");
   b = await box("m27"); x = b.r - 15;
   await tStart(x, b.y); for(const d of [6, 14, 60, 120, 180, 230]) await tMove(x - d, b.y + 1); await tEnd(); await page.waitForTimeout(700);
