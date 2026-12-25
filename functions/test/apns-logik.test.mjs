@@ -115,3 +115,16 @@ test("Ton je Gerät: Standard Esel, std = iPhone-Ton, Herzen bleiben leise", () 
   const like = anfrage(artNachricht({ art: "like", zu: ["story", "s1"], title: "x", body: "y" }, BASIS));
   assert.equal(JSON.parse(mitTon(like, "esel").nutzlast).aps.sound, undefined);
 });
+
+test("ungelesenChats: wie Web-Zahl, ohne stumme/archivierte/gelöschte, aktueller Chat zählt", async () => {
+  const { ungelesenChats, mitZahl, anfrage: anf } = await import("../lib/apns-logik.js");
+  const C = (id, at, from, read) => ({ id, d: { last: { at, from }, read } });
+  const chats = [C("a", 100, "x"), C("b", 100, "ich"), C("c", 100, "x"), C("d", 100, "x"), C("e", 100, "x"), C("f", 50, "x", { ich: 60 }), C("g", 100, "x")];
+  const n = ungelesenChats(chats, { c: 200 }, { d: { mute: true }, e: { arc: true }, g: { del: 100 } }, "ich", "neu");
+  assert.equal(n, 2); // a + neu
+  assert.equal(ungelesenChats([], {}, {}, "ich", "a"), 1);
+  assert.equal(ungelesenChats([], {}, { a: { mute: true } }, "ich", "a"), 0);
+  const a = anf({ notification: { title: "x", body: "y", navigate: "https://h/?chat=k", data: { cid: "k" } } });
+  assert.equal(JSON.parse(mitZahl(a, 3).nutzlast).aps.badge, 3);
+  assert.equal(JSON.parse(mitZahl(a, undefined).nutzlast).aps.badge, undefined);
+});
