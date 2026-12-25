@@ -81,9 +81,9 @@ func chatVorschau(_ name: String) -> AnyView? {
         // Oberflächentest „Fotos bearbeiten“ (19.12.2026): großes Foto (2400 × 1800) wie aus der Mediathek, scharf und zoombar
         return AnyView(BearbeitenVorschau())
     case "chat-neu-kommt":
-        // Oberflächentest Tastatur-Fall 9 (25.12.2026): Lissabon offen, 1,2 s nach dem Öffnen kommt eine neue Nachricht von
-        // Ludwig – der Test tippt kurz davor ins Feld, die Nachricht trifft also ein, während die Tastatur aufgeht
-        GespraechModell.vorschauSpaeter["g_lissabon"] = (1.2, ChatNachricht(id: "g9", felder: [
+        // Oberflächentest Tastatur-Fall 9/11 (25.12.2026): Lissabon offen, 0,15 s nach dem Antippen des Felds (Tastatur fährt
+        // gerade hoch) kommt eine neue Nachricht von Ludwig
+        GespraechModell.vorschauSpaeter["g_lissabon"] = (0.15, ChatNachricht(id: "g9", felder: [
             "from": "u2", "t": "Gerade angekommen, bis gleich!", "at": Int64(Date().timeIntervalSince1970 * 1000)]))
         return AnyView(NavigationStack { GespraechAnsicht(cid: "g_lissabon", modell: m, reisen: []) })
     case "chat-mitteilung":
@@ -94,7 +94,13 @@ func chatVorschau(_ name: String) -> AnyView? {
     case "chat-neu-ungelesen":
         // Oberflächentest Tastatur-Fall 12 (25.12.2026): anna ungelesen, Verlauf kommt nach 0,6 s wie vom Server → der Chat
         // springt an „Neue Nachrichten“ (in den übrigen Vorschauen ist der Verlauf sofort da, der Sprung greift dort nie)
+        // Gelesen bis vor „Wie schön!“: drei neue Nachrichten (Antwort, Foto, „Bis morgen …“), die Trennlinie steht nah am Ende
+        // wie im Alltag (gelesenBis 0 = alles neu, Trennlinie ganz oben außerhalb des Bilds)
         GespraechModell.vorschauVerzoegert["u1_u_me"] = 0.6
+        let jetzt = Int64(Date().timeIntervalSince1970 * 1000)
+        var gel = m.gelesen
+        gel["u1_u_me"] = jetzt - 5_500_000
+        m.vorschauFuellen(ich: ChatBeispiel.ich, chats: m.chats, gelesen: gel)
         return AnyView(NavigationStack { GespraechAnsicht(cid: "u1_u_me", modell: m, reisen: []) })
     case "chat-viel":
         return AnyView(NavigationStack { GespraechAnsicht(cid: "u2_u_me", modell: m, reisen: []) })
