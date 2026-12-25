@@ -12873,8 +12873,8 @@ await test("Neue Story teilen: Leiste zeigt „Wird geteilt“, Fehler mit „Er
     var DB = {}, log = [], keep = {fbDb:fbDb, own:ST.own, prof:PROF, on:ST_ON}, out = {}, mode = "ok", PX = "data:image/jpeg;base64,"+btoa("JPEG");
     var ref = function(p){ return {id:p.split("/").pop(), path:p, collection:function(c){ return col(p+"/"+c); }, get:function(){ return Promise.resolve({exists:!!DB[p], data:function(){ return DB[p]; }}); }}; };
     var col = function(p){ var o = {doc:function(id){ return ref(p+"/"+(id || "auto"+Math.random())); }, get:function(){ return Promise.resolve({docs:[]}); }, onSnapshot:function(){ return function(){}; }}; o.where = o.orderBy = o.limit = function(){ return o; }; return o; };
-    fbDb = {collection:col, runTransaction:function(fn){ log.push(mode); if(mode==="weg") return Promise.reject({code:"unavailable"}); var L = [];
-      return Promise.resolve(fn({get:function(x){ return x.get(); }, set:function(x, v){ L.push([x.path, v]); }})).then(function(v){ L.forEach(function(e){ DB[e[0]] = e[1]; }); if(mode==="antwort") throw {code:"unavailable"}; return v; }); }};
+    fbDb = {collection:col, runTransaction:function(fn){ var L = [];   // gezählt werden nur Story-Versuche: im Hintergrund schreibt die App auch anderes (CI: „2 statt 1“)
+      return Promise.resolve(fn({get:function(x){ if(/^stories\\/u_me\\//.test(x.path)) log.push(mode); return mode==="weg" ? Promise.reject({code:"unavailable"}) : x.get(); }, set:function(x, v){ L.push([x.path, v]); }})).then(function(v){ L.forEach(function(e){ DB[e[0]] = e[1]; }); if(mode==="antwort") throw {code:"unavailable"}; return v; }); }};
     var st = function(){ return Object.keys(DB).filter(function(k){ return /^stories\\/u_me\\/items\\/[^/]+$/.test(k); }); };
     var wait = function(fn){ return new Promise(function(res){ var k = 0; (function w(){ if(fn() || ++k > 80) return res(); setTimeout(w, 25); })(); }); };
     var start = function(){ stNew(); STED.img = PX; STED.th = PX; stRender(); };

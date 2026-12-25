@@ -4,3 +4,6 @@ Eingang: Projektchat 25.12.2026 · Thread: [Nachrichtenblasen im Chat modern ges
 
 Entscheiden: Form der Nachrichtenblasen A Weiche Folge, B Feiner Zipfel oder C Glas und Luft · Vorschläge in Projektdateien nachrichtenblasen/ (alle-drei-hell.png, alle-drei-dunkel.png, alle-drei-chat-design.png)
 Entschieden: 25.12.2026 – A Weiche Folge (kein Zipfel, Ecken zeigen die Folge, Uhrzeit und Häkchen in jeder eigenen Blase)
+
+Prüfen: Web-App im Chat: Blasen ohne Zipfel, in einer Folge kleine Ecken zur Absenderseite, Uhrzeit und Häkchen in jeder eigenen Blase (auch auf Fotos, Sprachnachrichten, im Dunkelmodus und mit eigenem Chat-Design) · v1253
+iPhone-App: gleicher Stand auf Zweig iphone/chat-blasen, kommt mit dem nächsten Build.
