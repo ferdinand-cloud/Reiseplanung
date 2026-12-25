@@ -341,10 +341,12 @@ final class StoryHochladen {
         ordner.flatMap { try? Data(contentsOf: $0.appendingPathComponent(id, isDirectory: true).appendingPathComponent("bild.jpg")) }
     }
 
-    /// Vorschau/Oberflächentest ohne Firebase: Ring füllt sich in rund 2 s; mit `-story-fehler` scheitert der erste Versuch
+    /// Vorschau/Oberflächentest ohne Firebase: Ring füllt sich in rund 2 s, mit `-story-langsam` in 10 s
+    /// (sonst ist er im Oberflächentest schon fertig, bevor der Test hinsieht); mit `-story-fehler` scheitert der erste Versuch
     private static let vorschauWeg: Weg = { a, _, fortschritt in
+        let takt = ProcessInfo.processInfo.arguments.contains("-story-langsam") ? 1250 : 250
         for i in 1...8 {
-            try await Task.sleep(for: .milliseconds(250))
+            try await Task.sleep(for: .milliseconds(takt))
             fortschritt(Double(i) / 8)
         }
         if ProcessInfo.processInfo.arguments.contains("-story-fehler"), await VorschauVersuche.shared.erster(a.id) {

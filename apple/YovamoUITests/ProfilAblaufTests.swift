@@ -187,12 +187,22 @@ final class ProfilAblaufTests: XCTestCase {
 
     @MainActor private func warteAuf(_ e: XCUIElement, _ text: String, _ was: String) {
         expectation(for: NSPredicate(format: "label CONTAINS %@", text), evaluatedWith: e)
-        waitForExpectations(timeout: 12) { f in if f != nil { XCTFail(was) } }
+        waitForExpectations(timeout: 20) { f in if f != nil { XCTFail(was) } }
     }
 
     @MainActor func testStoryTeilenZeigtFortschrittUndErfolg() {
-        let kreis = storyTeilen([])
+        let kreis = storyTeilen(["-story-langsam"])
+        XCTAssertTrue(kreis.label.contains("Wird geteilt"), "Kreis zeigt das Hochladen nicht: \(kreis.label)")
+        XCTAssertFalse(app.buttons["Ansehen"].exists, "„Story geteilt“ steht schon da, obwohl noch hochgeladen wird")
         bild("story-wird-geteilt")
+        // der Ring füllt sich wirklich (Prozent steigt), statt nur zu stehen
+        let vorher = kreis.value as? String ?? ""
+        expectation(for: NSPredicate { e, _ in
+            let k = e as? XCUIElement
+            let v = k?.value as? String ?? ""
+            return k?.label.contains("Wird geteilt") == true && v.contains("Prozent") && v != vorher
+        }, evaluatedWith: kreis)
+        waitForExpectations(timeout: 6) { f in if f != nil { XCTFail("Fortschritt bewegt sich nicht (blieb bei \(vorher))") } }
         warteAuf(kreis, "Geteilt", "Kreis zeigt nicht „Geteilt“")
         let ansehen = app.buttons["Ansehen"].firstMatch
         XCTAssertTrue(ansehen.waitForExistence(timeout: 4), "Meldung „Story geteilt“ mit „Ansehen“ fehlt")
