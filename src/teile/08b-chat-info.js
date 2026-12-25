@@ -49,7 +49,7 @@ function chiInfoHTML(){ var c = CH.byId[CHI.cid] || {id:CHI.cid, members:[]}, gr
   var cir = function(icn, label, act, on){ return "<button type=\"button\" class=\"chi-c"+(on ? " on" : "")+"\" data-act=\""+act+"\"><span>"+ic(icn)+"</span>"+esc(label)+"</button>"; };
   return "<div class=\"chi-bg"+(bg ? "" : " none")+"\""+(bg ? " style=\"--chibg:url('"+bg.replace(/'/g, "%27")+"')\"" : " style=\"--avh:"+chHue(u || CHI.cid)+"\"")+" aria-hidden=\"true\"></div>"+
     "<div class=\"chi-top\"><button type=\"button\" class=\"chi-x\" data-act=\"chiback\" aria-label=\"Zurück zum Chat\">"+ic("back")+"</button></div>"+
-    "<div class=\"chi-hd\">"+(grp ? chGrpAv(c, "chi-av") : "<span class=\"pfo-lk\""+pfoA(u)+">"+chAv(u, "chi-av")+"</span>")+"<b class=\"chi-nm\">"+esc(nm)+"</b><small>"+esc(sub)+"</small></div>"+
+    "<div class=\"chi-hd\">"+(grp ? "<span class=\"chi-gp\">"+chGrpAv(c, "chi-av")+"<button type=\"button\" class=\"chi-gpb\" data-act=\"chgrppic\" aria-label=\"Gruppenbild ändern\">"+ic("camera")+"</button></span>" : "<span class=\"pfo-lk\""+pfoA(u)+">"+chAv(u, "chi-av")+"</span>")+"<b class=\"chi-nm\">"+esc(nm)+"</b><small>"+esc(sub)+"</small></div>"+
     "<div class=\"chi-cs\">"+(rtt ? cir("map", "Karte", "chitripmap")+cir("cal", "Planer", "chitripplan") : "")+cir("search", "Suchen", "chisearch")+(grp ? "" : cir("user", "Profil", "chiprof"))+(c.trip ? "" : cir("star", "Favorit", "chifav", chFav(c)))+cir(mu ? "mute" : "bell", mu ? "Stumm" : "Stumm", "chimute", mu)+"</div>"+
     "<div class=\"chi-isl\">"+chiRow("camera", "Fotos", chiPhotos().length, "chishared", " data-tab=\"ph\"")+chiRow("pin", "Orte", chPlsList().length, "chishared", " data-tab=\"pl\"")+
       chiRow("link", "Links", chiLinks().length, "chishared", " data-tab=\"ln\"")+chiRow("cal", "Tage", chiDays().length, "chishared", " data-tab=\"dy\"")+chiRow("star", "Markierte Nachrichten", chiStarList().length, "chistar")+"</div>"+
@@ -177,7 +177,7 @@ function chsBar(){ var cv = document.querySelector("#chView .ch-conv"), bar = $(
   if(!bar){ bar = document.createElement("div"); bar.id = "chsBar"; bar.className = "chs-bar";
     bar.innerHTML = "<div class=\"chs-ud\"><button type=\"button\" class=\"chs-b\" data-act=\"chsnext\" data-d=\"1\" aria-label=\"Älterer Treffer\">"+ic("up")+"</button><button type=\"button\" class=\"chs-b\" data-act=\"chsnext\" data-d=\"-1\" aria-label=\"Neuerer Treffer\">"+ic("down")+"</button></div><span class=\"chs-n\"></span>"+
       "<label class=\"chs-cal\" aria-label=\"Nach Datum suchen\">"+ic("calsrch")+"<input type=\"date\" id=\"chsDate\" tabindex=\"-1\"></label>";
-    cv.appendChild(bar); var d = bar.querySelector("#chsDate"); d.addEventListener("change", function(){ chsDay(d.value); });
+    cv.appendChild(bar); var d = bar.querySelector("#chsDate"); d.addEventListener("change", function(){ var v = d.value; if(!v) return; d.value = ""; chsDay(v); });   // danach leer: derselbe Tag springt beim zweiten Mal wieder (25.12.2026)
     // Kalender: Datumsauswahl direkt öffnen (Safari ab 16.4: showPicker), sonst wirkt der Tipp aufs unsichtbare Feld darüber
     bar.querySelector(".chs-cal").addEventListener("click", function(e){ if(e.target===d) return; e.preventDefault(); try { d.showPicker(); } catch(x){ d.focus(); d.click(); } }); }
   var n = CHS.hits.length, i = CHS.i, q = CHS.q.trim(), bs = bar.querySelectorAll(".chs-b");

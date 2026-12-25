@@ -1327,6 +1327,8 @@ function navShTick(){
 function navShEnd(){ if(!NAVSH) return; var S0 = NAVSH; NAVSH = null; if(!NAV) return; Object.keys(S0.to).forEach(function(cid){ var r = S0.to[cid]; if(r.st==="go") navShWrite(cid, r, navShData(NAV.arrived ? "arr" : "end")); }); }
 // Karte im Chat
 function chEtaCard(e, mine){
+  // App geschlossen, ohne die Navigation zu beenden: eine Stunde nach der Ankunftszeit gilt „Unterwegs“ als beendet (Ferdinand 25.12.2026)
+  if(e.st==="go" && e.at && e.at + 3600000 < Date.now()) e = Object.assign({}, e, {st:"end"});
   var mn = {walk:"zu Fuß", bike:"mit dem Rad", oepnv:"mit Bus und Bahn", ferry:"mit der Fähre", car:"mit dem Auto"}[e.mode] || "";
   var t1 = e.st==="arr" ? "Angekommen" : e.st==="end" ? "Unterwegs beendet" : "Ankunft "+navHm(e.at), t2 = (e.st==="go" ? "Unterwegs zu " : "")+(e.n || "Ziel")+(e.st==="go" && mn ? " · "+mn : e.st==="arr" ? " · "+navHm(e.at) : "");
   return "<div class=\"ch-pl ch-eta"+(e.st==="go" ? " go" : "")+"\"><span class=\"ce-i\">"+(e.st==="arr" ? NAVCHK : NAVFLAG)+"</span><span class=\"ce-t\"><b>"+esc(t1)+"</b><small>"+esc(t2)+"</small></span></div>";

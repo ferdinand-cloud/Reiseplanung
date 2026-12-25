@@ -464,6 +464,7 @@ document.addEventListener("click", function(e){
     case "chpickp": chPickOn = false; $("chPick").hidden = true; chPlaceFrom(t.getAttribute("data-trip"), t.getAttribute("data-pid")).then(function(pl){ chDraft = pl; renderChDraft(); var ci = $("chIn"); if(ci) ci.focus(); }); break;
     case "chdrx": chDraft = null; renderChDraft(); break;
     case "chrex": chRe = null; renderChRe(); chDrSave(); break;
+    case "chvospd": vpSpdNext(); break;
     case "chvoplay": vpToggle(t.getAttribute("data-k")); break;
     case "chvoseek": vpSeek(t, e.clientX); break;
     case "vrdel": vrStop(false); break;
@@ -477,6 +478,7 @@ document.addEventListener("click", function(e){
     case "dayshare": var dsb = t.closest("#jpMenu") ? document.querySelector(".dh [data-act=daymore]") || t : t; var dsk = t.getAttribute("data-day"); if(t.closest("#catPop")){ dsb = document.querySelector("#k2h .k2day") || t; closeCatPop(); } closeJpMore(); setTimeout(function(){ chDayMenu(dsk, dsb); }, 20); break; // nach dem Schließen des ⋯-Menüs öffnen, sonst schließt dessen Klick die Freunde-Auswahl gleich wieder
     case "chdayto": chDayTo(t.getAttribute("data-uid"), t.getAttribute("data-day")); break;
     case "chmap": chShowPl(CHPL[t.getAttribute("data-k")]); break;
+    case "cherw": erwPick(t.getAttribute("data-u")); break;
     case "chsugok": chSugOk(); break;
     case "chgrpnew": chGrpNew(); break;
     case "chgrppick": var gpu = t.getAttribute("data-uid"); if(CHGN){ chGrpKeep(); if(CHGN.sel[gpu]) delete CHGN.sel[gpu]; else CHGN.sel[gpu] = 1; chGrpNewRender(); } break;
@@ -520,6 +522,7 @@ document.addEventListener("click", function(e){
     case "chsnext": chsStep(+t.getAttribute("data-d")); break;
     case "rcopen": closeMenus(); rcOpen(t.getAttribute("data-trip") || S.cur); break;
     case "chgrpren": chGrpRename(); break;
+    case "chgrppic": chGpMenue(); break;
     case "chgrpadd": chGrpAddOpen(); break;
     case "chgrpaddu": chGrpAddU(t.getAttribute("data-uid")); break;
     case "chgrprm": chGrpRemove(t.getAttribute("data-uid")); break;
