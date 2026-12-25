@@ -121,7 +121,7 @@ struct ProfilSeite: View {
                 }
             }
             // Teilen-Thread; als Wert im Pfad (isPresented neben einem Pfad-Stapel führt zu doppeltem Zurück, FALLEN 9)
-            .navigationDestination(for: StoryNeuZiel.self) { _ in StoryErstellen(ich: uid) }
+            .navigationDestination(for: StoryNeuZiel.self) { _ in StoryErstellen(ich: uid, fertig: { pfad = NavigationPath() }) }
         }
         .sheet(isPresented: $highlightNeu) {
             HighlightErstellen(ich: uid, reisen: reisen.reisen, bearbeiten: nil) // Teilen-Thread

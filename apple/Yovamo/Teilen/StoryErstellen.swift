@@ -1,7 +1,6 @@
 import SwiftUI
 import PhotosUI
 import FirebaseFirestore
-import FirebaseStorage
 import YovamoKern
 
 // Zuständig: Thread „Stories und Ankündigen in der iPhone-App bauen“ (übernommen vom Fotos/Profil-Thread, 22935e87).
@@ -10,7 +9,7 @@ import YovamoKern
 // Wer sieht es: Freunde („f“), Creator Freunde + Abonnenten („a“) oder eine Freundesgruppe („g“, `to` = Mitglieder).
 // Bild lange Seite 1440 px (JPEG 0,82, ≤ 650 KB) als Datei `stories/{ich}/{sid}` in Storage mit Sichtbarkeit in den Metadaten
 // (by, lv, exp, to, tg – Storage-Regeln lesen höchstens 2 Dokumente), Vorschau 220 px als `th` im Dokument.
-// Dann in einem Schritt: `stories/{ich}/items/{sid}` {by, lv, at, tx, exp, th, pl, tr, name, st: 1, tg?, to?},
+// Teilen legt nur den Auftrag ab, hochgeladen wird in Teilen/StoryHochladen (25.12.2026). Dort in einem Schritt: `stories/{ich}/items/{sid}` {by, lv, at, tx, exp, th, pl, tr, name, st: 1, tg?, to?},
 // Verzeichnis `stidx/{ich}` {l: [{s, exp, lv}]} (nur laufende) und je Markierter `tagIn/{u}/items/s_{ich}_{sid}`.
 // Dauer 24/48 h aus Einstellungen › Privatsphäre (`users/{ich}/cfg/story`).
 
@@ -25,6 +24,13 @@ struct StoryErstellen: View {
     let ich: String
     /// schon gewähltes Bild (Chat-Fotoansicht › Teilen › „Als Story posten“, Chat-Thread 18.12.2026): direkt das Formular
     var startBild: UIImage? = nil
+    /// Meldung „Story wird geteilt“ gleich nach dem Tippen; nicht in der Stories-Leiste, dort zeigt es der eigene Kreis
+    var melden = true
+    /// schließt die ganze Seite (Aufrufer setzt seinen Zustand/Pfad zurück)
+    var fertig: (() -> Void)? = nil
+    /// Kennung der Story, steht vor dem Teilen fest (nie doppelt)
+    @State private var kennung = StoryPostausgang.kennung()
+    @State private var geteilt = false
     @Environment(\.dismiss) private var schliessen
     @State private var quelle = "cam"
     @State private var auswahl: PhotosPickerItem?
@@ -198,8 +204,8 @@ struct StoryErstellen: View {
         .ohneLeiste()
         // Hauptaktion unten über die volle Breite (Prüfliste apple/README.md Punkt 2); Zurück über ‹ der Seite
         .hauptAktionUnten {
-            HauptAktion(titel: arbeitet ? "Teilt …" : "Teilen", symbol: "paperplane") { Task { await teilen() } }
-                .disabled(gross == nil || arbeitet || rechnet || (stufe == "g" && gruppe.isEmpty))
+            HauptAktion(titel: "Teilen", symbol: "paperplane") { losTeilen() }
+                .disabled(gross == nil || geteilt || arbeitet || rechnet || (stufe == "g" && gruppe.isEmpty))
         }
     }
 
@@ -540,72 +546,35 @@ struct StoryErstellen: View {
 
     // MARK: Teilen
 
-    private func teilen() async {
-        guard let gross, let klein else { return }
+    /// Sofort schließen; hochgeladen wird im Hintergrund, sichtbar im eigenen Kreis der Stories-Leiste (Teilen/StoryHochladen).
+    /// `kennung` steht je Seite fest: ein zweiter Tipp trifft dieselbe Story.
+    private func losTeilen() {
+        guard let gross, let klein, !geteilt else { return }
+        if Beispielschutz.an { fehler = Beispielschutz.text; return }
         let tx = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if Wortfilter.anstoessig(tx) { fehler = Wortfilter.hinweis; return }
         let an: [String]? = stufe == "g" ? AnkuendigenModell.shared.gruppen.first { $0.id == gruppe }?.mitglieder : nil
         if stufe == "g" && (an ?? []).isEmpty { fehler = "Wähle eine Gruppe"; return }
-        arbeitet = true
-        defer { arbeitet = false }
-        let name = ProfilLader.shared.profil(ich)?.name ?? ""
-        var extra: [String: Any] = teilen ? [:] : ["fw": false]
-        // Enge Freunde (19.12.2026): nur Anzeige-Merkmal wie Web `cf`, Rechte laufen über `to`
-        if stufe == "g" && gruppe == ChatFilterListe.engeID { extra["cf"] = true }
-        let f = await Self.posten(ich: ich, name: name, jpeg: gross, vorschau: "data:image/jpeg;base64," + klein.base64EncodedString(),
-                                  text: String(tx.prefix(200)), stufe: stufe, markiert: Array(alleMarkierten.prefix(StoryMarkierung.hoechstens)), stunden: stunden,
-                                  ort: ort?.felder, reise: ort?.reise ?? reiseName, an: an.map { Array($0.prefix(200)) },
-                                  extra: extra)
-        if let f { fehler = f } else { schliessen() }
-    }
-
-    nonisolated static func posten(ich: String, name: String, jpeg: Data, vorschau: String, text: String, stufe: String,
-                                   markiert: [String], stunden: Int, ort: [String: Any]? = nil, reise: String = "", an: [String]? = nil,
-                                   extra: [String: Any] = [:]) async -> String? {
-        if Beispielschutz.an { return Beispielschutz.text }
-        let db = Firestore.firestore()
-        let ref = db.collection("stories").document(ich).collection("items").document()
-        let jetzt = Date().timeIntervalSince1970 * 1000
-        let ablauf = jetzt + Double(stunden) * 3_600_000
-        let pfad = "stories/\(ich)/\(ref.documentID)"
-        let m = StorageMetadata()
-        m.contentType = "image/jpeg"
-        var md = ["by": ich, "lv": stufe, "exp": String(Int64(ablauf))]
-        if let an { md["to"] = an.joined(separator: ",") }
-        if !markiert.isEmpty { md["tg"] = markiert.joined(separator: ",") }
-        m.customMetadata = md
-        do { _ = try await Storage.storage().reference(withPath: pfad).putDataAsync(jpeg, metadata: m) }
-        catch { return "Story nicht geteilt: Foto konnte nicht hochgeladen werden." }
-        let exp = Timestamp(date: Date(timeIntervalSince1970: ablauf / 1000))
-        var d: [String: Any] = ["by": ich, "lv": stufe, "at": Int64(jetzt), "tx": text, "exp": exp, "th": vorschau,
-                                "pl": ort ?? NSNull(), "tr": reise, "name": name, "st": 1]
-        if let an { d["to"] = an }
-        if !markiert.isEmpty { d["tg"] = markiert }
-        // fw:false (Freunde dürfen nicht teilen), rp (Repost einer fremden Story) – Ferdinand 16.12.2026, Regeln 23
-        for (k, v) in extra { d[k] = v }
-        // laufende eigene Stories im Verzeichnis behalten, neue anhängen
-        let idx = db.collection("stidx").document(ich)
-        var l: [[String: Any]] = []
-        if let alt = try? await idx.getDocument(), let liste = alt.data()?["l"] as? [[String: Any]] {
-            l = liste.filter { (($0["exp"] as? Timestamp)?.dateValue().timeIntervalSince1970 ?? 0) * 1000 > jetzt }
+        var a = StoryAuftrag(id: kennung, ich: ich, um: Date().timeIntervalSince1970 * 1000)
+        a.name = ProfilLader.shared.profil(ich)?.name ?? ""
+        a.text = String(tx.prefix(200))
+        a.stufe = stufe
+        a.an = an.map { Array($0.prefix(200)) }
+        a.markiert = Array(alleMarkierten.prefix(StoryMarkierung.hoechstens))
+        a.stunden = stunden
+        a.ort = ort.map { .init(name: $0.name, kategorie: $0.kategorie, breite: $0.breite, laenge: $0.laenge, adresse: $0.adresse) }
+        a.reise = ort?.reise ?? reiseName
+        a.teilbar = teilen
+        a.engeFreunde = stufe == "g" && gruppe == ChatFilterListe.engeID
+        a.vorschau = "data:image/jpeg;base64," + klein.base64EncodedString()
+        guard StoryHochladen.shared.teilen(a, jpeg: gross, melden: melden) else {
+            fehler = "Story konnte nicht gespeichert werden. Ist auf dem iPhone noch Speicher frei?"
+            return
         }
-        l.append(["s": ref.documentID, "exp": exp, "lv": stufe])
-        let ortName = String(((ort?["n"] as? String) ?? "").prefix(120))
-        let b = db.batch()
-        b.setData(d, forDocument: ref)
-        b.setData(["l": l], forDocument: idx)
-        for u in markiert {
-            b.setData(["k": "s", "t": ich, "p": ref.documentID, "by": ich, "byn": String(name.prefix(60)), "pl": ortName, "at": Int64(jetzt), "sh": false],
-                      forDocument: db.collection("tagIn").document(u).collection("items").document("s_\(ich)_\(ref.documentID)"))
-        }
-        do {
-            try await b.commit()
-            return nil
-        } catch {
-            try? await Storage.storage().reference(withPath: pfad).delete()
-            return (error as NSError).code == FirestoreErrorCode.permissionDenied.rawValue
-                ? "Story nicht geteilt: keine Berechtigung." : "Story nicht geteilt."
-        }
+        geteilt = true
+        tastaturZu()
+        // Raster UND Formular schließen: `dismiss` gehört zur Raster-Seite unter dem Formular, darum schließt der Aufrufer
+        if let fertig { fertig() } else { schliessen() }
     }
 }
 

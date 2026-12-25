@@ -88,6 +88,11 @@ func teilenVorschau(_ name: String) -> AnyView? {
         return AnyView(VorschauGeschoben(titel: "Profil") { StoryErstellen(ich: ich) })
     case "teilen-story-leer":
         return AnyView(VorschauGeschoben(titel: "Profil") { StoryErstellen(ich: ich) })
+    case "teilen-story-ablauf":
+        // Leiste → Plus → Neue Story → Teilen, Hochladen nachgestellt (StoryHochladen.vorschauWeg; `-story-fehler` = erster Versuch scheitert)
+        TeilenVorschau.story = (TeilenVorschau.storyBild, "Abendlicht",
+                                StoryOrt(name: "Brooklyn Bridge", kategorie: "sight", breite: 40.7061, laenge: -73.9969, adresse: "", reise: "Testreise"))
+        return AnyView(NavigationStack { VStack { StoriesLeiste(ich: ich, personen: []); Spacer() }.navigationTitle("Entdecken") }.storyMeldung())
     case "teilen-ankuendigen":
         return TeilenVorschau.alsBereich(AnkuendigenBlatt(reise: TeilenVorschau.reiseKopf))
     case "teilen-ankuendigen-auswahl":
@@ -123,6 +128,7 @@ private struct AnkuendigenAuswahlVorschau: View {
 // Xcode-Canvas: dieselben Seiten wie im Bildvergleich
 #Preview("Neue Story") { teilenVorschau("teilen-story-neu") ?? AnyView(Text("fehlt")) }
 #Preview("Neue Story leer") { teilenVorschau("teilen-story-leer") ?? AnyView(Text("fehlt")) }
+#Preview("Story teilen") { teilenVorschau("teilen-story-ablauf") ?? AnyView(Text("fehlt")) }
 #Preview("Reise ankündigen") { teilenVorschau("teilen-ankuendigen") ?? AnyView(Text("fehlt")) }
 #Preview("Wer sieht es") { teilenVorschau("teilen-ankuendigen-auswahl") ?? AnyView(Text("fehlt")) }
 #Preview("Tipps") { teilenVorschau("teilen-tipps") ?? AnyView(Text("fehlt")) }

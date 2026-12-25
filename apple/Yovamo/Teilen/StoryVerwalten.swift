@@ -58,14 +58,28 @@ enum StoryVerwalten {
         let name = ProfilLader.shared.profil(ich)?.name ?? ""
         let r = b.roh
         let stunden = UserDefaults.standard.integer(forKey: "rp-stdur-\(ich)") == 24 ? 24 : 48
-        let rp: [String: Any] = ["o": besitzer, "s": sid, "n": String((r?.name.isEmpty == false ? r!.name : ProfilLader.shared.name(besitzer)).prefix(60))]
-        return await StoryErstellen.posten(ich: ich, name: name, jpeg: jpeg, vorschau: b.vorschau, text: String((r?.text ?? "").prefix(200)), stufe: "f",
-                                           markiert: [], stunden: stunden, ort: r?.pl, reise: r?.reise ?? "", extra: ["fw": false, "rp": rp])
+        var a = StoryAuftrag(ich: ich, um: Date().timeIntervalSince1970 * 1000)
+        a.name = name
+        a.text = String((r?.text ?? "").prefix(200))
+        a.stunden = stunden
+        a.ort = StoryOrtLage(r?.pl).map { .init(name: r?.pl?["n"] as? String ?? "", kategorie: $0.kategorie, breite: $0.breite, laenge: $0.laenge, adresse: $0.adresse) }
+        a.reise = r?.reise ?? ""
+        a.vorschau = b.vorschau
+        a.teilbar = false
+        a.quelle = .init(besitzer: besitzer, story: sid, name: String((r?.name.isEmpty == false ? r!.name : ProfilLader.shared.name(besitzer)).prefix(60)))
+        do {
+            try await StorySenden.senden(a, jpeg: jpeg) { _ in }
+            return nil
+        } catch {
+            return StorySenden.abgelehnt(error) ? "Story nicht geteilt: keine Berechtigung." : "Story nicht geteilt."
+        }
     }
 
     /// eigene Story löschen: Dokument, großes Bild (Firestore img/0 bzw. Storage), Verzeichnis, Highlights, Markierungen
     static func loeschen(ich: String, sid: String, reisen: [ReiseKopf]) async {
         guard !Beispielschutz.an else { return }
+        // noch nicht oben: nur den Auftrag verwerfen (räumt am Server selbst nach)
+        if StoryHochladen.shared.verwerfen(sid) { return }
         let ref = items(ich).document(sid)
         let tg = ((try? await ref.getDocument())?.data()?["tg"] as? [String]) ?? []
         try? await ref.collection("img").document("0").delete()

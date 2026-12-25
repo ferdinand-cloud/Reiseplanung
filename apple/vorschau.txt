@@ -56,6 +56,7 @@ planer-reisen
 chat-liste
 chat-verlauf
 chat-gruppe
+chat-emoji
 chat-sprache
 chat-info
 chat-info-gruppe
@@ -120,6 +121,7 @@ ziel-seite
 # Stories/Ankündigen
 teilen-story-neu
 teilen-story-leer
+teilen-story-ablauf
 teilen-ankuendigen
 teilen-ankuendigen-auswahl
 teilen-tipps

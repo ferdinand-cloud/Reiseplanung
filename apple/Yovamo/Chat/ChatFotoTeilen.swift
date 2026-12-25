@@ -117,6 +117,7 @@ struct ChatFotoTeilen: View {
         .sheet(isPresented: $story) { Group {
             if let g = gross { NavigationStack { StoryErstellen(ich: ich, startBild: g) } }
         }.blattGrund() }
+        .storyMeldung()   // liegt über der Wurzel, zeigt die Meldung nach „Teilen“ selbst
         .sheet(item: $sticker) { s in StickerVorschau(sticker: s.bild) }
         .task(id: bild.id) {
             guard FirebaseStart.an else { gross = ChatBilder.shared.vorschau(bild.vorschau); return }

@@ -63,6 +63,7 @@ struct Wurzel: View {
                     .onlineHerzschlag(uid: uid)
                     .chatHinweis()   // Glas-Banner bei neuer Chat-Nachricht mit Schnellantwort (Chat-Thread, Web 08c)
                     .hochladenFrage()   // Reisefotos später hochladen + einmalige Abfrage mobile Daten (Speicherkonzept 17.12.2026)
+                    .storyMeldung(wurzel: true)   // Story teilen: Meldung, „Ansehen“, Weiterschicken nach Funkloch/Neustart (Teilen/StoryHochladen)
                     .task(id: uid) {
                         bedingungen.beobachten(uid: uid)
                         Sicherheit.shared.starten(uid: uid)

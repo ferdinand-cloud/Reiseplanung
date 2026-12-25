@@ -167,6 +167,53 @@ final class ProfilAblaufTests: XCTestCase {
         XCTAssertTrue(wert.contains("am Fluss"), "Unterschrift nicht übernommen: \(wert)")
     }
 
+    /// Teilen (Ferdinand 25.12.2026): zurück an der Leiste, eigener Kreis „Wird geteilt“, dann klar „geteilt“
+    @MainActor private func storyTeilen(_ argumente: [String]) -> XCUIElement {
+        app = XCUIApplication()
+        app.launchArguments = ["-vorschau", "teilen-story-ablauf"] + argumente
+        app.launch()
+        let neu = app.buttons["Deine Story"].firstMatch
+        XCTAssertTrue(neu.waitForExistence(timeout: 10), "Leiste: eigener Kreis fehlt")
+        neu.tap()
+        let teilen = app.buttons["Teilen"].firstMatch
+        XCTAssertTrue(teilen.waitForExistence(timeout: 8), "Neue Story: „Teilen“ fehlt")
+        teilen.tap()
+        let kreis = app.buttons["story-unterwegs"].firstMatch
+        XCTAssertTrue(kreis.waitForExistence(timeout: 5), "Nach „Teilen“ steht die Story nicht in der Leiste")
+        XCTAssertTrue(app.navigationBars["Entdecken"].waitForExistence(timeout: 4), "Nach „Teilen“ nicht zurück an der Leiste")
+        XCTAssertFalse(teilen.exists, "Formular liegt noch darüber")
+        return kreis
+    }
+
+    @MainActor private func warteAuf(_ e: XCUIElement, _ text: String, _ was: String) {
+        expectation(for: NSPredicate(format: "label CONTAINS %@", text), evaluatedWith: e)
+        waitForExpectations(timeout: 12) { f in if f != nil { XCTFail(was) } }
+    }
+
+    @MainActor func testStoryTeilenZeigtFortschrittUndErfolg() {
+        let kreis = storyTeilen([])
+        bild("story-wird-geteilt")
+        warteAuf(kreis, "Geteilt", "Kreis zeigt nicht „Geteilt“")
+        let ansehen = app.buttons["Ansehen"].firstMatch
+        XCTAssertTrue(ansehen.waitForExistence(timeout: 4), "Meldung „Story geteilt“ mit „Ansehen“ fehlt")
+        bild("story-geteilt")
+        ansehen.tap()
+        XCTAssertTrue(app.staticTexts["Abendlicht"].firstMatch.waitForExistence(timeout: 5), "„Ansehen“ öffnet die Story nicht")
+        bild("story-geteilt-ansehen")
+    }
+
+    @MainActor func testStoryTeilenFehlerUndErneut() {
+        let kreis = storyTeilen(["-story-fehler"])
+        warteAuf(kreis, "Nicht geteilt", "Fehler steht nicht am Kreis")
+        bild("story-nicht-geteilt")
+        kreis.tap()
+        let erneut = app.buttons["Erneut versuchen"].firstMatch
+        XCTAssertTrue(erneut.waitForExistence(timeout: 4), "Auswahl „Erneut versuchen“ fehlt")
+        bild("story-nicht-geteilt-auswahl")
+        erneut.tap()
+        warteAuf(kreis, "Geteilt", "Erneuter Versuch kommt nicht an")
+    }
+
     /// @Sticker auf dem Foto steht auch in „Personen markieren“; dort abwählen nimmt den Sticker weg (Ferdinand 25.12.2026)
     @MainActor func testNeueStoryPersonStickerImMenue() {
         app = XCUIApplication()

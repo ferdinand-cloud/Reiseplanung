@@ -4,7 +4,7 @@ import UIKit
 import YovamoKern
 
 /// Eine Nachricht: Blase (eigene rechts in Akzentblau, fremde links grau), darüber Name (Gruppen) und Zitat,
-/// Anhänge als Karten, darunter Reaktionen; Zustand (Haken) nur unter der letzten eigenen Nachricht.
+/// Anhänge als Karten, darunter Reaktionen; Uhrzeit und Häkchen in jeder eigenen Blase („Weiche Folge“, 25.12.2026).
 /// Equatable: Ändert sich am Gespräch etwas anderes (Scrollstand, Knopf „Nach unten“, Entwurf), bleibt die Blase stehen.
 /// Die Schließung `aktion` zählt nicht mit (SwiftUI kann Schließungen nicht vergleichen und zeichnete sonst jede sichtbare
 /// Blase bei jedem Neuzeichnen des Chats neu; Apple „Understanding and improving SwiftUI performance“ › closures).
@@ -12,10 +12,10 @@ import YovamoKern
 struct NachrichtZeile: View, Equatable {
     nonisolated static func == (a: NachrichtZeile, b: NachrichtZeile) -> Bool {
         MainActor.assumeIsolated {
-            a.nachricht == b.nachricht && a.eigen == b.eigen && a.ende == b.ende && a.absender == b.absender
+            a.nachricht == b.nachricht && a.eigen == b.eigen && a.ende == b.ende && a.anfang == b.anfang && a.absender == b.absender
                 && a.cid == b.cid && a.kannSchreiben == b.kannSchreiben && a.haken == b.haken
                 && a.fixiert == b.fixiert && a.status == b.status && a.modell === b.modell && a.gesucht == b.gesucht
-                && a.zitatWeg == b.zitatWeg
+                && a.zitatWeg == b.zitatWeg && a.einzeln == b.einzeln
         }
     }
 
@@ -29,19 +29,24 @@ struct NachrichtZeile: View, Equatable {
     let modell: ChatModell
     let aktion: (NachrichtAktion) -> Void
     var fixiert = false
-    /// „Gelesen“/„Zugestellt“ darunter – nur an der letzten eigenen Nachricht
+    /// letzte eigene Nachricht: Hinweis „Wird gesendet, sobald Netz da ist“ darunter, solange sie wartet
     var status = false
+    /// erste Blase ihrer Folge (sonst kleine Ecke oben zur Seite des Absenders)
+    var anfang = true
     /// Vorschaubild der zitierten Nachricht (Foto), rechts im Zitat wie WhatsApp
     var zitatVorschau: String?
     /// zitierte Nachricht wurde für alle gelöscht: „Nachricht gelöscht“ statt ihres Texts (Ferdinand 25.12.2026)
     var zitatWeg = false
     /// gewählter Treffer der Suche im Chat: Rahmen um die Blase (wie Web `.chs-cur`)
     var gesucht = false
+    /// einzeln gezeigt (Halten-Ebene, Nachrichteninfo): rundum rund, ohne Folge
+    var einzeln = false
     @Environment(\.chatAussehen) private var aussehen
     @Environment(\.nachrichtHalten) private var halten
     @State private var rahmenSpeicher = RahmenSpeicher()
 
     private var m: ChatNachricht { nachricht }
+    private var folge: BlasenFolge { einzeln ? BlasenFolge() : BlasenFolge(vor: !anfang, nach: !ende) }
     /// Zitat, Fotos, Sprache und Text in einer Blase (WhatsApp, 17.12.2026), solange keine Karte dabei ist
     private var eine: Bool { ChatLogik.eineBlase(m) }
     /// Uhrzeit in jeder Blase (Ferdinand 17.12.2026, Karte)
@@ -53,7 +58,7 @@ struct NachrichtZeile: View, Equatable {
 
     private var inhaltsBlase: some View {
         InhaltsBlase(
-            eigen: eigen, zipfel: ende,
+            eigen: eigen,
             zitatTitel: m.antwortAuf.map { ChatLogik.zitatName($0, ich: modell.ich, name: modell.name) },
             zitatText: zitatWeg ? "Nachricht gelöscht" : m.antwortAuf?.text ?? "", zitatVorschau: zitatVorschau,
             album: m.album,
@@ -65,7 +70,7 @@ struct NachrichtZeile: View, Equatable {
             zitatTippen: { if let r = m.antwortAuf { aktion(.zitat(r.id)) } },
             albumTippen: { aktion(.album($0)) })
         .overlay {
-            if gesucht { BlasenForm(eigen: eigen, zipfel: ende).stroke(Farbe.akzent.opacity(0.55), lineWidth: 2.5) }
+            if gesucht { BlasenForm(eigen: eigen, folge: folge).stroke(Farbe.akzent.opacity(0.55), lineWidth: 2.5) }
         }
         // Weiterleiten-Kreis neben Fotos (WhatsApp)
         .overlay(alignment: eigen ? .leading : .trailing) {
@@ -136,7 +141,10 @@ struct NachrichtZeile: View, Equatable {
                     }
                 }
             }
-            if eine && (m.antwortAuf != nil || !m.album.isEmpty || m.sprache != nil || !m.text.isEmpty) {
+            if let e = ChatGrossEmoji.liste(m) {
+                // nur 1–3 Emojis: groß ohne Blase, bewegt (GrossEmoji.swift)
+                GrossEmojiBlase(emojis: e, nachricht: m.id, zeit: zeit, eigen: eigen, gesucht: gesucht)
+            } else if eine && (m.antwortAuf != nil || !m.album.isEmpty || m.sprache != nil || !m.text.isEmpty) {
                 inhaltsBlase
             }
             if !eine && !m.album.isEmpty { AlbumRaster(bilder: m.album, cid: cid) { aktion(.album($0)) } }
@@ -170,10 +178,11 @@ struct NachrichtZeile: View, Equatable {
                     .padding(.horizontal, 13)
                     .padding(.vertical, 8)
                     .background(eigen ? aussehen.blasenFarbe : (aussehen.hintergrund.dunkel ? Color.white.opacity(0.14) : Farbe.feld),
-                                in: BlasenForm(eigen: eigen, zipfel: ende))
+                                in: BlasenForm(eigen: eigen, folge: folge))
             } else if !eine && m.sprache == nil && m.einmal == nil {
                 // Karte ohne Text: Uhrzeit klein darunter (WhatsApp zeigt sie in der Karte)
-                FixiertMarke.zeit(zeit, fixiert: fixiert).font(.caption2.monospacedDigit()).foregroundStyle(Farbe.leise).padding(.horizontal, 6)
+                // eigene Karte: Häkchen daneben
+                ZeitMitHaken(zeit: zeit).font(.caption2.monospacedDigit()).padding(.horizontal, 6)
             }
             if !m.reaktionen.isEmpty {
                 // Antippen (chrxtap): wer hat reagiert, eigene entfernen, selbst reagieren
@@ -202,19 +211,16 @@ struct NachrichtZeile: View, Equatable {
                 .padding(.top, -8)
                 .accessibilityHint("Zeigt, wer reagiert hat")
             }
-            // Zeiten ruhiger (Ferdinand 14.12.2026, Vorschlag 1): keine Uhrzeit mehr unter jeder Folge –
-            // die steht mittig nach Pausen und erscheint beim Wischen nach links; Zustand nur unter der letzten eigenen
-            if status && haken != .keiner {
-                HStack(spacing: 4) {
-                    HakenZeichen(haken: haken)
-                    Text(haken == .wartet ? "Wird gesendet, sobald Netz da ist" : haken == .gelesen ? "Gelesen" : haken == .zugestellt ? "Zugestellt" : "Gesendet")
-                }
-                .font(.caption2.weight(.medium))
-                .foregroundStyle(Farbe.leise)
-                .padding(.horizontal, 6)
-                .padding(.bottom, 4)
+            // Häkchen stehen seit 25.12.2026 (Entwurf A) neben der Uhrzeit in jeder eigenen Blase (`ZeitMitHaken`), nicht mehr
+            // unter der Folge. Darunter bleibt nur der Hinweis, solange die letzte eigene Nachricht auf Netz wartet.
+            if status && haken == .wartet {
+                Text("Wird gesendet, sobald Netz da ist")
+                    .font(.caption2.weight(.medium))
+                    .foregroundStyle(Farbe.leise)
+                    .padding(.horizontal, 6)
+                    .padding(.bottom, 4)
             } else if ende {
-                Color.clear.frame(height: 4)
+                Color.clear.frame(height: 6)
             }
         }
         .frame(maxWidth: 300, alignment: eigen ? .trailing : .leading)
@@ -229,27 +235,47 @@ struct NachrichtZeile: View, Equatable {
         // ganze Blase, das Tempo ließ sich nicht umschalten); alle anderen Nachrichten bleiben ein Element
         .accessibilityElement(children: m.sprache == nil ? .combine : .contain)
         // fixierte Nachricht: Stecknadel vor der Uhrzeit (ChatFixiertMarke.swift); VoiceOver/Tests lesen „Fixiert“ als Wert
-        .accessibilityValue(fixiert ? "Fixiert" : "")
+        // dazu der Zustand der eigenen Nachricht (die Häkchen in der Blase sind für VoiceOver ausgeblendet)
+        .accessibilityValue([fixiert ? "Fixiert" : "", m.geloescht ? "" : HakenZeichen.wort(haken)].filter { !$0.isEmpty }.joined(separator: ", "))
         .environment(\.nachrichtFixiert, fixiert)
+        .environment(\.nachrichtHaken, m.geloescht ? .keiner : haken)
+        .environment(\.blasenFolge, folge)
     }
 }
 
 /// ✓ gesendet · ✓✓ grau zugestellt · ✓✓ blau gelesen (wie RDTICK1/RDTICK2 in 08c-lesen.js)
 struct HakenZeichen: View {
     let haken: ChatLogik.Haken
+    /// gesendet/zugestellt/wartet (in der Blase: Schriftfarbe der Uhrzeit)
+    var farbe: Color = Farbe.leise
+    /// gelesen (in der eigenen Blase: hellblau, `ChatAussehen.hakenGelesen`)
+    var gelesen: Color = Farbe.akzent
+
+    /// Wort zum Zustand fürs Vorlesen und für Tests
+    static func wort(_ h: ChatLogik.Haken) -> String {
+        switch h {
+        case .gelesen: "Gelesen"
+        case .zugestellt: "Zugestellt"
+        case .gesendet: "Gesendet"
+        case .wartet: "Wird gesendet"
+        case .keiner: ""
+        }
+    }
+
     var body: some View {
         if haken == .wartet {
             // Postausgang: kleine Uhr wie WhatsApp, bis der Server die Nachricht hat
             Image(systemName: "clock")
                 .font(.system(size: 10, weight: .regular))
-                .foregroundStyle(Farbe.leise)
+                .foregroundStyle(farbe)
                 .frame(width: 16, height: 11)
                 .accessibilityLabel("Wird gesendet")
         } else {
             HakenForm(doppelt: haken != .gesendet)
-                .stroke(haken == .gelesen ? Farbe.akzent : Farbe.leise, style: StrokeStyle(lineWidth: 1.3, lineCap: .round, lineJoin: .round))
+                .stroke(haken == .gelesen ? gelesen : farbe, style: StrokeStyle(lineWidth: 1.3, lineCap: .round, lineJoin: .round))
                 .frame(width: 16, height: 11)
-                .accessibilityLabel(haken == .gelesen ? "Gelesen" : haken == .zugestellt ? "Zugestellt" : "Gesendet")
+                .accessibilityLabel(Self.wort(haken))
+                .accessibilityIdentifier("chat-haken")
         }
     }
 }
@@ -934,7 +960,7 @@ struct SprachBlase: View {
     /// VoiceOver-Aktion „Reagieren und mehr“ am Abspielknopf (die Blase ist hier kein einzelnes Element, siehe NachrichtZeile)
     var mehr: (() -> Void)?
     @Environment(\.chatAussehen) private var aussehen
-    @Environment(\.nachrichtFixiert) private var fixiertMarke
+    @Environment(\.blasenFolge) private var folge
     private var spieler: SprachSpieler { .shared }
 
     var body: some View {
@@ -990,7 +1016,7 @@ struct SprachBlase: View {
                         Text(dauer(aktiv && spieler.zeit > 0 ? spieler.zeit : vo.dauer)).monospacedDigit()
                     }
                     Spacer(minLength: 8)
-                    if !zeit.isEmpty { FixiertMarke.zeit(zeit, fixiert: fixiertMarke).monospacedDigit() }
+                    if !zeit.isEmpty { ZeitMitHaken(zeit: zeit, farbe: farbe.opacity(0.75), gelesen: aussehen.hakenGelesen).monospacedDigit() }
                 }
                 .font(.caption2)
                 .foregroundStyle(farbe.opacity(0.75))
@@ -1029,7 +1055,7 @@ struct SprachBlase: View {
         .padding(.vertical, 6)
         .background {
             if mitHintergrund {
-                BlasenForm(eigen: eigen, zipfel: true)
+                BlasenForm(eigen: eigen, folge: folge)
                     .fill(eigen ? aussehen.blasenFarbe : (aussehen.hintergrund.dunkel ? Color.white.opacity(0.14) : Farbe.feld))
             }
         }
@@ -1112,7 +1138,7 @@ struct NachrichtInfoSeite: View {
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(Farbe.leise)
             NachrichtZeile(nachricht: nachricht, eigen: nachricht.von == modell.ich, ende: false, absender: false, cid: chat.id,
-                           kannSchreiben: false, haken: haken, modell: modell, aktion: { _ in })
+                           kannSchreiben: false, haken: haken, modell: modell, aktion: { _ in }, einzeln: true)
                 .allowsHitTesting(false)
         }
         .padding(.horizontal, 12)

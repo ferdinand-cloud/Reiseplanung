@@ -145,6 +145,13 @@ final class FotoLader {
         try? daten.write(to: datei, options: .atomic)
     }
 
+    /// Eigene Story, die gerade geteilt wird: sofort zeigen, ohne Server und ohne zweiten Download
+    func vormerken(story: String, von: String, jpeg: Data) {
+        vormerken(speicher: "stories/\(von)/\(story)", daten: jpeg)
+        guard let b = UIImage(data: jpeg) else { return }
+        speicher.setObject(b, forKey: "\(FotoQuelle.story(von: von, story: story).id)|0" as NSString, cost: Int(b.size.width * b.size.height * 4))
+    }
+
     /// Schon geladen? (für sofortiges Zeichnen ohne Ladeumriss)
     func sofort(_ quelle: FotoQuelle, kante: CGFloat? = nil) -> UIImage? {
         speicher.object(forKey: "\(quelle.id)|\(kante.map { Int($0) } ?? 0)" as NSString)
