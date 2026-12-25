@@ -5773,8 +5773,8 @@ body.mapspace .k2dock .k2t small{color:#6e6e73}
 .ch-msg.tail>.ch-bub{border-bottom-left-radius:6px}
 .ch-msg.me.tail>.ch-bub{border-bottom-left-radius:18px;border-bottom-right-radius:6px}
 .ch-msg.tail>.ch-bub::after{content:"";position:absolute;bottom:0;left:-7px;width:13px;height:15px;background:inherit;pointer-events:none;
-  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 15'%3E%3Cpath d='M13 0v15H5C2.5 15 .6 14.6 0 14c3.2-.6 6.2-3.4 6.8-8.5V0z'/%3E%3C/svg%3E") center/100% 100% no-repeat;
-  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 15'%3E%3Cpath d='M13 0v15H5C2.5 15 .6 14.6 0 14c3.2-.6 6.2-3.4 6.8-8.5V0z'/%3E%3C/svg%3E") center/100% 100% no-repeat}
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 15'%3E%3Cpath d='M13 0v15H5C2.5 15 .6 14.6 0 14c3.2-.6 6.3-3.4 7-8.5V0z'/%3E%3C/svg%3E") center/100% 100% no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 15'%3E%3Cpath d='M13 0v15H5C2.5 15 .6 14.6 0 14c3.2-.6 6.3-3.4 7-8.5V0z'/%3E%3C/svg%3E") center/100% 100% no-repeat}
 .ch-msg.me.tail>.ch-bub::after{left:auto;right:-7px;transform:scaleX(-1)}
 .ch-msg:not(.me)>.ch-bub{background:color-mix(in srgb,var(--ink) 7%,var(--sheet))}   /* deckend, damit der Zipfel keine dunklere Naht bildet */
 /* REGEL (Ferdinand 07.12.): Seiten lassen sich nie seitlich verschieben. Ausnahmen nur gewollte Querlisten (scroll-snap x, z. B. Fotos) und die Karte. */
@@ -9839,6 +9839,21 @@ img.st-x{opacity:0}
 .ch-msg>.ch-bub.ch-fb{padding:0}
 .ch-msg>.ch-bub.ch-fb>.ch-al{border-radius:18px 18px 0 0}
 .ch-msg>.ch-bub.ch-fb>.ch-cap{padding:6px 12px 8px}
+/* Einzelne Emojis groß ohne Blase (Ferdinand 25.12.2026, wie WhatsApp), Uhrzeit in einer Kapsel in Blasenfarbe darunter (08w-chat-emoji.js) */
+.ch-msg>.ch-bub.ch-emo{display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding:4px 0 0;background:none!important;box-shadow:none}
+.ch-msg.me>.ch-bub.ch-emo{align-items:flex-end}
+.ch-msg.tail>.ch-bub.ch-emo::after{display:none}
+.ch-msg+.ch-msg>.ch-bub.ch-emo{margin-top:8px}
+.ch-emob{display:flex;gap:4px;margin:0;padding:0;border:0;background:none;color:var(--ink);font-family:"Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji",sans-serif;font-size:64px;line-height:1.16;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.ch-emo.n2 .ch-emob{font-size:50px}.ch-emo.n3 .ch-emob{font-size:38px}
+.ch-emob>span{display:block}
+.ch-emo>.ch-bt{float:none;top:0;margin:0;padding:3px 9px;border-radius:11px;opacity:1;color:color-mix(in srgb,var(--ink) 68%,transparent);background:color-mix(in srgb,var(--ink) 7%,var(--sheet))}
+.ch-msg.me>.ch-emo>.ch-bt{color:var(--onac,#fff);background:var(--accent)}
+#chView.conv.chlk-bg .ch-msg:not(.me)>.ch-emo>.ch-bt{background:#fff}
+#chView.conv.chlk-dk .ch-msg:not(.me)>.ch-emo>.ch-bt{background:#3D424D;color:rgba(242,242,247,.8)}
+#chView.conv.chlk-me .ch-msg.me>.ch-emo>.ch-bt{background:var(--chlme);color:#fff}
+#chView.conv .ch-msg.chs-cur>.ch-bub.ch-emo{box-shadow:none}
+.ch-msg.chs-cur>.ch-emo>.ch-bt{box-shadow:0 0 0 2.5px color-mix(in srgb,var(--accent) 55%,transparent)}
 .ch-al{position:relative}
 .ch-bto{position:absolute;right:9px;bottom:7px;top:auto;float:none;margin:0;color:#fff;opacity:1;text-shadow:0 1px 3px rgba(0,0,0,.55);z-index:1;pointer-events:none}
 .ch-up{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.18);pointer-events:none;z-index:2}
@@ -15899,7 +15914,7 @@ function chMsgsHTML(){
     // dabei ist; Uhrzeit in jeder Blase (Karte 17.12.: „Uhrzeit in jeder Blase“), Haken weiter unter der letzten Blase
     var one = !(m.poll || m.photo || m.place || m.eta || m.day || m.trip || m.ct || m.doc || m.sr || m.eo), tm = chBt(m), txt = m.t ? erwTxt(chLinkTxt(m.t), m) : "";
     // „Für alle gelöscht“ (08m-chat-auswahl.js): nur noch der Hinweis in der Blase, wie WhatsApp
-    var body = m.del ? chDelBub(m, mine, tm) : one ? chOneBub(m, txt, tm) :
+    var emo = !m.del && one && chEmoOnly(m), body = m.del ? chDelBub(m, mine, tm) : emo ? chEmoBub(m, emo, tm) : one ? chOneBub(m, txt, tm) :
       chReQuote(m, true)+(m.sr ? chStoryRef(m) : "")+(m.al ? chAlHTML(m) : "")+(m.poll ? chPollHTML(m) : "")+(m.photo ? chPhotoCard(m.photo, esc(m.id)) : "")+(m.place ? chPlaceCard(m.place, esc(m.id)) : "")+(m.eta ? chEtaCard(m.eta) : "")+(m.day ? (m.day.gn ? chGrpCard : chDayCard)(m.day, esc(m.id)) : "")+(m.trip ? chTripCard(m.trip, esc(m.id)) : "")+(m.ct ? chCtCard(m.ct, esc(m.id)) : "")+(m.doc ? chDocCard(m.doc, esc(m.id), m.pend) : "")+(m.eo ? chEoCard(m, tm) : "")+(m.vo ? chVoHTML(m, tm) : "")+(txt ? "<div class=\"ch-bub\">"+txt+tm+"</div>" : (m.vo || m.eo ? "" : "<small class=\"ch-tm ch-tmk\">"+chPinMk(m)+(m.pend || chWart(m) ? chWartIc() : chTime(m.at, true))+"</small>"));
     var row = "<div class=\"ch-msg"+(mine?" me":"")+(tail?" tail":"")+(m.fail?" fail":"")+(m.pend?" pend":"")+(m.del?" gone":"")+"\" data-mid=\""+esc(m.id)+"\">"+body+(m.del ? "" : chLinkCard(m)+
       chRxHTML(m))+(m.fail ? "<button type=\"button\" class=\"ch-fail\" data-act=\"chretry\" data-v=\""+esc(m.fail)+"\" aria-label=\"Nicht gesendet – antippen sendet erneut\">!</button><small class=\"ch-tm ch-failt\">Nicht gesendet</small>" :
@@ -15925,7 +15940,7 @@ function renderChMsgs(stick){
   if(keep) chJmpTop = box.scrollTop;
   if(CHSEL) chSelAlign(box);
   if(CHS) chsMark();   // neue Nachricht während der Suche: gewählter Treffer bleibt markiert
-  fillPhotos(box); vpUi(); chTypUpd(); chDnQ();
+  fillPhotos(box); vpUi(); chTypUpd(); chDnQ(); chEmoLive(box);
 }
 function chPickHTML(){
   var t = T(), q = norm(chPickQ.trim()), all = [];
@@ -19923,6 +19938,54 @@ function chGpSetzen(cid, d){ var c = CH.byId[cid], me = acct.user && acct.user.u
   var alt = c.pic || "", id = d ? uid("gp") : ""; if(d) CHGP[cid+"|"+id] = d; c.pic = id; chGpNeu();
   (d ? chMsgsCol(cid).doc(id).set({from:me, img:d}) : Promise.resolve()).then(function(){ return chGrpSys(cid, d ? {k:"pic"} : {k:"pic", n:"weg"}, {pic:d ? id : FV.delete()}); })
     .catch(function(){ var x = CH.byId[cid]; if(x && x.pic===id) x.pic = alt; chGpNeu(); toast("Gruppenbild nicht gespeichert", false); }); }
+/*@@ src/teile/08w-chat-emoji.js @@*/
+/* ---------- Einzelne Emojis groß und bewegt (Ferdinand 25.12.2026, „wie bei WhatsApp“) ----------
+   Eine Nachricht nur aus 1–3 Emojis (ohne Zitat, Foto, Karte) steht groß und ohne Blase im Verlauf, die Uhrzeit in einer kleinen Kapsel darunter.
+   1 am größten, 2 und 3 kleiner, ab 4 oder mit Text bleibt die normale Blase. Die Bewegung läuft einmal, sobald das Emoji zu sehen ist
+   (je Öffnen des Chats), und erneut beim Antippen. Nur transform auf dem Emoji des Geräts: nichts wird geladen, geht ohne Netz.
+   Gleiche Regeln und Tabellen in der iPhone-App: Kern ChatGrossEmoji.swift */
+var CHEMO1 = "(?:\\p{RI}\\p{RI}|[0-9#*]\\uFE0F?\\u20E3|(?:\\p{Emoji_Presentation}|\\p{Emoji}\\uFE0F|\\p{Emoji_Modifier_Base}(?=\\p{Emoji_Modifier}))\\p{Emoji_Modifier}?(?:[\\u{E0020}-\\u{E007F}]+)?(?:\\u200D\\p{Emoji}\\uFE0F?\\p{Emoji_Modifier}?)*)",
+  CHEMOG = null, CHEMOA = null;
+try { CHEMOG = new RegExp(CHEMO1, "gu"); CHEMOA = new RegExp("^(?:"+CHEMO1+"\\s*){1,3}$", "u"); } catch(e){}   // sehr alter Browser: normale Blase
+function chEmoList(t){ t = String(t || "").trim(); if(!t || t.length > 120 || !CHEMOA || !CHEMOA.test(t)) return null; return t.match(CHEMOG); }
+function chEmoOnly(m){ return m.re || m.al || m.vo || m.poll || m.photo || m.place || m.eta || m.day || m.trip || m.ct || m.doc || m.sr || m.eo ? null : chEmoList(m.t); }
+function chEmoBub(m, L, tm){ return "<div class=\"ch-bub ch-emo n"+L.length+"\"><button type=\"button\" class=\"ch-emob\" data-act=\"chemo\" aria-label=\""+esc(L.join(" "))+"\">"+
+  L.map(function(e){ return "<span aria-hidden=\"true\">"+esc(e)+"</span>"; }).join("")+"</button>"+tm+"</div>"; }
+/* Bewegungen: k = Bilder [Zeitpunkt 0–1, x, y (in % der Größe), Drehung °, Breite, Höhe], d = Dauer ms, o = Drehpunkt */
+var CHEMOK = {
+  herz:   {d:1500, o:"50% 55%", k:[[0,0,0,0,1,1],[.12,0,0,0,1.2,1.2],[.24,0,0,0,.96,.96],[.36,0,0,0,1.15,1.15],[.52,0,0,0,1,1],[.64,0,0,0,1.16,1.16],[.78,0,0,0,.98,.98],[1,0,0,0,1,1]]},
+  lachen: {d:1500, o:"50% 70%", k:[[0,0,0,0,1,1],[.1,0,-5,-9,1.06,1.06],[.22,0,0,8,1.04,1],[.34,0,-5,-9,1.06,1.06],[.46,0,0,8,1.04,1],[.58,0,-4,-7,1.05,1.05],[.72,0,0,5,1.02,1],[.86,0,0,-2,1,1],[1,0,0,0,1,1]]},
+  liebe:  {d:1700, o:"50% 80%", k:[[0,0,0,0,1,1],[.18,0,-3,-7,1.1,1.1],[.42,0,-3,7,1.12,1.12],[.66,0,-2,-5,1.07,1.07],[.84,0,0,2,1.02,1.02],[1,0,0,0,1,1]]},
+  weinen: {d:1700, o:"50% 100%", k:[[0,0,0,0,1,1],[.2,0,0,0,1.05,.92],[.3,-2,0,-2,1.05,.92],[.4,2,0,2,1.05,.92],[.5,-2,0,-2,1.05,.92],[.6,2,0,2,1.05,.92],[.76,0,0,0,1.02,.97],[1,0,0,0,1,1]]},
+  staunen:{d:1300, o:"50% 60%", k:[[0,0,0,0,1,1],[.12,0,2,0,.88,.88],[.34,0,-5,0,1.22,1.22],[.48,0,-4,-3,1.18,1.18],[.6,0,-4,3,1.18,1.18],[.78,0,0,0,1.04,1.04],[1,0,0,0,1,1]]},
+  wut:    {d:1300, o:"50% 60%", k:[[0,0,0,0,1,1],[.2,0,1,0,1.1,1.06],[.28,-4,1,-3,1.1,1.06],[.36,4,1,3,1.1,1.06],[.44,-4,1,-3,1.1,1.06],[.52,4,1,3,1.1,1.06],[.6,-3,1,-2,1.08,1.05],[.7,2,0,1,1.04,1.03],[1,0,0,0,1,1]]},
+  winken: {d:1500, o:"65% 90%", k:[[0,0,0,0,1,1],[.14,0,0,18,1.04,1.04],[.28,0,0,-12,1.04,1.04],[.42,0,0,18,1.04,1.04],[.56,0,0,-12,1.04,1.04],[.7,0,0,12,1.02,1.02],[.84,0,0,-4,1,1],[1,0,0,0,1,1]]},
+  daumen: {d:1200, o:"40% 90%", k:[[0,0,0,0,1,1],[.18,0,3,16,.94,.94],[.42,0,-7,-14,1.18,1.18],[.6,0,-2,5,1.05,1.05],[.78,0,0,-2,1.01,1.01],[1,0,0,0,1,1]]},
+  klatsch:{d:1300, o:"50% 70%", k:[[0,0,0,0,1,1],[.12,0,-3,-4,1.15,1.1],[.24,0,0,0,.95,1],[.38,0,-3,-4,1.15,1.1],[.5,0,0,0,.95,1],[.64,0,-3,-4,1.13,1.08],[.78,0,0,0,.98,1],[1,0,0,0,1,1]]},
+  feuer:  {d:1500, o:"50% 100%", k:[[0,0,0,0,1,1],[.14,0,0,-3,.95,1.14],[.28,0,0,3,1.05,.95],[.42,0,0,-3,.94,1.17],[.56,0,0,3,1.04,.97],[.7,0,0,-2,.97,1.1],[.85,0,0,1,1.01,.99],[1,0,0,0,1,1]]},
+  feier:  {d:1400, o:"30% 90%", k:[[0,0,0,0,1,1],[.14,0,2,12,.88,.88],[.32,0,-6,-14,1.2,1.2],[.48,0,-2,9,1.08,1.08],[.64,0,-3,-6,1.06,1.06],[.82,0,0,3,1.01,1.01],[1,0,0,0,1,1]]},
+  hopp:   {d:1100, o:"50% 100%", k:[[0,0,0,0,1,1],[.14,0,0,0,1.1,.86],[.36,0,-16,0,.96,1.08],[.56,0,0,0,1.07,.92],[.74,0,-5,0,.99,1.02],[.88,0,0,0,1.02,.98],[1,0,0,0,1,1]]}
+};
+// Emoji (ohne Hautfarbe und U+FE0F) → Bewegung; alles andere hüpft
+var CHEMOW = {herz:"❤ 🧡 💛 💚 💙 💜 🖤 🤍 🤎 🩷 🩵 🩶 💕 💞 💓 💗 💖 💘 💝 💟 ❣ ❤‍🔥 ❤‍🩹 🫶", lachen:"😂 🤣 😆 😄 😃 😀 😁 😅 😹 😸 🙃 🤪 😜 😝 😛", liebe:"🥰 😍 😘 😗 😙 😚 😊 ☺ 😇 🤗 😻 😽 🤩 😌 🥹 🫠",
+  weinen:"😢 😭 🥺 😿 😥 😞 😔 🥲 😩 😫 ☹ 🙁 💔 😰 😨", staunen:"😮 😯 😲 😱 🤯 😳 🙀 😵 👀 ❗ ❓ ‼ ⁉ 💥", wut:"😡 😠 🤬 👿 😤 😾 🥶 🥵", winken:"👋 🖐 ✋ 🤚 🫱 🫲 🙋 🙋‍♀ 🙋‍♂ 🔔 ☝ 🌴", daumen:"👍 👎 👌 💪 🤙 ✌ 🤞 🤘 🤟 👊 ✊ 🫡",
+  klatsch:"👏 🙌 🙏 🤝 🤲", feuer:"🔥 🕯 ✨ ⭐ 🌟 ☀ 💯", feier:"🎉 🥳 🎊 🍾 🥂 🍻 🍺 🎁 🎂 🎄 🪅 💃 🕺"}, CHEMOI = null;
+function chEmoArt(e){ if(!CHEMOI){ CHEMOI = {}; Object.keys(CHEMOW).forEach(function(k){ CHEMOW[k].split(" ").forEach(function(x){ CHEMOI[x] = k; }); }); }
+  return CHEMOI[String(e).replace(/\uFE0F|\uD83C[\uDFFB-\uDFFF]/g, "")] || "hopp"; }
+/* CHEMOS = je Nachricht der Start der letzten Bewegung (nur im offenen Chat): Der Verlauf wird oft neu aufgebaut (Haken, Reaktion),
+   dann läuft die Bewegung an derselben Stelle weiter und startet nicht neu (BEWEGUNG.md Block 1 Nr. 6) */
+var CHEMOS = {cid:null, at:{}, ab:0}, CHEMOIO = null;
+function chEmoPlay(b, t0){ if(reduceMotion || !b.animate) return; b.getAnimations && [].forEach.call(b.children, function(s){ s.getAnimations().forEach(function(a){ a.cancel(); }); });
+  var seit = performance.now() - t0;
+  [].forEach.call(b.children, function(s, i){ var A = CHEMOK[chEmoArt(s.textContent)], w = i * 110; if(seit >= A.d + w) return; s.style.transformOrigin = A.o;
+    var an = s.animate(A.k.map(function(f){ return {offset:f[0], transform:"translate("+f[1]+"%,"+f[2]+"%) rotate("+f[3]+"deg) scale("+f[4]+","+f[5]+")", easing:"ease-in-out"}; }), {duration:A.d, delay:w}); an.currentTime = seit; }); }
+function chEmoTap(b, ab){ var e = b.closest(".ch-msg[data-mid]"), t = Math.max(performance.now(), ab || 0); if(!e) return; CHEMOS.at[e.getAttribute("data-mid")] = t; chEmoPlay(b, t); }
+function chEmoLive(box){ if(CHEMOS.cid!==chOpen) CHEMOS = {cid:chOpen, at:{}, ab:performance.now() + 450};   // ab: erst wenn der Chat hereingefahren ist
+  if(CHEMOIO){ CHEMOIO.disconnect(); CHEMOIO = null; } if(reduceMotion || !window.IntersectionObserver) return;
+  box.querySelectorAll(".ch-emob").forEach(function(b){ var t = CHEMOS.at[b.closest(".ch-msg").getAttribute("data-mid")];
+    if(t!==undefined){ chEmoPlay(b, t); return; }
+    if(!CHEMOIO) CHEMOIO = new IntersectionObserver(function(E){ E.forEach(function(x){ if(!x.isIntersecting || !x.target.isConnected) return; if(CHEMOIO) CHEMOIO.unobserve(x.target); chEmoTap(x.target, CHEMOS.ab); }); }, {root:box, threshold:.9});
+    CHEMOIO.observe(b); }); }
 /*@@ src/teile/09-profil.js @@*/
 /* ---------- Bewertungen an einem Ort: Freunde (Empfehlungen) und öffentlich (vorgesehen) ---------- */
 var rvTab = "friends";
@@ -23078,7 +23141,7 @@ function sfStickers(){ var U = STED, L = [], now = new Date();
   var t = U && U.src && S.trips[U.src.t], dk = U && U.src && t ? snPhDay(t, U.src) : "";
   if(dk){ L.push({ic:"cal", tx:"Tag "+(snDayIdx(t, dk)+1)+(t.name ? " · "+t.name : "")}); } else if(t && t.name) L.push({ic:"trip", tx:t.name});
   L.push({ic:"clock", tx:String(now.getHours()).padStart(2, "0")+":"+String(now.getMinutes()).padStart(2, "0")});
-  (U && U.tg || []).forEach(function(u){ if(acct.user && u!==acct.user.uid) L.push({ic:"user", tx:atn(chName(u) || "Jemand")}); });
+  (U && U.tg || []).forEach(function(u){ if(acct.user && u!==acct.user.uid) L.push({ic:"user", tx:atn(chName(u) || "Jemand"), u:u}); });
   return L; }
 function sfNewText(){ var U = STED, F = U && U.fs; if(!F) return; sfEditEnd(); sfHist();
   U.ed.items.push({k:"t", tx:"", st:0, al:"c", col:"#FFFFFF", x:.5, y:.42, s:1, r:0}); F.sel = U.ed.items.length - 1; F.edit = F.sel; F.stk = false; F.pip = false; F.mode = ""; sfRender();
@@ -23152,6 +23215,10 @@ function sfCompose(U){ U = U || STED; if(!U || !U.img) return Promise.resolve(nu
       var q = .86, d = c.toDataURL("image/jpeg", q); while(d.length > 880000 && q > .5){ q -= .08; d = c.toDataURL("image/jpeg", q); }
       var t = document.createElement("canvas"), k = 220/CH; t.width = Math.round(CW*k); t.height = 220; t.getContext("2d").drawImage(c, 0, 0, t.width, t.height);
       return {d:d, th:t.toDataURL("image/jpeg", .62)}; }); }); }
+// Person im Menü abgewählt: ihre Sticker verschwinden auch vom Foto (wie Instagram: Sticker = Markierung), Bild neu rechnen (25.12.2026)
+function sfUntag(rem){ var U = STED, ed = U && U.ed, L = ed && ed.items || [], keep = L.filter(function(it){ return !it.u || rem.indexOf(it.u) < 0; });
+  if(keep.length===L.length) return null; ed.items = keep;
+  return sfSrc(U.img).then(function(S0){ return S0 && sfEdited(ed, S0.base) ? sfCompose(U) : null; }).catch(function(){ return null; }).then(function(r){ U.out = r ? r.d : ""; U.oth = r ? r.th : ""; }); }
 // Querformat ohne Bearbeitung: gleich mit Farbverlauf-Rand zusammenrechnen, damit Vorschau und Story übereinstimmen
 function sfAuto(){ var U = STED; if(!U || !U.img) return; var img = U.img;
   sfSrc(img).then(function(S0){ if(!S0 || !STED || STED.img!==img || STED.out) return; STED.ed = sfEdFix(STED.ed); if(!sfEdited(STED.ed, S0.base)) return;
@@ -23182,7 +23249,7 @@ function sfAct(a, t){ var U = STED, F = U && U.fs; if(!F) return;
     case "sfundo": if(F.hist.length){ U.ed = JSON.parse(F.hist.pop()); F.sel = -1; SFSRC.a = null; sfAdjust(U.ed); sfRender(); } break;
     case "sfadd": sfNewText(); break;
     case "sfstk": sfEditEnd(); F.stk = !F.stk; F.pip = false; F.mode = ""; sfRender(); break;
-    case "sfstkadd": var s = sfStickers()[+v]; if(s){ sfHist(); U.ed.items.push({k:"s", tx:s.tx, ic:s.ic, x:.5, y:.55, s:1.2, r:-.05}); F.sel = U.ed.items.length - 1; } F.stk = false; sfRender(); break;
+    case "sfstkadd": var s = sfStickers()[+v]; if(s){ sfHist(); var ns = {k:"s", tx:s.tx, ic:s.ic, x:.5, y:.55, s:1.2, r:-.05}; if(s.u) ns.u = s.u; U.ed.items.push(ns); F.sel = U.ed.items.length - 1; } F.stk = false; sfRender(); break;
     case "sfmode": sfEditEnd(); F.mode = F.mode===v ? "" : v; F.sel = -1; F.stk = false; F.pip = false; sfRender(); break;
     case "sfst": if(it){ sfHist(); it.st = +v; sfKeep(); } break;
     case "sfal": if(it){ sfHist(); it.al = {c:"l", l:"r", r:"c"}[it.al||"c"]; sfKeep(); } break;
@@ -24638,7 +24705,8 @@ function tgTog(u){ if(!TGP || !u) return; if(TGP.sel[u]) delete TGP.sel[u]; else
 function tgPickBack(){ var U = TGP; TGP = null; if(U && U.back && U.k!=="n"){ TGS = {k:U.k, a:U.a, b:U.b}; tgShowRender(true); } else { closeCatPop(); if(STV && !STVW) STV.pause = false; if(U && U.k==="n" && typeof stRender==="function") stRender(); } }
 function tgSave(){
   var U = TGP; if(!U || !acct.user || !fbDb) return; var me = tgMe(), now = U.k==="n" ? null : U.old, sel = Object.keys(U.sel);
-  if(U.k==="n"){ if(STED) STED.tg = sel; tgPickBack(); return; }   // neue Story: wird mit dem Teilen gespeichert (stPost)
+  if(U.k==="n"){ var w = null; if(STED){ STED.tg = sel; w = sfUntag(U.old.filter(function(u){ return sel.indexOf(u) < 0; })); }
+    if(w) w.then(function(){ if(TGP===U) tgPickBack(); else if(STED && !STED.fs) stRender(); }); else tgPickBack(); return; }   // neue Story: wird mit dem Teilen gespeichert (stPost)
   var add = sel.filter(function(u){ return now.indexOf(u) < 0; }), rem = now.filter(function(u){ return sel.indexOf(u) < 0; });
   if(!add.length && !rem.length){ tgPickBack(); return; }
   var go = function(){ tgWrite(U.k, U.a, U.b, sel, add, rem).then(function(){ tgPickBack(); toast(add.length && !rem.length ? (add.length===1 ? tgNameOf(add[0]).replace(/^dir$/, "Du")+" markiert" : add.length+" Personen markiert") : "Markierungen gespeichert", false); },
@@ -37656,6 +37724,7 @@ document.addEventListener("click", function(e){
     case "vrdel": vrStop(false); break;
     case "chrejump": chReJump(t.getAttribute("data-v")); break;
     case "chpinjump": chReJump(t.getAttribute("data-v")); break;
+    case "chemo": chEmoTap(t); break;   // großes Emoji: Bewegung noch einmal
     case "chrxtap": var rxm = chMsgById(t.getAttribute("data-v")), rxme = acct.user && acct.user.uid; if(rxm && (rxm.rx||{})[rxme]) chReact(rxm.id, rxm.rx[rxme]); else if(rxm){ var rxe = document.querySelector('#chMsgs .ch-msg[data-mid="'+rxm.id+'"]'); if(rxe) chActOpen(rxe); } break;
     case "chdystop": var chds = CHDY[t.getAttribute("data-k")]; chShowPl(chds && chds.st[+t.getAttribute("data-i")]); break;
     case "chdytake": var chdk0 = t.getAttribute("data-k"); jpPopover("ch", t, "<div class=\"dc-dh\">Übernehmen am …</div>"+days().map(function(D){ return "<button type=\"button\" data-act=\"chdytk\" data-k=\""+esc(chdk0)+"\" data-day=\""+D.key+"\" role=\"menuitem\"><span class=\"ai\" style=\"background:"+dayColor(D)+";color:#fff;font-weight:700\">"+D.n+"</span><span>"+esc(D.lbl)+"</span></button>"; }).join(""), "chdytake"); break;

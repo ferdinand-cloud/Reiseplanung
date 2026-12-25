@@ -13068,6 +13068,35 @@ await test("Neue Story Runde 3 (19.12.2026): Raster mit Kamera/Mediathek, Sortie
   ok(await rp(`!STED.fs && STED.ed.items.length===1 && $("stFs").hidden`), "× verwirft nicht");
   await rp(`stEdClose(true); true`);
 });
+await test("Neue Story: Person im Menü abwählen nimmt ihren Sticker vom Foto, andere Sticker bleiben, Bild wird neu gerechnet; Sticker löschen lässt die Menü-Auswahl stehen (25.12.2026)", async () => {
+  await seed();
+  await rp(`acct.user = {uid:"u_me", email:"me@test.de", emailVerified:true}; PROF = {name:"ferdinand"};
+    var mk = function(){ var o = {collection:function(){ return mk(); }, doc:function(){ return mk(); }, where:function(){ return o; }, orderBy:function(){ return o; }, limit:function(){ return o; }, onSnapshot:function(){ return function(){}; },
+      get:function(){ return Promise.resolve({docs:[], exists:false, data:function(){ return null; }}); }, set:function(){ return Promise.resolve(); }, update:function(){ return Promise.resolve(); }, delete:function(){ return Promise.resolve(); }}; return o; };
+    fbDb = Object.assign(mk(), {runTransaction:function(){ return new Promise(function(){}); }, batch:function(){ return {set:function(){}, update:function(){}, delete:function(){}, commit:function(){ return Promise.resolve(); }}; }});
+    FR.friends = [{uid:"u_anna", name:"anna"}, {uid:"u_ben", name:"ben"}];
+    var c = document.createElement("canvas"); c.width = 540; c.height = 960; var g = c.getContext("2d"); g.fillStyle = "#336699"; g.fillRect(0, 0, 540, 960);
+    stNew(); STED.img = c.toDataURL("image/jpeg", .8); STED.th = STED.img; STED.tg = ["u_anna", "u_ben"]; stRender(); sfOpen(); true`);
+  await page.waitForSelector("#stFs [data-act=sfstk]");
+  for(const n of ["anna", "ben"]){
+    await page.tap("#stFs [data-act=sfstk]"); await page.waitForSelector("#stFs .sf-stkp");
+    await page.locator("#stFs .sf-stkp button", {hasText:n}).tap(); await page.waitForTimeout(80); }
+  ok(await rp(`STED.ed.items.map(function(i){ return i.u; }).join()==="u_anna,u_ben"`), "Sticker kennt die Person nicht: "+await rp(`JSON.stringify(STED.ed.items)`));
+  await page.tap("#stFs [data-act=sfok]"); await page.waitForFunction(() => window.__rp(`!!(STED && !STED.fs && STED.out)`), null, {timeout:4000});
+  await rp(`window.__out1 = STED.out; true`);
+  // anna im Menü abwählen
+  await page.tap("#stPop [data-act=tgpick]"); await page.waitForSelector("#catPop [data-act=tgtog][data-uid=u_anna].on");
+  await page.waitForTimeout(500);
+  await page.tap("#catPop [data-act=tgtog][data-uid=u_anna]"); await page.tap("#catPop [data-act=tgsave]");
+  await page.waitForFunction(() => window.__rp(`$("catPop").hidden && !TGP`), null, {timeout:4000});
+  ok(await rp(`STED.tg.join()==="u_ben" && STED.ed.items.length===1 && STED.ed.items[0].u==="u_ben"`), "Abwählen im Menü lässt den Sticker stehen: "+await rp(`JSON.stringify([STED.tg, STED.ed.items])`));
+  ok(await rp(`!!STED.out && STED.out!==window.__out1 && $("stPop").querySelector(".sn-prev img").src===STED.out`), "Bild ohne den Sticker nicht neu gerechnet");
+  // Sticker löschen: ben wurde im Menü gewählt und bleibt markiert
+  await rp(`sfOpen(); STED.ed.items = []; true`); await page.waitForSelector("#stFs [data-act=sfok]");
+  await page.tap("#stFs [data-act=sfok]"); await page.waitForFunction(() => window.__rp(`!STED.fs`), null, {timeout:4000});
+  ok(await rp(`STED.tg.join()==="u_ben" && /ben/.test($("stPop").querySelector("[data-act=tgpick]").textContent)`), "Menü-Auswahl geht mit dem Sticker verloren");
+  await rp(`stEdClose(true); true`);
+});
 await test("Neue Story Vollbild Teil 2 (19.12.2026): Querformat mit Farbverlauf-Rand, Ausschnitt verschieben/zoomen, Drehen, Spiegeln, Licht und Filter, Zeichnen, Unscharf, Rückgängig", async () => {
   await seed();
   await rp(`(function(){ window.__sets = [];
@@ -13627,6 +13656,8 @@ await test("Chat: Sprechblasen wie WhatsApp – letzte Blase einer Gruppe mit Zi
     return {c:a.content, l:a.left, bg:a.backgroundColor, bb:getComputedStyle(b).backgroundColor, x:r.left, w:r.width}; }; return {m1:f("m1"), m2:f("m2"), m3:f("m3")}; });
   ok(z.m1.c==="none" && z.m2.c!=="none" && z.m3.c!=="none", "Zipfel nicht nur an der letzten Blase einer Gruppe: "+JSON.stringify(z));
   ok(z.m2.bg===z.m2.bb && z.m3.bg===z.m3.bb && z.m2.l==="-7px" && z.m3.l!=="-7px", "Zipfel falsche Farbe/Seite: "+JSON.stringify(z));
+  const zk = await page.evaluate(() => { const a = getComputedStyle(document.querySelector('#chMsgs .ch-msg[data-mid="m2"] .ch-bub'), "::after"); return {l:a.left, m:decodeURIComponent(a.webkitMaskImage || a.maskImage)}; });
+  ok(-parseFloat(zk.l)===+(/([\d.]+)-8\.5V0z/.exec(zk.m) || [])[1], "Zipfel endet nicht genau auf der Blasenkante (Stufe): "+JSON.stringify(zk));
   await page.waitForTimeout(700); await shot("chat-sprechblasen");
   await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
@@ -13684,6 +13715,31 @@ await test("Chat: Fotos vom Gerät als Album – Auswahl, Entwurf, Senden (Fotos
   await page.tap('#chMsgs .ch-msg[data-mid="m2"] .ch-alc >> nth=1'); await page.waitForTimeout(400);
   ok(await rp(`!$("chPhView").hidden && !!CHGAL.o.fv && CHGAL.list[CHGAL.i]==="ca:u1_u_me:"+__M.filter(function(m){ return m.id==="m2"; })[0].al[1].id && CHGAL.list.length >= 10 && /^data:image\\/jpeg/.test(document.querySelector("#chPvImg").src) && document.querySelector("#chPvImg").naturalWidth===1600`), "Galerie zeigt das große Foto nicht");
   await rp(`chFvZu(); closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
+});
+await test("Chat: einzelne Emojis groß ohne Blase und bewegt (25.12.2026) – 1 bis 3, Uhrzeit-Kapsel, Haken, Antippen, mit Text oder Zitat normal", async () => {
+  await seed();
+  await rp(`var n = Date.now(); window.__M = [{id:"e1", from:"u1", t:"🥰", at:n-9000}, {id:"e2", from:"u1", t:"👍🏽 ❤️", at:n-8000}, {id:"e3", from:"u1", t:"👨‍👩‍👧🇩🇪🎉", at:n-7000}, {id:"e4", from:"u1", t:"😂😂😂😂", at:n-6000},
+    {id:"e5", from:"u1", t:"Schön 😍", at:n-5000}, {id:"e6", from:"u1", t:"12", at:n-4000}, {id:"e7", from:"u1", t:"😍", at:n-3000, re:{id:"e5", from:"u1", t:"Schön"}}, {id:"e8", from:"u_me", t:"❤️", at:n-2000}]; ${CHMOCK} openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && document.querySelectorAll("#chMsgs .ch-msg").length===8`), null, {timeout:4000});
+  const E = JSON.parse(await rp(`JSON.stringify([].map.call(document.querySelectorAll("#chMsgs .ch-msg"), function(m){ var b = m.querySelector(".ch-bub"), g = b.querySelector(".ch-emob"), z = b.querySelector(".ch-bt"), cs = getComputedStyle(b);
+    return {n:g ? g.children.length : 0, fs:g ? parseFloat(getComputedStyle(g).fontSize) : 0, klar:cs.backgroundColor==="rgba(0, 0, 0, 0)", zipfel:m.classList.contains("tail") && getComputedStyle(b, "::after").display!=="none", zeit:z && /^\\d\\d:\\d\\d$/.test(z.textContent), kapsel:z && getComputedStyle(z).backgroundColor!=="rgba(0, 0, 0, 0)", unten:!!g && z.getBoundingClientRect().top >= g.getBoundingClientRect().bottom, lbl:g && g.getAttribute("aria-label")}; }))`));
+  ok([1, 2, 3, 0, 0, 0, 0, 1].every((n, i) => E[i].n===n), "Falsche Nachrichten groß: "+JSON.stringify(E.map(x => x.n)));
+  ok(E[0].fs > E[1].fs && E[1].fs > E[2].fs && E[2].fs > 30, "Größen nicht gestuft: "+JSON.stringify(E.map(x => x.fs)));
+  ok([0, 1, 2, 7].every(i => E[i].klar && !E[i].zipfel && E[i].zeit && E[i].kapsel && E[i].unten && E[i].lbl) && !E[3].klar, "Blase, Kapsel oder Name falsch: "+JSON.stringify(E));
+  ok(await rp(`!!document.querySelector('#chMsgs .ch-msg[data-mid="e8"] > .ch-tm svg')`), "Haken unter dem eigenen Emoji fehlt");
+  await shot("chat-emoji-gross");
+  const laeuft = id => rp(`[].some.call(document.querySelectorAll('#chMsgs .ch-msg[data-mid="${id}"] .ch-emob span'), function(s){ return s.getAnimations().length > 0; })`);
+  // läuft einmal, startet beim Neuaufbau des Verlaufs nicht neu, Antippen spielt erneut
+  await page.waitForFunction(() => window.__rp(`CHEMOS.at.e8!==undefined`), null, {timeout:4000});
+  const at0 = await rp(`renderChMsgs(); CHEMOS.at.e8`); await page.waitForTimeout(100);
+  ok(await rp(`CHEMOS.at.e8`)===at0, "Bewegung startet beim Neuaufbau neu");
+  await page.waitForFunction(() => window.__rp(`![].some.call(document.querySelectorAll("#chMsgs .ch-emob span"), function(s){ return s.getAnimations().length; })`), null, {timeout:6000});
+  await rp(`renderChMsgs(); true`); await page.waitForTimeout(100); ok(!await laeuft("e8"), "Bewegung läuft nach Neuaufbau noch einmal");
+  await page.tap('#chMsgs .ch-msg[data-mid="e8"] .ch-emob'); ok(await laeuft("e8"), "Antippen spielt die Bewegung nicht");
+  // „Bewegung reduzieren“: nichts bewegt sich
+  await rp(`window.__rm = reduceMotion; reduceMotion = true; renderChMsgs(); true`); await page.tap('#chMsgs .ch-msg[data-mid="e8"] .ch-emob');
+  ok(!await laeuft("e8"), "Bewegt sich trotz „Bewegung reduzieren“"); await rp(`reduceMotion = window.__rm; true`);
+  await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
 await test("Chat-Fotoansicht wie WhatsApp (18.12.2026): alle Chat-Fotos, Leisten per Tipp, Kopf Absender/Zeit, ⋯-Menü, Vorschauleiste, Stern, Antworten, Teilen-Bereich, Ort beim Senden", async () => {
   await seed();

@@ -6,6 +6,13 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 25.12.2026 · Web: im Menü abgewählte Person blieb als @Sticker auf dem Story-Foto
+
+**Meldung:** Beim Prüfen der iPhone-Meldung „Person auf dem Foto ist nicht im Menü markiert“ im Web gefunden (dort gibt es nur Sticker für schon im Menü Gewählte, der gemeldete Fall selbst tritt nicht auf).
+**Ursache (aus dem Code):** Der Sticker speicherte nur den Namen, nicht die Person. `tgSave` änderte nur `STED.tg`; Sticker und fertig gerechnetes Bild blieben.
+**Lösung:** Sticker trägt die Kennung `u`; `sfUntag` nimmt beim Abwählen die Sticker der Person weg und rechnet das Bild neu (wie Instagram: Sticker = Markierung). Nur den Sticker löschen lässt die Menü-Auswahl stehen.
+**Commit/Version:** v1251. **Test:** „Neue Story: Person im Menü abwählen nimmt ihren Sticker vom Foto …“.
+
 ## 25.12.2026 · iPhone: ältere Nachrichten fehlten in der Ablage auf dem Gerät
 
 **Meldung:** Ferdinand 25.12. zur Suche: „immer alles. in der nativen app sollten auch alle nachrichten auf dem iphone sein“ – beim Nachprüfen gefunden.
