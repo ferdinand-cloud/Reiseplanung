@@ -1847,3 +1847,12 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Symptom: In jedem Sammellauf seit ~19.12. rot: `testKartenBereichRastetGrossUndHalbhochEin`, `testKartenBereichXObenRechts` („gemerkt: Bereich öffnet nicht“), `testEntdeckenVollbildScrollen` („× kleiner als 44 pt“, 14 pt), `testTagesleisteWischenOhneMenue` („Meldung ohne Rückgängig“).
 - Ursache: Aufnahme + Tipp-Ereignis im Bilder-Zweig `ablauf-bilder-sammellauf`: der Tipp auf „Gemerkt“ (Mitte des Bedienelements, 274,2/754,9) lag genau in der Lücke zwischen Lesezeichen-Symbol (bis x 274,0) und Zahl (ab x 274,7) – bei `.buttonStyle(.plain)` ist nur das Gezeichnete antippbar, nicht der 40×48-Rahmen. Am Mac-Simulator (anderes Gerät) traf die Mitte das Symbol. Entdecken-×: gleiche Ursache (Knopf nur so groß wie das ×). Tagesleiste: Abfragen im GitHub-Simulator so langsam, dass die Meldung (7 s) vor dem Tipp auf „Rückgängig“ verschwand.
 - Lösung (iphone/tests-stabil): `.contentShape` für Gemerkt, Tagebuch und Vollbild-× (ganze Fläche antippbar, auch am iPhone); Test sucht und tippt „Rückgängig“ zuerst. Regel docs/FALLEN.md 4.
+
+## 25.12.2026 – Chat stand 12 px zu weit links (Web, v1226)
+- Symptom: Nach dem Antippen der Eingabe und dem Sprung zu einer zitierten Nachricht war der ganze Chat samt Kopf und Eingabeleiste um 12 px nach links gerutscht und blieb so (Durchklicken der Live-Seite im iPhone-Format).
+- Ursache: `#chView` ist mit `overflow:hidden` begrenzt, der Inhalt ist aber 12 px breiter; der Browser schiebt solche Behälter trotzdem, um ein Element zu zeigen. Der Wächter setzte nur `scrollTop` zurück.
+- Lösung: Der Wächter setzt auch `scrollLeft` auf 0. Test „Chat-Fläche rutscht nie seitlich“.
+
+## 25.12.2026 – Klicktest „Seitenwischen“ rot im Volllauf (35c8f17)
+- Ursache: kein App-Fehler. Auf dem ausgelasteten Prüfrechner kamen die Fingerbewegungen so langsam an, dass zu Recht kein Schwung gemessen wurde (mit 12-facher Bremse nachgestellt).
+- Lösung: Test schickt beide Wische mit festen Zeitstempeln.
