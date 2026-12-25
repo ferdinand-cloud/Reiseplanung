@@ -1,6 +1,5 @@
 import SwiftUI
 import Observation
-import FirebaseAuth
 import FirebaseFirestore
 import YovamoKern
 
@@ -94,7 +93,7 @@ final class MarkierenModell {
         let key = Self.k(reise, foto)
         guard neu || aufFoto[key] == nil else { return }
         aufFoto[key] = aufFoto[key] ?? []
-        guard let d = try? await Firestore.firestore().collection("trips").document(reise).collection("photos").document(foto).getDocument() else { return }
+        guard FirebaseStart.an, let d = try? await Firestore.firestore().collection("trips").document(reise).collection("photos").document(foto).getDocument() else { return }
         let v = d.data() ?? [:]
         aufFoto[key] = v["tg"] as? [String] ?? []
         if v["priv"] as? Bool == true { privat.insert(key) } else { privat.remove(key) }
@@ -213,7 +212,7 @@ struct FotoMarkiertZeile: View {
     @State private var mitglieder: [String] = []
     @State private var beobachter: [String] = []
     private var m: MarkierenModell { .shared }
-    private var ich: String { Auth.auth().currentUser?.uid ?? "" }
+    private var ich: String { AngemeldetesKonto.uid ?? "" }
 
     var body: some View {
         let l = m.markiert(reise: reise, foto: foto)
@@ -240,7 +239,7 @@ struct FotoMarkiertZeile: View {
         .task(id: "\(reise)|\(foto)") {
             m.starten(ich: ich)
             await m.laden(reise: reise, foto: foto)
-            if mitglieder.isEmpty, let d = try? await Firestore.firestore().collection("trips").document(reise).getDocument(), let v = d.data() {
+            if FirebaseStart.an, mitglieder.isEmpty, let d = try? await Firestore.firestore().collection("trips").document(reise).getDocument(), let v = d.data() {
                 mitglieder = v["members"] as? [String] ?? []
                 beobachter = v["viewers"] as? [String] ?? []
             }
@@ -264,7 +263,7 @@ struct AufDiesemFoto: View {
     @State private var fehler: String?
     @State private var privatFrage = false
     private var m: MarkierenModell { .shared }
-    private var ich: String { Auth.auth().currentUser?.uid ?? "" }
+    private var ich: String { AngemeldetesKonto.uid ?? "" }
     private var darf: Bool { mitglieder.contains(ich) && !beobachter.contains(ich) }
 
     var body: some View {

@@ -329,10 +329,11 @@ body.ro .jp-day.none{display:none}
 body.ro [data-act=sugtoggle],body.ro .sugs{display:none !important}
 body.ro .jp-t[readonly]{background:transparent}
 
-.notrip{display:grid;gap:12px;padding:6px 2px 20px}
-.notrip h2{margin:0;font:600 22.5px/1.1 var(--f-display)}
-.notrip p{margin:0;color:var(--muted);font-size:14.5px}
-.notrip .btn{justify-content:center;padding:12px 14px;font-size:15px}
+/* div davor: ohne Reise trägt auch der body die Klasse notrip, sonst träfen diese Regeln jeden Absatz und Knopf der App */
+div.notrip{display:grid;gap:12px;padding:6px 2px 20px}
+div.notrip h2{margin:0;font:600 22.5px/1.1 var(--f-display)}
+div.notrip p{margin:0;color:var(--muted);font-size:14.5px}
+div.notrip .btn{justify-content:center;padding:12px 14px;font-size:15px}
 body.gated .tabbar,body.kb-sheet .tabbar,body.notrip .tabs,body.notrip #rail,body.notrip .rail,body.notrip #tripBtn,body.notrip #srchBtn,body.notrip [data-act=opentrip]{display:none !important}
 /* Wunschliste: aufgeräumter Kopf und kompakte Zeilen */
 .wtop{display:flex;gap:8px;align-items:center}
@@ -2246,7 +2247,9 @@ body.chkb .top{transform:translateY(var(--chtop,0px))}
 .ch-pln .cic svg{width:15px;height:15px}
 .ch-plb small{font-size:12.5px;color:var(--muted)}
 .ch-plb small i{font-style:normal;font-weight:600}
-.ch-pla{display:flex;flex-wrap:nowrap;gap:6px;margin-top:4px;align-items:center}
+/* Ortskarte: Merken · Einplanen · Lesezeichen · Karte passen nebeneinander (vorher war der Kartenknopf rechts abgeschnitten, 25.12.2026); schmal = zweite Zeile */
+.ch-msgs .ch-pl:has(.ch-pla){width:284px}
+.ch-pla{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;align-items:center}
 .ch-pla .btn{padding:6px 10px;font-size:13px;display:inline-flex;align-items:center;gap:4px}
 .ch-pla .btn svg{width:14px;height:14px}
 .ch-pla .ch-map{width:32px;height:32px;flex:0 0 32px;background:var(--fill)}
@@ -10120,8 +10123,7 @@ input.kst-rate{display:block;width:100%;height:46px;margin:0 0 10px;padding:0 16
 .ch-selr .ch-msg,.ch-selr .ch-msg *{pointer-events:none}
 .ch-sck{flex:0 0 26px;width:26px;height:26px;border-radius:50%;box-sizing:border-box;border:1.25px solid color-mix(in srgb,var(--ink) 38%,transparent);display:grid;place-items:center;color:#fff;transition:background .15s,border-color .15s}
 .ch-sck svg{width:16px;height:16px;opacity:0;transition:opacity .15s}
-.ch-selr.on .ch-sck{background:var(--ink);border-color:var(--ink)}
-.dark .ch-selr.on .ch-sck{color:#1C1C1E}
+.ch-selr.on .ch-sck{background:var(--ink);border-color:var(--ink);color:var(--sheet)}
 .ch-selr.on .ch-sck svg{opacity:1}
 .ch-selr.na .ch-sck{visibility:hidden}
 .ch-conv.sel .ch-from{margin-left:36px}

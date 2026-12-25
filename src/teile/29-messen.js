@@ -131,7 +131,7 @@ function messText(e){
 }
 function messShare(list){
   var tx = list.map(messText).join("\n\n")+"\n\n"+JSON.stringify(list);
-  if(navigator.share) navigator.share({title:"Jovamo Messung", text:tx}).catch(function(){});
+  if(navigator.share) navigator.share({title:"Yovamo Messung", text:tx}).catch(function(){});
   else messCopy(tx);
 }
 function messCopy(tx){

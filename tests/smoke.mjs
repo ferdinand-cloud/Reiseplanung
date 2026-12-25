@@ -12214,6 +12214,42 @@ await test("Messenger-Prüfung (25.12.2026): gelöschtes Konto zeigt keinen Onli
     CHPROF.u1 = {name:"Gelöschter Nutzer", deleted:true}; var n = [presHeadHTML("u1"), presDotHTML("u1")]; if(p0) CHPROF.u1 = p0; else delete CHPROF.u1; PRS.u = a; PRS.d = b; delete PRL.u1; return JSON.stringify({v:v, n:n}); })()`));
   ok(r.v[0] && r.v[1] && r.n.join("")==="", "Online-Status bei gelöschtem Konto: "+JSON.stringify(r));
 });
+await test("Messenger-Prüfung (25.12.2026): Anfragen erscheinen nicht unter „Ungelesen“; Stumm und Favorit gelten schon im neuen Chat", async () => {
+  await seed();
+  const r = JSON.parse(await rp(`(function(){ var n = Date.now(), k = function(id, rq){ return {id:id, members:["u1","u_me"], names:{u1:"Anna"}, at:n, rq:rq, last:{t:"Hi", from:"u1", at:n}}; }, B = CH.byId, L = CH.list, o = chOpen;
+    var a = k("u1_u_me"), b = k("u2_u_me", {by:"u2", p:"x"}); CH.list = [a, b]; CH.byId = {u1_u_me:a, u2_u_me:b}; CHFC = "unr"; var ids = chFiltList().map(function(c){ return c.id; }).join(); CHFC = "alle";
+    var g = []; var c0 = cfgSet; cfgSet = function(id, x){ g.push(id+JSON.stringify(x)); return Promise.resolve(); }; var d0 = fbDb; fbDb = fbDb || {}; chOpen = "neu_u_me"; try { chkAct("chkmute"); chkAct("chkfav"); } finally { cfgSet = c0; fbDb = d0; chOpen = o; CH.byId = B; CH.list = L; }
+    return JSON.stringify({ids:ids, g:g}); })()`));
+  ok(r.ids==="u1_u_me", "Anfrage im Filter: "+r.ids); ok(r.g.join()==='neu_u_me{"mute":true},neu_u_me{"fav":true}', "Neuer Chat: "+r.g.join());
+});
+await test("Ohne Reise: Gestaltung des Leer-Kastens trifft nicht die ganze App (body.notrip)", async () => {
+  await seed();
+  const r = await page.evaluate(() => { const b = document.body, had = b.classList.contains("notrip"), p = document.createElement("p"); p.className = "chl-note"; b.appendChild(p); b.classList.remove("notrip"); const x = getComputedStyle(p).margin, d = getComputedStyle(b).display; b.classList.add("notrip"); const y = getComputedStyle(p).margin, e = getComputedStyle(b).display; b.classList.toggle("notrip", had); p.remove(); return [x, y, d, e]; });
+  ok(r[0]===r[1] && r[2]===r[3], "Abstände ändern sich ohne Reise: "+r.join(" | "));
+});
+await test("Messenger-Prüfung (25.12.2026): neuer Chat – Online-Status kommt nach abgelehntem Lesen von selbst; Haken der Auswahl im Dunkelmodus sichtbar", async () => {
+  await seed();
+  await rp(`window.__M = [{id:"m1", from:"u1", t:"Hi", at:Date.now()-60000}]; ${CHMOCK} openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && chMsgs.length===1`), null, {timeout:4000});
+  await rp(`window.__pp = presPause; window.__db = fbDb; window.__n = 0; presPause = function(){ return 30; }; fbDb = {collection:function(){ return {doc:function(){ return {set:function(){ return Promise.resolve(); }, onSnapshot:function(ok, fail){ __n++; if(__n < 3) fail({code:"permission-denied"}); else ok({exists:true, data:function(){ return {t:Date.now(), v:true}; }}); return function(){}; }}; }}; }}; presWatch(true); true`);
+  await page.waitForFunction(() => window.__rp(`presText(PRS.d)==="online"`), null, {timeout:3000});
+  ok(await rp(`var x = __n===3 && __pp(1)===5000 && __pp(4)===300000; presPause = __pp; fbDb = __db; x`), "Wiederverbinden falsch");
+  await rp(`chSelStart(null, "alle"); chSelTog(document.querySelector("#chMsgs .ch-selr[data-sel]")); true`);
+  const f = await page.evaluate(async () => { const h = document.documentElement, alt = h.getAttribute("data-theme"), o = []; for(const m of ["light", "dark"]){ h.setAttribute("data-theme", m); const k = document.querySelector("#chMsgs .ch-selr.on .ch-sck"); k.style.transition = "none"; const s = getComputedStyle(k); o.push(s.color!==s.backgroundColor && s.color); } alt ? h.setAttribute("data-theme", alt) : h.removeAttribute("data-theme"); return o; });
+  ok(f[0]==="rgb(255, 255, 255)" && f[1] && f[1]!==f[0], "Haken nicht sichtbar: "+f.join(" | "));
+  await rp(`chSelEnd(); closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
+});
+await test("Messenger-Prüfung (25.12.2026): Ortskarte im Chat zeigt alle vier Knöpfe ganz, auch bei 320 px Breite", async () => {
+  await seed();
+  await rp(`window.__M = [{id:"m1", from:"u1", t:"", at:Date.now()-60000, place:{n:"Pantheon", c:"sight", addr:"Piazza della Rotonda", la:41.8986, lo:12.4769}}]; ${CHMOCK} openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && !!document.querySelector("#chMsgs .ch-pla")`), null, {timeout:4000});
+  await rp(`chBanShow("u1_u_me", CH.byId.u1_u_me, {t:"Hi", from:"u1", at:Date.now()}); true`); ok(await rp(`!$("chBan") || $("chBan").hidden`), "Hinweis liegt über dem offenen Chat");
+  const vp = page.viewportSize(), mess = () => page.evaluate(() => { const k = document.querySelector("#chMsgs .ch-pl").getBoundingClientRect(), b = [...document.querySelectorAll("#chMsgs .ch-pla button")].map(e => e.getBoundingClientRect()); return {n:b.length, ok:b.every(r => r.right <= k.right - 8 && r.left >= k.left && r.width > 28), z:new Set(b.map(r => Math.round(r.top + r.height/2))).size}; });
+  const a = await mess(); ok(a.n===4 && a.ok && a.z===1, "Knöpfe abgeschnitten: "+JSON.stringify(a));
+  await page.setViewportSize({width:320, height:vp.height}); await page.waitForTimeout(200); const b = await mess(); await page.setViewportSize(vp);
+  ok(b.n===4 && b.ok, "Knöpfe bei 320 px abgeschnitten: "+JSON.stringify(b));
+  await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
+});
 await test("Messenger-Prüfung (25.12.2026): keine Lücke im Verlauf, Sprung zu älterer Nachricht lädt nach, Geleertes und Gelöschtes nicht auffindbar, Fixierung bleibt für andere", async () => {
   await seed();
   // Lücke: gemerkter Verlauf bis 50, Server liefert die letzten 100 ab 201

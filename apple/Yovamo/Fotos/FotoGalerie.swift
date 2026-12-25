@@ -268,7 +268,7 @@ private struct Bedienung: View {
         .onDisappear { zaehler.stoppen() }
         .sheet(isPresented: $chatOffen) { Group {
             if case let .reise(r, f) = quelle {
-                FotoAnChatSenden(uid: Auth.auth().currentUser?.uid ?? "", reise: r, foto: f)
+                FotoAnChatSenden(uid: AngemeldetesKonto.uid ?? "", reise: r, foto: f)
             }
         }.blattGrund() }
         .alert("Text zum Foto", isPresented: $textFrage) {

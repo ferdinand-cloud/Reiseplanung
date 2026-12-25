@@ -23,6 +23,14 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 **Commit/Version:** Zweig `iphone/chat-nachtpruefung`.
 **Test:** Kern `ChatOeffnenTests` (4 neue), `ChatEreignisTests.stimmeMeldenWieWeb`; Rest von Hand am iPhone.
 
+## 25.12.2026 · iPhone-App: Nachtlauf der Oberflächentests, Absturz im Rundgang bei „Story“ und „Einladen“
+
+**Meldung:** Probe-Nachtlauf auf main (Issue 1): `testProbenTeilen` und `testProbenUnterwegs` rot, App stürzt ab. Auf dem MacBook waren dieselben Tests grün.
+**Ursache:** Vier Absturzberichte, zwei Stellen. `StoryErstellen.dauerLaden()` rief beim Erscheinen `Firestore.firestore()` auf, `EinladenBlatt.body` las `Auth.auth()`, beide ohne vorher zu prüfen, ob Firebase eingerichtet ist. GitHub baut ohne `GoogleService-Info.plist`, dort brechen beide Aufrufe die App ab. Auf dem MacBook liegt die Datei, deshalb fiel es dort nicht auf. Ausgelieferte Bauten (TestFlight) enthalten die Datei immer und richten Firebase vor der ersten Ansicht ein; sie sind nicht betroffen.
+**Lösung:** Das Laden prüft zuerst `FirebaseStart.an`; Ansichten lesen das Konto über `AngemeldetesKonto.uid`/`.mail`, das ohne Firebase leer bleibt. Gleiche Lücke an 15 weiteren Zeilen geschlossen (Foto-Galerie, Foto-Kommentare, Story-Ansicht und -Archiv, Markieren, Teilen, PDF im Chat, Einladung).
+**Commit/Version:** Zweig iphone/rundgang-absturz.
+**Test:** `FirebaseZugriffTests` (sucht im Quelltext nach ungeprüften Zugriffen in Ansichten; schlägt mit dem alten Stand an), dazu der Nachtlauf selbst.
+
 ## 25.12.2026 · Messenger-Nachtprüfung Web (Auftrag Ferdinand 25.12.2026)
 
 **Meldung:** Systematische Durchsicht des Web-Chats (08*.js), keine Einzelmeldung. Fehler im Code gefunden und mit Test nachgestellt.
@@ -1925,3 +1933,11 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Hinweis bei neuer Nachricht (v1237): Bei Fotos stand „Foto · Foto“ bzw. „Foto · 3 Fotos“; Kontakt, PDF, Reise und Tag trugen dort und in der Übersicht die Ortsnadel. Jetzt `chLastIc` mit passendem Symbol.
 - PDF (v1237): Wer ein großes PDF schloss und ein zweites öffnete, sah nach dem späten Laden das erste und teilte das falsche Dokument. Jetzt wird ein spätes Ergebnis verworfen.
 - Gelöschtes Konto (v1238): Im Kopf stand unter „Gelöschter Nutzer“ weiter „online“ bzw. „zuletzt online …“, in der Übersicht der grüne Punkt (der Eintrag in `pres` überlebt das Löschen). Jetzt ausgeblendet (`chGone`).
+- Ortskarte im Chat (v1239): Mit vier Knöpfen (Merken, Einplanen, Lesezeichen, Karte) ragte der Kartenknopf über den Rand und war abgeschnitten. Jetzt breitere Karte und Umbruch auf schmalen Geräten.
+- Hinweis-Banner (v1239): Öffnete man den Chat im Moment, in dem die Nachricht kam, lag der Hinweis 5 s über dem offenen Chat. Jetzt erscheint er dann nicht.
+- Konto ohne Reise (v1240): Der `body` trägt dann selbst die Klasse `notrip`; die Regeln des Leer-Kastens (`.notrip p`, `.notrip .btn`, `display:grid`, Innenabstand) trafen dadurch die ganze App. Sichtbar z. B. im Chat-Design: Hinweistext klebte am Rand. Jetzt `div.notrip`.
+- Chat-Anfragen (v1240) standen im Filter „Ungelesen“ und zählten bei Favoriten/Gruppen mit, obwohl sie nur unter „Anfragen“ gehören (iPhone war richtig).
+- ⋯ › Stumm im neuen Chat ohne Nachricht (v1240) meldete „Ton wieder an“, ohne etwas zu tun; Favorit tat still nichts. Beides gilt jetzt sofort, wie am iPhone.
+- Neuer Chat (v1241): „online“ fehlte im Kopf, bis man den Chat neu öffnete. Der Server erlaubt das Lesen erst, wenn es den Chat gibt; der abgelehnte Horcher war danach tot. Jetzt verbindet er sich von selbst neu (`presPause`: dreimal bald, dann alle 5 min).
+- Nachrichten auswählen im Dunkelmodus (v1241): Der Haken war weiß auf weiß (Regel hing an `.dark`, die Klasse gibt es nicht).
+- Dateiname beim Teilen von Chat-Fotos hieß „jovamo-foto“ (v1241), jetzt „yovamo-foto“.
