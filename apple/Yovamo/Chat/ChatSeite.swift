@@ -476,7 +476,8 @@ struct ChatZeile: View {
         HStack(spacing: 12) {
             ChatBild(chat: chat, ich: modell.ich, personen: modell.personen, groesse: 54)
                 .overlay(alignment: .bottomTrailing) {
-                    if !chat.gruppe, Online.shared.istOnline(chat.partner(ich: modell.ich)) {
+                    if !chat.gruppe, modell.personen.personen[chat.partner(ich: modell.ich)]?.geloescht != true,
+                       Online.shared.istOnline(chat.partner(ich: modell.ich)) {
                         Circle().fill(Color.green.opacity(0.85)).frame(width: 13, height: 13)
                             .overlay(Circle().stroke(Color(uiColor: .systemBackground), lineWidth: 2))
                             .accessibilityLabel("online")

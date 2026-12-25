@@ -1383,7 +1383,8 @@ struct GespraechAnsicht: View {
                             Text((c.istReisechat ? "Reisechat · " : "") + "\(c.mitglieder.count) Mitglieder")
                                 .font(.caption2)
                                 .foregroundStyle(Farbe.leise)
-                        } else if !Online.shared.text(c.partner(ich: modell.ich)).isEmpty {
+                        } else if modell.personen.personen[c.partner(ich: modell.ich)]?.geloescht != true,
+                                  !Online.shared.text(c.partner(ich: modell.ich)).isEmpty {
                             let t = Online.shared.text(c.partner(ich: modell.ich))
                             Text(t)
                                 .font(.caption2)
