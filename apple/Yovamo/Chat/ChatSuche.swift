@@ -165,7 +165,7 @@ struct ChatSucheLeiste: View {
                     .foregroundStyle(Farbe.text)
                     .frame(width: 48, height: 48)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(FlaechenStil())
             .glassEffect(.regular.interactive(), in: .circle)
             .accessibilityLabel("Nach Datum suchen")
             .accessibilityIdentifier("chat-suche-kalender")

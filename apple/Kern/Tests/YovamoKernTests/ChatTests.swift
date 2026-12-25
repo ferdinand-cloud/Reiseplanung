@@ -95,6 +95,11 @@ struct ChatTests {
         let rv = ChatLogik.vorschau(r, ich: ich, geleert: 0, name: name)
         #expect(rv.wer == "Du: ")
         #expect(rv.symbol == "camera")
+        for (ort, symbol) in [("Kontakt · Bert", "person.crop.circle"), ("PDF · Ticket.pdf", "doc"), ("Reise · Rom", "suitcase"),
+                              ("Tag 2 · Rom", "calendar"), ("Café", "mappin"), ("Tag am Meer", "mappin")] {
+            let c = chat("aaa_bbb", ["members": ["aaa", "bbb"], "last": d(["place": ort, "from": "bbb", "at": 5])])
+            #expect(ChatLogik.vorschau(c, ich: ich, geleert: 0, name: name).symbol == symbol)
+        }
     }
 
     @Test func zeitTexte() {

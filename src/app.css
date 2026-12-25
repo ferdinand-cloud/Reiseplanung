@@ -2169,6 +2169,9 @@ body.chkb .top{transform:translateY(var(--chtop,0px))}
 .ch-msg.tail:has(>.ch-poll,>.ch-al,>.ch-pl,>.ch-phc){margin-bottom:14px}
 .ch-bub{padding:8px 13px;border-radius:19px;background:var(--fill);color:var(--ink);font:15.5px/1.35 var(--f-body);overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
 .ch-msg.me .ch-bub{background:var(--accent);color:var(--onac,#fff)}
+/* Internetadresse in der Nachricht (25.12.2026): Schriftfarbe der Blase, unterstrichen; in der Auswahl zählt der Tipp für die Nachricht */
+.ch-bub a.ch-lnk{color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px;overflow-wrap:anywhere}
+.ch-conv.sel .ch-lnk,#chAct .ch-lnk{pointer-events:none}
 /* Foto zur Einmalansicht (08r, 25.12.2026): nur Symbol „1“ + Zustand, nie ein Bild */
 .ch-eo{display:flex;align-items:center;gap:10px;min-width:170px;padding:9px 13px;border:0;border-radius:19px;background:var(--fill);color:var(--ink);font:15.5px/1.35 var(--f-body);text-align:left;cursor:pointer}
 .ch-msg.me .ch-eo{background:var(--acglas),var(--accent);color:var(--onac,#fff)}
@@ -2273,6 +2276,19 @@ body.chkb .top{transform:translateY(var(--chtop,0px))}
 .ch-sugt{display:flex;flex-direction:column;min-width:0}
 .ch-sugt b{font:600 14px/1.25 var(--f-body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ch-sugt small{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* @-Erwähnung: Liste über der Eingabe, liegt über dem Verlauf */
+.ch-erwb{position:relative;height:0;z-index:7}
+.ch-erwb[hidden]{display:none}
+.ch-erw{position:absolute;left:12px;right:12px;bottom:6px;max-height:min(236px,34vh);overflow-y:auto;overscroll-behavior:contain;padding:6px;border-radius:20px;background:var(--bg);box-shadow:0 0 0 .5px var(--line),0 10px 30px rgba(20,24,32,.16);animation:chErwIn .15s ease}
+@keyframes chErwIn{from{opacity:0}}
+.ch-erwr{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:4px 10px;border-radius:14px;cursor:pointer;font-size:15px;-webkit-tap-highlight-color:transparent}
+.ch-erwr .ch-av{width:32px;height:32px;flex:0 0 32px;font-size:14px}
+.ch-erwn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ch-erwr:active,.ch-erwr:hover{background:var(--fill)}
+@media (hover:hover){.ch-erwr.on{background:var(--fill)}}
+.ch-bub .ch-mn{font-weight:650;color:var(--accent)}
+.ch-msg.me .ch-bub .ch-mn{color:inherit}
+.ch-erwm{font:700 14px/1 var(--f-body);font-style:normal;color:var(--accent);flex:none}
 .ch-sugx{all:unset;width:30px;height:30px;flex:0 0 30px;display:grid;place-items:center;border-radius:50%;color:var(--muted);cursor:pointer}
 .ch-draft[hidden]{display:none}
 .ch-dr{position:relative;display:inline-block;max-width:100%}
@@ -5398,6 +5414,12 @@ body.mouse .ls-sw > .ls-row{transition:transform .2s ease}
 .chi-hd{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 24px;margin-top:-6px}
 .chi-av{width:96px;height:96px;border-radius:50%;object-fit:cover;flex:none}
 .chi-av.init{display:grid;place-items:center;font:600 38px/1 var(--f-body);color:#fff;background:hsl(var(--avh,210) 30% 62%)}
+/* Gruppenbild ändern: kleiner Kamera-Knopf am Bild (Ferdinand 25.12.2026), Tippfläche 44 px */
+.chi-gp{position:relative;display:block;width:96px;height:96px}
+.chi-gpb{position:absolute;right:-6px;bottom:-6px;width:32px;height:32px;border:0;border-radius:50%;display:grid;place-items:center;padding:0;color:var(--ink);background:var(--sheet);box-shadow:0 0 0 .5px var(--hair),0 2px 8px rgba(0,0,0,.14);cursor:pointer}
+.chi-gpb::after{content:"";position:absolute;inset:-6px;border-radius:50%}
+.chi-gpb svg{width:17px;height:17px}
+.chi-gpb:active{opacity:.7}
 .chi-hd .chi-av:not(img):not(.init){display:grid;place-items:center}
 .chi-nm{font:600 21px/1.25 var(--f-body);margin-top:10px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chi-hd small{font:400 13.5px/1.3 var(--f-body);color:var(--muted);margin-top:2px}
@@ -8526,6 +8548,8 @@ body.chfdrag,body.chfdrag *{-webkit-user-select:none !important;user-select:none
 .ch-doci{position:relative;flex:0 0 40px;width:40px;height:48px;display:grid;place-items:center;color:#c0453b}
 .ch-doci svg{width:40px;height:48px;stroke-width:1.1}
 .ch-doci em{position:absolute;bottom:9px;font:700 8.5px/1 var(--f-body);font-style:normal;letter-spacing:.3px}
+.ch-msg.pend .ch-doci svg,.ch-msg.pend .ch-doci em{opacity:0}   /* solange es lädt: Ladekreis an der Stelle des Zeichens */
+.ch-doci .ch-up{background:none}.ch-doci .ch-up i{width:30px;height:30px;border-width:2.5px;border-color:var(--hair);border-top-color:var(--ink)}
 .ch-doc .ch-plb{padding:0;display:grid;gap:2px;min-width:0}
 .ch-doc .ch-plb b{font:500 15px/1.25 var(--f-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ch-doc .ch-plb small{color:var(--muted)}
@@ -8539,6 +8563,7 @@ body.chfdrag,body.chfdrag *{-webkit-user-select:none !important;user-select:none
 .ch-pdfp canvas{display:block;width:100%;height:100%}
 /* Kontakt-Karte: ganze Karte antippbar wie die PDF-Karte (20.12.2026) */
 .ch-ct{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:0;text-align:left;color:var(--ink);background:var(--pg-isl,#fff);font:inherit;cursor:pointer}
+.ch-msg .ch-ct{width:280px}   /* am Laptop sonst über die halbe Chatbreite (25.12.2026) */
 .ch-ct .ch-av{flex:0 0 36px;width:36px;height:36px}
 .ch-ct .ch-plb{flex:1;padding:0;display:grid;gap:2px;min-width:0}
 .ch-ct .ch-plb b{font:500 15px/1.25 var(--f-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -9828,6 +9853,12 @@ img.st-x{opacity:0}
 .ch-vav i{position:absolute;right:-4px;bottom:-2px;display:grid;place-items:center;width:19px;height:19px;border-radius:50%;background:var(--acglas),var(--accent);color:var(--onac,#fff)}
 .ch-msg.me .ch-vav i{background:#fff;color:var(--accent)}
 .ch-vav i svg{width:11px;height:11px}
+/* Tempo-Knopf an der Stelle des Bildes, solange die Nachricht läuft oder angehalten ist */
+.ch-vsp{all:unset;box-sizing:border-box;position:absolute;inset:0;isolation:isolate;display:grid;place-items:center;font-weight:600;font-size:13px;line-height:1;font-variant-numeric:tabular-nums;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ch-vsp[hidden]{display:none}
+.ch-vsp::before{content:"";position:absolute;inset:7px 0;border-radius:14px;background:currentColor;opacity:.16;z-index:-1}
+.ch-vsp:focus-visible::before{outline:2px solid currentColor;outline-offset:2px}
+.ch-vo.cur .ch-vavi,.ch-vo.cur .ch-vav i{visibility:hidden}
 /* ---------- Chat-Fotoansicht wie WhatsApp (08l, 18.12.2026): Leisten oben/unten, Tipp blendet sie aus (Foto auf Schwarz) ---------- */
 .chphview.fv{background:var(--bg);transition:background .3s ease}
 .chphview.fv.fvaus{background:#000}
@@ -10540,3 +10571,7 @@ body.k2e #tripMenu:has(.tm-top + .tm-body > .tm-acts) .tm-grip{margin-bottom:12p
    Höhe der Folie statt transform – das Foto-Zoomen setzt transform am Bild, das Herunterziehen am Track */
 #pvLayer .pv-wrap.full .pv-slide{transition:height var(--up-t) var(--up-e),margin-top var(--up-t) var(--up-e)}
 #pvLayer:has(.pv-panel) .pv-wrap.full .pv-slide{height:calc(38dvh - env(safe-area-inset-top,0px) - 16px);margin-top:calc(env(safe-area-inset-top,0px) + 8px)}
+/* Weiterleiten an (25.12.2026): Liste wie „Neuer Chat“, Senden unten volle Breite – auch bei kurzer Liste am unteren Rand */
+.nc-card.fw-card{display:flex;flex-direction:column}
+.nc-card.fw-card > *{flex:none}
+.nc-card.fw-card > .nc-res{flex:1 0 auto}

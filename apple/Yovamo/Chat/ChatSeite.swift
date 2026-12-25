@@ -476,7 +476,8 @@ struct ChatZeile: View {
         HStack(spacing: 12) {
             ChatBild(chat: chat, ich: modell.ich, personen: modell.personen, groesse: 54)
                 .overlay(alignment: .bottomTrailing) {
-                    if !chat.gruppe, Online.shared.istOnline(chat.partner(ich: modell.ich)) {
+                    if !chat.gruppe, modell.personen.personen[chat.partner(ich: modell.ich)]?.geloescht != true,
+                       Online.shared.istOnline(chat.partner(ich: modell.ich)) {
                         Circle().fill(Color.green.opacity(0.85)).frame(width: 13, height: 13)
                             .overlay(Circle().stroke(Color(uiColor: .systemBackground), lineWidth: 2))
                             .accessibilityLabel("online")
@@ -553,8 +554,20 @@ struct ChatZeile: View {
 struct KreisStil: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
+            .contentShape(.rect)
             .opacity(configuration.isPressed ? 0.6 : 1)
             .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
+    }
+}
+
+/// Wie `.plain`, aber die ganze Fläche ist antippbar. Bei `.plain` zählt nur das Gezeichnete: ein Tipp genau in die Mitte von ‹ oder ⌄
+/// (dort ist der Pfeil leer) tat nichts, obwohl der Knopf 44 pt groß ist (docs/FALLEN.md 4; Nachtprüfung 25.12.2026)
+struct FlaechenStil: ButtonStyle {
+    @Environment(\.isEnabled) private var aktiv
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .contentShape(.rect)
+            .opacity(!aktiv ? 0.4 : (configuration.isPressed ? 0.6 : 1))
     }
 }
 

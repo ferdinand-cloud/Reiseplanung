@@ -287,7 +287,7 @@ struct GespraechAnsicht: View {
                     .padding(.horizontal, 14)
                     .padding(.vertical, 8)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(FlaechenStil())
                 .glassEffect(.regular, in: .capsule)
                 .padding(.horizontal, 12)
             }
@@ -317,11 +317,14 @@ struct GespraechAnsicht: View {
             }
         }
         .environment(\.chatAussehen, e.aussehen ?? ChatAussehen())
+        .chatFarben(e.aussehen ?? ChatAussehen())
+        .toolbarColorScheme((e.aussehen?.schemaDunkel).map { $0 ? .dark : .light }, for: .navigationBar)
         // immer dieselbe Schließung weitergeben (neue Schließung je Neuzeichnen = jede Blase gilt als geändert)
         .environment(\.nachrichtHalten, haltenWeiche.tun)
         .fullScreenCover(item: $gehalten) { h in
             haltenEbene(h, chat: c)
                 .environment(\.chatAussehen, e.aussehen ?? ChatAussehen())
+                .chatFarben(e.aussehen ?? ChatAussehen())
                 .presentationBackground(.clear)
         }
         .onChange(of: gehalten == nil) { _, zu in if zu { haltenEnde = Date() } }
@@ -786,7 +789,7 @@ struct GespraechAnsicht: View {
     /// „erst wenn der Chat nicht mehr scrollt“). SwiftUI bevorzugt die Fingerbewegung vor `scrollTo` und verwirft es still,
     /// solange der Verlauf rollt (Apple DTS im Entwicklerforum, Thread 838588: erst bei `.idle` ausführen). Darum wie
     /// „Nach unten“: Schwung über die UIScrollView anhalten (`stopScrollingAndZooming`, nur bei `isTracking` nicht – dann
-    /// hält der Finger den Verlauf), auf `.idle` warten (höchstens 0,3 s), dann mittig zeigen.
+    /// hält der Finger den Verlauf), auf `.idle` warten (höchstens 1 s), dann mittig zeigen.
     private func zeigeNachricht(_ id: String) {
         untenAufgabe?.cancel()
         untenGleiter.stopp()
@@ -797,17 +800,25 @@ struct GespraechAnsicht: View {
         untenAufgabe = Task { @MainActor in
             // Ziel noch nicht im Verlauf (ältere Nachricht aus der Reserve/vom Server, z. B. Suche, fixierte Nachricht): erst nachladen
             guard await zielLaden(id) else { return }
-            let start = ContinuousClock.now
-            while rollPhase.wert != .idle && ContinuousClock.now - start < .milliseconds(300) {
-                try? await Task.sleep(for: .milliseconds(16))
-                if Task.isCancelled { return }
-            }
+            guard await verlaufRuht() else { return }
             withAnimation(.smooth(duration: 0.35)) { position.scrollTo(id: id, anchor: .center) }
             // LazyVStack schätzt Höhen weit entfernter Zeilen: nach der Bewegung einmal nachsetzen (steht sie schon, tut das nichts)
             try? await Task.sleep(for: .milliseconds(420))
-            if Task.isCancelled || rollPhase.wert != .idle { return }
+            // Auf einem langsamen Gerät rollt der Verlauf hier noch: abwarten statt aufgeben. (OFFEN: unter iOS 26
+            // bleibt sie trotzdem am unteren Rand stehen, FEHLERPROTOKOLL 25.12.2026.) Greift der Finger ein, gilt der Finger.
+            guard !Task.isCancelled, await verlaufRuht() else { return }
             withAnimation(.smooth(duration: 0.2)) { position.scrollTo(id: id, anchor: .center) }
         }
+    }
+
+    /// Wartet, bis der Verlauf steht (höchstens 1 s; meist sofort). false = abgebrochen oder der Finger hält den Verlauf
+    private func verlaufRuht() async -> Bool {
+        let start = ContinuousClock.now
+        while rollPhase.wert != .idle && ContinuousClock.now - start < .seconds(1) {
+            try? await Task.sleep(for: .milliseconds(16))
+            if Task.isCancelled || rollFlaeche.scroll?.isTracking == true { return false }
+        }
+        return !Task.isCancelled
     }
 
     /// Ersatz, falls die UIScrollView nicht gefunden wurde: Bewegung Bild für Bild (Stand 19.12.2026 nachmittags,
@@ -1043,7 +1054,7 @@ struct GespraechAnsicht: View {
                                     .frame(width: 44, height: 64)
                                     .akzentWahl(hd, sonst: Farbe.feld, in: .rect(cornerRadius: 12))
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(FlaechenStil())
                             .disabled(fotosLaden)
                             .accessibilityLabel(hd ? "HD an" : "HD aus")
                             // Einmalansicht wie WhatsApp (25.12.2026): nur bei genau einem Foto
@@ -1064,7 +1075,7 @@ struct GespraechAnsicht: View {
                                     .frame(width: 44, height: 64)
                                     .akzentWahl(ortMitsenden, sonst: Farbe.feld, in: .rect(cornerRadius: 12))
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(FlaechenStil())
                                 .sensoryFeedback(.selection, trigger: ortMitsenden)
                                 .accessibilityLabel(ortMitsenden ? "Ort wird mitgesendet" : "Ort wird nicht mitgesendet")
                                 .accessibilityHint("Aufnahmeort des Fotos mitschicken, damit es auf der Karte gezeigt werden kann")
@@ -1310,7 +1321,7 @@ struct GespraechAnsicht: View {
                     .frame(width: 42, height: 42)
                     .glassEffect(.regular.interactive(), in: .circle)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(FlaechenStil())
             .accessibilityLabel("Sprachnachricht verwerfen")
             HStack(spacing: 8) {
                 Circle().fill(Farbe.loeschen).frame(width: 9, height: 9)
@@ -1335,7 +1346,7 @@ struct GespraechAnsicht: View {
                     .frame(width: 42, height: 42)
                     .akzentFlaeche(.circle)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(FlaechenStil())
             .accessibilityLabel("Sprachnachricht senden")
         }
     }
@@ -1396,7 +1407,8 @@ struct GespraechAnsicht: View {
                             Text((c.istReisechat ? "Reisechat · " : "") + "\(c.mitglieder.count) Mitglieder")
                                 .font(.caption2)
                                 .foregroundStyle(Farbe.leise)
-                        } else if !Online.shared.text(c.partner(ich: modell.ich)).isEmpty {
+                        } else if modell.personen.personen[c.partner(ich: modell.ich)]?.geloescht != true,
+                                  !Online.shared.text(c.partner(ich: modell.ich)).isEmpty {
                             let t = Online.shared.text(c.partner(ich: modell.ich))
                             Text(t)
                                 .font(.caption2)
@@ -1736,7 +1748,7 @@ struct EingabeZeile: View {
                     .frame(width: 42, height: 42)
                     .glassEffect(.regular.interactive(), in: .circle)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(FlaechenStil())
             .disabled(sendet)
             .accessibilityLabel("Anhängen")
             TextField(einmal ? "Einmalansicht – ohne Bildunterschrift" : hatFotos ? "Bildunterschrift" : "Nachricht",
@@ -1756,7 +1768,7 @@ struct EingabeZeile: View {
                         .frame(width: 42, height: 42)
                         .glassEffect(.regular.interactive(), in: .circle)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(FlaechenStil())
                 .accessibilityLabel("Sprachnachricht aufnehmen")
             } else {
                 Button(action: senden) {
@@ -1766,7 +1778,7 @@ struct EingabeZeile: View {
                         .frame(width: 42, height: 42)
                         .akzentFlaeche(.circle)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(FlaechenStil())
                 .accessibilityLabel("Senden")
                 .disabled(sendet)
                 .transition(.scale(scale: 0.6).combined(with: .opacity))

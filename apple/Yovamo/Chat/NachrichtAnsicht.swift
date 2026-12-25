@@ -74,7 +74,7 @@ struct NachrichtZeile: View, Equatable {
                         .frame(width: 34, height: 34)
                         .glassEffect(.regular.interactive(), in: .circle)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(FlaechenStil())
                 .accessibilityLabel("Foto weiterleiten")
                 .offset(x: eigen ? -46 : 46)
             }
@@ -906,7 +906,7 @@ struct DokumentKarte: View {
                 }
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(FlaechenStil())
     }
 }
 

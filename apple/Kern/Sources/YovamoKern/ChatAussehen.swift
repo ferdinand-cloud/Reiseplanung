@@ -41,6 +41,9 @@ public struct ChatAussehen: Sendable, Hashable {
     }
 
     public var hintergrund: Farbe { Self.finde(Self.hintergruende, bg) }
+    /// Hell oder dunkel richtet sich nach dem gewählten Hintergrund, nicht nach dem Dunkelmodus des iPhones
+    /// (sonst weiße Schrift auf hellem Grund, wie Web v1242); nil = Standard-Hintergrund, es gilt das iPhone.
+    public var schemaDunkel: Bool? { bg.isEmpty ? nil : hintergrund.dunkel }
     public var blase: Farbe { Self.finde(Self.blasen, me) }
 
     public static func finde(_ L: [Farbe], _ k: String) -> Farbe { L.first { $0.k == k } ?? L[0] }

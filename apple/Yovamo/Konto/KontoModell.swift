@@ -49,7 +49,10 @@ final class KontoModell {
         guard !Beispielschutz.an else { return }   // Beispielreise (Rundgang): das echte Konto bleibt angemeldet
         MitteilungenModell.shared.stoppen()
         // erst die Push-Kennung dieses Geräts entfernen (braucht noch die Anmeldung), dann abmelden (Profil/PushGeraet.swift)
-        PushGeraet.shared.abmelden { try? Auth.auth().signOut() }
+        PushGeraet.shared.abmelden {
+            PushAufraeumen.abgemeldet()   // Zahl am Symbol und Mitteilungen des alten Kontos weg
+            try? Auth.auth().signOut()
+        }
     }
 
     /// Verständliche deutsche Meldungen statt Firebase-Codes

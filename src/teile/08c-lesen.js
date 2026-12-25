@@ -107,10 +107,16 @@ function rdOthersWatch(cid, force){
   });
 }
 function rdMembersChanged(){ var c = chOpen && CH.byId[chOpen]; if(!c || RDO.cid!==chOpen) return; if((c.members || []).join()!==RDO.ms) rdOthersWatch(chOpen, true); }
+/* Mitglieder zum Zeitpunkt einer Nachricht: wer später dazukam, zählt für ältere Nachrichten nicht mit – sonst wurden blaue Haken wieder grau
+   (Ferdinand 25.12.2026). Beitritt: jn.{uid} am Chat-Dokument, für früher Hinzugefügte die Systemzeile „hat … hinzugefügt“ im geladenen Verlauf. */
+function chJn(us){ var o = {}, t = Date.now(); us.forEach(function(u){ o[u] = t; }); return o; }
+function rdDamals(c, at){ var ms = c.members || []; if(!c.grp) return ms; var jn = Object.assign({}, c.jn || {});
+  if(c.id===chOpen) chMsgs.forEach(function(m){ if(m.sys && m.sys.k==="add") (m.sys.u || []).forEach(function(u){ jn[u] = Math.max(jn[u] || 0, m.at || 0); }); });
+  return ms.filter(function(u){ return !(jn[u] > at); }); }
 // Zustand einer eigenen Nachricht: 1 gesendet, 2 zugestellt, 3 gelesen (alle anderen)
 function rdState(m){
   var me = acct.user && acct.user.uid, c = CH.byId[chOpen]; if(!c || !m || m.from!==me) return 0; var at = m.at || 0;
-  var us = (c.members || []).filter(function(u){ return u!==me; }); if(!us.length) return 1;
+  var us = rdDamals(c, at).filter(function(u){ return u!==me; }); if(!us.length) return 1;
   var dl = c.dl || {}, rd = rdOn() && RDO.cid===chOpen ? RDO.r : {};
   if(us.every(function(u){ return (rd[u] || 0) >= at; })) return 3;
   if(us.every(function(u){ return (rd[u] || 0) >= at || (dl[u] || 0) >= at; })) return 2;
@@ -137,7 +143,7 @@ function rdInfoOpen(id){
 }
 function rdInfoHTML(id){
   var m = chMsgById(id), c = CH.byId[chOpen], me = acct.user && acct.user.uid; if(!m || !c || !me) return ""; var at = m.at || 0;
-  var us = (c.members || []).filter(function(u){ return u!==me; }), dl = c.dl || {}, dlh = c.dlh || {}, on = rdOn() && RDO.cid===chOpen, rd = on ? RDO.r : {}, rh = on ? RDO.h : {};
+  var us = rdDamals(c, at).filter(function(u){ return u!==me; }), dl = c.dl || {}, dlh = c.dlh || {}, on = rdOn() && RDO.cid===chOpen, rd = on ? RDO.r : {}, rh = on ? RDO.h : {};
   var gel = us.filter(function(u){ return (rd[u] || 0) >= at; }), zu = us.filter(function(u){ return gel.indexOf(u) < 0 && (dl[u] || 0) >= at; }), aus = us.filter(function(u){ return gel.indexOf(u) < 0 && zu.indexOf(u) < 0; });
   // nach Zeit, Unbekannte hinten
   var ord = function(L, zt){ return L.map(function(u, i){ return {u:u, t:zt(u), i:i}; }).sort(function(a, b){ return a.t && b.t ? (a.t - b.t || a.i - b.i) : a.t ? -1 : b.t ? 1 : a.i - b.i; }); };

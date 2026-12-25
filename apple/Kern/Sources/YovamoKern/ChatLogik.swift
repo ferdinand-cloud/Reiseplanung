@@ -95,8 +95,17 @@ public enum ChatLogik {
         if l.von == ich { wer = "Du: " }
         else if chat.gruppe, !l.von.isEmpty, !l.text.isEmpty || !l.ort.isEmpty { wer = name(l.von) + ": " }
         if !l.text.isEmpty { return Vorschau(wer: wer, text: l.text, symbol: nil) }
-        if !l.ort.isEmpty { return Vorschau(wer: wer, text: l.ort, symbol: l.foto ? "camera" : "mappin") }
+        if !l.ort.isEmpty { return Vorschau(wer: wer, text: l.ort, symbol: l.foto ? "camera" : symbol(l.ort)) }
         return Vorschau(wer: "", text: "", symbol: nil)
+    }
+
+    /// Symbol zur letzten Nachricht ohne Text (Web `chLastIc`): vorher stand auch bei Kontakt, PDF, Reise und Tag die Ortsnadel
+    static func symbol(_ ort: String) -> String {
+        if ort.hasPrefix("PDF · ") { return "doc" }
+        if ort.hasPrefix("Kontakt · ") { return "person.crop.circle" }
+        if ort.hasPrefix("Reise · ") { return "suitcase" }
+        if ort.hasPrefix("Tag ") || ort.hasPrefix("Gruppe · "), ort.contains(" · ") { return "calendar" }
+        return "mappin"
     }
 
     /// Zeit in der Übersicht/unter Nachrichten (`chTime`): heute „14:05“, gestern „Gestern“, sonst „3. Dez.“; lang mit Uhrzeit

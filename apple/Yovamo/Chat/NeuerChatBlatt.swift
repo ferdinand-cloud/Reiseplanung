@@ -218,7 +218,7 @@ private struct MitgliederHinzufuegen: View {
                                             Text(modell.name(u)).font(.caption2).lineLimit(1).frame(width: 56)
                                         }
                                     }
-                                    .buttonStyle(.plain)
+                                    .buttonStyle(FlaechenStil())
                                     .id(u)
                                     .accessibilityLabel("\(modell.name(u)) entfernen")
                                 }

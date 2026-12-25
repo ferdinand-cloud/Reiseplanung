@@ -224,7 +224,7 @@ struct NachUntenKnopf: View {
                 .foregroundStyle(Farbe.text)
                 .frame(width: 44, height: 44)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(FlaechenStil())
         .glassEffect(.regular.interactive(), in: .circle)
         .overlay(alignment: .topTrailing) {
             if neue > 0 {
