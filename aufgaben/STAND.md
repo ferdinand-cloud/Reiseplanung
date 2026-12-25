@@ -8,7 +8,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Repo privat stellen und Mac als Prüfrechner](wartet-auf-dich/2026-12-17-repo-privat-mac-runner.md) – Gesamtplan (Strato entschieden 17.12.) – offen: ÖPNV/Transitous, Freigabe-Weg, Madrid/Chicago · Vorschläge in Projektdatei repo-privat/gesamtplan-2026-12-17.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2UcBiCM9xSu2YEUBwPb6Bi))
 - [Codequalität und Leistung analysieren](wartet-auf-dich/2026-12-19-code-analyse.md) – welche Funde zuerst angegangen werden (Vorschlag Paket 1 „Schnell und billig“) · Vorschläge in docs/analyse-2026-12-19/0-gesamtbericht.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFT6ZuJYVTKvYfo753C5qVV8))
 
-## Zu testen am iPhone (153)
+## Zu testen am iPhone (154)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
@@ -159,19 +159,19 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Neueste Nachricht bei offener Tastatur zeigen](zu-testen/2026-12-25-chat-tastatur-neueste.md) – vorsorgliche Verbesserung, Fehler im Simulator nicht nachgestellt (12 Fälle). iPhone-App: Chat öffnen, ins Nachrichtenfeld tippen – steht die neueste Nachricht direkt über dem Feld? Wenn nicht: Lage merken (ungelesene/„Neue Nachrichten“, aus Mitteilung, schon unten) + Bildschirmfoto · main 0c205c673
 - [Fotos zur Einmalansicht im Chat](zu-testen/2026-12-25-einmalansicht-fotos.md) – Chat › Plus › ein Foto wählen › „1“ im Feld an › senden; beim Empfänger Blase „Foto“, Antippen öffnet einmal, Bildschirmfoto bleibt schwarz, danach „Geöffnet“ · v1225 / iPhone b9f82a0
 - [Eigener Mitteilungston: Esel „I-A“ (iPhone-App)](zu-testen/2026-12-25-esel-ton.md) – Einstellungen › Mitteilungen › Ton: Esel (Standard), Wal, Drache, Biber, iPhone-Standard, Antippen spielt; Chat-Info › Mitteilungston setzt eigenen Ton je Chat; Push bei geschlossener App klingt danach · TestFlight 1004
-- [Messenger über Nacht prüfen und verbessern](zu-testen/2026-12-25-messenger-nachtpruefung.md) – Messenger auf dem iPhone, erst das Neue, dann zehn Schritte, die nur ein echtes Gerät zeigt · Web v1249, iPhone-App nach Neu-Holen in Xcode
+- [Knöpfe auf ganzer Fläche antippbar machen](zu-testen/2026-12-25-knoepfe-antippbar.md) – Knöpfe reagieren auf der ganzen Fläche, auch neben dem Symbol · iPhone-App nach Neu-Holen in Xcode
+- [Messenger über Nacht prüfen und verbessern](zu-testen/2026-12-25-messenger-nachtpruefung.md) – Messenger auf dem iPhone, erst das Neue, dann zehn Schritte, die nur ein echtes Gerät zeigt · Web v1249, iPhone-App aus TestFlight (nächster Build nach 1001)
 - [Nachrichteninfo beim Linksziehen in Zweier-Chats](zu-testen/2026-12-25-nachrichteninfo-linksziehen.md) – Im Zweier-Chat eigene Nachricht nach links ziehen öffnet die Nachrichteninfo (wie in Gruppen), Web und iPhone-App · v1222
 - [Push-Mitteilungen wie WhatsApp (iPhone)](zu-testen/2026-12-25-push-wie-whatsapp.md) – Chat-Mitteilung bekommen, App normal öffnen und den Chat lesen → Mitteilung ist aus der Mitteilungszentrale weg, Mitteilungen anderer ungelesener Chats bleiben; Zahl am App-Symbol = ungelesene Chats; Mitteilung lange drücken › Antworten › Senden kommt im Chat an, ohne dass die App aufgeht · nächster TestFlight-Build
 - [Tipp-Anzeige mit drei Punkten im Chat](zu-testen/2026-12-25-tipp-anzeige.md) – iPhone-App – schreibt jemand im Chat, steht unten eine Blase mit drei hüpfenden Punkten (Web hatte sie schon) · iPhone-App nach Neu-Holen in Xcode
 
-## In Arbeit (6)
+## In Arbeit (5)
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
 - [iPhone-App auf dem Mac bauen und prüfen](in-arbeit/2026-12-13-mac-bauen-pruefen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVW2DNBzX3sB3UjQH5BpQPa))
 - [Native iPhone-App aufbauen](in-arbeit/2026-12-13-native-iphone-app.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF989DzAEc1ZsqAXmiKKZXvd))
 - [Chat-Scrollen flüssig mit 120 Hz (iPhone-App)](in-arbeit/2026-12-20-chat-scrollen-120hz.md) – entschieden: 20.12.2026 – erst messen (Instruments am Mac), dann gezielt beheben · Thread: Chat-Scrollen flüssig mit 120 Hz
 - [Automatische Titelbilder für Reisen ohne Foto](in-arbeit/2026-12-21-automatische-titelbilder.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFF1gQTvMGKkCmkr9xt6za1s)
-- [Knöpfe auf ganzer Fläche antippbar machen](in-arbeit/2026-12-25-knoepfe-antippbar.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFYAupqr7y77T7KKANd5WrWq)
 
 ## Als Nächstes (0, in dieser Reihenfolge)
 
