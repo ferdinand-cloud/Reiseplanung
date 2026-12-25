@@ -1,6 +1,6 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1221** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1222** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
 ## Wartet auf deine Entscheidung (3)
 
@@ -158,7 +158,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Neuen Rundgang in der iPhone-App bauen](zu-testen/2026-12-24-rundgang-iphone-bauen.md) – iPhone-App › Profil › Einstellungen › Hilfe und Info › „Was kann Yovamo?“: Karten antippen und wischen, einen der drei Wege wählen, „Selbst ausprobieren“ und zurück, am Ende „Beispielreise weiter ansehen“; danach muss die eigene Reise unverändert da sein. Abgemeldet: „Was ist Yovamo?“ im Anmeldefenster · iPhone-App, Zweig iphone/app-rundgang
 - [Push-Mitteilungen wie WhatsApp (iPhone)](zu-testen/2026-12-25-push-wie-whatsapp.md) – Chat-Mitteilung bekommen, App normal öffnen und den Chat lesen → Mitteilung ist aus der Mitteilungszentrale weg, Mitteilungen anderer ungelesener Chats bleiben; Zahl am App-Symbol = ungelesene Chats; Mitteilung lange drücken › Antworten › Senden kommt im Chat an, ohne dass die App aufgeht · nächster TestFlight-Build
 
-## In Arbeit (7)
+## In Arbeit (8)
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
 - [iPhone-App auf dem Mac bauen und prüfen](in-arbeit/2026-12-13-mac-bauen-pruefen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVW2DNBzX3sB3UjQH5BpQPa))
@@ -166,6 +166,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Chat-Scrollen flüssig mit 120 Hz (iPhone-App)](in-arbeit/2026-12-20-chat-scrollen-120hz.md) – entschieden: 20.12.2026 – erst messen (Instruments am Mac), dann gezielt beheben · Thread: Chat-Scrollen flüssig mit 120 Hz
 - [Automatische Titelbilder für Reisen ohne Foto](in-arbeit/2026-12-21-automatische-titelbilder.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFF1gQTvMGKkCmkr9xt6za1s)
 - [Eigener Mitteilungston: Esel „I-A“ (iPhone-App)](in-arbeit/2026-12-25-esel-ton.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFRHjhUTzaaQRqbmCkMzJCoK))
+- [Nachrichteninfo beim Linksziehen in Zweier-Chats](in-arbeit/2026-12-25-nachrichteninfo-linksziehen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?overviewTab=parasol&parasolOver=cmsg_01GME3cZcV3f7wrHLAnvkHqF35PfAMk37MkUVH1XDcUFkj))
 - [Tipp-Anzeige mit drei Punkten im Chat](in-arbeit/2026-12-25-tipp-anzeige.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?overviewTab=parasol&parasolOver=cmsg_01GME3cZcV3f7wrHLAnvkHqFMP7QvFTBSTWKT9khWZ9Uj9))
 
 ## Als Nächstes (0, in dieser Reihenfolge)
