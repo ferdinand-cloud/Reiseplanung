@@ -1,5 +1,4 @@
 import SwiftUI
-import FirebaseAuth
 import FirebaseFirestore
 import YovamoKern
 
@@ -93,7 +92,7 @@ struct EinladenBlatt: View {
 
     var body: some View {
         let treffer = rollen.einladenTreffer(freundeModell.kreis, suche: suche, ohne: gewaehltMails) { ProfilLader.shared.name($0) }
-        let adresse = rollen.einladenAdresse(suche, kreis: freundeModell.kreis, meineMail: Auth.auth().currentUser?.email)
+        let adresse = rollen.einladenAdresse(suche, kreis: freundeModell.kreis, meineMail: AngemeldetesKonto.mail)
         let alle = rollen.einladbareFreunde(freundeModell.kreis)
         VStack(spacing: 0) {
             BereichKopf(titel: nachgetragen ? "Wer war dabei?" : "Einladen")

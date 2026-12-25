@@ -403,7 +403,7 @@ struct StoryErstellen: View {
     // MARK: Laden
 
     private func dauerLaden() async {
-        guard UserDefaults.standard.object(forKey: "rp-stdur-\(ich)") == nil,
+        guard FirebaseStart.an, UserDefaults.standard.object(forKey: "rp-stdur-\(ich)") == nil,
               let d = try? await Firestore.firestore().collection("users").document(ich).collection("cfg").document("story").getDocument(),
               let h = (d.data()?["dur"] as? NSNumber)?.intValue else { return }
         UserDefaults.standard.set(h == 24 ? 24 : 48, forKey: "rp-stdur-\(ich)")
