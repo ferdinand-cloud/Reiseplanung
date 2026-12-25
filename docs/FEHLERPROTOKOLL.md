@@ -6,21 +6,19 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
-<<<<<<< HEAD
 ## 25.12.2026 · iPhone: per @Sticker markierte Person fehlt in „Personen markieren“
 
 **Meldung:** Ferdinand 25.12. (Build 1005): „Wenn man bei einer Story jemand auf dem Foto markiert ist die Person nicht in dem Menü markiert“.
 **Ursache (aus dem Code):** `StorySticker.person` enthielt nur den Namen und wurde als Text ins Bild gerechnet. Die Markierten (`tg`, `tagIn`) kamen allein aus der Menü-Auswahl. Die Person bekam deshalb auch keine Mitteilung, kein Foto unter „Mit mir“ und sah die Story nur, wenn sie ohnehin zum Kreis gehörte.
 **Lösung:** Der Sticker trägt die Kennung; Markierte = Sticker + Menü-Auswahl, jede Person einmal (`StoryMarkierung` im Kern). Sticker gelöscht = nicht mehr markiert, außer zusätzlich im Menü gewählt. Im Menü abgewählt = Sticker weg, Bild neu gerechnet (`StoryBearbeiten.rechnen`), wie Instagram: Sticker = Markierung. Schon geteilte Stories bleiben unverändert.
 **Commit/Version:** Zweig `iphone/story-markierung`. **Test:** Kern `StoryMarkierungTests`, `StoryMarkierungBildTests`, Oberflächentest `testNeueStoryPersonStickerImMenue`.
-=======
+
 ## 25.12.2026 · Story nach „Teilen“ nicht zu sehen, dadurch doppelt hochgeladen (Teil Web)
 
 **Meldung:** Ferdinand 25.12. (iPhone-App, Build 1005): „Beim Drücken auf Story teilen erscheint dann nicht die Story nach dem Laden. Und man weiß nicht, ob die Story jetzt hochgeladen wurde oder nicht. Deswegen habe ich gerade eine doppelt hochgeladen.“
 **Ursache (aus dem Code, Web mitgeprüft):** Im Web drehte zwar der Ring am eigenen Kreis, der Text blieb aber „Deine Story“. Jeder Versuch bekam eine neue Kennung, und `batch.commit()` wartet ohne Netz still und schreibt später trotzdem: Ein zweiter Versuch nach einem Funkloch ergab eine zweite Story. Fehler standen nur kurz als Meldung da. Die iPhone-App hat dieselbe Schwäche und zusätzlich gar keine Erfolgsanzeige (eigener Eintrag auf Zweig `iphone/story-teilen`).
 **Lösung (Web):** Kennung je Entwurf fest (`stSid`), Schreiben in einer Transaktion, die eine schon angekommene Story erkennt; ohne Netz sofort ein Fehler statt stillem Warten, nach 60 s ohne Ergebnis ebenso. Am Kreis steht „Wird geteilt“, bei Fehler kommt der Entwurf mit Grund und „Erneut versuchen“ zurück; während des Teilens lässt sich keine neue Story beginnen. Markierte werden danach je Person einzeln eingetragen (Regel-Grenze 20 Zugriffe). Grenze: Ein Neuladen der Seite während des Teilens verliert im Web den Entwurf.
 **Commit/Version:** v1255. **Test:** „Neue Story teilen: Leiste zeigt „Wird geteilt“ …“. Schon doppelt geteilte Stories bleiben unangetastet.
->>>>>>> 52bd3b82722c293e61c7a11fbb179e0cb423ede2
 
 ## 25.12.2026 · Web: im Menü abgewählte Person blieb als @Sticker auf dem Story-Foto
 
