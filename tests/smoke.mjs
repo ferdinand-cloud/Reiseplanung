@@ -12038,6 +12038,32 @@ await test("Messenger-Prüfung (25.12.2026): Reaktion in der Fotoansicht bleibt 
   await rp(`closeChPage(); true`);
 });
 
+await test("Messenger-Prüfung (25.12.2026): offener Chat gilt nur bei sichtbarer App als gelesen (beim Zurückkommen nachgeholt); Chat-Liste meldet sich nach einem Lesefehler neu an, ohne leer zu werden", async () => {
+  await seed();
+  await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-60000}]; ${CHMOCK} openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`document.querySelectorAll("#chMsgs .ch-msg").length===1`), null, {timeout:4000});
+  const sicht = v => page.evaluate(v => { Object.defineProperty(document, "visibilityState", {configurable:true, get:() => v}); document.dispatchEvent(new Event("visibilitychange")); }, v);
+  try {
+    await sicht("hidden");
+    await rp(`(function(){ var t = Date.now() + 5000; CH.byId.u1_u_me.last = {t:"Neu", from:"u1", at:t}; __M.push({id:"m2", from:"u1", t:"Neu", at:t}); __snap(); })(); true`); await page.waitForTimeout(200);
+    ok(await rp(`chUnread(CH.byId.u1_u_me)`), "Nachricht gilt als gelesen, obwohl die App nicht zu sehen ist");
+    await sicht("visible");
+    ok(!await rp(`chUnread(CH.byId.u1_u_me)`), "beim Zurückkommen nicht als gelesen markiert");
+  } finally { await page.evaluate(() => { delete document.visibilityState; }); }
+  // eigene Lesezeiten nicht holbar (kein Netz): nur r schreiben, ohne die bisherige Liste h zu überschreiben
+  const m = await rp(`(function(){ var db0 = fbDb, L = []; delete RDH.x1; var ref = {get:function(){ return Promise.reject({code:"unavailable"}); }, set:function(d, o){ L.push([Object.keys(d).join(), !!(o && o.merge)].join()); return Promise.resolve(); }};
+    fbDb = {collection:function(){ return {doc:function(){ return {collection:function(){ return {doc:function(){ return ref; }}; }}; }}; }}; rdShare("x1", 5, true); fbDb = db0; return new Promise(function(r){ setTimeout(function(){ r(L.join(";")); }, 50); }); })()`);
+  ok(m==="r,true", "Lesezeiten ohne Netz überschrieben: "+m);
+  // Lesefehler der Chat-Liste: neue Anmeldung nach Pause, bis dahin und danach bleibt die Liste stehen
+  const r = await rp(`(function(){ var db0 = fbDb, st0 = window.setTimeout, n = 0, fail = null, warte = []; FBNEU = {};
+    var q = {where:function(){ return q; }, onSnapshot:function(a, b){ n++; fail = b; return function(){}; }}; fbDb = {collection:function(k){ return k==="chats" ? q : db0.collection(k); }};
+    chWatch(true); var a = n; window.setTimeout = function(f, ms){ warte.push([f, ms]); return 0; };
+    try { fail({code:"unavailable"}); } finally { window.setTimeout = st0; }
+    var w = warte.filter(function(x){ return x[1]===15000; }); if(w[0]) w[0][0](); var o = [a, w.length, n, CH.list.length, CH.got].join(); fbDb = db0; chUn = null; FBNEU = {}; return o; })()`);
+  ok(r==="1,1,2,1,true", "Neu anmelden nach Fehler: "+r);
+  await rp(`closeChPage(); true`);
+});
+
 await test("Messenger-Prüfung (25.12.2026): Senden sperrt bei schlechtem Netz nicht; Fotos und Sprachnachricht bleiben bei Fehler mit rotem ! stehen und gehen erneut raus, Zeitstempel erst beim Schreiben", async () => {
   await seed();
   await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-600000}]; ${CHMOCK} openChPage("u1_u_me"); true`);

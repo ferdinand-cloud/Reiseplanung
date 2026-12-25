@@ -34,7 +34,7 @@ function rdmeWatch(){
   try { rdmeUn = fbDb.collection("chread").doc(me).onSnapshot(function(d){
     RDME_OK = true; var m = (d.exists && d.data().m) || {}; Object.keys(m).forEach(function(k){ if((m[k]||0) > (RDME[k]||0)){ if(RDME_GOT) bdgLog("S", k.slice(0, 6)+" "+(d.metadata && d.metadata.hasPendingWrites ? "lokal" : "server")); RDME[k] = m[k]; } }); RDME_GOT = true;
     if(typeof chBadge==="function") chBadge(); if(chPage && !chOpen) renderCh(); rdMigrate();
-  }, function(){ RDME_GOT = true; }); } catch(e){ return; }
+  }, function(){ RDME_GOT = true; rdmeUn = null; fbNeu("chread", rdmeWatch); }); } catch(e){ return; }
   if(typeof rdmeUn!=="function"){ rdmeUn = null; return; }
   frUnsub.push(function(){ if(rdmeUn){ rdmeUn(); rdmeUn = null; } RDME = {}; RDME_GOT = false; RDME_OK = false; DLW = {}; rdOthersWatch(null); });
 }
@@ -66,7 +66,7 @@ function rdLesezeit(at, u, h, r){ var t = rdZeit(at, h), k = function(x){ if(x >
   for(var i = 0; i < chMsgs.length; i++){ var m = chMsgs[i]; if(m && m.from===u && !m.sys && (m.at || 0) > at){ k(m.at); break; } }
   if(r > 0) k(r); return t; }
 function rdShare(cid, at, neu){ var me = acct.user && acct.user.uid; if(!me || !fbDb) return;
-  var ref = fbDb.collection("chats").doc(cid).collection("rd").doc(me), nurR = function(){ rdTry(function(){ return ref.set({r:at}); }); };
+  var ref = fbDb.collection("chats").doc(cid).collection("rd").doc(me), nurR = function(){ rdTry(function(){ return ref.set({r:at}, {merge:true}); }); };   // merge: ohne Netz lässt sich h nicht holen, die bisherigen Lesezeiten dürfen dabei nicht verloren gehen (25.12.2026)
   if(RDH_NO || typeof ref.get!=="function"){ nurR(); return; }
   var go = function(){ if(neu) RDH[cid] = rdZeiten(RDH[cid], at, RDH_MAX);
     rdTry(function(){ return ref.set({r:at, h:RDH[cid]}).catch(function(e){ if(e && e.code==="permission-denied"){ RDH_NO = true; return ref.set({r:at}); } }); });
