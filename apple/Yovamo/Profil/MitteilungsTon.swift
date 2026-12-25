@@ -7,12 +7,15 @@ import AudioToolbox
 // Server setzt aps.sound je Gerät (functions/lib/apns-logik.js › TOENE, Feld push/{uid}/ios/{kennung}.ton, Regeln (28)).
 // Standard ist der Esel „I-A“ (Ferdinand 24.12.2026: „vorausgewählt als Standard“). Herzen kommen weiter ohne Ton.
 // Je Chat: Chat-Info › Mitteilungston (ChatTonSeite, chcfg/{uid}/c/{chat}.ton) geht vor dem Ton des Geräts.
-// Wal (25.12.2026): selbst erzeugt; Drache und Biber gefielen Ferdinand nicht (25.12. 01:55), neue Varianten folgen (Klangsynthese, tools/toene/synth.py), keine fremden Rechte.
+// Wal, Drache, Biber (Ferdinand 25.12.2026 02:09 per Karte): aus echten CC0-/gemeinfreien Aufnahmen geschnitten,
+// Quellen und Schnitt in tools/toene/QUELLEN.md.
 // Quelle des Esels: Freesound 157763 „A donkey is braying in his enclosure, in south of France“ von Felix Blume, CC0.
 
 nonisolated enum MitteilungsTon: String, CaseIterable, Identifiable {
     case esel
     case wal
+    case drache
+    case biber
     case std
 
     var id: String { rawValue }
@@ -23,6 +26,8 @@ nonisolated enum MitteilungsTon: String, CaseIterable, Identifiable {
         switch self {
         case .esel: "Esel „I-A“"
         case .wal: "Wal"
+        case .drache: "Drache"
+        case .biber: "Biber"
         case .std: "iPhone-Standard"
         }
     }
@@ -30,14 +35,16 @@ nonisolated enum MitteilungsTon: String, CaseIterable, Identifiable {
     var unter: String {
         switch self {
         case .esel: "Standard in Yovamo"
-        case .wal: "Walgesang unter Wasser"
+        case .wal: "Buckelwal-Gesang"
+        case .drache: "Brüllen und Feuerstoß"
+        case .biber: "Nagen und Platsch"
         case .std: "Der übliche Ton des iPhones"
         }
     }
 
     var symbol: String {
         switch self {
-        case .esel, .wal: "music.note"
+        case .esel, .wal, .drache, .biber: "music.note"
         case .std: "bell"
         }
     }
