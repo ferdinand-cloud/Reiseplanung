@@ -2164,6 +2164,15 @@ body.chkb .top{transform:translateY(var(--chtop,0px))}
 .ch-msg.tail:has(>.ch-poll,>.ch-al,>.ch-pl,>.ch-phc){margin-bottom:14px}
 .ch-bub{padding:8px 13px;border-radius:19px;background:var(--fill);color:var(--ink);font:15.5px/1.35 var(--f-body);overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
 .ch-msg.me .ch-bub{background:var(--accent);color:var(--onac,#fff)}
+/* Foto zur Einmalansicht (08r, 25.12.2026): nur Symbol „1“ + Zustand, nie ein Bild */
+.ch-eo{display:flex;align-items:center;gap:10px;min-width:170px;padding:9px 13px;border:0;border-radius:19px;background:var(--fill);color:var(--ink);font:15.5px/1.35 var(--f-body);text-align:left;cursor:pointer}
+.ch-msg.me .ch-eo{background:var(--accent);color:var(--onac,#fff)}
+.ch-eo1{flex:none;display:grid;place-items:center;width:24px;height:24px;border:1.5px solid currentColor;border-radius:50%;font:600 12.5px/1 var(--f-ui,inherit)}
+.ch-eo.vorbei .ch-eo1{border-style:dashed}
+.ch-eo.vorbei .ch-eot{font-style:italic;opacity:.75}
+.ch-eo.auf .ch-eot{font-weight:600}
+.ch-eo .ch-eot{flex:1}
+.ch-eo .ch-tm{margin-left:auto}
 .ch-tm{font-size:11px;color:var(--muted);padding:0 6px}
 .ch-typ .ch-bub{display:flex;gap:4px;align-items:center;padding:12px 14px}
 .ch-typ .ch-bub i{width:7px;height:7px;border-radius:50%;background:var(--muted);opacity:.35;animation:chTyp 1.2s infinite ease-in-out}
@@ -2178,14 +2187,6 @@ body.chkb .top{transform:translateY(var(--chtop,0px))}
 .ch-msg.rsw .ch-bub{-webkit-user-select:none;user-select:none}
 .ch-reic{position:absolute;top:50%;left:-38px;width:30px;height:30px;margin-top:-15px;border-radius:50%;display:grid;place-items:center;background:var(--fill);color:var(--ink);opacity:0;transform:scale(.5);pointer-events:none}
 /* Antworten = alle Nachrichten nach rechts (19.12.2026): das Symbol steht auch bei eigenen links der Blase */
-/* Lesemarke beim Wischen nach links im Zweier-Chat (Ferdinand 19.12.2026): zwei Haken + Uhrzeit, blau gelesen, grau zugestellt.
-   Die Marke sitzt rechts außerhalb des Bilds; eigene Zeilen fahren mit dem Finger nach links (Marke fährt mit), bei fremden fährt nur die Marke. */
-.ch-lz{position:absolute;top:50%;display:inline-flex;align-items:center;gap:3px;white-space:nowrap;font:11.5px/1 var(--f-body);font-variant-numeric:tabular-nums;color:var(--accent);translate:0 -50%;opacity:var(--lzo,0);pointer-events:none}
-.ch-lz b{font-weight:400}
-.ch-lz.z,.ch-lz.z .ch-rd{color:var(--muted)}
-.ch-msgs.lz .ch-msg.me{translate:calc(var(--lz,0px) * -1) 0}
-.ch-msgs.lz .ch-msg:not(.me) > .ch-lz{translate:calc(var(--lz,0px) * -1) -50%}
-.ch-msgs.lzback .ch-msg.me,.ch-msgs.lzback .ch-lz{transition:translate .35s cubic-bezier(.3,1.15,.5,1),opacity .35s}
 .ch-reic svg{width:17px;height:17px}
 .ch-reic.on{background:var(--acglas),var(--accent);color:var(--onac,#fff);transition:background .15s,color .15s}
 .ch-rebar{display:flex;align-items:center;gap:10px;margin:6px 12px 0;padding:7px 8px 7px 12px;border-radius:14px;background:var(--fill);border-left:3px solid var(--accent);min-width:0}

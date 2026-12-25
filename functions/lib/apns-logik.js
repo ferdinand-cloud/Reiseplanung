@@ -4,7 +4,8 @@
    responses from APNs“.
    Datenmodell:
    - push/{uid}/ios/{token} = {env: "dev"|"prod", at, v?, ton?}  (Gerätekennung der iPhone-App, Dokument-ID = Kennung in Hex;
-     ton = gewählter Mitteilungston, fehlt = Esel „I-A“ als Standard, Ferdinand 24.12.2026; Regeln (28))
+     ton = gewählter Mitteilungston, fehlt = Esel „I-A“ als Standard, Ferdinand 24.12.2026; Regeln (28)/(29))
+   - chcfg/{uid}/c/{chat}.ton = eigener Ton für diesen Chat (geht vor dem Gerät, 25.12.2026)
    - srv/apns = {team, kid, p8, kidDev?, p8Dev?, bundle?}    (nur der Server; schreibt die Action aus GitHub-Secrets)
    Die Nutzlast entsteht aus derselben Web-Push-Nachricht (nachricht/artNachricht/reiseNachricht …), damit Web und iPhone
    dasselbe sagen (docs/PUSH-DESIGN.md). */
@@ -18,9 +19,12 @@ export const JWT_ERNEUERN_S = 40 * 60;      // Apple: frühestens nach 20, spät
 /** Mitteilungstöne der iPhone-App: Kennung → Dateiname im App-Bundle (apple/Yovamo/Toene/, Apple: caf/aiff/wav, < 30 s).
     „std“ = iPhone-Standardton. Unbekannt oder fehlend = Esel (Standard seit 24.12.2026, Ferdinand). Fehlt die Datei auf einem
     älteren App-Stand, spielt iOS den Standardton. Neue Töne: hier, in der App (MitteilungsTon) und in den Regeln (28) ergänzen. */
-export const TOENE = { esel: "esel.caf", std: "default" };
+export const TOENE = { esel: "esel.caf", wal: "wal.caf", drache: "drache.caf", biber: "biber.caf", std: "default" };
 export const TON_STANDARD = "esel";
-export function tonVon(d) { const t = d && d.ton; return typeof t === "string" && Object.hasOwn(TOENE, t) ? t : TON_STANDARD; }
+export function gueltigerTon(t) { return typeof t === "string" && Object.hasOwn(TOENE, t); }
+export function tonVon(d) { const t = d && d.ton; return gueltigerTon(t) ? t : TON_STANDARD; }
+/** Ton für eine Mitteilung: eigener Ton des Chats (chcfg/{uid}/c/{chat}.ton, seit 25.12.2026) vor dem Ton des Geräts */
+export function tonFuer(chatTon, geraetTon) { return gueltigerTon(chatTon) ? chatTon : gueltigerTon(geraetTon) ? geraetTon : TON_STANDARD; }
 
 /** Gerätekennung aus Firestore prüfen → {token, env, ton} oder null */
 export function geraet(id, d) {

@@ -32,6 +32,8 @@ test("inhalt (Gestaltung A): Einzelchat, Gruppe „Max in …“, Reisechat, Art
   assert.equal(gi.grp, 1); assert.equal(gi.gname, "Tokio 2027");
   assert.equal(inhalt({ grp: true, trip: "t1", name: "", names: { a: "Max" } }, { from: "a", t: "x" }, "gt1").title, "Max in Reisechat");
   assert.equal(inhalt(c, { from: "a", t: "", vo: { id: "v", d: 14.2 } }, "a_b").body, "Sprachnachricht · 0:14");
+  // Einmal-Foto: nur Text, nie Bild oder Vorschau (25.12.2026)
+  assert.equal(inhalt(c, { from: "a", at: 1, eo: { id: "e1", w: 8, h: 6, st: 1 } }, "a_b").body, "Foto · Einmalansicht");
   assert.equal(inhalt(c, { from: "a", t: "", eta: { n: "MoMA", at: T, mode: "walk", st: "go" } }, "a_b").body, "Unterwegs · MoMA");
   assert.equal(inhalt(c, { from: "a", t: "", eta: { n: "MoMA", at: T, st: "arr" } }, "a_b").body, "Angekommen · MoMA");
   assert.equal(inhalt(c, { from: "a", t: "", photo: { n: "Senso-ji" } }, "a_b").body, "Foto · Senso-ji");

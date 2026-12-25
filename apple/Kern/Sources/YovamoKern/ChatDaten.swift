@@ -192,6 +192,8 @@ public struct ChatEinstellung: Sendable, Hashable {
     public var markiert: Set<String> = []
     /// Chat als Favorit markiert (`fav`, Chat-Filter, seit 19.12.2026) – hängt nur am Chat, nicht an der Person
     public var favorit = false
+    /// Eigener Mitteilungston für diesen Chat (`ton`, seit 25.12.2026), leer = Ton des Geräts
+    public var ton = ""
 
     public init() {}
 
@@ -207,6 +209,7 @@ public struct ChatEinstellung: Sendable, Hashable {
         hintergrundFoto = ChatFeld.text(d["bgph"])
         markiert = Set(ChatFeld.karte(d["star"]).compactMap { ChatFeld.wahr($0.value) ? $0.key : nil })
         favorit = ChatFeld.wahr(d["fav"])
+        ton = ChatFeld.text(d["ton"])
     }
 
     /// Neue Einstellung (chcfg) vor der alten im Chat-Dokument, wie `cfgGet`/`cfgOld`
@@ -241,6 +244,8 @@ public struct ChatNachricht: Identifiable, Sendable, Hashable {
     public let reise: GeteilteReise?
     public let kontakt: GeteilterKontakt?
     public let dokument: ChatDokument?
+    /// Foto zur Einmalansicht (`eo`, 25.12.2026, ChatEinmal.swift)
+    public let einmal: EinmalFoto?
     public let system: SystemNachricht?
     public let antwortAuf: Zitat?
     public let story: StoryAntwort?
@@ -278,6 +283,7 @@ public struct ChatNachricht: Identifiable, Sendable, Hashable {
         reise = GeteilteReise(d["trip"])
         kontakt = GeteilterKontakt(d["ct"])
         dokument = ChatDokument(d["doc"])
+        einmal = EinmalFoto(d["eo"], geoeffnet: d["ev"])
         system = SystemNachricht(d["sys"])
         antwortAuf = Zitat(d["re"])
         story = StoryAntwort(d["sr"])
@@ -292,6 +298,7 @@ public struct ChatNachricht: Identifiable, Sendable, Hashable {
     public var kurztext: String {
         if geloescht { return "Nachricht gelöscht" }
         if !text.isEmpty { return text }
+        if einmal != nil { return EinmalFoto.kurztext }
         if !album.isEmpty { return album.count == 1 ? "Foto" : "\(album.count) Fotos" }
         if bild != nil { return "Foto" }
         if let f = foto { return f.name.isEmpty ? "Foto" : f.name }
