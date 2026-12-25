@@ -511,10 +511,11 @@ final class ChatAblaufTests: XCTestCase {
         sleep(1)
         XCTAssertFalse(zurueck.exists, "Nachrichteninfo schließt nicht")
         XCTAssertTrue(eingabe.exists, "Chat ist nach der Nachrichteninfo nicht mehr offen")
-        // Haken bleiben an den eigenen Nachrichten (Ferdinand 25.12.2026): nicht nur „Gelesen“ unter der letzten eigenen, sondern
-        // unter jeder eigenen Folge (hier zusätzlich an der Ortskarte „Katz Deli“) – die Nachrichteninfo ersetzt sie nicht
+        // Häkchen stehen in JEDER eigenen Blase neben der Uhrzeit (Entwurf A „Weiche Folge“, Ferdinand 25.12.2026) – die
+        // Nachrichteninfo ersetzt sie nicht. Für VoiceOver und Tests steht der Zustand als Wert an der Nachricht.
         app.swipeDown(velocity: .slow); sleep(1)
-        let haken = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Gesendet' OR label CONTAINS 'Zugestellt' OR label CONTAINS 'Gelesen'"))
+        let woerter = ["Gesendet", "Zugestellt", "Gelesen"]
+        let haken = app.descendants(matching: .any).matching(NSPredicate(format: "value IN %@ OR value ENDSWITH ', Gesendet' OR value ENDSWITH ', Zugestellt' OR value ENDSWITH ', Gelesen' OR label IN %@", woerter, woerter))
         XCTAssertGreaterThanOrEqual(haken.count, 2, "Haken fehlen an den eigenen Nachrichten")
     }
 
