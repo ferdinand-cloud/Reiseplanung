@@ -1922,3 +1922,5 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Hinweis bei neuer Nachricht (v1237): Bei Fotos stand „Foto · Foto“ bzw. „Foto · 3 Fotos“; Kontakt, PDF, Reise und Tag trugen dort und in der Übersicht die Ortsnadel. Jetzt `chLastIc` mit passendem Symbol.
 - PDF (v1237): Wer ein großes PDF schloss und ein zweites öffnete, sah nach dem späten Laden das erste und teilte das falsche Dokument. Jetzt wird ein spätes Ergebnis verworfen.
 - Gelöschtes Konto (v1238): Im Kopf stand unter „Gelöschter Nutzer“ weiter „online“ bzw. „zuletzt online …“, in der Übersicht der grüne Punkt (der Eintrag in `pres` überlebt das Löschen). Jetzt ausgeblendet (`chGone`).
+- Ortskarte im Chat (v1239): Mit vier Knöpfen (Merken, Einplanen, Lesezeichen, Karte) ragte der Kartenknopf über den Rand und war abgeschnitten. Jetzt breitere Karte und Umbruch auf schmalen Geräten.
+- Hinweis-Banner (v1239): Öffnete man den Chat im Moment, in dem die Nachricht kam, lag der Hinweis 5 s über dem offenen Chat. Jetzt erscheint er dann nicht.

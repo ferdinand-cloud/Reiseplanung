@@ -12214,6 +12214,17 @@ await test("Messenger-Prüfung (25.12.2026): gelöschtes Konto zeigt keinen Onli
     CHPROF.u1 = {name:"Gelöschter Nutzer", deleted:true}; var n = [presHeadHTML("u1"), presDotHTML("u1")]; if(p0) CHPROF.u1 = p0; else delete CHPROF.u1; PRS.u = a; PRS.d = b; delete PRL.u1; return JSON.stringify({v:v, n:n}); })()`));
   ok(r.v[0] && r.v[1] && r.n.join("")==="", "Online-Status bei gelöschtem Konto: "+JSON.stringify(r));
 });
+await test("Messenger-Prüfung (25.12.2026): Ortskarte im Chat zeigt alle vier Knöpfe ganz, auch bei 320 px Breite", async () => {
+  await seed();
+  await rp(`window.__M = [{id:"m1", from:"u1", t:"", at:Date.now()-60000, place:{n:"Pantheon", c:"sight", addr:"Piazza della Rotonda", la:41.8986, lo:12.4769}}]; ${CHMOCK} openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && !!document.querySelector("#chMsgs .ch-pla")`), null, {timeout:4000});
+  await rp(`chBanShow("u1_u_me", CH.byId.u1_u_me, {t:"Hi", from:"u1", at:Date.now()}); true`); ok(await rp(`!$("chBan") || $("chBan").hidden`), "Hinweis liegt über dem offenen Chat");
+  const vp = page.viewportSize(), mess = () => page.evaluate(() => { const k = document.querySelector("#chMsgs .ch-pl").getBoundingClientRect(), b = [...document.querySelectorAll("#chMsgs .ch-pla button")].map(e => e.getBoundingClientRect()); return {n:b.length, ok:b.every(r => r.right <= k.right - 8 && r.left >= k.left && r.width > 28), z:new Set(b.map(r => Math.round(r.top + r.height/2))).size}; });
+  const a = await mess(); ok(a.n===4 && a.ok && a.z===1, "Knöpfe abgeschnitten: "+JSON.stringify(a));
+  await page.setViewportSize({width:320, height:vp.height}); await page.waitForTimeout(200); const b = await mess(); await page.setViewportSize(vp);
+  ok(b.n===4 && b.ok, "Knöpfe bei 320 px abgeschnitten: "+JSON.stringify(b));
+  await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
+});
 await test("Messenger-Prüfung (25.12.2026): keine Lücke im Verlauf, Sprung zu älterer Nachricht lädt nach, Geleertes und Gelöschtes nicht auffindbar, Fixierung bleibt für andere", async () => {
   await seed();
   // Lücke: gemerkter Verlauf bis 50, Server liefert die letzten 100 ab 201
