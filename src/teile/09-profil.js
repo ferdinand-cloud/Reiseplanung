@@ -658,7 +658,8 @@ function acctWipe(me){
   var an = typeof anWipe==="function" ? quiet(anWipe(me, each)) : Promise.resolve(); // Ankündigungen, Eingang, erhaltene Tipps
   var frl = typeof frlWipe==="function" ? quiet(frlWipe(me)) : Promise.resolve(); // Standort bei Freunden + eigene Einstellungen
   var avf = avStPath() ? quiet(spDel(avStPath())) : Promise.resolve(); // Profilbild-Datei in Storage
-  return Promise.all([trips, inv, fol, frq, pub, abo, an, frl, avf]).then(function(){
+  var onl = quiet(presWipe(me)); // „zuletzt online“
+  return Promise.all([trips, inv, fol, frq, pub, abo, an, frl, avf, onl]).then(function(){
     // zuletzt Benutzername freigeben und Profil durch den Platzhalter ersetzen (ohne Foto, nicht mehr suchbar)
     return (low ? quiet(fbDb.collection("usernames").doc(low).delete()) : Promise.resolve()).then(function(){
       return fbDb.collection("profiles").doc(me).set({name:DELN, nameLower:DELN.toLowerCase(), deleted:true, at:Date.now()});
@@ -677,7 +678,7 @@ function acctDelete(pw){
   }).then(function(){ step = "user"; authAbsicht(); return u.delete(); }).then(function(){
     acdelClose(); closeSettings(); acctLocalClear("Dein Konto wurde gelöscht.");
   }, function(e){
-    var c = e && e.code || "";
+    PRS.weg = false; var c = e && e.code || "";
     acdelOpen(step==="auth" ? (/wrong-password|invalid-credential|invalid-login/.test(c) ? "Das Passwort stimmt nicht." : /too-many/.test(c) ? "Zu viele Versuche – bitte später erneut." : acctErr(e))
       : "Löschen fehlgeschlagen: "+((e && e.message) || "unbekannter Fehler")+". Bitte erneut versuchen.");
   });

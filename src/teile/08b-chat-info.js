@@ -177,7 +177,7 @@ function chsBar(){ var cv = document.querySelector("#chView .ch-conv"), bar = $(
   if(!bar){ bar = document.createElement("div"); bar.id = "chsBar"; bar.className = "chs-bar";
     bar.innerHTML = "<div class=\"chs-ud\"><button type=\"button\" class=\"chs-b\" data-act=\"chsnext\" data-d=\"1\" aria-label=\"Älterer Treffer\">"+ic("up")+"</button><button type=\"button\" class=\"chs-b\" data-act=\"chsnext\" data-d=\"-1\" aria-label=\"Neuerer Treffer\">"+ic("down")+"</button></div><span class=\"chs-n\"></span>"+
       "<label class=\"chs-cal\" aria-label=\"Nach Datum suchen\">"+ic("calsrch")+"<input type=\"date\" id=\"chsDate\" tabindex=\"-1\"></label>";
-    cv.appendChild(bar); var d = bar.querySelector("#chsDate"); d.addEventListener("change", function(){ chsDay(d.value); });
+    cv.appendChild(bar); var d = bar.querySelector("#chsDate"); d.addEventListener("change", function(){ var v = d.value; if(!v) return; d.value = ""; chsDay(v); });   // danach leer: derselbe Tag springt beim zweiten Mal wieder (25.12.2026)
     // Kalender: Datumsauswahl direkt öffnen (Safari ab 16.4: showPicker), sonst wirkt der Tipp aufs unsichtbare Feld darüber
     bar.querySelector(".chs-cal").addEventListener("click", function(e){ if(e.target===d) return; e.preventDefault(); try { d.showPicker(); } catch(x){ d.focus(); d.click(); } }); }
   var n = CHS.hits.length, i = CHS.i, q = CHS.q.trim(), bs = bar.querySelectorAll(".chs-b");

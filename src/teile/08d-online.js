@@ -12,8 +12,10 @@ function onSet(on){
   fbDb.collection("profiles").doc(acct.user.uid).set({pv:pv}, {merge:true}).catch(function(){ PROF = Object.assign({}, PROF, {pv:old}); refreshSettings(); presBeat(true); presWatch(true); toast("Ändern fehlgeschlagen", false); });
 }
 // eigenes Lebenszeichen
-function presWrite(vis){ var me = acct.user && acct.user.uid; if(!me || !fbDb) return;
+function presWrite(vis){ var me = acct.user && acct.user.uid; if(!me || !fbDb || PRS.weg) return;
   try { var p = fbDb.collection("pres").doc(me).set({t:Date.now(), v:!!vis}); if(p && p.catch) p.catch(function(){}); } catch(e){} }
+// Konto wird gelöscht (acctWipe): Eintrag weg und keiner mehr danach (Ferdinand 25.12.2026)
+function presWipe(me){ PRS.weg = true; clearInterval(PRS.tm); PRS.tm = 0; return fbDb.collection("pres").doc(me).delete(); }
 function presBeat(now){
   clearInterval(PRS.tm); PRS.tm = 0; if(!acct.user || !fbDb) return;
   if(!onOn()){ if(now) presWrite(false); return; }
@@ -22,7 +24,7 @@ function presBeat(now){
 }
 document.addEventListener("visibilitychange", function(){ if(!acct.user || !fbDb) return; if(document.visibilityState==="hidden"){ clearInterval(PRS.tm); PRS.tm = 0; if(onOn()) presWrite(false); } else presBeat(); });
 window.addEventListener("pagehide", function(){ if(acct.user && fbDb && onOn()) presWrite(false); });
-function presStart(){ if(PRS.started) return; PRS.started = true; presBeat(); frUnsub.push(function(){ PRS.started = false; clearInterval(PRS.tm); PRS.tm = 0; presWatch(true, true); }); }
+function presStart(){ if(PRS.started) return; PRS.started = true; PRS.weg = false; presBeat(); frUnsub.push(function(){ PRS.started = false; clearInterval(PRS.tm); PRS.tm = 0; presWatch(true, true); }); }
 // Status der anderen Person im offenen Zweier-Chat
 function presWatch(force, stop){
   var u = !stop && chPage && chOpen && !chNewOn && !chIsGrp(chOpen) ? chPartner(chOpen) : "";
@@ -54,12 +56,13 @@ function presShow(){
 function presHeadHTML(u){ var tx = u && PRS.u===u && !chGone(u) ? presText(PRS.d) : ""; return tx ? "<small class=\"ch-ost"+(tx==="online" ? " on" : "")+"\">"+esc(tx)+"</small>" : ""; }
 /* Chat-Übersicht: grüner Punkt unten rechts am Profilbild, wer gerade online ist (Ferdinand 07.12.2026).
    Gleiche Regeln wie im Kopf: nur Zweier-Chats, nur wenn ich selbst den Status an habe (Server prüft die Gegenseitigkeit). */
-var PRL = {}, PRLT = 0;
+var PRL = {}, PRLT = 0, PRLMAX = 30;
 function presOnline(u){ var x = u && PRL[u]; return !!(x && x.d && x.d.v && !chGone(u) && Date.now() - (x.d.t || 0) < 90000); }
 function presDotHTML(u){ return presOnline(u) ? "<i class=\"ch-ondot\" aria-label=\"online\"></i>" : ""; }
 function presListSync(){
   var want = {}, me = acct.user && acct.user.uid;
-  if(chPage && me && fbDb && onOn()) CH.list.forEach(function(c){ if(c.grp || chDelHid(c)) return; var u = chOther(c); if(u && !chGone(u)) want[u] = 1; });
+  // nur fixierte und die 30 neuesten Zweier-Chats (Ferdinand 25.12.2026): jeder Horcher kostet Lesezugriffe, weiter unten ist selten jemand gerade online
+  var n30 = 0; if(chPage && me && fbDb && onOn()) CH.list.forEach(function(c){ if(c.grp || chDelHid(c)) return; var u = chOther(c); if(!u || chGone(u) || isBlocked(u)) return; if(n30 < PRLMAX || chPinAt(c)){ want[u] = 1; n30++; } });
   Object.keys(PRL).forEach(function(u){ if(!want[u]){ try { if(PRL[u].un) PRL[u].un(); } catch(e){} delete PRL[u]; } });
   Object.keys(want).forEach(function(u){ var n = PRL[u] && PRL[u].n || 0;
     if(PRL[u] && !(PRL[u].err && Date.now() - PRL[u].err > presPause(n))) return;   // nach einem Lesefehler ist der Horcher tot: bald neu, dann alle 5 min

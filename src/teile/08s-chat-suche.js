@@ -17,11 +17,12 @@ function chsIc(m){ return m.photo ? "camera" : m.poll ? "poll" : m.doc ? "doc" :
 function chVsLoad(cid){ var me = acct.user && acct.user.uid; if(!me || !fbDb || !cid) return Promise.resolve(); if(CHVS.u!==me){ CHVS.u = me; CHVS.m = {}; CHVS.p = {}; }
   if(CHVS.p[cid]) return CHVS.p[cid]; var V = CHVS, k = me+"|"+cid, c = CH.byId[cid], neu = Math.max((c && c.last && c.last.at) || 0, (c && c.at) || 0);
   var da = V.m[cid] ? Promise.resolve(V.m[cid]) : chVsTx("readonly", function(s){ return s.get(k); }).then(function(r){ return {bis:(r && r.bis) || 0, L:(r && r.L) || []}; });
-  var p = V.p[cid] = da.then(function(o){ V.m[cid] = o; if(o.bis && neu <= o.bis) return; var alt = o.bis;
+  var p = V.p[cid] = da.then(function(o){ V.m[cid] = o; var n0 = o.L.length; o.L = o.L.filter(function(x){ return !chGel(c, x.id); });   // für alle Gelöschtes auch aus dem Gemerkten nehmen
+    var alt = o.L.length < n0 ? -1 : o.bis;
     var seite = function(){ return chMsgsCol(cid).orderBy("at").startAfter(o.bis).limit(CHVSN).get().then(function(qs){ if(chAusCache(qs)) return;   // Gerätespeicher ist unvollständig: nichts davon als vollständig merken
       qs.docs.forEach(function(d){ var m = d.data(); m.id = d.id; if(!m.at) return; o.bis = Math.max(o.bis, m.at); if(m.del || m.sys) return; chNorm(m); o.L.push({id:m.id, from:m.from, at:m.at, t:chsText(m), i:m.t ? "" : chsIc(m)}); });
       if(qs.docs.length >= CHVSN && CHVS===V) return seite(); }); };
-    return seite().then(function(){ if(o.bis!==alt && CHVS===V) chVsTx("readwrite", function(s){ return s.put({k:k, bis:o.bis, L:o.L.map(function(x){ return {id:x.id, from:x.from, at:x.at, t:x.t, i:x.i}; })}); }); }); })
+    return (o.bis && neu <= o.bis ? Promise.resolve() : seite()).then(function(){ if(o.bis!==alt && CHVS===V) chVsTx("readwrite", function(s){ return s.put({k:k, bis:o.bis, L:o.L.map(function(x){ return {id:x.id, from:x.from, at:x.at, t:x.t, i:x.i}; })}); }); }); })
   .catch(function(){}).then(function(){ delete V.p[cid]; });
   return p; }
 // alle Chats, höchstens vier gleichzeitig; true = es kam etwas dazu
@@ -29,7 +30,7 @@ function chVsAlle(){ var Q = CH.list.map(function(c){ return c.id; }), n0 = chVs
   return Promise.all([lauf(), lauf(), lauf(), lauf()]).then(function(){ return chVsSum()!==n0; }); }
 function chVsSum(){ return Object.keys(CHVS.m).reduce(function(a, k){ return a + CHVS.m[k].L.length; }, 0); }
 // alle durchsuchbaren Nachrichten eines Chats, älteste zuerst: {id, from, at, t, i}; ohne Ausgeblendetes, Geleertes, Gelöschtes und Blockierte in Gruppen
-function chVsList(c, geladen){ if(!c) return []; var hid = chHideOf(c), clr = chClrAt(c), da = {}, ok = function(x){ return !hid[x.id] && (x.at || 0) > clr && !(c.grp && isBlocked(x.from)); };
+function chVsList(c, geladen){ if(!c) return []; var hid = chHideOf(c), clr = chClrAt(c), da = {}, ok = function(x){ return !hid[x.id] && !chGel(c, x.id) && (x.at || 0) > clr && !(c.grp && isBlocked(x.from)); };
   var G = (geladen || CHMC[c.id] || []).map(function(m){ da[m.id] = 1; return m; }).filter(function(m){ return !m.del && !m.sys && ok(m); }).map(function(m){ return {id:m.id, from:m.from, at:m.at, t:chsText(m), i:m.t ? "" : chsIc(m)}; });
   var o = CHVS.u===(acct.user && acct.user.uid) && CHVS.m[c.id]; if(!o) return G;
   return o.L.filter(function(x){ return !da[x.id] && ok(x); }).concat(G).sort(function(a, b){ return (a.at || 0) - (b.at || 0); }); }

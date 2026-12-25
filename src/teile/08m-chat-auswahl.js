@@ -72,9 +72,10 @@ function chDelAll(ids){ var me = acct.user && acct.user.uid, cid = chOpen, c = C
       m.vo && m.vo.st ? ["chats/"+cid+"/vo/"+m.vo.id] : [], m.doc && m.doc.id ? ["chats/"+cid+"/docs/"+m.doc.id] : [], m.eo && m.eo.id ? ["chats/"+cid+"/eo/"+m.eo.id] : []);
     var tomb = {from:me, at:m.at || 0, del:true}, old = Object.assign({}, m);
     Object.keys(m).forEach(function(k){ if(k!=="id") delete m[k]; }); Object.assign(m, tomb);
+    chGelSet(cid, id);
     ref.collection("msgs").doc(id).set(tomb).then(function(){
       files.forEach(function(p){ var r = typeof spRef==="function" ? spRef(p) : null; if(r) window.rpStorage.deleteObject(r).catch(function(){}); });
-    }, function(){ Object.assign(m, old); delete m.del; renderChMsgs(false); toast("Löschen für alle fehlgeschlagen", false); });
+    }, function(){ Object.assign(m, old); delete m.del; chGelSet(cid, id, true); renderChMsgs(false); toast("Löschen für alle fehlgeschlagen", false); });
     if(c && c.last && c.last.from===me && c.last.at===m.at) last = m;
     if(c && c.pin && c.pin.id===id){ c.pin = null; ref.update({pin:null}).catch(function(){}); }
     if(chRe && chRe.id===id){ chRe = null; renderChRe(); } });
