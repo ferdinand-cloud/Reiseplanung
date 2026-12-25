@@ -13627,6 +13627,8 @@ await test("Chat: Sprechblasen wie WhatsApp – letzte Blase einer Gruppe mit Zi
     return {c:a.content, l:a.left, bg:a.backgroundColor, bb:getComputedStyle(b).backgroundColor, x:r.left, w:r.width}; }; return {m1:f("m1"), m2:f("m2"), m3:f("m3")}; });
   ok(z.m1.c==="none" && z.m2.c!=="none" && z.m3.c!=="none", "Zipfel nicht nur an der letzten Blase einer Gruppe: "+JSON.stringify(z));
   ok(z.m2.bg===z.m2.bb && z.m3.bg===z.m3.bb && z.m2.l==="-7px" && z.m3.l!=="-7px", "Zipfel falsche Farbe/Seite: "+JSON.stringify(z));
+  const zk = await page.evaluate(() => { const a = getComputedStyle(document.querySelector('#chMsgs .ch-msg[data-mid="m2"] .ch-bub'), "::after"); return {l:a.left, m:decodeURIComponent(a.webkitMaskImage || a.maskImage)}; });
+  ok(-parseFloat(zk.l)===+(/([\d.]+)-8\.5V0z/.exec(zk.m) || [])[1], "Zipfel endet nicht genau auf der Blasenkante (Stufe): "+JSON.stringify(zk));
   await page.waitForTimeout(700); await shot("chat-sprechblasen");
   await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
