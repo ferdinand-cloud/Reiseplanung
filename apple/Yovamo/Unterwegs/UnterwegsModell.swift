@@ -129,7 +129,10 @@ private struct UnterwegsHintergrund: ViewModifier {
     let reisen: ReisenModell
 
     func body(content: Content) -> some View {
-        content.background { UnterwegsBeobachter(uid: uid, reisen: reisen).accessibilityHidden(true) }
+        // Vorschauen/Oberflächentests (-vorschau …) lassen Sperrbildschirm und Widget in Ruhe; „unterwegs“ prüft das eigens
+        if Vorschau.name != nil { content } else {
+            content.background { UnterwegsBeobachter(uid: uid, reisen: reisen).accessibilityHidden(true) }
+        }
     }
 }
 
