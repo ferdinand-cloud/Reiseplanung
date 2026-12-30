@@ -14,7 +14,10 @@ import YovamoKern
 @MainActor
 @Observable
 final class FreundeStandort {
-    static let shared = FreundeStandort()
+    /// eigene Fassung für die Beispielreise im Rundgang, damit sich ihre Daten nie mit dem Konto mischen (Beispielschutz)
+    static var shared: FreundeStandort { Beispielschutz.an ? beispiel : echt }
+    private static let echt = FreundeStandort()
+    private static let beispiel = FreundeStandort()
 
     private(set) var einstellung = StandortEinstellung()
     /// flcfg einmal gelesen
@@ -61,7 +64,7 @@ final class FreundeStandort {
         })
     }
 
-    private var db: Firestore { Firestore.firestore() }
+    private var db: FirebaseFirestore.Firestore { Firestore.firestore() }
     private var jetzt: Double { Date().timeIntervalSince1970 * 1000 }
     private var freunde: [String] { FreundeModell.shared.kreis.freunde }
 
@@ -221,6 +224,7 @@ final class FreundeStandort {
 
     /// Eigene Position an die gewünschten Freunde; nicht mehr gewünschte Kopien sofort löschen
     func senden(erzwingen: Bool = false) {
+        guard !Beispielschutz.an else { return }
         guard let me = uid, geladen else { return }
         guard teilen else { if !gesendet.isEmpty { allesLoeschen() }; return }
         let ziele = einstellung.empfaenger(freunde: freunde)
@@ -254,6 +258,7 @@ final class FreundeStandort {
 
     /// Ausgeschaltet/pausiert: eigene Kopien bei allen entfernen
     private func allesLoeschen() {
+        guard !Beispielschutz.an else { return }
         guard let me = uid else { return }
         for u in gesendet.keys { db.collection("fl").document(u).collection("von").document(me).delete() }
         gesendet = [:]
@@ -400,11 +405,9 @@ final class FreundeStandort {
         set { UserDefaults.standard.set(newValue, forKey: "rp-frl-ok-\(uid ?? "")") }
     }
 
-    #if DEBUG
     /// Vorschau ohne Firebase (Startargument „-vorschau“, Bildvergleich mit der Web-App)
     func vorschau(uid: String, einstellung: StandortEinstellung, liste: [FreundPosition], ich: CLLocationCoordinate2D?) {
         self.uid = uid; self.einstellung = einstellung; self.liste = liste; self.ich = ich
         geladen = true; keineRegeln = false
     }
-    #endif
 }

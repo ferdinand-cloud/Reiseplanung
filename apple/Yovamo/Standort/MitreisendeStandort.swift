@@ -14,7 +14,10 @@ import YovamoKern
 @MainActor
 @Observable
 final class MitreisendeStandort {
-    static let shared = MitreisendeStandort()
+    /// eigene Fassung für die Beispielreise im Rundgang, damit sich ihre Daten nie mit dem Konto mischen (Beispielschutz)
+    static var shared: MitreisendeStandort { Beispielschutz.an ? beispiel : echt }
+    private static let echt = MitreisendeStandort()
+    private static let beispiel = MitreisendeStandort()
 
     /// Positionen der anderen in der aktuellen Reise
     private(set) var liste: [MitreisendeLogik.Position] = []
@@ -53,7 +56,7 @@ final class MitreisendeStandort {
         })
     }
 
-    private var db: Firestore { Firestore.firestore() }
+    private var db: FirebaseFirestore.Firestore { Firestore.firestore() }
     private var jetzt: Double { Date().timeIntervalSince1970 * 1000 }
     private static func geistSchluessel(_ u: String) -> String { "rp-ghost-\(u)" }
     private var hinweisSchluessel: String { "rp-loc-ok-\(uid ?? "")" }
@@ -142,6 +145,7 @@ final class MitreisendeStandort {
 
     /// Eigene Einträge in allen Zielreisen löschen (Web locWipe)
     private func loeschen() {
+        guard !Beispielschutz.an else { return }
         guard let u = uid else { return }
         for g in ziele { db.collection("trips").document(g).collection("loc").document(u).delete() }
         stand = MitreisendeLogik.Stand()
@@ -150,6 +154,7 @@ final class MitreisendeStandort {
     // MARK: Schreiben
 
     private func senden(erzwingen: Bool = false) {
+        guard !Beispielschutz.an else { return }
         guard let u = uid, !geist, vorn, let l = quelle.letzter else { return }
         let ziele = self.ziele
         guard !ziele.isEmpty, UserDefaults.standard.bool(forKey: hinweisSchluessel) else { return }

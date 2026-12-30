@@ -160,7 +160,7 @@ struct ReiseStory: View {
                 Button { schliessen() } label: {
                     Image(systemName: "xmark").font(.system(size: 18, weight: .semibold)).frame(width: 40, height: 40)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(FlaechenStil())
                 .accessibilityLabel("Schließen")
             }
             .shadow(color: .black.opacity(0.5), radius: 3, y: 1)
@@ -219,7 +219,7 @@ struct ReiseStory: View {
         Button(action: a) {
             Text(t).font(.system(size: 15, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 14)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(FlaechenStil())
         .foregroundStyle(.white)
         .background { if haupt { Capsule().fill(RueckblickFarbe.blau).shadow(color: RueckblickFarbe.blau.opacity(0.45), radius: 12, y: 8) } }
         .glassEffect(haupt ? .identity : .regular.interactive(), in: Capsule())

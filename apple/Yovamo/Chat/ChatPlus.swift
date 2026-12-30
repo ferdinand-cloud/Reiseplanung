@@ -4,8 +4,8 @@ import PhotosUI
 import FirebaseFirestore
 import YovamoKern
 
-// Plus im Chat wie die Web-App (08j-chat-plus.js `cxOpen`): Bereich von unten mit acht runden Kacheln
-// Fotos · Kamera · Ort teilen · Live-Standort · Abstimmung · Reise teilen · Kontakt · Dokument, darunter das Fotoraster.
+// Plus im Chat wie die Web-App (08j-chat-plus.js `cxOpen`): Bereich von unten mit sieben runden Kacheln
+// Fotos · Kamera · Ort teilen · Abstimmung · Reise teilen · Kontakt · Dokument, darunter das Fotoraster.
 // Ort/Reise/Kontakt öffnen eine zweite Seite im selben Bereich (von rechts), der Rest schließt den Bereich und startet das Passende.
 // Fotos hochwischen wie WhatsApp (Ferdinand 19.12.2026): Wischen im Raster zieht den Bereich hoch, das Raster steigt
 // schneller als die Oberkante und legt sich über die Kacheln, in der Restlücke blendet der Kopf × · Fotos|Alben · HD ein
@@ -75,6 +75,8 @@ struct ChatPlusBereich: View {
     /// HD wie im Entwurf über dem Feld (Kopf der hohen Stufe, wie WhatsApp)
     var hd = false
     var hdUmschalten: () -> Void = {}
+    /// Schalter „1“ = Einmalansicht (nur bei genau einem gewählten Foto, ChatEinmal.swift)
+    var einmal: Binding<Bool> = .constant(false)
     /// Bereich schließt, danach startet die Wahl (Auswahl, Kamera, Abstimmung, Datei)
     let waehlen: (PlusWahl) -> Void
     /// fertige Nachricht senden: Nachricht, letzte Zeile, Ort-Zeile der Übersicht
@@ -125,7 +127,7 @@ struct ChatPlusBereich: View {
             // Untere Zeile wie WhatsApp (19.12.2026): Bearbeiten · Bildunterschrift · Senden mit Anzahl
             .safeAreaInset(edge: .bottom) {
                 if anzahl > 0 && album != .reisefotos && seite == nil {
-                    MediathekSendeLeiste(anzahl: anzahl, unterschrift: $unterschrift,
+                    MediathekSendeLeiste(anzahl: anzahl, unterschrift: $unterschrift, einmal: anzahl == 1 ? einmal : nil,
                                          bearbeiten: { weiter(bearbeiten: true) },
                                          senden: { weiter(bearbeiten: false) })
                         .background(.regularMaterial)
@@ -142,13 +144,12 @@ struct ChatPlusBereich: View {
 
     // MARK: Teile
 
-    /// Erste Stufe oben: acht runde Kacheln (wie Web `cxOpen`)
+    /// Erste Stufe oben: sieben runde Kacheln (wie Web `cxOpen`)
     private var kacheln: some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 18) {
             kachel("photo", "Fotos") { fotosOeffnen() }
             kachel("camera", "Kamera", aus: !kamera) { fertig(.kamera) }
             kachel("mappin.and.ellipse", "Ort teilen") { seiteOeffnen(.ort) }
-            kachel("dot.radiowaves.left.and.right", "Live-Standort", aus: true, bald: true) {}
             kachel("chart.bar", "Abstimmung") { fertig(.abstimmung) }
             kachel("suitcase", "Reise teilen") { seiteOeffnen(.reise) }
             kachel("person.crop.circle", "Kontakt") { seiteOeffnen(.kontakt) }
@@ -166,7 +167,7 @@ struct ChatPlusBereich: View {
                 .frame(width: 44, height: 44)
                 .glassEffect(.regular.interactive(), in: Circle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(FlaechenStil())
         .accessibilityLabel("Schließen")
         .accessibilityIdentifier("chat-plus-schliessen")
     }
@@ -202,7 +203,7 @@ struct ChatPlusBereich: View {
                     .akzentWahl(hd, sonst: .clear, in: Circle())
                     .glassEffect(.regular.interactive(), in: Circle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(FlaechenStil())
             .sensoryFeedback(.selection, trigger: hd)
             .accessibilityLabel(hd ? "HD an" : "HD aus")
             .accessibilityIdentifier("chat-plus-hd")
@@ -598,25 +599,6 @@ struct KameraAufnahme: UIViewControllerRepresentable {
             fertig(info[.originalImage] as? UIImage)
         }
         func imagePickerControllerDidCancel(_ picker: UIImagePickerController) { fertig(nil) }
-    }
-}
-
-/// Weiterleiten an (chFwdOpen): Freund wählen, Nachricht geht in dessen Chat
-struct WeiterleitenWahl: View {
-    let modell: ChatModell
-    /// mehrere aus der Auswahl: „N Nachrichten weiterleiten an“ (wie Web chSelFwd)
-    var titel = "Weiterleiten an"
-    let waehlen: (String) -> Void
-    @Environment(\.dismiss) private var schliessen
-
-    var body: some View {
-        NavigationStack {
-            FreundWahlListe(modell: modell, prompt: "Freunde suchen") { u in waehlen(u); schliessen() }
-                .navigationTitle(titel)
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark").foregroundStyle(Farbe.text) }.tint(Farbe.text) } }
-        }
-        .bereich()
     }
 }
 

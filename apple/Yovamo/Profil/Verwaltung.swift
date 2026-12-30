@@ -121,6 +121,7 @@ struct EingangSeite: View {
     }
 
     private func status(_ e: Eintrag) {
+        guard !Beispielschutz.gesperrt() else { return }
         let neu = e.st == "ok" ? "neu" : "ok"
         Firestore.firestore().collection(sammlung).document(e.id).updateData(["st": neu])
         if let i = eintraege?.firstIndex(where: { $0.id == e.id }) {
@@ -130,6 +131,7 @@ struct EingangSeite: View {
     }
 
     private func entfernen(_ e: Eintrag) {
+        guard !Beispielschutz.gesperrt() else { return }
         loeschen = nil
         Task {
             do {

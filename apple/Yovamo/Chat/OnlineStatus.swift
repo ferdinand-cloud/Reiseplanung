@@ -19,7 +19,19 @@ final class Online {
     @ObservationIgnored private var takt: Task<Void, Never>?
     @ObservationIgnored private var uhr: Task<Void, Never>?
     @ObservationIgnored private var horcher: [String: ListenerRegistration] = [:]
-    private var db: Firestore { Firestore.firestore() }
+    /// gewünschte Personen: nach einem Fehler beim nächsten Öffnen der App wieder verbinden
+    @ObservationIgnored private var wunsch: Set<String> = []
+    /// Partner des offenen Chats: auch beobachten, wenn er nicht unter den 30 neuesten der Übersicht ist
+    @ObservationIgnored private var offen: String?
+    /// Konto wird gerade gelöscht: kein Lebenszeichen mehr, sonst bliebe der Eintrag nach dem Löschen stehen (Ferdinand 25.12.2026)
+    @ObservationIgnored var gesperrt: String?
+    private var db: FirebaseFirestore.Firestore { Firestore.firestore() }
+
+    func offenerChat(_ u: String?) {
+        guard offen != u else { return }
+        offen = u
+        beobachten(wunsch)
+    }
 
     /// App sichtbar/unsichtbar; an = eigener Schalter pv.on
     func sichtbar(_ ja: Bool, uid: String, an: Bool) {
@@ -32,10 +44,11 @@ final class Online {
         guard !uid.isEmpty else { return }
         if !an {
             if alt { schreiben(false) }
-            beobachten([])
+            beobachten(wunsch)
             return
         }
         guard ja else { schreiben(false); return }
+        beobachten(wunsch)
         takt = Task { [weak self] in
             while !Task.isCancelled {
                 self?.schreiben(true)
@@ -53,25 +66,37 @@ final class Online {
     }
 
     private func schreiben(_ v: Bool) {
-        guard !ich.isEmpty else { return }
+        guard !Beispielschutz.an else { return }
+        guard !ich.isEmpty, ich != gesperrt else { return }
         db.collection("pres").document(ich).setData(["t": ChatLogik.jetztMs(), "v": v])
     }
 
     /// Partner der Zweier-Chats beobachten (nur wenn mein Status an ist)
     func beobachten(_ uids: Set<String>) {
         guard FirebaseStart.an else { return }
-        let soll = an ? uids : []
+        wunsch = uids
+        let soll = an ? uids.union(offen.map { [$0] } ?? []) : []
         for (u, h) in horcher where !soll.contains(u) { h.remove(); horcher[u] = nil; status[u] = nil }
         for u in soll where horcher[u] == nil && !u.isEmpty {
             horcher[u] = db.collection("pres").document(u).addSnapshotListener { [weak self] d, f in
                 MainActor.assumeIsolated {
                     guard let self else { return }
+                    // Firestore beendet den Horcher nach einem Fehler (z. B. Status dort gerade aus): Platz freigeben,
+                    // sonst bliebe diese Person bis zum Neustart der App ohne Online-Status (Nachtprüfung 25.12.2026)
+                    if f != nil { self.horcher[u]?.remove(); self.horcher[u] = nil }
                     if f != nil || d?.exists != true { self.status[u] = nil; return }
                     let x = d?.data() ?? [:]
                     self.status[u] = (t: ChatModell.ms(x["t"]), v: (x["v"] as? Bool) ?? false)
                 }
             }
         }
+    }
+
+    /// Abmelden/Kontowechsel: nichts vom alten Konto weiter beobachten
+    func stoppen() {
+        takt?.cancel(); takt = nil
+        horcher.values.forEach { $0.remove() }
+        horcher = [:]; status = [:]; wunsch = []; ich = ""; offen = nil
     }
 
     func istOnline(_ u: String) -> Bool {
@@ -105,6 +130,7 @@ struct ChatPrivatsphaere: View {
     }
 
     private func setzen(_ k: String, _ v: Bool) {
+        guard !Beispielschutz.an else { return }
         Firestore.firestore().collection("profiles").document(uid).setData(["pv": [k: v]], merge: true) { f in
             guard f != nil else { return }
             MainActor.assumeIsolated { fehler = "Ändern fehlgeschlagen" }

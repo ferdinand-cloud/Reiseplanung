@@ -23,6 +23,17 @@ struct ChatEreignisTests {
         #expect(Chat(id: "aaa_bbb", felder: ["members": [ich, du]], ich: ich).ereignis == nil)
     }
 
+    @Test func stimmeMeldenWieWeb() throws {
+        let m = ChatNachricht(id: "p1", felder: ["from": du, "at": 1, "poll": ["q": "Wohin?", "o": ["Rom", "Paris", "Wien"], "mu": true]])
+        let f = try #require(ChatEreignis.stimme(zu: m, antworten: ["0", "2"], ich: ich, at: 7))
+        #expect(f["k"] as? String == "pv" && f["to"] as? String == du && f["mid"] as? String == "p1")
+        #expect(f["t"] as? String == "Wohin?" && f["o"] as? String == "Rom, Wien")
+        // Stimme zurückgenommen, eigene Abstimmung oder keine Abstimmung: kein Ereignis
+        #expect(ChatEreignis.stimme(zu: m, antworten: [], ich: ich, at: 7) == nil)
+        #expect(ChatEreignis.stimme(zu: m, antworten: ["0"], ich: du, at: 7) == nil)
+        #expect(ChatEreignis.stimme(zu: ChatNachricht(id: "x", felder: ["from": du, "at": 1, "t": "x"]), antworten: ["0"], ich: ich, at: 7) == nil)
+    }
+
     @Test func schreibenNurBeiFremderNachricht() throws {
         let m = ChatNachricht(id: "m1", felder: ["from": du, "at": 1, "t": "Treffen   19 Uhr\nam Hotel?"])
         let f = try #require(ChatEreignis.reaktion(auf: m, emoji: "👍", ich: ich, at: 42))

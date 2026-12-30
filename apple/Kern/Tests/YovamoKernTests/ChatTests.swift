@@ -95,6 +95,11 @@ struct ChatTests {
         let rv = ChatLogik.vorschau(r, ich: ich, geleert: 0, name: name)
         #expect(rv.wer == "Du: ")
         #expect(rv.symbol == "camera")
+        for (ort, symbol) in [("Kontakt · Bert", "person.crop.circle"), ("PDF · Ticket.pdf", "doc"), ("Reise · Rom", "suitcase"),
+                              ("Tag 2 · Rom", "calendar"), ("Café", "mappin"), ("Tag am Meer", "mappin")] {
+            let c = chat("aaa_bbb", ["members": ["aaa", "bbb"], "last": d(["place": ort, "from": "bbb", "at": 5])])
+            #expect(ChatLogik.vorschau(c, ich: ich, geleert: 0, name: name).symbol == symbol)
+        }
     }
 
     @Test func zeitTexte() {
@@ -165,9 +170,9 @@ struct ChatTests {
         let z = ChatLogik.zeilen(L, ich: ich, gruppe: true, einstellung: e, neuAb: t0 + 500_000, name: name, kalender: berlin, zeitInBlase: false)
         let ids = z.map(\.id)
         #expect(ids == ["tag-1", "1", "2", "4", "tag-5", "neu", "5"])
-        if case .nachricht(_, _, let ende, let absender) = z[1] { #expect(!ende); #expect(absender) }
-        if case .nachricht(_, _, let ende, let absender) = z[2] { #expect(ende); #expect(!absender) }
-        if case .nachricht(_, let eigen, _, _) = z[3] { #expect(eigen) }
+        if case .nachricht(_, _, let ende, let absender, let anfang) = z[1] { #expect(!ende); #expect(absender); #expect(anfang) }
+        if case .nachricht(_, _, let ende, let absender, let anfang) = z[2] { #expect(ende); #expect(!absender); #expect(!anfang) }
+        if case .nachricht(_, let eigen, let ende, _, let anfang) = z[3] { #expect(eigen); #expect(anfang); #expect(ende) }
         if case .tag(_, let titel) = z[0] { #expect(titel.hasSuffix(ChatLogik.uhrzeit(t0, kalender: berlin))) }
         // Pause ab 15 min: Uhrzeit mittig, kürzere Pausen ohne
         let P = [msg("a", ["from": "bbb", "at": t0, "t": "a"]),
@@ -263,6 +268,14 @@ struct ChatTests {
         let fremd = chat("aaa_bbb", mit)
         #expect(fremd != ohne)
         #expect(fremd.tippt == [du: 99])
+    }
+
+    /// „Tippt …“-Blase (25.12.2026): nur andere, nur 7 s nach dem letzten Signal, 0 = aufgehört
+    @Test func tipptNurFrischUndFremd() {
+        let c = chat("aaa_bbb", ["members": [ich, du, "ccc"], "at": 5, "typ": [du: 10_000, "ccc": 0]])
+        #expect(ChatLogik.tippen(c, ich: ich, jetzt: 16_000) == [du])
+        #expect(ChatLogik.tippen(c, ich: ich, jetzt: 17_000).isEmpty)
+        #expect(ChatLogik.tippen(c, ich: du, jetzt: 12_000).isEmpty)
     }
 
     // Lesezeiten und Zustellzeiten (Ferdinand 19.12.2026)

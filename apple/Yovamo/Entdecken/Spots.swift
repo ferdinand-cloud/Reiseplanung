@@ -18,7 +18,10 @@ struct SpotStand: Equatable {
 @MainActor
 @Observable
 final class SpotModell {
-    static let shared = SpotModell()
+    /// eigene Fassung für die Beispielreise im Rundgang, damit sich ihre Daten nie mit dem Konto mischen (Beispielschutz)
+    static var shared: SpotModell { Beispielschutz.an ? beispiel : echt }
+    private static let echt = SpotModell()
+    private static let beispiel = SpotModell()
     private(set) var staende: [String: SpotStand] = [:]
     @ObservationIgnored private var geladen: [String: Date] = [:]
     @ObservationIgnored private var laeuft: Set<String> = []

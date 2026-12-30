@@ -26,7 +26,10 @@ nonisolated struct Freundesgruppe: Identifiable, Hashable, Sendable {
 @MainActor
 @Observable
 final class AnkuendigenModell {
-    static let shared = AnkuendigenModell()
+    /// eigene Fassung für die Beispielreise im Rundgang, damit sich ihre Daten nie mit dem Konto mischen (Beispielschutz)
+    static var shared: AnkuendigenModell { Beispielschutz.an ? beispiel : echt }
+    private static let echt = AnkuendigenModell()
+    private static let beispiel = AnkuendigenModell()
 
     private(set) var eigene: [Ankuendigung] = []
     private(set) var eingang: [FremdeAnkuendigung] = []
@@ -45,7 +48,7 @@ final class AnkuendigenModell {
 
     private init() {}
 
-    private var db: Firestore { Firestore.firestore() }
+    private var db: FirebaseFirestore.Firestore { Firestore.firestore() }
     private func plaene() -> CollectionReference { db.collection("users").document(ich).collection("plans") }
     private func eingangRef(_ u: String) -> CollectionReference { db.collection("planIn").document(u).collection("items") }
     private func tippsRef(_ u: String) -> CollectionReference { db.collection("planTips").document(u).collection("items") }
@@ -166,6 +169,7 @@ final class AnkuendigenModell {
     /// Kopien einzeln (je Anlegen prüft die Regel die Freundschaft; ein Sammel-Schreiben scheiterte ab ~9 Freunden).
     @discardableResult
     func schreiben(_ neu: Ankuendigung, empfaenger rcp: [String]) async -> (ok: Int, n: Int)? {
+        guard !Beispielschutz.gesperrt() else { return nil }
         guard !ich.isEmpty else { return nil }
         let alt = ankuendigung(neu.id)?.empfaenger ?? neu.empfaenger
         var x = neu
@@ -246,6 +250,7 @@ final class AnkuendigenModell {
     /// Tipp merken/behalten („m“), ausblenden („h“) oder wieder zeigen („“) – `anTipSt`.
     /// Merken legt den Ort in die Wunschliste der Reise bzw. des Ziels (über ReiseSpeicher), sonst nur der Zustand.
     func tippStand(_ t: Tipp, _ st: String) async -> String? {
+        if Beispielschutz.an { return Beispielschutz.text }
         var meldung: String?
         if st == "m", !t.istText, let a = ankuendigung(t.pid) {
             meldung = await merken(t, in: a.quelle)
@@ -283,6 +288,7 @@ final class AnkuendigenModell {
 
     /// Tipps an den Reisenden schicken (`anPost`, ein Sammel-Schreiben)
     func tippsSenden(an x: FremdeAnkuendigung, dokumente: [[String: JSONWert]]) async -> String? {
+        if Beispielschutz.an { return Beispielschutz.text }
         guard !dokumente.isEmpty else { return nil }
         let b = db.batch()
         for var d in dokumente {
@@ -320,6 +326,7 @@ final class AnkuendigenModell {
     /// Schlägt fehl, wenn der Freund sie schon hat (Regel legt nur neu an) – zählt dann als „hatte sie schon“.
     @discardableResult
     func weiterleiten(_ x: FremdeAnkuendigung, an liste: [String]) async -> (ok: Int, n: Int) {
+        guard !Beispielschutz.gesperrt() else { return (0, 0) }
         guard x.teilbar, !ich.isEmpty else { return (0, liste.count) }
         let me = ich
         let d = x.weiterleitKopie(ich: me, name: meinName).mapValues(\.firestore)
@@ -338,6 +345,7 @@ final class AnkuendigenModell {
     /// In meiner Story teilen: an alle eigenen Freunde weiterleiten (damit sie Tipps schicken können) + eigene Story mit der Ankündigung
     /// (an.by = Reisender, fw:false = nicht weiter teilbar)
     func inStoryTeilen(_ x: FremdeAnkuendigung) async -> Bool {
+        guard !Beispielschutz.gesperrt() else { return false }
         guard x.teilbar, !ich.isEmpty else { return false }
         await weiterleiten(x, an: weiterleitKandidaten(x))
         let me = ich
@@ -364,6 +372,7 @@ final class AnkuendigenModell {
 
     /// Chat zu einer Ankündigung: mit Freunden normal, sonst als Anfrage (Chat-Dokument mit rq, Regeln 23). Liefert die Chat-Kennung.
     func chatAnfrage(mit u: String, pid: String, ziel: String, ueber: String = "", ueberName: String = "") async -> String? {
+        if Beispielschutz.an { return Beispielschutz.text }
         guard !ich.isEmpty, !u.isEmpty, !Sicherheit.shared.istBlockiert(u) else { return nil }
         let cid = ChatKennung.zweier(ich, u)
         if FreundeModell.shared.kreis.freunde.contains(u) { return cid }
@@ -380,6 +389,7 @@ final class AnkuendigenModell {
 
     /// Story mit Feld `an` (Ziel, Zeitraum, Nachricht) für dieselben Empfänger: Alle Freunde → f, mit Abonnenten → a, Auswahl → g (to)
     func storyAnlegen(_ x: Ankuendigung, empfaenger rcp: [String], vorschau: String) async {
+        guard !Beispielschutz.an else { return }
         let me = ich
         let stunden = UserDefaults.standard.integer(forKey: "rp-stdur-\(me)") == 24 ? 24 : 48
         let ref = db.collection("stories").document(me).collection("items").document()

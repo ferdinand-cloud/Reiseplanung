@@ -10,7 +10,10 @@ import YovamoKern
 @Observable
 final class ChatModell {
     /// eine Instanz für Chat-Reiter, Reisechat aus der Reise und „An Chat senden“
-    static let shared = ChatModell()
+    /// eigene Fassung für die Beispielreise im Rundgang, damit sich ihre Daten nie mit dem Konto mischen (Beispielschutz)
+    static var shared: ChatModell { Beispielschutz.an ? beispiel : echt }
+    private static let echt = ChatModell()
+    private static let beispiel = ChatModell()
     private(set) var chats: [Chat] = [] { didSet { zahlNeu() } }
     private(set) var gelesen: [String: Int64] = [:] { didSet { zahlNeu() } }
     private(set) var einstellungen: [String: ChatEinstellung] = [:] { didSet { zahlNeu() } }
@@ -22,59 +25,66 @@ final class ChatModell {
     private func zahlNeu() {
         let n = ungelesenAnzahl
         if n != reiterZahl { reiterZahl = n }
+        PushAufraeumen.bald()   // Mitteilungen gelesener Chats weg, Zahl am App-Symbol (wie WhatsApp, Profil/PushAufraeumen.swift)
     }
     var hinweis: String?
     /// Geladener Verlauf je Chat (für die Nachrichtensuche der Übersicht)
     var geladen: [String: [ChatNachricht]] = [:]
+    /// nicht gesendete Nachrichten je Chat (CHFAIL der Web-App); dazu auf dem Gerät, übersteht einen Neustart (ChatNichtGesendet.swift)
+    var fehlgeschlagen: [String: [GespraechModell.Fehlgeschlagen]] = [:]
     /// Entwürfe je Chat (nur auf dem Gerät, ChatGesten.swift)
     var entwuerfe: [String: ChatEntwurf] = [:]
     /// gerade offener Chat (kein Hinweis-Banner für ihn). Beobachtet: die Sprachleiste oben erscheint, sobald man den
     /// Chat der laufenden Sprachnachricht verlässt (mit @ObservationIgnored kam sie nie, Ferdinand 16.12.2026)
     var offenerChat: String?
 
-    /// Durchsuchbarer Text einer Nachricht (chsText): Text, Ort, Abstimmung mit Antworten, Dokument
-    static func suchText(_ m: ChatNachricht) -> String {
-        if m.system != nil { return "" }
-        var t = [m.text]
-        if let o = m.ort { t.append(o.name) }
-        if let u = m.umfrage { t.append(u.frage + " · " + u.antworten.map(\.text).joined(separator: " ")) }
-        if let d = m.dokument { t.append(d.name) }
-        return t.filter { !$0.isEmpty }.joined(separator: " · ")
-    }
     @ObservationIgnored var abgeglichen: [String: String] = [:]
     private(set) var laedt = true
+    /// eigene Lesestellen einmal geladen: erst dann sind „ungelesen“ und die Linie „Neue Nachrichten“ verlässlich (Kaltstart über Mitteilung)
+    private(set) var gelesenDa = false
     private(set) var fehler: String?
     let personen = ChatPersonen()
     private(set) var ich = ""
 
     @ObservationIgnored private var horcher: [ListenerRegistration] = []
+    /// neue Anmeldungen nach einem Lesefehler (höchstens fünf, bis zum Kontowechsel)
+    @ObservationIgnored private var versuche = 0
     @ObservationIgnored private var zugestelltGeschrieben: [String: Int64] = [:]
     @ObservationIgnored private var gelesenJe: [String: Chat] = [:]
 
-    var db: Firestore { Firestore.firestore() }
+    var db: FirebaseFirestore.Firestore { Firestore.firestore() }
 
     func starten(uid: String) {
         guard FirebaseStart.an, uid != ich || horcher.isEmpty else { return }
-        stoppen()
-        ich = uid
-        entwuerfe = ChatEntwurf.alle(ich: uid)
-        laedt = true
+        // gleiches Konto nach einem Lesefehler: Liste stehen lassen und nur neu anmelden
+        if uid != ich {
+            stoppen(ganz: !ich.isEmpty)
+            ich = uid
+            entwuerfe = ChatEntwurf.alle(ich: uid)
+            nichtGesendetLaden()
+        }
+        laedt = chats.isEmpty
+        // Postausgang dieses Kontos (nach einem Kontowechsel; beim Start stößt ihn ChatHinweisSchicht an)
+        ChatPostausgangLauf.shared.abarbeiten()
         personen.beobachten([uid])
         horcher.append(db.collection("chats").whereField("members", arrayContains: uid).addSnapshotListener { [weak self] s, f in
             MainActor.assumeIsolated { self?.chatsGeladen(s, f) }
         })
-        horcher.append(db.collection("chread").document(uid).addSnapshotListener { [weak self] d, _ in
+        horcher.append(db.collection("chread").document(uid).addSnapshotListener { [weak self] d, f in
             MainActor.assumeIsolated {
                 guard let self else { return }
+                if f != nil { self.neuVerbinden() }
                 for (k, v) in (d?.data()?["m"] as? [String: Any]) ?? [:] {
                     let at = Self.ms(v)
                     if at > (self.gelesen[k] ?? 0) { self.gelesen[k] = at }
                 }
+                if !self.gelesenDa { self.gelesenDa = true }
             }
         })
         horcher.append(db.collection("chcfg").document(uid).collection("c").addSnapshotListener { [weak self] s, _ in
             MainActor.assumeIsolated {
-                guard let self, let s else { return }
+                guard let self else { return }
+                guard let s else { self.neuVerbinden(); return }
                 var n: [String: ChatEinstellung] = [:]
                 for d in s.documents { n[d.documentID] = ChatEinstellung(felder: d.data()) }
                 self.einstellungen = n
@@ -83,10 +93,28 @@ final class ChatModell {
         })
     }
 
+    /// Horcher sind nach einem Fehler tot: freigeben und mit wachsendem Abstand neu anmelden (15 s, 45 s, 2 min, 5 min, 5 min; Web `fbNeu`).
+    /// Das nächste Erscheinen der Chat-Seite (`starten`) meldet sie sofort neu an.
+    private func neuVerbinden() {
+        guard !horcher.isEmpty else { return }
+        horcher.forEach { $0.remove() }
+        horcher = []
+        guard versuche < 5 else { return }
+        versuche += 1
+        let uid = ich
+        let pause = min(300, 15 * pow(3, Double(versuche - 1)))
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(pause))
+            guard let self, self.ich == uid, self.horcher.isEmpty else { return }
+            self.starten(uid: uid)
+        }
+    }
+
     private func chatsGeladen(_ s: QuerySnapshot?, _ f: Error?) {
         laedt = false
         if let f {
             fehler = "Chats konnten nicht geladen werden (\((f as NSError).code))."
+            neuVerbinden()
             return
         }
         fehler = nil
@@ -116,7 +144,8 @@ final class ChatModell {
         _ = try? await db.collection("chats").whereField("members", arrayContains: ich).getDocuments(source: .server)
     }
 
-    func stoppen() {
+    /// `ganz`: Konto gewechselt oder abgemeldet – auch Verlauf, Entwürfe und nicht Gesendetes verwerfen
+    func stoppen(ganz: Bool = true) {
         horcher.forEach { $0.remove() }
         horcher = []
         ChatHinweis.shared.zuruecksetzen()
@@ -126,7 +155,23 @@ final class ChatModell {
         einstellungen = [:]
         zugestelltGeschrieben = [:]
         gelesenJe = [:]
+        gelesenDa = false
+        versuche = 0
         ich = ""
+        guard ganz else { return }
+        // nichts vom alten Konto stehen lassen (Verlauf, Suche, Entwürfe, nicht Gesendetes; Nachtprüfung 25.12.2026)
+        lokal = [:]
+        geladen = [:]
+        ChatSuchBestand.shared.leeren()
+        entwuerfe = [:]
+        fehlgeschlagen = [:]
+        umfrageEntwuerfe = [:]
+        angenommen = []
+        abgeglichen = [:]
+        offenerChat = nil
+        SprachSpieler.shared.stopp()
+        Online.shared.stoppen()
+        UebersichtLesen.shared.stoppen()
     }
 
     // MARK: Abfragen
@@ -137,9 +182,33 @@ final class ChatModell {
         ChatEinstellung.zusammen(neu: lokal[c.id] ?? einstellungen[c.id], alt: c.altEinstellung)
     }
 
+    /// Mitglieder, die ich in dieser Gruppe mit @ erwähnen kann (nicht ich, keine Blockierten und gelöschten Konten; Web `erwLeute`)
+    func erwaehnbar(_ c: Chat?) -> [ChatErwaehnung.Person] {
+        guard let c, c.gruppe else { return [] }
+        return c.mitglieder.filter { $0 != ich && !Sicherheit.shared.istBlockiert($0) && personen.personen[$0]?.geloescht != true }
+            .map { ChatErwaehnung.Person(uid: $0, name: name($0)) }
+    }
+    /// Wen nennt dieser Text mit „@Name“? (uid → Name)
+    func erwaehnungen(_ cid: String, text: String) -> [String: String] {
+        text.contains("@") ? ChatErwaehnung.finden(text, leute: erwaehnbar(chat(cid))) : [:]
+    }
+
+    /// Chat, wie ich ihn in der Übersicht sehe: ohne meine nur für mich gelöschte letzte Nachricht, in Gruppen ohne Blockierte
+    func sicht(_ c: Chat) -> Chat {
+        let b = c.gruppe ? Sicherheit.shared.blockiert : []
+        return ChatLogik.sicht(c, einstellung: einstellung(c), blockiert: b, geladen: ChatLogik.letzteBlockiert(c, b) ? geladen[c.id] ?? [] : [],
+                               ich: ich, name: name)
+    }
+
+    /// angefangene Abstimmung je Chat: bleibt nach dem Wegwischen stehen, bis sie gesendet ist (Ferdinand 25.12.2026, Web CHPOLL)
+    @ObservationIgnored var umfrageEntwuerfe: [String: UmfrageEntwurf] = [:]
+
     /// ungelesen oder von Hand „als ungelesen“ markiert (`unr`)
     func ungelesen(_ c: Chat) -> Bool {
-        ChatLogik.ungelesen(c, ich: ich, chread: gelesen[c.id] ?? 0) || einstellung(c).ungelesenMarkiert
+        if einstellung(c).ungelesenMarkiert { return true }
+        // zuletzt schrieb ein Blockierter: nur ungelesen, wenn auch andere geschrieben haben (Web chUnread, 25.12.2026)
+        if ChatLogik.letzteBlockiert(c, Sicherheit.shared.blockiert) { return UngelesenZahl.shared.zahl(c, modell: self) > 0 }
+        return ChatLogik.ungelesen(c, ich: ich, chread: gelesen[c.id] ?? 0)
     }
 
     /// Zahl am Reiter „Chats“ (chBadge): ungelesene Chats ohne archivierte und gelöschte
@@ -210,12 +279,13 @@ final class ChatModell {
     /// (Lesezeit je Nachricht, Ferdinand 19.12.2026; Regeln 25). Erst die eigene Liste holen, dann anhängen.
     /// Verweigert der Server h (Regeln noch nicht veröffentlicht), bleibt es bei r wie bisher.
     private func lesezeitSchreiben(_ cid: String, at: Int64) {
+        guard !Beispielschutz.an else { return }
         let uid = ich
         db.collection("chats").document(cid).collection("rd").document(uid).getDocument { d, f in
             MainActor.assumeIsolated {
                 let ref = Firestore.firestore().collection("chats").document(cid).collection("rd").document(uid)
-                // eigene Liste nicht lesbar (z. B. ohne Netz): nur r, sonst ginge die bisherige Liste verloren
-                guard f == nil else { ref.setData(["r": at]); return }
+                // eigene Liste nicht lesbar (z. B. ohne Netz): nur r ergänzen (merge), sonst ginge die bisherige Liste verloren
+                guard f == nil else { ref.setData(["r": at], merge: true); return }
                 let alt = ((d?.data()?["h"] as? [Any]) ?? []).map { ChatModell.ms($0) }
                 let zeiten = ChatLogik.zeitenErgaenzt(alt, um: at, hoechstens: ChatLogik.lesezeitenHoechstens)
                 ref.setData(["r": at, "h": zeiten]) { fehler in
@@ -230,6 +300,7 @@ final class ChatModell {
 
     /// Zugestellt: neue fremde Nachricht ist in der App angekommen (`rdDeliver`)
     private func zustellen() {
+        guard !Beispielschutz.an else { return }
         for c in chats {
             guard let l = c.letzte, l.at > 0, !l.von.isEmpty, l.von != ich else { continue }
             guard l.at > max(c.zugestellt[ich] ?? 0, zugestelltGeschrieben[c.id] ?? 0) else { continue }

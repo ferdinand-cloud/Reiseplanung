@@ -4,7 +4,7 @@ import YovamoKern
 /// Hinweis bei neuer Chat-Nachricht in der App (Web 08c-chat-hinweis.js, Entwurf A): Glas-Banner oben mit Profilbild,
 /// Name, „jetzt“ und bis zu zwei Zeilen Text. Antippen = Chat öffnen · nach oben wischen = weg · nach unten ziehen =
 /// aufklappen mit Antwortfeld (Schnellantwort). Zugeklappt nach 5 s weg, aufgeklappt nach 20 s ohne Eingabe.
-/// Kein Hinweis für stumme Chats und den gerade offenen Chat. Ersetzt keine Push-Mitteilungen (kommen mit dem Apple-Konto).
+/// Kein Hinweis für stumme (außer ich werde mit @ erwähnt) und archivierte Chats, Blockierte in Gruppen und den gerade offenen Chat. Ersetzt keine Push-Mitteilungen (kommen mit dem Apple-Konto).
 @Observable
 final class ChatHinweis {
     static let shared = ChatHinweis()
@@ -32,6 +32,10 @@ final class ChatHinweis {
     @ObservationIgnored private var gezeigt: [String: Int64] = [:]
     @ObservationIgnored private var gezeigtEv: [String: Int64] = [:]
     @ObservationIgnored private var erster = true
+    /// Beginn der Überwachung: was älter ist, kommt beim Start nur verspätet vom Server (erster Stand aus dem Zwischenspeicher)
+    /// und ist kein neuer Hinweis (2 min Spielraum für ungleiche Uhren)
+    @ObservationIgnored private var beginn = ChatLogik.jetztMs()
+    private func alt(_ at: Int64) -> Bool { at < beginn - 120_000 }
 
     /// Aus der Chat-Liste (Horcher) aufgerufen: neue fremde Nachricht in einem nicht offenen, nicht stummen Chat?
     func pruefen(_ chats: [Chat], modell: ChatModell) {
@@ -41,10 +45,12 @@ final class ChatHinweis {
             guard let l = c.letzte, l.at > 0 else { continue }
             let alt = gezeigt[c.id] ?? 0
             gezeigt[c.id] = max(alt, l.at)
-            if erster || l.at <= alt || l.von == modell.ich || l.von.isEmpty { continue }
-            if modell.offenerChat == c.id || modell.einstellung(c).stumm == true { continue }
+            if erster || l.at <= alt || self.alt(l.at) || l.von == modell.ich || l.von.isEmpty { continue }
+            let ein = modell.einstellung(c)
+            if modell.offenerChat == c.id || ein.archiviert || (ein.stumm == true && !ChatErwaehnung.neu(c, ich: modell.ich)) { continue }
+            if c.gruppe && Sicherheit.shared.istBlockiert(l.von) { continue }
             if !MitteilungsArt.an("chat") { continue }   // Fotos/Profil-Thread: Einstellungen › Mitteilungen › Chat aus (Web ntOn("chat"))
-            let text = l.text.isEmpty ? (l.foto ? (l.ort.isEmpty ? "Foto" : "Foto · \(l.ort)") : (l.ort.isEmpty ? "Neue Nachricht" : l.ort)) : l.text
+            let text = l.text.isEmpty ? (l.foto ? (l.ort.isEmpty ? "Foto" : l.ort.contains("Foto") ? l.ort : "Foto · \(l.ort)") : (l.ort.isEmpty ? "Neue Nachricht" : l.ort)) : l.text
             let e = Eintrag(cid: c.id, von: l.von, text: text, at: l.at)
             withAnimation(.spring(duration: 0.4, bounce: 0.15)) {
                 if aufgeklappt, aktuell != nil { oben = e } else { aktuell = e; aufgeklappt = false }
@@ -57,15 +63,17 @@ final class ChatHinweis {
         guard let e = c.ereignis else { return }
         let alt = gezeigtEv[c.id] ?? 0
         gezeigtEv[c.id] = max(alt, e.at)
-        if erster || e.at <= alt || !e.fuerMich(modell.ich) { return }
-        if modell.offenerChat == c.id || modell.einstellung(c).stumm == true || !MitteilungsArt.an("chat") { return }
+        if erster || e.at <= alt || self.alt(e.at) || !e.fuerMich(modell.ich) { return }
+        let ein = modell.einstellung(c)
+        if modell.offenerChat == c.id || ein.archiviert || ein.stumm == true || !MitteilungsArt.an("chat") { return }
+        if c.gruppe && Sicherheit.shared.istBlockiert(e.von) { return }
         let h = Eintrag(cid: c.id, von: e.von, text: e.text, at: e.at, ereignis: true)
         withAnimation(.spring(duration: 0.4, bounce: 0.15)) {
             if aufgeklappt, aktuell != nil { oben = h } else { aktuell = h; aufgeklappt = false }
         }
     }
 
-    func zuruecksetzen() { gezeigt = [:]; gezeigtEv = [:]; erster = true; aktuell = nil; oben = nil; aufgeklappt = false }
+    func zuruecksetzen() { gezeigt = [:]; gezeigtEv = [:]; erster = true; beginn = ChatLogik.jetztMs(); aktuell = nil; oben = nil; aufgeklappt = false }
 }
 
 extension View {
@@ -78,6 +86,8 @@ private struct ChatHinweisSchicht: ViewModifier {
     private let modell = ChatModell.shared
 
     @State private var spieler = SprachSpieler.shared
+    /// Chat, über dem der Hinweis einen anderen geöffnet hat
+    @State private var darunter: String?
 
     func body(content: Content) -> some View {
         let leiste = spieler.chat.map { $0 != modell.offenerChat } ?? false
@@ -127,6 +137,9 @@ private struct ChatHinweisSchicht: ViewModifier {
                             }
                     }
                 } fertig: {
+                    // lag darunter schon ein Chat, ist der jetzt wieder der offene (kein Banner für ihn)
+                    modell.offenerChat = darunter
+                    darunter = nil
                     var t = Transaction()
                     t.disablesAnimations = true
                     withTransaction(t) { h.offen = nil }
@@ -137,6 +150,7 @@ private struct ChatHinweisSchicht: ViewModifier {
 
     private func oeffnen(_ cid: String) {
         if modell.offenerChat == cid { return }
+        if h.offen == nil { darunter = modell.offenerChat }
         // ohne Hochfahr-Animation des Vollbilds: die Seite fährt selbst von rechts herein (SeiteVonRechts)
         var t = Transaction()
         t.disablesAnimations = true
@@ -188,7 +202,7 @@ private struct HinweisBanner: View {
                 }
             }
             .contentShape(Rectangle())
-            .onTapGesture { oeffnen() }
+            .onTapGesture { entwurfMerken(); oeffnen() }
             if auf {
                 HStack(spacing: 8) {
                     TextField("Antworten", text: $antwort, axis: .vertical)
@@ -221,6 +235,7 @@ private struct HinweisBanner: View {
             .onEnded { v in
                 let dy = v.translation.height, tempo = v.predictedEndTranslation.height
                 if dy < -30 || tempo < -120 {
+                    entwurfMerken()
                     weg()
                 } else if aufklappbar && !h.aufgeklappt && (dy > 30 || tempo > 120) {
                     withAnimation(.spring(duration: 0.35)) { h.aufgeklappt = true }
@@ -229,12 +244,14 @@ private struct HinweisBanner: View {
                 }
                 withAnimation(.spring(duration: 0.3)) { y = 0 }
             })
-        .accessibilityAction(named: "Chat öffnen", oeffnen)
-        .accessibilityAction(named: "Schließen", weg)
+        .accessibilityAction(named: "Chat öffnen") { entwurfMerken(); oeffnen() }
+        .accessibilityAction(named: "Schließen") { entwurfMerken(); weg() }
         .task(id: auf) {
             // zugeklappt 5 s, aufgeklappt 20 s ohne Eingabe
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(1))
+                // angefangene Antwort nie von selbst wegnehmen (wie Web cbnTimer)
+                if auf, !sendet, !ChatSenden.bereinigt(antwort).isEmpty { continue }
                 let grenze: TimeInterval = auf ? 20 : 5
                 if Date().timeIntervalSince(auf ? letzteEingabe : startZeit) >= grenze { weg(); return }
             }
@@ -257,6 +274,9 @@ private struct HinweisBanner: View {
         let t = antwort
         if Wortfilter.anstoessig(t) { fehler = Wortfilter.hinweis; return }
         sendet = true
+        // Antworten heißt gelesen: vor dem Senden, danach ist die eigene Nachricht die letzte und niemand schriebe die Lesestelle mehr
+        // (die andere Person behielt graue Haken, Nachtprüfung 25.12.2026)
+        modell.alsGelesen(c.id)
         let partner = c.partner(ich: modell.ich)
         let mein = modell.personen.personen[modell.ich]?.name ?? ""
         let pn = partner.isEmpty ? "" : modell.name(partner)
@@ -264,8 +284,20 @@ private struct HinweisBanner: View {
             let g = GespraechModell(cid: c.id)
             let ok = await g.senden(text: t, antwortAuf: nil, ich: modell.ich, meinName: mein, partner: partner, partnerName: pn)
             sendet = false
-            if ok { antwort = ""; weg() } else { fehler = g.sendeFehler ?? "Nicht gesendet. Bitte erneut versuchen." }
+            if ok {
+                antwort = ""
+                if h.aktuell?.id == eintrag.id { weg() }
+            } else {
+                fehler = g.sendeFehler ?? "Nicht gesendet. Bitte erneut versuchen."
+                if h.aktuell?.id != eintrag.id { entwurfMerken() }   // Banner schon zu: Text nicht verlieren
+            }
         }
+    }
+
+    /// angefangene, nicht gesendete Antwort als Entwurf in den Chat legen, außer dort steht schon einer
+    private func entwurfMerken() {
+        guard !sendet, !ChatSenden.bereinigt(antwort).isEmpty, modell.entwurfText(eintrag.cid) == nil else { return }
+        modell.entwurf(eintrag.cid, text: antwort, antwort: modell.entwuerfe[eintrag.cid]?.re)
     }
 }
 

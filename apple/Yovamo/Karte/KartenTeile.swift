@@ -1137,7 +1137,7 @@ struct KartenUnten: View {
                     .frame(width: 48, height: 48)
                     .glassEffect(.regular.interactive(), in: Circle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(FlaechenStil())
             .accessibilityLabel("Tavi, KI-Assistent")
             HStack(spacing: 0) {
                 Button(action: suchen) {
@@ -1203,6 +1203,7 @@ struct KartenUnten: View {
                     .foregroundStyle(Farbe.text)
                     .frame(width: 48, height: 48)
                     .glassEffect(.regular.interactive(), in: Circle())
+                    .contentShape(Circle())
             }
             .menuOrder(.fixed)
             .buttonStyle(.plain)   // sonst legt iOS den Standard-Knopfstil (Farbfläche) unter das Glas (FALLEN 11)
@@ -1338,6 +1339,7 @@ struct RundBeschriftet: LabelStyle {
                 .lineLimit(1)
         }
         .frame(minWidth: 70)
+        .contentShape(Rectangle())
     }
 }
 

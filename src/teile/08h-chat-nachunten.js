@@ -6,8 +6,11 @@
 var CHDN = {on:320, off:120, vis:false, cid:null, seen:0, raf:0, q:false, ro:null, box:null};
 function chDnBtn(){ return document.querySelector("#chView .ch-dn"); }
 // sichtbare Nachrichten als gesehen merken (höchster Zeitstempel einer Nachricht, deren Oberkante im Bild ist)
-function chDnSeen(box){ var bb = box.getBoundingClientRect().bottom, ms = box.querySelectorAll(".ch-msg[data-mid]");
-  for(var i = ms.length - 1; i >= 0; i--){ if(ms[i].getBoundingClientRect().top < bb - 8){ var m = chMsgById(ms[i].getAttribute("data-mid")); if(m && (m.at||0) > CHDN.seen) CHDN.seen = m.at || 0; return; } } }
+// (in jedem Bild beim Rollen: unterste sichtbare per Halbierung suchen statt alle Nachrichten zu messen)
+function chDnSeen(box){ var bb = box.getBoundingClientRect().bottom - 8, ms = box.getElementsByClassName("ch-msg"), lo = 0, hi = ms.length - 1, i = -1, mi;
+  while(lo <= hi){ mi = (lo + hi) >> 1; if(ms[mi].getBoundingClientRect().top < bb){ i = mi; lo = mi + 1; } else hi = mi - 1; }
+  while(i >= 0 && !ms[i].getAttribute("data-mid")) i--;
+  if(i >= 0){ var m = chMsgById(ms[i].getAttribute("data-mid")); if(m && (m.at||0) > CHDN.seen) CHDN.seen = m.at || 0; } }
 function chDnCount(){ var me = acct.user && acct.user.uid, hid = chHidden(), n = 0;
   chMsgs.forEach(function(m){ if(m.from && m.from!==me && !m.sys && !hid[m.id] && (m.at||0) > CHDN.seen) n++; }); return n; }
 function chDnUpd(){ var box = $("chMsgs"), b = chDnBtn(); if(!box || !b || !chOpen){ if(b) b.classList.remove("on"); CHDN.vis = false; return; }
@@ -17,11 +20,13 @@ function chDnUpd(){ var box = $("chMsgs"), b = chDnBtn(); if(!box || !b || !chOp
   chDnSeen(box);
   CHDN.vis = CHDN.vis ? rest > CHDN.off : rest > CHDN.on;
   // Lage: 12 px über der Unterkante des Verlaufs (Eingabe, Antwort-/Entwurfsleiste und Tastatur werden so mit berücksichtigt)
-  b.style.bottom = Math.max(0, cv.clientHeight - (box.offsetTop + box.offsetHeight)) + 12 + "px";
+  // Nur schreiben, was sich ändert: das hier läuft in jedem Bild beim Rollen. Neuer Text im Zähler rief sonst jedes Mal den Beobachter der
+  // Leiste (nbSync) und eine volle Neuberechnung der Seite – bei 600 Nachrichten ruckelte das Rollen (Prüfung 25.12.2026).
+  var unt = Math.max(0, cv.clientHeight - (box.offsetTop + box.offsetHeight)) + 12 + "px"; if(b.style.bottom!==unt) b.style.bottom = unt;
   var n = CHDN.vis ? chDnCount() : 0, z = b.querySelector(".ch-dnn");
-  z.textContent = n > 99 ? "99+" : n; z.hidden = !n; b.classList.toggle("on", CHDN.vis);
-  b.setAttribute("aria-label", n ? "Nach unten, "+n+" neue Nachricht"+(n===1 ? "" : "en") : "Nach unten");
-  b.tabIndex = CHDN.vis ? 0 : -1; }
+  var zt = n > 99 ? "99+" : String(n), al = n ? "Nach unten, "+n+" neue Nachricht"+(n===1 ? "" : "en") : "Nach unten", ti = CHDN.vis ? 0 : -1;
+  if(z.textContent!==zt) z.textContent = zt; if(z.hidden!==!n) z.hidden = !n; if(b.classList.contains("on")!==CHDN.vis) b.classList.toggle("on", CHDN.vis);
+  if(b.getAttribute("aria-label")!==al) b.setAttribute("aria-label", al); if(b.tabIndex!==ti) b.tabIndex = ti; }
 function chDnQ(){ if(CHDN.q) return; CHDN.q = true; requestAnimationFrame(function(){ CHDN.q = false; chDnUpd(); }); }
 document.addEventListener("scroll", function(e){ if(e.target && e.target.id==="chMsgs") chDnQ(); }, true);
 /* Bewegung wie in der Claude-App (Ferdinand 20.12.2026: „noch nicht flüssig genug“): EINE weiche Kurve, gleich wie die iPhone-App

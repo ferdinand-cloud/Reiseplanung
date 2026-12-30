@@ -1,5 +1,4 @@
 import SwiftUI
-import FirebaseAuth
 import FirebaseFirestore
 import YovamoKern
 
@@ -10,6 +9,7 @@ enum PersonenVerwalten {
     private static func ref(_ id: String) -> DocumentReference { Firestore.firestore().collection("trips").document(id) }
 
     static func einladen(reise: String, mail: String, alsBeobachter: Bool) async throws {
+        try Beispielschutz.pruefen()
         let m = ReiseRollen.normal(mail)
         try await ref(reise).updateData([
             "invites": FieldValue.arrayUnion([m]),
@@ -19,6 +19,7 @@ enum PersonenVerwalten {
 
     /// Mehrere auf einmal einladen (Bereich „Einladen“, Web `invpSend`): ein Schreibvorgang für alle Adressen
     static func einladen(reise: String, mails: [String], alsBeobachter: Bool) async throws {
+        try Beispielschutz.pruefen()
         let m = mails.map(ReiseRollen.normal)
         try await ref(reise).updateData([
             "invites": FieldValue.arrayUnion(m),
@@ -27,15 +28,18 @@ enum PersonenVerwalten {
     }
 
     static func zurueckziehen(reise: String, mail: String) async throws {
+        try Beispielschutz.pruefen()
         try await ref(reise).updateData(["invites": FieldValue.arrayRemove([mail]), "viewInvites": FieldValue.arrayRemove([mail])])
     }
 
     static func admin(reise: String, uid: String, an: Bool) async throws {
+        try Beispielschutz.pruefen()
         try await ref(reise).updateData(["admins": an ? FieldValue.arrayUnion([uid]) : FieldValue.arrayRemove([uid])])
     }
 
     /// Person entfernen; ihre Fotos und Kommentare bleiben in der Reise
     static func entfernen(reise: String, uid: String, warAdmin: Bool) async throws {
+        try Beispielschutz.pruefen()
         var u: [String: Any] = ["members": FieldValue.arrayRemove([uid]), "viewers": FieldValue.arrayRemove([uid]),
                                 "memberEmails.\(uid)": FieldValue.delete()]
         if warAdmin { u["admins"] = FieldValue.arrayRemove([uid]) }
@@ -88,7 +92,7 @@ struct EinladenBlatt: View {
 
     var body: some View {
         let treffer = rollen.einladenTreffer(freundeModell.kreis, suche: suche, ohne: gewaehltMails) { ProfilLader.shared.name($0) }
-        let adresse = rollen.einladenAdresse(suche, kreis: freundeModell.kreis, meineMail: Auth.auth().currentUser?.email)
+        let adresse = rollen.einladenAdresse(suche, kreis: freundeModell.kreis, meineMail: AngemeldetesKonto.mail)
         let alle = rollen.einladbareFreunde(freundeModell.kreis)
         VStack(spacing: 0) {
             BereichKopf(titel: nachgetragen ? "Wer war dabei?" : "Einladen")

@@ -127,6 +127,14 @@ struct AnmeldenAnsicht: View {
                 }
                 .font(.system(size: 14.5))
                 .padding(.top, 14)
+                // Rundgang vor der Anmeldung (Ferdinand 24.12.2026)
+                Button { feld = nil; RundgangModell.shared.oeffnen() } label: {
+                    Text("Was ist Yovamo?").font(.system(size: 14.5, weight: .semibold)).padding(.horizontal, 8)
+                }
+                .buttonStyle(.glass)
+                .buttonBorderShape(.capsule)
+                .tint(Farbe.akzent)
+                .padding(.top, 14)
                 .padding(.bottom, 24)
             }
             .padding(.horizontal, 20)
@@ -139,6 +147,12 @@ struct AnmeldenAnsicht: View {
             Self.bildOben.frame(height: 0).ignoresSafeArea(edges: .top)
         }
         .background(Color("StartGrund").ignoresSafeArea())
+        // Rundgang endet mit „Erste Reise anlegen“: dafür braucht es ein Konto
+        .onChange(of: RundgangModell.shared.danach, initial: true) { _, d in
+            guard d == .neueReise else { return }
+            RundgangModell.shared.danach = nil
+            Task { try? await Task.sleep(for: .milliseconds(500)); neu = true }
+        }
         .sheet(isPresented: $vergessen) {
             PasswortVergessenBereich(email: email.trimmingCharacters(in: .whitespaces)) { m in
                 if email.trimmingCharacters(in: .whitespaces).isEmpty { email = m }

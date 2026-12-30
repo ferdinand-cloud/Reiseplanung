@@ -23,7 +23,7 @@ final class OrtKommentarModell {
     @ObservationIgnored private var herzIds: [String] = []
     @ObservationIgnored private var reiseId = ""
 
-    private var db: Firestore { Firestore.firestore() }
+    private var db: FirebaseFirestore.Firestore { Firestore.firestore() }
 
     /// mitPrivat: Mitreisende lesen zusätzlich `pcomments` (Beobachter dürfen es nicht)
     func beobachten(reise: String, ort: String, mitPrivat: Bool) {
@@ -65,6 +65,7 @@ final class OrtKommentarModell {
 
     /// Herz am Kommentar an/aus (cmLike): sofort zeigen, bei Fehler zurück. Dokument `lc_{kommentar}_{ich}` in der Sammlung des Kommentars
     func herzUmschalten(_ k: Kommentar, reise: String, ich: String) {
+        guard !Beispielschutz.an else { return }
         let an = !(herzen[k.id]?.contains(ich) ?? false)
         let vorher = herzen[k.id] ?? []
         herzen[k.id] = an ? vorher + [ich] : vorher.filter { $0 != ich }
@@ -97,6 +98,7 @@ final class OrtKommentarModell {
 
     func senden(reise: String, ort: String, privat: Bool, text: String, ich: String, personen: [String: String],
                 antwort: (id: String, uid: String, name: String)?, teilen: Bool? = nil) async -> Bool {
+        guard !Beispielschutz.an else { return false }
         if Wortfilter.anstoessig(text) { fehler = Wortfilter.hinweis; return false }
         guard var d = KommentarLogik.felder(ort: ort, text: text, ich: ich, email: Auth.auth().currentUser?.email ?? "",
                                             at: ChatLogik.jetztMs(), personen: personen, antwort: antwort) else { return false }
@@ -113,6 +115,7 @@ final class OrtKommentarModell {
 
     /// eigenen Kommentar für Freunde freigeben oder zurücknehmen (`cmsharetog` → cmSetShare)
     func teilenUmschalten(_ k: Kommentar, reise: String) async -> Bool {
+        guard !Beispielschutz.an else { return false }
         do {
             try await db.collection("trips").document(reise).collection("comments").document(k.id).updateData(["share": k.teilen != true])
             return true

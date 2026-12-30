@@ -113,10 +113,16 @@ struct HaltenEbene<Kopie: View>: View {
                         .opacity(da ? 1 : 0)
                 }
                 .frame(width: r.width, alignment: eigen ? .trailing : .leading)
+                // Leiste und Menü haben feste Höhen (daraus rechnet die Lage oben): sehr große Schrift begrenzen, sonst abgeschnitten
+                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                 // gleitet von ihrer Stelle dorthin (unten gehaltene nach oben) und beim Schließen zurück (wie WhatsApp)
                 .offset(x: r.minX, y: (da ? y : r.minY) - ueber)
             }
         }
+        // VoiceOver: nur das Menü vorlesen, nicht den Verlauf dahinter; Zwei-Finger-Zickzack schließt
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(.isModal)
+        .accessibilityAction(.escape) { zu() }
         .onAppear { withAnimation(.spring(duration: 0.35, bounce: 0.2)) { da = true } }
         .sensoryFeedback(.impact(weight: .medium), trigger: da) { _, n in n }
         .sheet(isPresented: $auswahl) {
@@ -187,6 +193,9 @@ struct HaltenEbene<Kopie: View>: View {
                     // Nachricht von oben auf ihren Platz, Fehlerprotokoll 19.12.); danach beginnt die Auswahl
                     if p.sofort { schliessen(); tun() } else { zu(danach: tun) }
                 }
+                // eine Zeile = ein Element (sonst las VoiceOver Text und Symbol einzeln vor)
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(p.titel)
                 .accessibilityAddTraits(.isButton)
             }
         }
@@ -226,7 +235,8 @@ struct HaltenPunkt: Identifiable {
         let normal = m.system == nil
         if kannSchreiben && normal { p.append(.init(titel: "Antworten", symbol: "arrowshape.turn.up.left") { aktion(.antworten) }) }
         if !m.text.isEmpty { p.append(.init(titel: "Kopieren", symbol: "doc.on.doc") { UIPasteboard.general.string = m.text }) }
-        if normal { p.append(.init(titel: "Weiterleiten", symbol: "paperplane") { aktion(.weiterleiten) }) }
+        // Einmal-Fotos lassen sich nicht weiterleiten (wie WhatsApp)
+        if normal && m.einmal == nil { p.append(.init(titel: "Weiterleiten", symbol: "paperplane") { aktion(.weiterleiten) }) }
         if kannSchreiben && normal {
             p.append(.init(titel: fixiert ? "Fixierung lösen" : "Fixieren", symbol: fixiert ? "pin.slash" : "pin") { aktion(.fixieren) })
         }

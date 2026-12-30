@@ -31,6 +31,7 @@ final class StartModell {
     // MARK: Pause merken
 
     static func verlassen() {
+        guard !Beispielschutz.an else { return }
         UserDefaults.standard.set(Date().timeIntervalSince1970 * 1000, forKey: verlassenKey)
     }
 
@@ -41,6 +42,7 @@ final class StartModell {
     }
 
     static func gesehenSetzen(_ id: String) {
+        guard !Beispielschutz.an else { return }
         var d = UserDefaults.standard.dictionary(forKey: gesehenKey) as? [String: Double] ?? [:]
         d[id] = Date().timeIntervalSince1970 * 1000
         UserDefaults.standard.set(d, forKey: gesehenKey)
@@ -50,6 +52,13 @@ final class StartModell {
 
     /// Beim Öffnen/Zurückkommen: nur nach langer Pause (oder einmal beim ersten Start in dieser Sitzung ohne gemerkte Zeit)
     func pruefen(reisen: [ReiseKopf], uid: String, gewaehlt: String?, zwingen: Bool = false) -> StartWahl? {
+        if Beispielschutz.an {   // Rundgang: Startseite der Beispielreise, ohne sich etwas zu merken
+            guard !schonGezeigt else { return nil }
+            schonGezeigt = true
+            guard let w = StartLage.waehlen(reisen, ich: uid, heute: heuteSchluessel(), gewaehlt: gewaehlt) else { return nil }
+            zeigen(w, reisen: reisen, uid: uid)
+            return w
+        }
         let v = UserDefaults.standard.object(forKey: Self.verlassenKey) as? Double
         if !zwingen {
             if schonGezeigt && !StartLage.nachPause(verlassen: v, jetzt: jetzt) { return nil }
@@ -68,6 +77,7 @@ final class StartModell {
         wahl = w
         wetter = nil
         if w.modus != .welt, let k = reisen.first(where: { $0.id == w.id }) {
+            if Beispielschutz.an { reise.vorschauStarten(BeispielNewYork.reise(heute: heuteSchluessel()), ich: uid, kopf: k); return }
             reise.starten(id: k.id, uid: uid, beobachter: k.istBeobachter(uid))
         }
         if w.modus == .welt { kartenLaden(StartLage.weltReisen(reisen, ich: uid, heute: heuteSchluessel())) }

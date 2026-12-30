@@ -2,28 +2,69 @@ import SwiftUI
 import YovamoKern
 
 // Blasen wie WhatsApp (Ferdinand 17.12.2026, Bilder IMG_3488–3492): Zitat, Fotos, Sprachnachricht und Text liegen in
-// EINER Blase, Fotos mit runden Ecken im eigenen Seitenverhältnis, Uhrzeit unten rechts in der Blase (auf Fotos im Bild),
-// letzte Blase einer Folge mit Zipfel. Karten (Ort, Tag, Reise …) bleiben eigene Kästen (ChatLogik.eineBlase).
+// EINER Blase, Fotos mit runden Ecken im eigenen Seitenverhältnis, Uhrzeit unten rechts in der Blase (auf Fotos im Bild).
+// Karten (Ort, Tag, Reise …) bleiben eigene Kästen (ChatLogik.eineBlase).
+// Form „Weiche Folge“ (Ferdinand 25.12.2026, Entwurf A, Projektdateien nachrichtenblasen/; ersetzt den Zipfel): kein Zipfel,
+// Ecken 20 pt, in einer Folge sind die Ecken zur Seite des Absenders klein (6 pt). Uhrzeit UND Häkchen in jeder eigenen Blase.
 
-/// Blase mit abgerundeten Ecken; mit Zipfel unten an der Seite des Absenders (letzte Blase einer Folge)
+/// Lage einer Blase in ihrer Folge: `vor` = davor steht eine Blase derselben Folge, `nach` = danach
+nonisolated struct BlasenFolge: Equatable, Sendable {
+    var vor = false
+    var nach = false
+}
+
+extension EnvironmentValues {
+    /// Lage der Blase dieser Zeile in ihrer Folge (setzt `NachrichtZeile`; ohne Angabe rundum rund)
+    @Entry var blasenFolge = BlasenFolge()
+    /// Zustand der eigenen Nachricht dieser Zeile: Häkchen neben jeder Uhrzeit (Text, Foto, Sprache, Einmal-Foto, Karte)
+    @Entry var nachrichtHaken: ChatLogik.Haken = .keiner
+}
+
+/// Blase mit runden Ecken (20 pt); in einer Folge sind die Ecken zur Seite des Absenders klein (6 pt)
 nonisolated struct BlasenForm: Shape {
     var eigen: Bool
-    var zipfel: Bool
-    var radius: CGFloat = 18
+    var folge = BlasenFolge()
+    static let radius: CGFloat = 20
+    static let klein: CGFloat = 6
 
     func path(in r: CGRect) -> Path {
-        let blase = Path(roundedRect: r, cornerRadius: min(radius, r.height / 2), style: .continuous)
-        guard zipfel, r.width > 30, r.height > 24 else { return blase }
-        // Ecke unten an der Seite eckig füllen und nach außen in eine weiche Spitze auslaufen lassen
-        func x(_ v: CGFloat) -> CGFloat { eigen ? r.maxX + v : r.minX - v }
-        var z = Path()
-        z.move(to: CGPoint(x: x(-14), y: r.maxY))
-        z.addLine(to: CGPoint(x: x(5), y: r.maxY))
-        z.addQuadCurve(to: CGPoint(x: x(0), y: r.maxY - 13), control: CGPoint(x: x(0.5), y: r.maxY - 2))
-        z.addLine(to: CGPoint(x: x(-14), y: r.maxY - 13))
-        z.closeSubpath()
-        return blase.union(z)
+        let gross = min(Self.radius, r.height / 2, r.width / 2)
+        let klein = min(Self.klein, gross)
+        let oben = folge.vor ? klein : gross, unten = folge.nach ? klein : gross
+        let radien = eigen
+            ? RectangleCornerRadii(topLeading: gross, bottomLeading: gross, bottomTrailing: unten, topTrailing: oben)
+            : RectangleCornerRadii(topLeading: oben, bottomLeading: unten, bottomTrailing: gross, topTrailing: gross)
+        return Path(roundedRect: r, cornerRadii: radien, style: .continuous)
     }
+}
+
+/// Uhrzeit (mit Stecknadel, wenn fixiert) und daneben das Häkchen der eigenen Nachricht – eine Zeile für alle Blasenarten.
+/// `farbe` = Schrift der Uhrzeit und des grauen Häkchens, `gelesen` = Farbe des Gelesen-Häkchens
+struct ZeitMitHaken: View {
+    let zeit: String
+    var farbe: Color = Farbe.leise
+    var gelesen: Color = Farbe.akzent
+    @Environment(\.nachrichtFixiert) private var fixiert
+    @Environment(\.nachrichtHaken) private var haken
+
+    var body: some View {
+        HStack(spacing: 3) {
+            FixiertMarke.zeit(zeit, fixiert: fixiert).foregroundStyle(farbe)
+            if haken != .keiner { HakenZeichen(haken: haken, farbe: farbe, gelesen: gelesen) }
+        }
+    }
+}
+
+/// App-Farbe außerhalb von ChatAussehen holen (dort verdeckt ChatAussehen.Farbe das App-enum Farbe, siehe ChatInfoSeiten)
+private var yovamoHakenAufAkzent: Color { Farbe.hakenAufAkzent }
+private var yovamoAufAkzent: Color { Farbe.aufAkzent }
+
+extension ChatAussehen {
+    /// Gelesen-Häkchen auf der eigenen Blase: hellblau; die Standardblase ist im dunklen Design hell, dort tiefblau
+    /// Schrift und Symbole auf der eigenen Blase: Standardblase (Akzent) hell weiß, im Dunkelmodus fast schwarz, weil der
+    /// Akzent dort hell ist (weiß hätte nur 2,2:1); eigene Blasenfarben aus dem Chat-Design tragen weiß
+    var aufEigen: Color { blase.hex.isEmpty ? yovamoAufAkzent : .white }
+    var hakenGelesen: Color { blase.hex.isEmpty ? yovamoHakenAufAkzent : Color(hex: 0xA6E1FF) }
 }
 
 /// Stapel, dessen Breite dem breitesten Inhalt folgt (höchstens der angebotenen Breite) und der alle Teile auf diese
@@ -60,10 +101,11 @@ struct ZitatKasten: View {
     let eigen: Bool
     var vorschau: String?
     var dunkel = false
+    @Environment(\.chatAussehen) private var aussehen
 
     var body: some View {
-        let farbe: Color = eigen ? .white : Farbe.akzent
-        let schrift: Color = eigen || dunkel ? .white : Farbe.text
+        let farbe: Color = eigen ? aussehen.aufEigen : Farbe.akzent
+        let schrift: Color = eigen ? aussehen.aufEigen : (dunkel ? .white : Farbe.text)
         HStack(spacing: 0) {
             Rectangle().fill(farbe).frame(width: 4)
             VStack(alignment: .leading, spacing: 1) {
@@ -100,11 +142,9 @@ struct ZitatKasten: View {
 /// Uhrzeit auf einem Foto (unten rechts, weiß auf dunkler Kapsel – WhatsApp)
 struct BildZeit: View {
     let zeit: String
-    @Environment(\.nachrichtFixiert) private var fixiert
     var body: some View {
-        FixiertMarke.zeit(zeit, fixiert: fixiert)
+        ZeitMitHaken(zeit: zeit, farbe: .white, gelesen: Color(hex: 0xA6E1FF))
             .font(.caption2.weight(.medium).monospacedDigit())
-            .foregroundStyle(.white)
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
             .background(.black.opacity(0.35), in: .capsule)
@@ -119,21 +159,60 @@ struct BlasenText: View {
     let zeit: String
     let farbe: Color
     let gross: Bool
+    /// Namen der mit @ Erwähnten: „@Name“ steht halbfett (25.12.2026)
+    var erwaehnt: [String] = []
     /// fixierte Nachricht: Stecknadel vor der Uhrzeit (ChatFixiertMarke.swift)
     @Environment(\.nachrichtFixiert) private var fixiert
+    /// eigene Nachricht: Häkchen rechts neben der Uhrzeit (Entwurf A, 25.12.2026)
+    @Environment(\.nachrichtHaken) private var haken
+    @Environment(\.chatAussehen) private var aussehen
+    @Environment(\.openURL) private var oeffnen
+
+    /// Links unterstrichen in der Schriftfarbe der Blase, Antippen öffnet die Seite (Ferdinand 25.12.2026, wie Web `chLinkTxt`)
+    private func inhalt(_ verweise: [ChatVerweise.Verweis]) -> Text {
+        // „@Name“ nie innerhalb eines Links
+        let namen = erwaehnt.isEmpty ? [] : ChatErwaehnung.stellen(text, namen: erwaehnt).filter { n in !verweise.contains { $0.bereich.overlaps(n) } }
+        guard !verweise.isEmpty || !namen.isEmpty else { return Text(text) }
+        var teile: [(bereich: Range<String.Index>, url: URL?)] = verweise.map { ($0.bereich, $0.url) }
+        teile += namen.map { ($0, nil) }
+        teile.sort { $0.bereich.lowerBound < $1.bereich.lowerBound }
+        var a = AttributedString(), ab = text.startIndex
+        for v in teile {
+            a += AttributedString(String(text[ab..<v.bereich.lowerBound]))
+            var l = AttributedString(String(text[v.bereich]))
+            if let u = v.url {
+                l.link = u
+                l.underlineStyle = .single
+            } else {
+                l.font = .system(size: gross ? 19 : 16, weight: .semibold)
+            }
+            a += l
+            ab = v.bereich.upperBound
+        }
+        a += AttributedString(String(text[ab...]))
+        return Text(a)
+    }
 
     var body: some View {
-        // unsichtbarer Platzhalter am Textende hält Platz für die Uhrzeit frei
-        (Text(text) + (Text("\u{2002}\u{2002}") + FixiertMarke.zeit(zeit, fixiert: fixiert)).font(.caption2.monospacedDigit()).foregroundStyle(Color.clear))
+        let verweise = ChatVerweise.finden(text)
+        // unsichtbarer Platzhalter am Textende hält Platz für die Uhrzeit frei; mit Häkchen zwei Geviert-Leerzeichen mehr
+        // (2 × 11 pt ≥ 3 pt Abstand + 16 pt Häkchen)
+        let platz: String = haken != .keiner && !zeit.isEmpty ? "\u{2003}\u{2003}" : ""
+        (inhalt(verweise) + (Text("\u{2002}\u{2002}") + FixiertMarke.zeit(zeit, fixiert: fixiert) + Text(verbatim: platz)).font(.caption2.monospacedDigit()).foregroundStyle(Color.clear))
             .font(.system(size: gross ? 19 : 16))
             .foregroundStyle(farbe)
-            // Vorlesen/Tests: nur der Text (Uhrzeit liest VoiceOver über die Nachrichteninfo)
+            .tint(farbe)
+            // Vorlesen/Tests: nur der Text (Uhrzeit liest VoiceOver über die Nachrichteninfo); Links als Aktionen
             .accessibilityLabel(text)
+            .accessibilityActions {
+                ForEach(Array(verweise.enumerated()), id: \.offset) { _, v in
+                    Button("\(v.url.host() ?? v.url.absoluteString) öffnen") { oeffnen(v.url) }
+                }
+            }
             .overlay(alignment: .bottomTrailing) {
                 if !zeit.isEmpty {
-                    FixiertMarke.zeit(zeit, fixiert: fixiert)
+                    ZeitMitHaken(zeit: zeit, farbe: farbe.opacity(0.75), gelesen: aussehen.hakenGelesen)
                         .font(.caption2.monospacedDigit())
-                        .foregroundStyle(farbe.opacity(0.7))
                         .offset(y: 3)
                         .accessibilityHidden(true)
                 }
@@ -144,7 +223,6 @@ struct BlasenText: View {
 /// Eine Blase: Zitat · Fotos · Sprachnachricht · Text (alles optional) – auch für Fotos, die noch hochladen
 struct InhaltsBlase: View {
     let eigen: Bool
-    let zipfel: Bool
     var zitatTitel: String?
     var zitatText = ""
     var zitatVorschau: String?
@@ -153,12 +231,14 @@ struct InhaltsBlase: View {
     var cid = ""
     var sprache: AnyView?
     var text = ""
+    var erwaehnt: [String] = []
     var zeit = ""
     /// über dem Album (Ladekreis beim Senden)
     var ueberAlbum: AnyView?
     var zitatTippen: () -> Void = {}
     var albumTippen: (String) -> Void = { _ in }
     @Environment(\.chatAussehen) private var aussehen
+    @Environment(\.blasenFolge) private var folge
 
     var body: some View {
         // Fotos ohne Rahmen wie WhatsApp (Ferdinand 19.12.2026, IMG_3507/3508): nur Foto = keine Blase drumherum,
@@ -168,9 +248,9 @@ struct InhaltsBlase: View {
         let rahmen: CGFloat = zitatTitel != nil || sprache != nil ? 4 : 0
         let nurFoto = art == .nurFoto
         let fotoBuendig = art == .buendig
-        let schrift: Color = eigen || aussehen.hintergrund.dunkel ? .white : Farbe.text
+        let schrift: Color = eigen ? aussehen.aufEigen : (aussehen.hintergrund.dunkel ? .white : Farbe.text)
         let farbe: Color = eigen ? aussehen.blasenFarbe : (aussehen.hintergrund.dunkel ? Color.white.opacity(0.14) : Farbe.feld)
-        let form = BlasenForm(eigen: eigen, zipfel: zipfel)
+        let form = BlasenForm(eigen: eigen, folge: folge)
         let inhalt = BlasenStapel(abstand: fotoBuendig ? 0 : 4) {
             if let t = zitatTitel {
                 Button(action: zitatTippen) {
@@ -179,7 +259,7 @@ struct InhaltsBlase: View {
                 .buttonStyle(.plain)
             }
             if !album.isEmpty {
-                AlbumRaster(bilder: album, cid: cid, ecke: rahmen > 0 ? 14 : (nurFoto ? 18 : 0), tippen: albumTippen)
+                AlbumRaster(bilder: album, cid: cid, ecke: rahmen > 0 ? 16 : 0, tippen: albumTippen)
                     .overlay { ueberAlbum }
                     .overlay(alignment: .bottomTrailing) {
                         if text.isEmpty && !zeit.isEmpty && ueberAlbum == nil { BildZeit(zeit: zeit) }
@@ -187,7 +267,7 @@ struct InhaltsBlase: View {
             }
             if let sprache { sprache }
             if !text.isEmpty {
-                BlasenText(text: text, zeit: zeit, farbe: schrift, gross: aussehen.gross)
+                BlasenText(text: text, zeit: zeit, farbe: schrift, gross: aussehen.gross, erwaehnt: erwaehnt)
                     .padding(.horizontal, rahmen > 0 ? 9 : 13)
                     .padding(.top, rahmen > 0 ? 2 : (fotoBuendig ? 6 : 8))
                     .padding(.bottom, rahmen > 0 ? 5 : 8)
@@ -197,7 +277,8 @@ struct InhaltsBlase: View {
         // mit Foto so breit wie das Foto: die Bildunterschrift bricht darunter um (wie WhatsApp)
         .frame(maxWidth: album.isEmpty ? nil : AlbumRaster.breite + 2 * rahmen, alignment: .leading)
         if nurFoto {
-            inhalt
+            // nur Foto: keine Blase, die Ecken folgen trotzdem der Folge
+            inhalt.clipShape(form)
         } else if fotoBuendig {
             // Foto reicht bis an den Blasenrand, die Blasenform schneidet die Ecken
             inhalt.background(farbe, in: form).clipShape(form)

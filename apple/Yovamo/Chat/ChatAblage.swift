@@ -5,7 +5,7 @@ import FirebaseFirestore
 // Chat wie WhatsApp: jede Nachricht, die das iPhone einmal gesehen hat, bleibt dauerhaft auf dem Gerät – auch wenn der
 // Server sie später löscht (geplanter 30-Tage-Puffer, erst nach dem Wechsel auf TestFlight). Der Firestore-Speicher reicht
 // dafür nicht: er spiegelt Löschungen des Servers und räumt nach Größe auf.
-// Ablage: Application Support/chats/{cid}.json = {"v": 1, "m": {nachrichtId: felder}} – NICHT Caches (übersteht
+// Ablage: Application Support/chats/{cid}.json = {"v": 1, "m": {nachrichtId: felder}, "s": lückenlos bis (ms)} – NICHT Caches (übersteht
 // App-Updates, iOS räumt dort nie auf) und NICHT vom Backup ausgenommen (landet im normalen iPhone-iCloud-Backup).
 // Felder bleiben im Firestore-Format (wie die Web-App sie schreibt), Zeitstempel als ms.
 
@@ -29,31 +29,36 @@ nonisolated enum ChatAblage {
     /// Alle gespeicherten Nachrichten eines Chats (id → Felder)
     static func lesen(_ cid: String) -> [String: [String: Any]] {
         sperre.lock(); defer { sperre.unlock() }
-        return roh(cid)
+        return roh(cid).m
     }
 
-    private static func roh(_ cid: String) -> [String: [String: Any]] {
+    /// Bis zu diesem Zeitpunkt (ms) liegt der Verlauf vom Anfang an lückenlos auf dem Gerät. 0 = unbekannt: Der Abgleich holt ihn dann
+    /// einmal ganz. Die neueste abgelegte Nachricht sagt das nicht: Wer einen Chat vor dem ersten Abgleich öffnete, hatte nur die
+    /// letzten 100 und die älteren kamen nie (Ferdinand 25.12.2026: „alle nachrichten auf dem iphone“).
+    static func lueckenlosBis(_ cid: String) -> Int64 {
+        sperre.lock(); defer { sperre.unlock() }
+        return roh(cid).s
+    }
+
+    private static func roh(_ cid: String) -> (m: [String: [String: Any]], s: Int64) {
         guard let d = try? Data(contentsOf: datei(cid)),
               let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
-              let m = j["m"] as? [String: [String: Any]] else { return [:] }
-        return m
+              let m = j["m"] as? [String: [String: Any]] else { return ([:], 0) }
+        return (m, (j["s"] as? NSNumber)?.int64Value ?? 0)
     }
 
     /// Nimmt Nachrichten (JSON `{id: felder}`, vorher mit `jsonSicher` umgewandelt) in die Ablage auf: neue kommen dazu,
     /// vorhandene werden ersetzt, alle übrigen bleiben. Nie die ganze Datei aus einer älteren Kopie überschreiben – Chat und
     /// Abgleich (`ChatAbgleich`) schreiben beide hinein.
-    static func zusammenfuehren(_ cid: String, daten: Data) {
-        guard let neu = try? JSONSerialization.jsonObject(with: daten) as? [String: [String: Any]], !neu.isEmpty else { return }
+    /// `lueckenlosBis`: mit diesen Nachrichten reicht der lückenlose Verlauf bis hier (rückt nie zurück)
+    static func zusammenfuehren(_ cid: String, daten: Data, lueckenlosBis bis: Int64 = 0) {
+        guard let neu = try? JSONSerialization.jsonObject(with: daten) as? [String: [String: Any]] else { return }
         sperre.lock(); defer { sperre.unlock() }
-        var m = roh(cid)
+        var (m, s) = roh(cid)
+        guard !neu.isEmpty || bis > s else { return }
         for (k, v) in neu { m[k] = v }
-        guard let d = try? JSONSerialization.data(withJSONObject: ["v": 1, "m": m] as [String: Any]) else { return }
+        guard let d = try? JSONSerialization.data(withJSONObject: ["v": 1, "m": m, "s": max(s, bis)] as [String: Any]) else { return }
         try? d.write(to: datei(cid), options: .atomic)
-    }
-
-    /// Zeitpunkt (ms) der neuesten abgelegten Nachricht, 0 = nichts abgelegt
-    static func neueste(_ cid: String) -> Int64 {
-        lesen(cid).values.reduce(Int64(0)) { max($0, ($1["at"] as? NSNumber)?.int64Value ?? 0) }
     }
 
     /// Belegter Platz aller Chats in Bytes (Einstellungen › Offline und Speicher)

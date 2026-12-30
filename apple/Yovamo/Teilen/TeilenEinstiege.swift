@@ -1,5 +1,4 @@
 import SwiftUI
-import FirebaseAuth
 import YovamoKern
 
 // Zuständig: Thread „Stories und Ankündigen in der iPhone-App bauen“.
@@ -16,7 +15,7 @@ struct AnkuendigenKnopf: View {
     @State private var blatt = false
     @State private var tipps: StoryBereich?
     private var m: AnkuendigenModell { .shared }
-    private var ich: String { Auth.auth().currentUser?.uid ?? "" }
+    private var ich: String { AngemeldetesKonto.uid ?? "" }
 
     var body: some View {
         let k = m.knopf(quelle: reise.id)
@@ -199,8 +198,8 @@ extension View {
             case .tipps(let p): TippsSeite(pid: p)
             case .tippSchicken(let k): TippSchicken(schluessel: k, direkt: true)
             case .ansehen(let k): TippSchicken(schluessel: k)
-            case .gesehen(let s): StoryGesehenListe(ich: Auth.auth().currentUser?.uid ?? "", sid: s)
-            case .highlight(let s): ZuHighlightBereich(ich: Auth.auth().currentUser?.uid ?? "", sid: s)
+            case .gesehen(let s): StoryGesehenListe(ich: AngemeldetesKonto.uid ?? "", sid: s)
+            case .highlight(let s): ZuHighlightBereich(ich: AngemeldetesKonto.uid ?? "", sid: s)
             }
         }
     }

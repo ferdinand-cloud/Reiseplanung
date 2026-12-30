@@ -24,6 +24,7 @@ enum KontoLoeschenDienst {
     }
 
     static func loeschen(passwort: String) async throws {
+        try Beispielschutz.pruefen()
         guard let u = Auth.auth().currentUser, let mail = u.email else { throw Fehler.server("nicht angemeldet") }
         do {
             _ = try await u.reauthenticate(with: EmailAuthProvider.credential(withEmail: mail, password: passwort))
@@ -111,11 +112,13 @@ struct KontoLoeschenBereich: View {
         feld = false
         meldung = nil
         arbeitet = true
+        Online.shared.gesperrt = Auth.auth().currentUser?.uid
         do {
             try await KontoLoeschenDienst.loeschen(passwort: passwort)
             arbeitet = false
             fertig()
         } catch {
+            Online.shared.gesperrt = nil
             arbeitet = false
             meldung = error.localizedDescription
         }

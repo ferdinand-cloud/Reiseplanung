@@ -13,7 +13,10 @@ import YovamoKern
 @MainActor
 @Observable
 final class NavigationModell {
-    static let shared = NavigationModell()
+    /// eigene Fassung für die Beispielreise im Rundgang, damit sich ihre Daten nie mit dem Konto mischen (Beispielschutz)
+    static var shared: NavigationModell { Beispielschutz.an ? beispiel : echt }
+    private static let echt = NavigationModell()
+    private static let beispiel = NavigationModell()
 
     struct Ziel: Identifiable, Equatable {
         let id: String

@@ -60,9 +60,8 @@ struct ChatSeite: View {
                             .accessibilityLabel("Neuer Chat")
                     }
                 }
-                .alert(modell.hinweis ?? "", isPresented: Binding(get: { modell.hinweis != nil }, set: { if !$0 { modell.hinweis = nil } })) {
-                    Button("OK", role: .cancel) {}
-                }
+                // nur, wenn die Übersicht wirklich oben liegt; im offenen Chat meldet ihn der Chat selbst
+                .modifier(ChatMeldung(modell: modell, aktiv: pfad.isEmpty))
                 .profilZiele(uid: uid)
                 .sheet(isPresented: $neuerChat) {
                     NeuerChatBlatt(modell: modell) { cid in pfad = NavigationPath([ChatZiel.chat(cid)]) }
@@ -84,11 +83,13 @@ struct ChatSeite: View {
                             .environment(\.chatOeffnen) { schieben($0) }
                             .navigationTitle("Archiviert")
                             .navigationBarTitleDisplayMode(.inline)
+                            .modifier(ChatMeldung(modell: modell, aktiv: pfad.count == 1))
                     case .anfragen:
                         ChatListe(modell: modell, reisen: reisen.reisen, suche: "", archiv: false, anfragen: true)
                             .environment(\.chatOeffnen) { schieben($0) }
                             .navigationTitle("Anfragen")
                             .navigationBarTitleDisplayMode(.inline)
+                            .modifier(ChatMeldung(modell: modell, aktiv: pfad.count == 1))
                     case .einstellungen:
                         ChatEinstellungenSeite(modell: modell) { pfad.append($0) }
                     case .freundesgruppen:
@@ -110,7 +111,7 @@ struct ChatSeite: View {
         // Nach kurzer Pause (unter 5 Std., Web rp-last „Chats samt offenem Gespräch“): das zuletzt offene Gespräch
         // EINMAL als Startzustand des Stapels setzen (ohne Bewegung) – nie nach einem Zurück erneut öffnen
         .onChange(of: modell.chats.isEmpty, initial: true) { _, leer in
-            guard !leer, !Self.wiederhergestellt else { return }
+            guard !leer, !Self.wiederhergestellt, !Beispielschutz.an else { return }
             Self.wiederhergestellt = true
             guard let l = LetzteLage.beimStart, l.reiter == "chats", let cid = l.chat, modell.chat(cid) != nil, pfad.isEmpty else { return }
             var t = Transaction()
@@ -122,8 +123,9 @@ struct ChatSeite: View {
         }
         .onlineHerzschlag(uid: uid)
         // Online-Punkt: Partner der sichtbaren Zweier-Chats beobachten
-        .onChange(of: modell.chats.filter { !$0.gruppe }.map { $0.partner(ich: uid) }, initial: true) { _, neu in
-            Online.shared.beobachten(Set(neu.filter { !$0.isEmpty && !Sicherheit.shared.istBlockiert($0) }))
+        // nur fixierte und die 30 neuesten (Ferdinand 25.12.2026, wie Web PRLMAX): jeder Horcher kostet Lesezugriffe
+        .onChange(of: Set(ChatLogik.onlinePartner(modell.chats, ich: uid) { modell.einstellung($0) }), initial: true) { _, neu in
+            Online.shared.beobachten(neu.filter { !Sicherheit.shared.istBlockiert($0) })
         }
         // Reisechats folgen der Reise: Mitreisende rein, Ausgetretene/Beobachter raus (rcSync)
         .onChange(of: "\(modell.chats.map { $0.id + $0.mitglieder.joined() }.joined())|\(reisen.reisen.map { $0.id + $0.mitglieder.joined() + $0.beobachter.joined() }.joined())") {
@@ -207,6 +209,8 @@ struct ChatListe: View {
                 .leisteScrollen()
             }
         }
+        // Suche geöffnet: alle Nachrichten vom Gerät bereitlegen, danach fehlende vom Server (Ferdinand 25.12.2026: „immer alles“)
+        .task(id: q.isEmpty) { if !q.isEmpty { await ChatSuchBestand.shared.laden(modell: modell) } }
         // Reiter „Chats“ erneut antippen: Filter zurück auf „Alle“
         .onChange(of: reiterNochmal) { withAnimation(.smooth(duration: 0.3)) { filter = .alle; liste = .keine } }
         .sheet(item: $mehr) { c in
@@ -278,12 +282,12 @@ struct ChatListe: View {
                         if !treffer.isEmpty {
                             Section("Chats") { ForEach(treffer) { zeile($0, suche: q) } }
                         }
-                        // wie chSearchHTML: Nachrichten mit dem Suchwort aus dem geladenen Verlauf jedes Chats, neueste zuerst
+                        // wie chSearchHTML: Nachrichten mit dem Suchwort aus dem ganzen Verlauf jedes Chats, neueste zuerst
                         if !msgs.isEmpty {
                             Section("Nachrichten") {
-                                ForEach(msgs, id: \.nachricht.id) { x in
-                                    NavigationLink(value: ChatZiel.nachricht(x.chat.id, x.nachricht.id)) {
-                                        NachrichtTreffer(chat: x.chat, nachricht: x.nachricht, text: x.text, modell: modell,
+                                ForEach(msgs) { x in
+                                    NavigationLink(value: ChatZiel.nachricht(x.eintrag.cid, x.eintrag.id)) {
+                                        NachrichtTreffer(chat: x.chat, eintrag: x.eintrag, modell: modell,
                                                          titel: modell.titel(x.chat, reisen: reisen), suche: q)
                                     }
                                     .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
@@ -355,17 +359,14 @@ struct ChatListe: View {
                         }
                     }
     }
-    private struct Treffer { let chat: Chat; let nachricht: ChatNachricht; let text: String }
+    private struct Treffer: Identifiable { let chat: Chat; let eintrag: ChatSuchText.Eintrag; var id: String { eintrag.id } }
 
     private func nachrichtTreffer(_ q: String, in chats: [Chat]) -> [Treffer] {
-        var L: [Treffer] = []
-        for c in chats {
-            for m in modell.geladen[c.id] ?? [] {
-                let t = ChatModell.suchText(m)
-                if !t.isEmpty && ChatLogik.passt(t, suche: q) { L.append(Treffer(chat: c, nachricht: m, text: t)) }
-            }
-        }
-        return Array(L.sorted { $0.nachricht.at > $1.nachricht.at }.prefix(80))
+        let je = Dictionary(chats.map { ($0.id, ($0, modell.einstellung($0))) }, uniquingKeysWith: { a, _ in a })
+        return ChatSuchText.treffer(q, in: ChatSuchBestand.shared.eintraege) { x in
+            guard let (c, e) = je[x.cid], !(c.gruppe && Sicherheit.shared.istBlockiert(x.von)) else { return false }
+            return !e.verborgen.contains(x.id) && c.geloeschte[x.id] == nil && !(e.geleert > 0 && x.at <= e.geleert)
+        }.compactMap { x in je[x.cid].map { Treffer(chat: $0.0, eintrag: x) } }
     }
 
     private func passt(_ c: Chat, _ q: String) -> Bool {
@@ -436,8 +437,7 @@ enum Suchmarke {
 /// Treffer der Nachrichtensuche: Bild des Chats, Absender bzw. Chat, Zeit, Text (chSearchHTML › ch-mlist)
 struct NachrichtTreffer: View {
     let chat: Chat
-    let nachricht: ChatNachricht
-    let text: String
+    let eintrag: ChatSuchText.Eintrag
     let modell: ChatModell
     let titel: String
     var suche = ""
@@ -447,11 +447,11 @@ struct NachrichtTreffer: View {
             ChatBild(chat: chat, ich: modell.ich, personen: modell.personen, groesse: 52)
             VStack(alignment: .leading, spacing: 3) {
                 HStack {
-                    Text(chat.gruppe ? titel : modell.name(nachricht.von)).font(.body.weight(.semibold)).lineLimit(1)
+                    Text(chat.gruppe ? titel : modell.name(eintrag.von)).font(.body.weight(.semibold)).lineLimit(1)
                     Spacer()
-                    Text(ChatLogik.zeit(nachricht.at)).font(.footnote).foregroundStyle(Farbe.leise)
+                    Text(ChatLogik.zeit(eintrag.at)).font(.footnote).foregroundStyle(Farbe.leise)
                 }
-                Text(Suchmarke.text((chat.gruppe ? modell.name(nachricht.von) + ": " : "") + text, suche))
+                Text(Suchmarke.text((chat.gruppe ? modell.name(eintrag.von) + ": " : "") + eintrag.text, suche))
                     .font(.subheadline).foregroundStyle(Farbe.leise).lineLimit(2)
             }
         }
@@ -470,11 +470,13 @@ struct ChatZeile: View {
     var body: some View {
         let un = modell.ungelesen(chat)
         let e = modell.einstellung(chat)
-        let v = ChatLogik.vorschau(chat, ich: modell.ich, geleert: e.geleert, name: modell.name)
+        let sicht = modell.sicht(chat)
+        let v = ChatLogik.vorschau(sicht, ich: modell.ich, geleert: e.geleert, name: modell.name)
         HStack(spacing: 12) {
             ChatBild(chat: chat, ich: modell.ich, personen: modell.personen, groesse: 54)
                 .overlay(alignment: .bottomTrailing) {
-                    if !chat.gruppe, Online.shared.istOnline(chat.partner(ich: modell.ich)) {
+                    if !chat.gruppe, modell.personen.personen[chat.partner(ich: modell.ich)]?.geloescht != true,
+                       Online.shared.istOnline(chat.partner(ich: modell.ich)) {
                         Circle().fill(Color.green.opacity(0.85)).frame(width: 13, height: 13)
                             .overlay(Circle().stroke(Color(uiColor: .systemBackground), lineWidth: 2))
                             .accessibilityLabel("online")
@@ -494,7 +496,7 @@ struct ChatZeile: View {
                             .accessibilityLabel("Favorit")
                     }
                     Spacer(minLength: 6)
-                    Text(ChatLogik.zeit(chat.letzte?.at ?? chat.at))
+                    Text(ChatLogik.zeit(sicht.letzte?.at ?? chat.at))
                         .font(.footnote)
                         .foregroundStyle(un ? Farbe.akzent : Farbe.leise)
                 }
@@ -513,7 +515,7 @@ struct ChatZeile: View {
                     } else {
                         let sym = v.symbol.map { Text("\(Image(systemName: $0)) ") } ?? Text(verbatim: "")
                         // Zweier-Chat, letzte von mir: Haken statt „Du:“ (wie WhatsApp, Ferdinand 14.12.2026)
-                        let h = UebersichtLesen.shared.haken(chat, modell: modell)
+                        let h = UebersichtLesen.shared.haken(sicht, modell: modell)
                         HStack(alignment: .firstTextBaseline, spacing: 4) {
                             if h != .keiner { HakenZeichen(haken: h).alignmentGuide(.firstTextBaseline) { d in d[.bottom] - 1 } }
                             Text("\(Text(verbatim: h != .keiner ? "" : v.wer).foregroundStyle(Farbe.leise))\(sym)\(Text(verbatim: v.text))")
@@ -528,6 +530,14 @@ struct ChatZeile: View {
                             .font(.caption)
                             .foregroundStyle(Farbe.leise)
                             .accessibilityLabel("Stumm")
+                    }
+                    if un, ChatErwaehnung.ungelesen(chat, ich: modell.ich, gelesenBis: modell.gelesenBis(chat)) {
+                        // mit @ erwähnt (25.12.2026, Web ch-erwm)
+                        Image(systemName: "at")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(Farbe.akzent)
+                            .padding(.top, 3)
+                            .accessibilityLabel("Du wurdest erwähnt")
                     }
                     if un {
                         // Kreis mit Anzahl wie WhatsApp (Web 08n, Ferdinand 19.12.2026)
@@ -551,8 +561,20 @@ struct ChatZeile: View {
 struct KreisStil: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
+            .contentShape(.rect)
             .opacity(configuration.isPressed ? 0.6 : 1)
             .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
+    }
+}
+
+/// Wie `.plain`, aber die ganze Fläche ist antippbar. Bei `.plain` zählt nur das Gezeichnete: ein Tipp genau in die Mitte von ‹ oder ⌄
+/// (dort ist der Pfeil leer) tat nichts, obwohl der Knopf 44 pt groß ist (docs/FALLEN.md 4; Nachtprüfung 25.12.2026)
+struct FlaechenStil: ButtonStyle {
+    @Environment(\.isEnabled) private var aktiv
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .contentShape(.rect)
+            .opacity(!aktiv ? 0.4 : (configuration.isPressed ? 0.6 : 1))
     }
 }
 
@@ -659,4 +681,19 @@ struct ChatZielHuelle<Inhalt: View>: View, Equatable {
     @ViewBuilder let inhalt: ([ReiseKopf]) -> Inhalt
     var body: some View { inhalt(reisen) }
     nonisolated static func == (a: Self, b: Self) -> Bool { a.cid == b.cid && a.reisen == b.reisen }
+}
+
+/// Kurze Meldung (`ChatModell.hinweis`) dort zeigen, wo die Person gerade ist: Übersicht, offener Chat oder Foto-Vollbild.
+/// Vorher hing sie nur an der Übersicht und erschien nach Aktionen im Chat erst beim Zurückgehen (Nachtprüfung 25.12.2026).
+/// Eigener Modifier, damit eine Meldung nicht den ganzen Verlauf neu baut.
+struct ChatMeldung: ViewModifier {
+    let modell: ChatModell
+    var aktiv = true
+
+    func body(content: Content) -> some View {
+        content.alert(modell.hinweis ?? "", isPresented: Binding(get: { aktiv && modell.hinweis != nil },
+                                                                 set: { if !$0 && aktiv { modell.hinweis = nil } })) {
+            Button("OK", role: .cancel) {}
+        }
+    }
 }

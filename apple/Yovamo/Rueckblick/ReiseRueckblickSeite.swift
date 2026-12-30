@@ -68,7 +68,7 @@ struct ReiseRueckblickSeite: View {
                 Button { pdf = true } label: {
                     Text("PDF").font(.system(size: 14, weight: .semibold)).padding(.horizontal, 14).frame(height: 40)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(FlaechenStil())
                 .glassEffect(.regular.interactive(), in: Capsule())
                 .accessibilityLabel("Als PDF sichern")
             }
@@ -76,14 +76,14 @@ struct ReiseRueckblickSeite: View {
                 Label("Als Story", systemImage: "play.fill").font(.system(size: 14, weight: .semibold))
                     .labelStyle(.titleAndIcon).padding(.horizontal, 14).frame(height: 40)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(FlaechenStil())
             .glassEffect(.regular.interactive(), in: Capsule())
             Spacer()
             // × immer oben rechts (Prüfliste apple/README.md Punkt 1; Web hat es links)
             Button { schliessen() } label: {
                 Image(systemName: "xmark").font(.system(size: 16, weight: .medium)).frame(width: 40, height: 40)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(FlaechenStil())
             .glassEffect(.regular.interactive(), in: Circle())
             .accessibilityLabel("Schließen")
         }

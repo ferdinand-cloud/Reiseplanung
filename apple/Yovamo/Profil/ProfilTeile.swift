@@ -206,7 +206,7 @@ struct AnsichtUmschalter: View {
                         .frame(width: 34, height: 28)
                         .background(ansicht == k ? AnyShapeStyle(Color(uiColor: .systemBackground)) : AnyShapeStyle(.clear), in: Capsule())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(FlaechenStil())
                 .accessibilityLabel(name)
                 .accessibilityAddTraits(ansicht == k ? .isSelected : [])
             }

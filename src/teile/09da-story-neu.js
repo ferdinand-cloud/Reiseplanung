@@ -211,7 +211,7 @@ function sfStickers(){ var U = STED, L = [], now = new Date();
   var t = U && U.src && S.trips[U.src.t], dk = U && U.src && t ? snPhDay(t, U.src) : "";
   if(dk){ L.push({ic:"cal", tx:"Tag "+(snDayIdx(t, dk)+1)+(t.name ? " · "+t.name : "")}); } else if(t && t.name) L.push({ic:"trip", tx:t.name});
   L.push({ic:"clock", tx:String(now.getHours()).padStart(2, "0")+":"+String(now.getMinutes()).padStart(2, "0")});
-  (U && U.tg || []).forEach(function(u){ if(acct.user && u!==acct.user.uid) L.push({ic:"user", tx:atn(chName(u) || "Jemand")}); });
+  (U && U.tg || []).forEach(function(u){ if(acct.user && u!==acct.user.uid) L.push({ic:"user", tx:atn(chName(u) || "Jemand"), u:u}); });
   return L; }
 function sfNewText(){ var U = STED, F = U && U.fs; if(!F) return; sfEditEnd(); sfHist();
   U.ed.items.push({k:"t", tx:"", st:0, al:"c", col:"#FFFFFF", x:.5, y:.42, s:1, r:0}); F.sel = U.ed.items.length - 1; F.edit = F.sel; F.stk = false; F.pip = false; F.mode = ""; sfRender();
@@ -285,6 +285,10 @@ function sfCompose(U){ U = U || STED; if(!U || !U.img) return Promise.resolve(nu
       var q = .86, d = c.toDataURL("image/jpeg", q); while(d.length > 880000 && q > .5){ q -= .08; d = c.toDataURL("image/jpeg", q); }
       var t = document.createElement("canvas"), k = 220/CH; t.width = Math.round(CW*k); t.height = 220; t.getContext("2d").drawImage(c, 0, 0, t.width, t.height);
       return {d:d, th:t.toDataURL("image/jpeg", .62)}; }); }); }
+// Person im Menü abgewählt: ihre Sticker verschwinden auch vom Foto (wie Instagram: Sticker = Markierung), Bild neu rechnen (25.12.2026)
+function sfUntag(rem){ var U = STED, ed = U && U.ed, L = ed && ed.items || [], keep = L.filter(function(it){ return !it.u || rem.indexOf(it.u) < 0; });
+  if(keep.length===L.length) return null; ed.items = keep;
+  return sfSrc(U.img).then(function(S0){ return S0 && sfEdited(ed, S0.base) ? sfCompose(U) : null; }).catch(function(){ return null; }).then(function(r){ U.out = r ? r.d : ""; U.oth = r ? r.th : ""; }); }
 // Querformat ohne Bearbeitung: gleich mit Farbverlauf-Rand zusammenrechnen, damit Vorschau und Story übereinstimmen
 function sfAuto(){ var U = STED; if(!U || !U.img) return; var img = U.img;
   sfSrc(img).then(function(S0){ if(!S0 || !STED || STED.img!==img || STED.out) return; STED.ed = sfEdFix(STED.ed); if(!sfEdited(STED.ed, S0.base)) return;
@@ -315,7 +319,7 @@ function sfAct(a, t){ var U = STED, F = U && U.fs; if(!F) return;
     case "sfundo": if(F.hist.length){ U.ed = JSON.parse(F.hist.pop()); F.sel = -1; SFSRC.a = null; sfAdjust(U.ed); sfRender(); } break;
     case "sfadd": sfNewText(); break;
     case "sfstk": sfEditEnd(); F.stk = !F.stk; F.pip = false; F.mode = ""; sfRender(); break;
-    case "sfstkadd": var s = sfStickers()[+v]; if(s){ sfHist(); U.ed.items.push({k:"s", tx:s.tx, ic:s.ic, x:.5, y:.55, s:1.2, r:-.05}); F.sel = U.ed.items.length - 1; } F.stk = false; sfRender(); break;
+    case "sfstkadd": var s = sfStickers()[+v]; if(s){ sfHist(); var ns = {k:"s", tx:s.tx, ic:s.ic, x:.5, y:.55, s:1.2, r:-.05}; if(s.u) ns.u = s.u; U.ed.items.push(ns); F.sel = U.ed.items.length - 1; } F.stk = false; sfRender(); break;
     case "sfmode": sfEditEnd(); F.mode = F.mode===v ? "" : v; F.sel = -1; F.stk = false; F.pip = false; sfRender(); break;
     case "sfst": if(it){ sfHist(); it.st = +v; sfKeep(); } break;
     case "sfal": if(it){ sfHist(); it.al = {c:"l", l:"r", r:"c"}[it.al||"c"]; sfKeep(); } break;

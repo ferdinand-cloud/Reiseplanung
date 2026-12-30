@@ -7,8 +7,7 @@ import UserNotifications
 //   außerdem jederzeit über Einstellungen › Mitteilungen › „Mitteilungen erlauben“.
 // - Direkt die Abfrage von iOS, ohne eigenen Vor-Dialog (App-Review 5.1.1(iv): nach einem Erklärtext muss es immer zur
 //   Abfrage gehen, kein „Später“). iOS fragt je App nur einmal; danach ändert man es nur in den iPhone-Einstellungen.
-// - Die Erlaubnis geht ohne bezahltes Apple-Entwicklerkonto. Push vom Server (APNs, Gerätetoken) braucht das Konto
-//   (Fähigkeit „Push Notifications“, aps-environment) und kommt später; bis dahin zeigt die Erlaubnis nur, dass Yovamo darf.
+// - Nach der Erlaubnis meldet PushGeraet die Gerätekennung bei Apple an (Push vom Server über APNs, seit 24.12.2026).
 
 @Observable
 final class PushErlaubnis {
@@ -20,6 +19,8 @@ final class PushErlaubnis {
     /// Stand von iOS holen (Einstellungen, Gerätezugriff; nach Rückkehr aus den iPhone-Einstellungen neu)
     func pruefen() async {
         stand = await Self.holen()
+        // erlaubt (auch nach Rückkehr aus den iPhone-Einstellungen): bei Apple anmelden (PushGeraet, 24.12.2026)
+        if erlaubt { await PushGeraet.shared.registrieren() }
     }
 
     // außerhalb des MainActor (Swift-6-Absturzfalle: iOS antwortet im Hintergrund, siehe README)

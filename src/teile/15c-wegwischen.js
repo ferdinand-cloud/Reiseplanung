@@ -179,7 +179,9 @@ function kbAway(el){ var a = document.activeElement; if(a && el && el.contains(a
    unten über die volle Breite, das × allein oben rechts. shHead liefert die Aktion als .sh-foot direkt hinter dem Kopf;
    hier wandert sie ans Ende desselben Bereichs (bleibt im selben Formular → Absenden geht weiter) und klebt dort unten. */
 function footPlace(){ var L = document.querySelectorAll(".sh-foot"); for(var i = 0; i < L.length; i++){ var f = L[i], n = f.nextElementSibling;
-  if(n && !n.classList.contains("sh-foot") && f.parentNode) f.parentNode.appendChild(f); } }
+  if(n && !n.classList.contains("sh-foot") && f.parentNode) f.parentNode.appendChild(f);
+  // Klasse statt „:has(> .sh-foot) > *“ (app.css): ein * hinter :has() ließ den Browser bei JEDER Änderung alle Elemente der Seite neu gestalten
+  var k = f.parentNode; if(k && k.classList && !k.classList.contains("shf")) k.classList.add("shf"); } }
 new MutationObserver(footPlace).observe(document.documentElement, {childList:true, subtree:true});
 /* Kopf nahtlos (08.12.2026, Entwurf A): erst beim Scrollen bekommt der Kopf weiches Glas (.hd-scr) */
 document.addEventListener("scroll", function(e){

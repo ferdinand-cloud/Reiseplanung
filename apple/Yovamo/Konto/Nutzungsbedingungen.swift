@@ -39,6 +39,7 @@ final class NutzungsbedingungenModell {
     }
 
     func zustimmen() async {
+        guard !Beispielschutz.an else { return }
         guard let uid else { return }
         speichert = true
         defer { speichert = false }

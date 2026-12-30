@@ -268,7 +268,7 @@ private struct Bedienung: View {
         .onDisappear { zaehler.stoppen() }
         .sheet(isPresented: $chatOffen) { Group {
             if case let .reise(r, f) = quelle {
-                FotoAnChatSenden(uid: Auth.auth().currentUser?.uid ?? "", reise: r, foto: f)
+                FotoAnChatSenden(uid: AngemeldetesKonto.uid ?? "", reise: r, foto: f)
             }
         }.blattGrund() }
         .alert("Text zum Foto", isPresented: $textFrage) {
@@ -503,6 +503,7 @@ private struct Seitenknopf: View {
             .foregroundStyle(.white)
             .shadow(color: .black.opacity(0.5), radius: 6, y: 1)
             .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(aktion == nil)

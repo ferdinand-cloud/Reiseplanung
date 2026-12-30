@@ -26,8 +26,12 @@ final class ChatPersonen {
     func beobachten(_ uids: some Sequence<String>) {
         guard FirebaseStart.an else { return }
         for u in uids where !u.isEmpty && horcher[u] == nil {
-            horcher[u] = Firestore.firestore().collection("profiles").document(u).addSnapshotListener { [weak self] d, _ in
-                MainActor.assumeIsolated { self?.uebernehmen(u, d?.data()) }
+            horcher[u] = Firestore.firestore().collection("profiles").document(u).addSnapshotListener { [weak self] d, f in
+                MainActor.assumeIsolated {
+                    // Fehler: Name und Bild behalten (vorher wurden sie gelöscht, die Person hieß „Freund“), Horcher freigeben
+                    if f != nil { self?.horcher[u]?.remove(); self?.horcher[u] = nil; return }
+                    self?.uebernehmen(u, d?.data())
+                }
             }
         }
     }
@@ -112,7 +116,7 @@ struct PersonBild: View {
     static func ton(_ u: String) -> Double { ProfilBild.farbton(u) / 360 }
 }
 
-/// Bild eines Chats: Reisechat = Koffer, Gruppe = zwei Profilbilder versetzt, sonst die andere Person (`chGrpAv`)
+/// Bild eines Chats: eigenes Gruppenbild (25.12.2026, GruppenBild.swift), sonst Reisechat = Koffer, Gruppe = zwei Profilbilder versetzt, sonst die andere Person (`chGrpAv`)
 struct ChatBild: View {
     let chat: Chat
     let ich: String
@@ -120,6 +124,14 @@ struct ChatBild: View {
     var groesse: CGFloat = 52
 
     var body: some View {
+        if chat.bild.isEmpty {
+            ohneBild
+        } else {
+            GruppenBild(cid: chat.id, pic: chat.bild, groesse: groesse) { ohneBild }
+        }
+    }
+
+    @ViewBuilder private var ohneBild: some View {
         if chat.istReisechat {
             symbolKreis("suitcase")
         } else if chat.gruppe {

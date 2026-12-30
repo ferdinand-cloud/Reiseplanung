@@ -415,6 +415,36 @@ final class ChatAblaufTests: XCTestCase {
         XCTAssertLessThanOrEqual(eingabe.frame.maxY, app.keyboards.firstMatch.frame.minY + 1, "Tastatur verdeckt das Eingabefeld")
     }
 
+    /// Langer Verlauf (LazyVStack schätzt Höhen): Tastatur auf → die neueste Nachricht steht über dem Feld, nicht
+    /// „etwas weiter oben“ dahinter (Ferdinand 25.12.2026, ChatTastaturAnker); auch beim zweiten Öffnen der Tastatur
+    @MainActor func testTastaturLangerVerlaufZeigtNeueste() {
+        app = XCUIApplication()
+        app.launchArguments = ["-vorschau", "chat-lang"]
+        app.launch()
+        XCTAssertTrue(app.navigationBars["Chats"].waitForExistence(timeout: 10), "Chat-Übersicht erscheint nicht")
+        zeile("Ludwig").tap()
+        XCTAssertTrue(eingabe.waitForExistence(timeout: 10), "Chat mit langem Verlauf öffnet nicht")
+        let letzte = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Lang 549:'")).firstMatch
+        XCTAssertTrue(letzte.waitForExistence(timeout: 5), "letzte Nachricht fehlt")
+        sleep(1)
+        for runde in 1...2 {
+            eingabe.tap()
+            XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 4), "Tastatur erscheint nicht (\(runde))")
+            sleep(1)
+            bild("tastatur-lang-\(runde)")
+            let ablauf = app.descendants(matching: .any)["tastatur-protokoll"].firstMatch
+            let prot = ablauf.exists ? ablauf.label : "kein Protokoll"
+            XCTAssertTrue(letzte.exists && letzte.isHittable, "neueste Nachricht nach dem Öffnen der Tastatur nicht sichtbar (\(runde)) – \(prot)")
+            XCTAssertLessThanOrEqual(letzte.frame.maxY, eingabe.frame.minY + 1, "neueste Nachricht liegt hinter dem Feld (\(runde))")
+            XCTAssertGreaterThan(letzte.frame.maxY, eingabe.frame.minY - 60, "Verlauf steht über der Eingabe zu weit oben (\(runde))")
+            // Tastatur zu (Tipp in den Verlauf), dann zweite Runde
+            letzte.tap()
+            let weg = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: app.keyboards.firstMatch)
+            wait(for: [weg], timeout: 4)
+            sleep(1)
+        }
+    }
+
     /// Tipp in den Verlauf oberhalb der Tastatur schließt sie wie bei WhatsApp (Ferdinand 19.12.2026)
     @MainActor func testTippInVerlaufSchliesstTastatur() {
         starten()
@@ -462,7 +492,8 @@ final class ChatAblaufTests: XCTestCase {
         }
     }
 
-    /// Halten › Info öffnet die Nachrichteninfo als Seite von rechts (Entwurf A, Ferdinand 19.12.2026); ‹ führt zurück in den Chat
+    /// Halten › Info öffnet die Nachrichteninfo als Seite von rechts (Entwurf A, Ferdinand 19.12.2026); ‹ führt zurück in den Chat;
+    /// die Haken stehen weiter an den eigenen Nachrichten (25.12.2026)
     @MainActor func testNachrichtInfoSeite() throws {
         starten()
         oeffne("anna")
@@ -482,6 +513,12 @@ final class ChatAblaufTests: XCTestCase {
         sleep(1)
         XCTAssertFalse(zurueck.exists, "Nachrichteninfo schließt nicht")
         XCTAssertTrue(eingabe.exists, "Chat ist nach der Nachrichteninfo nicht mehr offen")
+        // Häkchen stehen in JEDER eigenen Blase neben der Uhrzeit (Entwurf A „Weiche Folge“, Ferdinand 25.12.2026) – die
+        // Nachrichteninfo ersetzt sie nicht. Für VoiceOver und Tests steht der Zustand als Wert an der Nachricht.
+        app.swipeDown(velocity: .slow); sleep(1)
+        let woerter = ["Gesendet", "Zugestellt", "Gelesen"]
+        let haken = app.descendants(matching: .any).matching(NSPredicate(format: "value IN %@ OR value ENDSWITH ', Gesendet' OR value ENDSWITH ', Zugestellt' OR value ENDSWITH ', Gelesen' OR label IN %@", woerter, woerter))
+        XCTAssertGreaterThanOrEqual(haken.count, 2, "Haken fehlen an den eigenen Nachrichten")
     }
 
     /// Chatkopf wie WhatsApp (Ferdinand 20.12.2026, Entwurf C1): Name in einer Glaskapsel, rechts ⋯ statt Video/Anruf.
@@ -659,6 +696,14 @@ final class ChatAblaufTests: XCTestCase {
         pfeil.tap()
         XCTAssertTrue(app.navigationBars["Weiterleiten an"].firstMatch.waitForExistence(timeout: 4) || app.staticTexts["Weiterleiten an"].firstMatch.waitForExistence(timeout: 1),
                       "„Weiterleiten an“ erscheint nicht")
+        // mehrere Ziele (25.12.2026): Senden erst nach der Wahl, Zahl im Knopf
+        let senden = app.buttons["chat-weiterleiten-senden"].firstMatch
+        XCTAssertTrue(senden.waitForExistence(timeout: 3), "Senden-Knopf fehlt")
+        XCTAssertFalse(senden.isEnabled, "Senden ohne Ziel möglich")
+        let ziele = app.buttons.matching(identifier: "chat-weiterleiten-ziel")
+        XCTAssertGreaterThan(ziele.count, 1, "keine Chats zur Wahl")
+        ziele.element(boundBy: 0).tap(); ziele.element(boundBy: 1).tap()
+        XCTAssertEqual(senden.label, "An 2 Chats senden")
         sleep(1); bild("weiterleiten-2-an")
         app.swipeDown(velocity: .fast); sleep(1)
         XCTAssertTrue(ende.exists, "Auswahl endet beim Schließen von „Weiterleiten an“")
@@ -762,11 +807,47 @@ final class ChatAblaufTests: XCTestCase {
         // schnell nach oben wischen und sofort, solange der Verlauf noch rollt, auf „Fixiert“ tippen
         app.swipeDown(velocity: .fast)
         leiste.tap()
-        sleep(2)
+        // langsamer Simulator (GitHub): der Sprung braucht dort mehrere Schritte (`einmitten`), darum bis zu 5 s auf die Stelle warten
+        let bis = Date().addingTimeInterval(5)
+        repeat { usleep(400_000) }
+        while Date() < bis && !(ziel.exists && abs(ziel.frame.midY - app.frame.midY) <= app.frame.height * 0.25)
         bild("fixiert-3-aus-dem-rollen")
         XCTAssertTrue(ziel.exists && ziel.isHittable, "Tipp auf „Fixiert“ aus dem Rollen springt nicht zur Nachricht")
         let mitte = app.frame.midY
         XCTAssertEqual(ziel.frame.midY, mitte, accuracy: app.frame.height * 0.25, "fixierte Nachricht steht nicht mittig")
+    }
+
+    /// „Tippt …“ wie WhatsApp (Ferdinand 25.12.2026): schreibt der andere, steht unten im Verlauf eine Blase mit drei Punkten,
+    /// unter der letzten Nachricht, links wie fremde Nachrichten
+    @MainActor func testTipptBlaseUntenImVerlauf() {
+        app = XCUIApplication()
+        app.launchArguments = ["-vorschau", "chat-tippt"]
+        app.launch()
+        XCTAssertTrue(eingabe.waitForExistence(timeout: 10), "Chat öffnet nicht")
+        let blase = app.descendants(matching: .any)["chat-tippt"].firstMatch
+        XCTAssertTrue(blase.waitForExistence(timeout: 4), "Blase mit drei Punkten fehlt")
+        sleep(1)
+        bild("tippt-1-blase")
+        XCTAssertTrue(blase.isHittable, "Blase steht nicht im Bild")
+        XCTAssertLessThan(blase.frame.maxY, eingabe.frame.minY + 1, "Blase liegt unter der Eingabe")
+        XCTAssertLessThan(blase.frame.midX, app.frame.midX, "Blase steht nicht links (fremd)")
+    }
+
+    /// Einzelne Emojis groß ohne Blase (Ferdinand 25.12.2026): 1–3 groß und gestuft, vier oder mit Text normal
+    @MainActor func testEinzelneEmojisGross() {
+        app = XCUIApplication()
+        app.launchArguments = ["-vorschau", "chat-emoji"]
+        app.launch()
+        XCTAssertTrue(eingabe.waitForExistence(timeout: 10), "Chat öffnet nicht")
+        sleep(3)
+        bild("emoji-1-gross")
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Schön 😍")).firstMatch.exists, "Nachricht mit Text fehlt")
+        let gross = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "🥰")).firstMatch
+        XCTAssertTrue(gross.waitForExistence(timeout: 4), "großes Emoji fehlt")
+        XCTAssertGreaterThan(gross.frame.height, 70, "Emoji steht nicht groß")
+        gross.tap()
+        bild("emoji-2-angetippt")
+        XCTAssertTrue(eingabe.exists, "Antippen verlässt den Chat")
     }
 
     /// Hochscrollen bis an den Anfang lädt ältere Nachrichten: was man gerade liest, bleibt stehen (kein Sprung)
@@ -1127,5 +1208,56 @@ final class ChatAblaufTests: XCTestCase {
             waitForExpectations(timeout: 5)
             sleep(1)
         }
+    }
+
+    /// „@“ in einer Gruppe zeigt die Mitglieder über der Eingabe, Antippen setzt den Namen ein (Ferdinand 25.12.2026)
+    @MainActor func testErwaehnenInGruppe() {
+        app = XCUIApplication()
+        app.launchArguments = ["-vorschau", "chat-gruppe"]
+        app.launch()
+        XCTAssertTrue(eingabe.waitForExistence(timeout: 10), "Eingabe fehlt")
+        eingabe.tap()
+        eingabe.typeText("Hallo @")
+        let liste = app.scrollViews["chat-erwaehnen"].firstMatch
+        XCTAssertTrue(liste.waitForExistence(timeout: 5), "Liste der Mitglieder erscheint nicht")
+        XCTAssertLessThanOrEqual(liste.frame.maxY, eingabe.frame.minY, "Liste verdeckt die Eingabe")
+        bild("erwaehnen-liste")
+        liste.buttons.firstMatch.tap()
+        XCTAssertTrue(liste.waitForNonExistence(timeout: 3), "Liste bleibt nach dem Antippen stehen")
+        let t = eingabe.value as? String ?? ""
+        XCTAssertTrue(t.hasPrefix("Hallo @") && t.count > 8, "Name nicht eingesetzt: \(t)")
+        bild("erwaehnen-eingesetzt")
+    }
+
+    /// Sprachnachricht abspielen: der Tempo-Knopf erscheint und schaltet reihum 1× → 1,5× → 2× → 1× (Ferdinand 25.12.2026)
+    @MainActor func testSprachnachrichtTempo() {
+        app = XCUIApplication()
+        // die App merkt sich das zuletzt gewählte Tempo: der Test vergleicht darum mit dem Anfang statt mit „1×“
+        app.launchArguments = ["-vorschau", "chat-sprache"]
+        app.launch()
+        XCTAssertTrue(eingabe.waitForExistence(timeout: 10), "Chat mit Sprachnachrichten öffnet nicht")
+        let tempo = app.buttons["chat-sprache-tempo"].firstMatch
+        XCTAssertFalse(tempo.exists, "Tempo-Knopf steht schon vor dem Abspielen da")
+        bild("sprache-ruhig")
+        app.buttons["Sprachnachricht abspielen"].firstMatch.tap()
+        XCTAssertTrue(tempo.waitForExistence(timeout: 5), "Tempo-Knopf erscheint beim Abspielen nicht")
+        XCTAssertTrue(app.buttons["Sprachnachricht anhalten"].firstMatch.waitForExistence(timeout: 3), "Nachricht spielt nicht")
+        // eigener Knopf, nicht die ganze Blase: nur dann beweist der Tipp in seine Mitte, dass er das Tempo umschaltet
+        XCTAssertLessThan(tempo.frame.width, 80, "Tempo ist kein eigenes Element, sondern die ganze Blase")
+        XCTAssertTrue(tempo.label.hasPrefix("Tempo "), "Beschriftung des Tempo-Knopfs: \(tempo.label)")
+        let anfang = tempo.label
+        var gesehen = [anfang]
+        for _ in 0..<2 {
+            tempo.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            expectation(for: NSPredicate(format: "label != %@", gesehen[gesehen.count - 1]), evaluatedWith: tempo)
+            waitForExpectations(timeout: 3)
+            gesehen.append(tempo.label)
+        }
+        bild("sprache-tempo")
+        XCTAssertEqual(Set(gesehen).count, 3, "nicht drei Stufen: \(gesehen)")
+        tempo.tap()
+        expectation(for: NSPredicate(format: "label == %@", anfang), evaluatedWith: tempo)
+        waitForExpectations(timeout: 3)
+        XCTAssertTrue(app.buttons["Sprachnachricht anhalten"].firstMatch.exists, "Tempowechsel hält die Nachricht an")
     }
 }

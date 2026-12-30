@@ -23,6 +23,9 @@ final class KontoModell {
         guard FirebaseStart.bereit, horcher == nil else { laedt = false; return }
         horcher = Auth.auth().addStateDidChangeListener { [weak self] _, nutzer in
             MainActor.assumeIsolated {
+                // abgemeldet: Chat-Horcher beenden und leeren – sie sterben sonst mit einem Fehler, und nach dem Anmelden mit
+                // demselben Konto kam keine Nachricht mehr an (Nachtprüfung 25.12.2026)
+                if nutzer == nil && FirebaseStart.an { ChatModell.shared.stoppen() }
                 self?.uid = nutzer?.uid
                 self?.email = nutzer?.email
                 self?.bestaetigt = nutzer?.isEmailVerified ?? true
@@ -43,8 +46,13 @@ final class KontoModell {
     }
 
     func abmelden() {
+        guard !Beispielschutz.an else { return }   // Beispielreise (Rundgang): das echte Konto bleibt angemeldet
         MitteilungenModell.shared.stoppen()
-        try? Auth.auth().signOut()
+        // erst die Push-Kennung dieses Geräts entfernen (braucht noch die Anmeldung), dann abmelden (Profil/PushGeraet.swift)
+        PushGeraet.shared.abmelden {
+            PushAufraeumen.abgemeldet()   // Zahl am Symbol und Mitteilungen des alten Kontos weg
+            try? Auth.auth().signOut()
+        }
     }
 
     /// Verständliche deutsche Meldungen statt Firebase-Codes

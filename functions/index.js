@@ -10,6 +10,8 @@
    6) pubSchreiben: schreibt die öffentliche Fassung einer Reise und die Freigaben je Beobachter selbst, wenn eine App
       nur trips/{id}/priv/data geändert hat (iPhone-App; Schritt 4 Phase 2, 13.12.2026). Web-Schreibvorgänge: nichts zu tun.
 
+   1c) iPhone-App: jede Mitteilung geht zusätzlich über Apple (APNs) an push/{uid}/ios/{token} (24.12.2026, lib/apns-logik.js)
+
    7) kontoLoeschen: Konto mit frischer Anmeldung löschen (iPhone-App, später Web-App; Ferdinand 13.12.2026), lib/konto-loeschen.js
 
    Kostenbremsen im Code: wenige Instanzen (maxInstances), kleiner Speicher, keine Wiederholung bei Fehlern,
@@ -27,11 +29,13 @@ import { logger } from "firebase-functions";
 import * as webpush from "web-push";
 import { CloudBillingClient } from "@google-cloud/billing";
 import { mail, adresse, kennung, ziel, rateMail, tagOk, ABSENDER, eigenerLink } from "./lib/mail-logik.js";
-import { meldenswert, empfaenger, stumm, inhalt, abo, bremsStufe, rate, MAX_GERAETE, absender, schonGelesen, nachricht, aktiv, neueReaktion, reaktionInhalt, MAX_ALTER_MS, ABSENDER as APP_ADRESSE } from "./lib/push-logik.js";
+import { meldenswert, empfaenger, stumm, erwaehnt, inhalt, abo, bremsStufe, rate, MAX_GERAETE, absender, schonGelesen, nachricht, aktiv, neueReaktion, reaktionInhalt, MAX_ALTER_MS, ABSENDER as APP_ADRESSE } from "./lib/push-logik.js";
 import { faellig, erinnerung, reisende, beobachter, reiseAus, reiseNachricht, markiert, markiertNachricht, freund, freundNachricht, SUCH_TAGE } from "./lib/beobachter-logik.js";
 
 import { kommentarEmpf, kommentarText, artAus, reiseAenderung, reiseText, beobAnfrage, ankuendigung, tipp, artNachricht, FRISCH_MS, storyHerz, storyHerzText } from "./lib/mitteilung-logik.js";
 import { vergleiche } from "./lib/pub-vergleich.js";
+import { geraet as iosGeraet, mitTon as apnsMitTon, tonFuer as apnsTonFuer, jwt as apnsJwt, zugang as apnsZugang, anfrage as apnsAnfrage, entfernen as apnsEntfernen, ungelesenChats, mitZahl as apnsMitZahl, HOST as APNS_HOST, JWT_ERNEUERN_S } from "./lib/apns-logik.js";
+import * as http2 from "node:http2";
 import { planen, freigabe, gleich } from "./lib/pub-schreiben.js";
 import { pruefen as kontoPruefen, abraeumen as kontoAbraeumen } from "./lib/konto-loeschen.js";
 
@@ -93,9 +97,91 @@ async function rateOk(uid) {
   });
 }
 
+/* ---------- 1c) Push an die iPhone-App über Apple (APNs) ----------
+   Gleiche Texte und Schalter wie Web-Push: jede Stelle, die Web-Push schickt, ruft zusätzlich anIphones(uid, nachricht).
+   Schlüssel in srv/apns (schreibt die Action „Firebase Functions“ aus den GitHub-Secrets APNS_KEY_ID/APNS_KEY_P8/APPLE_TEAM_ID,
+   scripts/apns-sicher.mjs). Fehlt er, passiert nichts (Web-Push läuft unverändert weiter). */
+let APNS = { at: 0, cfg: null };
+async function apnsCfg() {
+  if (Date.now() - APNS.at < 300e3) return APNS.cfg;
+  const d = await db.doc("srv/apns").get().catch(() => null);
+  APNS = { at: Date.now(), cfg: d && d.exists ? d.data() : null };
+  return APNS.cfg;
+}
+const APNS_JWT = new Map();
+function apnsToken(z) {
+  const k = z.team + ":" + z.kid, jetzt = Math.floor(Date.now() / 1000), c = APNS_JWT.get(k);
+  if (c && jetzt - c.at < JWT_ERNEUERN_S) return c.t;
+  const t = apnsJwt(z.team, z.kid, z.p8, jetzt);
+  APNS_JWT.set(k, { at: jetzt, t });
+  return t;
+}
+// eine HTTP/2-Verbindung je Umgebung, wiederverwendet solange die Instanz lebt (Apple: Verbindung offen halten)
+const APNS_SITZ = new Map();
+function apnsSitzung(env) {
+  const alt = APNS_SITZ.get(env);
+  if (alt && !alt.closed && !alt.destroyed) return alt;
+  const s = http2.connect("https://" + APNS_HOST[env]);
+  s.on("error", () => {}); s.on("goaway", () => s.close());
+  s.setTimeout(240e3, () => s.close());
+  APNS_SITZ.set(env, s);
+  return s;
+}
+function apnsSchicken(env, token, z, a) {
+  return new Promise((ok) => {
+    let fertig = false;
+    const ende = (r) => { if (!fertig) { fertig = true; ok(r); } };
+    try {
+      const req = apnsSitzung(env).request(Object.assign({ ":method": "POST", ":path": "/3/device/" + token, authorization: "bearer " + apnsToken(z), "apns-topic": z.bundle, "content-type": "application/json" }, a.kopf));
+      let status = 0, text = "";
+      req.setEncoding("utf8");
+      req.on("response", (h) => { status = h[":status"]; });
+      req.on("data", (c) => { text += c; });
+      req.on("end", () => ende({ status, grund: text }));
+      req.on("error", (e) => ende({ status: 0, grund: String(e && e.message) }));
+      req.setTimeout(8e3, () => { req.close(); ende({ status: 0, grund: "Zeitüberschreitung" }); });
+      req.end(a.nutzlast);
+    } catch (e) { ende({ status: 0, grund: String(e && e.message) }); }
+  });
+}
+/* Zahl am App-Symbol für Chat-Push (wie WhatsApp und die Web-App: ungelesene Chats). Kostet zwei Abfragen je Empfänger mit
+   iPhone (eigene Chats, eigene Chat-Einstellungen), deshalb nur, wenn ein iPhone angemeldet ist, und höchstens 300 Chats. */
+async function chatZahl(uid, cid, rd) {
+  const [cs, cf] = await Promise.all([
+    db.collection("chats").where("members", "array-contains", uid).limit(300).get(),
+    db.collection(`chcfg/${uid}/c`).limit(300).get(),
+  ]);
+  const cfgs = {}; cf.docs.forEach((x) => { cfgs[x.id] = x.data(); });
+  return ungelesenChats(cs.docs.map((x) => ({ id: x.id, d: x.data() })), rd && rd.m, cfgs, uid, cid);
+}
+async function anIphones(uid, webJson, zahl, chatTon) {
+  const cfg = await apnsCfg();
+  if (!cfg) return 0;
+  const a = apnsAnfrage(webJson);
+  if (!a) return 0;
+  const qs = await db.collection(`push/${uid}/ios`).orderBy("at", "desc").limit(MAX_GERAETE).get().catch(() => null);
+  if (!qs || qs.empty) return 0;
+  let a1 = a;
+  if (zahl) { try { a1 = apnsMitZahl(a, await zahl()); } catch (e) { logger.warn("Zahl am Symbol nicht berechnet", { grund: String(e && e.message).slice(0, 120) }); } }
+  let n = 0;
+  await Promise.all(qs.docs.map(async (d) => {
+    const g = iosGeraet(d.id, d.data());
+    const z = g && apnsZugang(cfg, g.env);
+    if (!z) return;
+    const at = apnsMitTon(a1, apnsTonFuer(chatTon, g.ton)); // Ton des Chats (chcfg.ton), sonst des Geräts (Einstellungen › Mitteilungen › Ton, Standard Esel)
+    let r = await apnsSchicken(g.env, g.token, z, at);
+    // Verbindung eingeschlafen (Instanz war eingefroren): neu verbinden und einmal wiederholen
+    if (r.status === 0) { const s = APNS_SITZ.get(g.env); if (s) s.destroy(); APNS_SITZ.delete(g.env); r = await apnsSchicken(g.env, g.token, z, at); }
+    if (r.status === 200) { n++; return; }
+    if (apnsEntfernen(r.status, r.grund)) { await d.ref.delete().catch(() => {}); logger.info("iPhone abgemeldet", { status: r.status, grund: String(r.grund).slice(0, 80), env: g.env }); }
+    else logger.warn("iPhone-Push fehlgeschlagen", { status: r.status, grund: String(r.grund).slice(0, 200), env: g.env });
+  }));
+  return n;
+}
+
 export const pushChat = onDocumentCreated({ document: "chats/{cid}/msgs/{mid}", retry: false, serviceAccount: SA_PUSH }, async (ev) => {
   const msg = ev.data && ev.data.data();
-  if (!meldenswert(msg)) return;
+  if (!meldenswert(msg, Date.now(), Date.parse(ev.time) || 0)) return;
   const cid = ev.params.cid;
   if (await pushAus()) { logger.info("Push aus (Notbremse Stufe 1)"); return; }
   if (!(await vapid())) { logger.warn("Kein VAPID-Schlüssel in srv/vapid – Push übersprungen"); return; }
@@ -110,15 +196,16 @@ export const pushChat = onDocumentCreated({ document: "chats/{cid}/msgs/{mid}", 
   const pf = await db.doc("profiles/" + msg.from).get();
   const name = pf.exists && typeof pf.data().name === "string" ? pf.data().name : "";
   const chatN = Object.assign({}, chat, { names: { [msg.from]: name } });
-  let gesendet = 0, entfernt = 0, offen = 0;
+  let gesendet = 0, entfernt = 0, offen = 0, iphone = 0;
   await Promise.all(an.map(async (uid) => {
     const [cfg, pref, blk, rd] = await Promise.all([db.doc(`chcfg/${uid}/c/${cid}`).get(), db.doc(`push/${uid}`).get(), db.doc(`blocks/${uid}_${msg.from}`).get(), db.doc(`chread/${uid}`).get()]);
     if (blk.exists) return; // Empfänger hat den Absender blockiert
     if (schonGelesen(rd.exists ? rd.data() : null, cid, msg)) return; // verspätet zugestellt (z. B. Wiederholung), aber schon im Chat gelesen
     const p = pref.exists ? pref.data() : null;
-    if (!p || stumm(cfg.exists ? cfg.data() : null, p)) return;
+    const erw = erwaehnt(chat, msg, uid);
+    if (!p || stumm(cfg.exists ? cfg.data() : null, p, erw)) return;
     if (aktiv(p)) { offen++; return; } // App gerade offen → eigener Hinweis in der App statt Push
-    const payload = nachricht(inhalt(chatN, msg, cid, p.pv !== "name"));
+    const payload = nachricht(inhalt(chatN, msg, cid, p.pv !== "name", erw));
     const subs = await db.collection(`push/${uid}/subs`).orderBy("at", "desc").limit(MAX_GERAETE).get();
     await Promise.all(subs.docs.map(async (s) => {
       const a = abo(s.data());
@@ -137,8 +224,9 @@ export const pushChat = onDocumentCreated({ document: "chats/{cid}/msgs/{mid}", 
         else logger.warn("Push fehlgeschlagen", { status: e && e.statusCode, grund: String((e && e.body) || (e && e.message) || "").slice(0, 200), apns: e && e.headers && e.headers["apns-id"], dienst: String(a.endpoint).split("/")[2] });
       }
     }));
+    iphone += await anIphones(uid, payload, () => chatZahl(uid, cid, rd.exists ? rd.data() : null), cfg.exists ? cfg.data().ton : "");
   }));
-  logger.info("pushChat", { cid, an: an.length, gesendet, entfernt, offen });
+  logger.info("pushChat", { cid, an: an.length, gesendet, entfernt, offen, iphone });
 });
 
 /* Reaktion auf eine Chat-Nachricht → Push an die Verfasserin (Ferdinand 18.12.2026). Läuft bei jeder Änderung einer Nachricht
@@ -314,7 +402,7 @@ async function anGeraete(uid, payload) {
       else logger.warn("Reise-Push fehlgeschlagen", { status: e && e.statusCode, dienst: String(a.endpoint).split("/")[2] });
     }
   }));
-  return n;
+  return n + (await anIphones(uid, payload));
 }
 const OBS_OPT = { serviceAccount: SA_PUSH, maxInstances: 1, timeoutSeconds: 120 };
 export const beobachterAbend = onSchedule(Object.assign({ schedule: "5 * * * *", timeZone: "Etc/UTC", retryCount: 0 }, OBS_OPT), async () => {

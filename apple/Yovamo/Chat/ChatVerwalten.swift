@@ -10,6 +10,7 @@ extension ChatModell {
 
     /// `nil` im Wert = Feld löschen
     func einstellen(_ cid: String, _ felder: [String: Any?], fehlerText: String = "Ändern fehlgeschlagen") {
+        guard !Beispielschutz.an else { return }
         guard !ich.isEmpty else { return }
         var d: [String: Any] = [:]
         for (k, v) in felder {
@@ -37,6 +38,8 @@ extension ChatModell {
             case "bgph": e.hintergrundFoto = (v as? String) ?? ""
             // Favorit (fehlte: Kreis schaltete erst nach der Server-Meldung um, Mac-Prüfer 20.12.2026)
             case "fav": e.favorit = (v as? Bool) ?? false
+            case "ton": e.ton = (v as? String) ?? ""
+            case "hl": e.ersatz = LetzteErsatz(v)
             default: break
             }
         }
@@ -79,7 +82,7 @@ extension ChatModell {
         einstellen(c.id, ChatEinstellen.leeren(at: ChatLogik.jetztMs(), loeschen: loeschen),
                    fehlerText: loeschen ? "Löschen fehlgeschlagen" : "Leeren fehlgeschlagen")
     }
-    func nachrichtVerbergen(_ cid: String, _ mid: String) { einstellen(cid, ChatEinstellen.verbergen(mid)) }
+    func nachrichtVerbergen(_ cid: String, _ mid: String) { nachrichtenVerbergen(cid, [mid], fehlerText: "Ändern fehlgeschlagen") }
     /// Stern an einer Nachricht (Fotoansicht, Halten-Menü); wiederzufinden in der Chat-Info › Markierte Nachrichten
     func markieren(_ cid: String, _ mid: String, _ an: Bool) {
         einstellen(cid, ChatEinstellen.markieren(mid, an), fehlerText: an ? "Stern nicht gesetzt" : "Stern nicht entfernt")
@@ -91,6 +94,7 @@ extension ChatModell {
 
     /// Gruppe anlegen (chGrpCreate) → Chat-ID
     func gruppeErstellen(auswahl: [String], name: String) async throws -> String {
+        try Beispielschutz.pruefen()
         let cid = ChatGruppen.neueId()
         let at = ChatLogik.jetztMs()
         var namen: [String: String] = [ich: meinName()]
@@ -104,12 +108,16 @@ extension ChatModell {
         erst["members"] = Array(mitglieder.prefix(3))
         erst["names"] = namen.filter { mitglieder.prefix(3).contains($0.key) }
         try await ref.setData(erst)
-        if mitglieder.count > 3 {
-            for i in 3..<mitglieder.count {
-                let u = mitglieder[i]
-                try await ref.updateData(["members": Array(mitglieder.prefix(i + 1)), "names.\(u)": namen[u] ?? ""])
-            }
+        // lässt sich jemand nicht hinzufügen (z. B. blockiert), entsteht die Gruppe trotzdem mit den übrigen (wie Web chGrpCreate)
+        var dabei = Array(mitglieder.prefix(3))
+        var fehlt: [String] = []
+        for u in mitglieder.dropFirst(3) {
+            do {
+                try await ref.updateData(["members": dabei + [u], "names.\(u)": namen[u] ?? ""])
+                dabei.append(u)
+            } catch { fehlt.append(self.name(u)) }
         }
+        if !fehlt.isEmpty { hinweis = "Nicht hinzugefügt: " + fehlt.joined(separator: ", ") }
         let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
         try await ref.collection("msgs").document().setData(
             ChatGruppen.systemNachricht(ich: ich, at: at, art: "new", name: n.isEmpty ? "Gruppe" : String(n.prefix(ChatGruppen.nameMax))))
@@ -118,6 +126,7 @@ extension ChatModell {
 
     /// Systemzeile + Änderung am Chat-Dokument in einem Rutsch (chGrpSys)
     private func systemSchreiben(_ cid: String, art: String, name: String? = nil, personen: [String]? = nil, dazu: [String: Any] = [:]) async throws {
+        try Beispielschutz.pruefen()
         let at = ChatLogik.jetztMs()
         let m = ChatGruppen.systemNachricht(ich: ich, at: at, art: art, name: name, personen: personen)
         var c = ChatGruppen.systemChatFelder(ich: ich, at: at, nachricht: m, name: self.name)
@@ -135,12 +144,26 @@ extension ChatModell {
         try await systemSchreiben(c.id, art: "ren", name: n.isEmpty ? (c.istReisechat ? "Reise" : "Gruppe") : n, dazu: ["name": n])
     }
 
+    /// Eigenes Gruppenbild (Ferdinand 25.12.2026, Web `chGpSetzen`): erst das Bild als eigenes, unveränderliches Dokument bei den
+    /// Nachrichten (`{from, img}` ohne Zeit, darum nie im Verlauf), dann die Systemzeile mit `pic` = seiner Kennung. nil = entfernen
+    func gruppenbild(_ c: Chat, _ jpeg: Data?) async throws {
+        try Beispielschutz.pruefen()
+        guard let jpeg else {
+            try await systemSchreiben(c.id, art: "pic", name: "weg", dazu: ["pic": FieldValue.delete()])
+            return
+        }
+        let ref = db.collection("chats").document(c.id).collection("msgs").document("gp" + ChatGruppen.neueId().prefix(20))
+        try await ref.setData(["from": ich, "img": "data:image/jpeg;base64," + jpeg.base64EncodedString()])
+        ChatBilder.shared.merkeGross(cid: c.id, foto: ref.documentID, jpeg: jpeg)
+        try await systemSchreiben(c.id, art: "pic", dazu: ["pic": ref.documentID])
+    }
+
     func gruppeHinzufuegen(_ c: Chat, _ u: String) async throws {
         guard !c.mitglieder.contains(u) else { return }
         guard c.mitglieder.count < ChatGruppen.mitgliederMax else { hinweis = "Höchstens \(ChatGruppen.mitgliederMax) Mitglieder"; return }
         var namen = c.namen
         namen[u] = name(u)
-        try await systemSchreiben(c.id, art: "add", personen: [u], dazu: ["members": c.mitglieder + [u], "names": namen])
+        try await systemSchreiben(c.id, art: "add", personen: [u], dazu: ["members": c.mitglieder + [u], "names": namen, "jn": [u: ChatLogik.jetztMs()]])
     }
 
     func gruppeEntfernen(_ c: Chat, _ u: String) async throws {
@@ -149,6 +172,7 @@ extension ChatModell {
 
     /// erst die Systemzeile (noch als Mitglied), dann austreten (chGrpLeave)
     func gruppeVerlassen(_ c: Chat) async throws {
+        try Beispielschutz.pruefen()
         try await systemSchreiben(c.id, art: "leave")
         try await db.collection("chats").document(c.id).updateData(ChatGruppen.verlassen(c, ich: ich))
     }
@@ -164,6 +188,7 @@ extension ChatModell {
 extension ChatModell {
     /// Reisechat sicherstellen → Chat-ID. Gibt es ihn schon ohne mich, nehme ich mich als Mitreisende/r selbst auf.
     func reisechat(_ r: ReiseKopf) async throws -> String {
+        try Beispielschutz.pruefen()
         if let h = Reisechat.hindernis(ich: ich, mitglieder: r.mitglieder, beobachter: r.beobachter) {
             throw NSError(domain: "Reisechat", code: 1, userInfo: [NSLocalizedDescriptionKey: h])
         }
@@ -184,6 +209,8 @@ extension ChatModell {
         } catch let e as NSError where e.domain == FirestoreErrorDomain && e.code == FirestoreErrorCode.Code.permissionDenied.rawValue {
             // Chat besteht, ich bin (noch) nicht drin
             try await ref.updateData(["members": FieldValue.arrayUnion([ich]), "names.\(ich)": personen.personen[ich]?.name ?? ""])
+            // Beitritt für den Lesestatus älterer Nachrichten; eigenes Update, weil die Regeln beim Selbstaufnehmen nur die Mitglieder zulassen
+            try? await ref.updateData(["jn.\(ich)": ChatLogik.jetztMs()])
             return cid
         }
     }
@@ -200,6 +227,7 @@ extension ChatModell {
     }
 
     private func abgleichen(_ c: Chat, soll: [String]) {
+        guard !Beispielschutz.an else { return }
         guard Reisechat.abweichend(c, soll: soll) else { return }
         let sig = soll.sorted().joined(separator: ",")
         guard abgeglichen[c.id] != sig else { return }
@@ -207,7 +235,9 @@ extension ChatModell {
         var namen = c.namen
         for u in soll where (namen[u] ?? "").isEmpty { namen[u] = u == ich ? (personen.personen[ich]?.name ?? "") : name(u) }
         let cid = c.id
-        db.collection("chats").document(cid).updateData(["members": soll, "names": namen]) { [weak self] f in
+        var felder: [String: Any] = ["members": soll, "names": namen]
+        for u in soll where !c.mitglieder.contains(u) { felder["jn.\(u)"] = ChatLogik.jetztMs() }
+        db.collection("chats").document(cid).updateData(felder) { [weak self] f in
             guard f != nil else { return }
             MainActor.assumeIsolated { self?.abgeglichen[cid] = nil }
         }
@@ -219,6 +249,7 @@ extension ChatModell {
 extension ChatModell {
     /// Nachricht (z. B. `{place: …}` oder `{trip: …}`) in einen bestehenden Chat senden
     func senden(an cid: String, nachricht: [String: Any], letzteText: String = "", ort: String) async throws {
+        try Beispielschutz.pruefen()
         guard !ich.isEmpty, let c = chat(cid) else { throw NSError(domain: "Chat", code: 1) }
         let at = ChatLogik.jetztMs()
         var m = nachricht
@@ -234,23 +265,9 @@ extension ChatModell {
         try await b.commit()
     }
 
-    /// Weiterleiten an einen Freund (`chFwdTo`): neue Nachricht im Zweier-Chat, legt ihn bei Bedarf an
-    func weiterleiten(_ m: ChatNachricht, an u: String) async throws {
-        guard !ich.isEmpty, let w = ChatTeilen.weiterleitung(m) else { throw NSError(domain: "Chat", code: 2) }
-        let cid = ChatKennung.zweier(ich, u)
-        let at = ChatLogik.jetztMs()
-        var n = w.nachricht
-        n["from"] = ich; n["at"] = at
-        let b = db.batch()
-        b.setData(ChatSenden.chatFelder(cid: cid, ich: ich, meinName: personen.personen[ich]?.name ?? "", partner: u,
-                                        partnerName: name(u), at: at, letzteText: m.text, ort: w.ort),
-                  forDocument: db.collection("chats").document(cid), merge: true)
-        b.setData(n, forDocument: db.collection("chats").document(cid).collection("msgs").document())
-        try await b.commit()
-    }
-
     /// Erste Nachricht aus „Neuer Chat“ (chNewPick → chSend): Zweier-Chat bei Bedarf anlegen, Text senden
     func ersteNachricht(an u: String, text: String) async throws -> String {
+        try Beispielschutz.pruefen()
         let t = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(4000))
         guard !ich.isEmpty, !u.isEmpty, !t.isEmpty else { throw NSError(domain: "Chat", code: 3) }
         let cid = ChatKennung.zweier(ich, u)
@@ -266,6 +283,7 @@ extension ChatModell {
 
     /// Nachricht oben im Chat fixieren bzw. lösen (`chPinSet`, gemeinsam für alle im Chat)
     func fixieren(_ m: ChatNachricht, in cid: String) {
+        guard !Beispielschutz.an else { return }
         guard !ich.isEmpty else { return }
         let aktuell = chat(cid)?.fixiert?.id == m.id
         let wert: Any = aktuell ? NSNull() : ChatTeilen.fixierung(m, ich: ich, at: ChatLogik.jetztMs())

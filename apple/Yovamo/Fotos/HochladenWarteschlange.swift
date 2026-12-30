@@ -139,7 +139,7 @@ final class HochladenWarteschlange {
 
     /// Wartendes hochladen, wenn es passt (`vonHand`: „Jetzt hochladen“, nur Netz nötig)
     func abarbeiten(vonHand: Bool = false) {
-        guard !laeuft, !auftraege.isEmpty else { return }
+        guard !laeuft, !auftraege.isEmpty, !Beispielschutz.an else { return }
         switch HochladenRegel.entscheiden(lage, mobil: GeraeteEinstellung.mobileDaten, vonHand: vonHand) {
         case .fragen:
             if UIApplication.shared.applicationState == .active { frage = true }
@@ -159,7 +159,7 @@ final class HochladenWarteschlange {
             }
             for a in auftraege {
                 guard vonHand || entscheidung == .jetzt else { return }
-                await erledigen(a, vonHand: vonHand)
+                await Beispielschutz.$echtesKonto.withValue(true) { await erledigen(a, vonHand: vonHand) }
             }
         }
     }

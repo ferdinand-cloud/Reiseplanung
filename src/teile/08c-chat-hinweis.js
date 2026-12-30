@@ -12,7 +12,7 @@ function cbnEl2(){ return $("chBan2"); }
 function cbnText(c, L){ var t = L.t || "", E = L.ev;
   if(E && E.k==="rx") return "hat mit "+esc(E.e || "")+" auf „"+esc(E.t || "deine Nachricht")+"“ reagiert";
   if(E && E.k==="pv") return "hat in „"+esc(E.t || "Abstimmung")+"“ abgestimmt"+(E.o ? ": "+esc(E.o) : "");
-  if(!t && L.place) return "<i class=\"cbn-ti\">"+ic(L.ph ? "camera" : "pin")+"</i>"+(L.ph ? "Foto · " : "")+esc(L.place);
+  if(!t && L.place) return "<i class=\"cbn-ti\">"+chLastIc(L)+"</i>"+(L.ph && !/Foto/.test(L.place) ? "Foto · " : "")+esc(L.place);
   if(!t && L.ph) return "<i class=\"cbn-ti\">"+ic("camera")+"</i>Foto";
   return esc(t || "Neue Nachricht"); }
 function cbnTop(c, L){
@@ -22,6 +22,7 @@ function cbnTop(c, L){
 function cbnSlideIn(el){ el.classList.remove("cbn-out"); el.style.transform = ""; if(el.hidden){ el.hidden = false; el.classList.add("cbn-in"); void el.offsetWidth; el.classList.remove("cbn-in"); } }
 function chBanShow(cid, c, L){
   var el = cbnEl(); if(!el || !c || !L) return;
+  if(chPage && chOpen===cid) return;   // in den 200 ms bis hierher geöffnet: kein Hinweis über dem offenen Chat (25.12.2026)
   // Schnellantwort ist aufgeklappt: neue Nachricht als eigener Banner darüber, die Schnellantwort bleibt unverändert
   if(CBN.open && !el.hidden && !el.classList.contains("cbn-out")){ chBan2Show(cid, c, L); return; }
   chBan2Hide(); CBN.cid = cid; CBN.mid = (L.ev && L.ev.mid) || ""; CBN.open = false;
@@ -62,18 +63,16 @@ function chEvSnip(m){ var t = m.t || (m.poll && m.poll.q) || (m.photo || m.al ? 
 function chEvSend(cid, ev){ var me = acct.user && acct.user.uid; if(!me || !fbDb || !cid) return; ev.from = me; ev.at = Date.now();
   try { var p = fbDb.collection("chats").doc(cid).update({ev:ev}); if(p && p.catch) p.catch(function(){}); } catch(e){} }
 function chEvSeen(cid, c, me){ var E = c && c.ev; if(!E || !E.at || E.to!==me || E.from===me || E.at < chStart || (CHEVT[cid]||0) >= E.at) return; CHEVT[cid] = E.at;
-  if(chPage && chOpen===cid) return; if(chMuted(c) || !ntOn("chat")) return;
+  if(chPage && chOpen===cid) return; if(chMuted(c) || chArc(c) || !ntOn("chat") || (c.grp && isBlocked(E.from))) return;
   setTimeout(function(){ chBanShow(cid, CH.byId[cid] || Object.assign({id:cid}, c), {from:E.from, at:E.at, ev:E}); }, 200); }
 /* Schnellantwort: Text direkt in den Chat schicken, ohne ihn zu öffnen (gleiche Felder wie chSend) */
 function chBanSend(){
   var i = $("cbnIn"), txt = i ? i.value.trim().slice(0, 4000) : "", cid = CBN.cid, me = acct.user && acct.user.uid;
   if(!txt || !cid || !me || !fbDb) return; var u = chIsGrp(cid) ? "" : chPartner(cid); if(u && chGone(u)) return;
-  var now = Date.now(), typ = {}; typ[me] = 0;   // keine gelesene Stelle im Chat-Dokument (read.{uid} seit Regeln Stand 10 verboten) – dafür chMarkRead
-  var cref = fbDb.collection("chats").doc(cid), b = fbDb.batch();
-  b.set(cref, chDocSet(cid, {at:now, last:{t:txt.slice(0, 140), from:me, at:now, place:"", ph:false}, typ:typ}), {merge:true});
-  b.set(cref.collection("msgs").doc(), {from:me, t:txt, at:now});
-  chBanHide();
-  b.commit().then(function(){ if(typeof chMarkRead==="function") chMarkRead(cid); }, function(e){ toast("Senden fehlgeschlagen: "+((e && e.code)==="permission-denied" ? "keine Berechtigung" : (e && e.message) || ""), false); });
+  var msg = {from:me, t:txt, at:Date.now()};
+  chBanHide();   // scheitert es, steht der Text mit rotem ! im Chat (chFailAdd) und geht nicht verloren
+  if(typeof chMarkRead==="function") chMarkRead(cid);   // vor dem Senden: danach ist die eigene Nachricht die letzte und die Lesezeit ginge verloren (25.12.2026)
+  chCommit(cid, msg).then(function(){}, function(e){ chFailAdd(cid, msg, e); });
 }
 /* iOS verschiebt beim Tippen manchmal den sichtbaren Bereich: Banner bleibt an dessen Oberkante */
 function cbnVV(){ var vv = window.visualViewport, t = (vv ? Math.max(0, vv.offsetTop) : 0)+"px"; [cbnEl(), cbnEl2()].forEach(function(el){ if(el) el.style.setProperty("--cbn-vt", t); }); }

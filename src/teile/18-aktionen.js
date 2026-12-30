@@ -435,7 +435,8 @@ document.addEventListener("click", function(e){
     case "chseldel": chDelAsk(chSelIds()); break;
     case "chselfwd": chSelFwd(); break;
     case "chselshare": chSelShare(); break;
-    case "chselfwdto": chSelFwdTo(t.getAttribute("data-uid")); break;
+    case "chfwdpick": chFwdPick(t.getAttribute("data-cid"), t); break;
+    case "chfwdgo": chFwdGo(); break;
     case "chdlall": chDelGo(true); break;
     case "chdlme": chDelGo(false); break;
     case "chmdel": var cd0 = t.getAttribute("data-v"); closeCatPop(); chClrDel(cd0, true); break;
@@ -463,11 +464,13 @@ document.addEventListener("click", function(e){
     case "chpickp": chPickOn = false; $("chPick").hidden = true; chPlaceFrom(t.getAttribute("data-trip"), t.getAttribute("data-pid")).then(function(pl){ chDraft = pl; renderChDraft(); var ci = $("chIn"); if(ci) ci.focus(); }); break;
     case "chdrx": chDraft = null; renderChDraft(); break;
     case "chrex": chRe = null; renderChRe(); chDrSave(); break;
+    case "chvospd": vpSpdNext(); break;
     case "chvoplay": vpToggle(t.getAttribute("data-k")); break;
     case "chvoseek": vpSeek(t, e.clientX); break;
     case "vrdel": vrStop(false); break;
     case "chrejump": chReJump(t.getAttribute("data-v")); break;
     case "chpinjump": chReJump(t.getAttribute("data-v")); break;
+    case "chemo": chEmoTap(t); break;   // großes Emoji: Bewegung noch einmal
     case "chrxtap": var rxm = chMsgById(t.getAttribute("data-v")), rxme = acct.user && acct.user.uid; if(rxm && (rxm.rx||{})[rxme]) chReact(rxm.id, rxm.rx[rxme]); else if(rxm){ var rxe = document.querySelector('#chMsgs .ch-msg[data-mid="'+rxm.id+'"]'); if(rxe) chActOpen(rxe); } break;
     case "chdystop": var chds = CHDY[t.getAttribute("data-k")]; chShowPl(chds && chds.st[+t.getAttribute("data-i")]); break;
     case "chdytake": var chdk0 = t.getAttribute("data-k"); jpPopover("ch", t, "<div class=\"dc-dh\">Übernehmen am …</div>"+days().map(function(D){ return "<button type=\"button\" data-act=\"chdytk\" data-k=\""+esc(chdk0)+"\" data-day=\""+D.key+"\" role=\"menuitem\"><span class=\"ai\" style=\"background:"+dayColor(D)+";color:#fff;font-weight:700\">"+D.n+"</span><span>"+esc(D.lbl)+"</span></button>"; }).join(""), "chdytake"); break;
@@ -476,6 +479,7 @@ document.addEventListener("click", function(e){
     case "dayshare": var dsb = t.closest("#jpMenu") ? document.querySelector(".dh [data-act=daymore]") || t : t; var dsk = t.getAttribute("data-day"); if(t.closest("#catPop")){ dsb = document.querySelector("#k2h .k2day") || t; closeCatPop(); } closeJpMore(); setTimeout(function(){ chDayMenu(dsk, dsb); }, 20); break; // nach dem Schließen des ⋯-Menüs öffnen, sonst schließt dessen Klick die Freunde-Auswahl gleich wieder
     case "chdayto": chDayTo(t.getAttribute("data-uid"), t.getAttribute("data-day")); break;
     case "chmap": chShowPl(CHPL[t.getAttribute("data-k")]); break;
+    case "cherw": erwPick(t.getAttribute("data-u")); break;
     case "chsugok": chSugOk(); break;
     case "chgrpnew": chGrpNew(); break;
     case "chgrppick": var gpu = t.getAttribute("data-uid"); if(CHGN){ chGrpKeep(); if(CHGN.sel[gpu]) delete CHGN.sel[gpu]; else CHGN.sel[gpu] = 1; chGrpNewRender(); } break;
@@ -519,6 +523,7 @@ document.addEventListener("click", function(e){
     case "chsnext": chsStep(+t.getAttribute("data-d")); break;
     case "rcopen": closeMenus(); rcOpen(t.getAttribute("data-trip") || S.cur); break;
     case "chgrpren": chGrpRename(); break;
+    case "chgrppic": chGpMenue(); break;
     case "chgrpadd": chGrpAddOpen(); break;
     case "chgrpaddu": chGrpAddU(t.getAttribute("data-uid")); break;
     case "chgrprm": chGrpRemove(t.getAttribute("data-uid")); break;
@@ -543,7 +548,6 @@ document.addEventListener("click", function(e){
     case "chalort": if(chDraft && chDraft.al){ chDraft.ort = !chDraft.ort; renderChDraft(); } break;   // Ort am Foto mitsenden (08l, 18.12.2026)
     case "chfvm": chFvMenu(t.getAttribute("data-v")); break;
     case "chfvrx": closeJpMore(); var fvx = chFvCur(); if(fvx){ chReact(fvx.m.id, t.getAttribute("data-e")); chFvUpd(); } break;
-    case "chfvfwdto": chFvFwdTo(t.getAttribute("data-uid")); break;
     case "chfvt": chFvTAkt(t.getAttribute("data-v")); break;
     case "chfvtreise": chFvTReise(t.getAttribute("data-v")); break;
     case "chfvtort": chFvTOrt(t.getAttribute("data-v")); break;
@@ -1121,7 +1125,7 @@ document.addEventListener("click", function(e){
     case "tovia": var tvid = t.getAttribute("data-pid") || (jp && jp.pid) || sel; closeCatPop(); closeJpMore(); if(jp) closeJPop(); stopToVia(tvid); break;
     case "vcheck": acct.vmsg = "Prüfe …"; renderGate(true); verifyCheck(true); break;
     case "vresend": sendVerify().then(function(){ acct.vmsg = "Neue E-Mail ist unterwegs."; renderGate(true); }, function(e){ acct.vmsg = /too-many/.test(e && e.code || "") ? "Gerade erst gesendet – bitte ein paar Minuten warten." : acctErr(e); renderGate(true); }); break;
-    case "vout": pushAusDann(function(){ window.firebase.auth().signOut(); }); break;
+    case "vout": pushAusDann(function(){ chVsLeeren(); window.firebase.auth().signOut(); }); break;
     case "akzu": akDone(); break;
     case "akeye": var akp = $("akPw"); if(akp){ var akz = akp.type==="password"; akp.type = akz ? "text" : "password"; if($("akPw2")) $("akPw2").type = akp.type; t.setAttribute("aria-pressed", akz ? "true" : "false"); t.setAttribute("aria-label", akz ? "Passwort verbergen" : "Passwort zeigen"); } break;
     case "acforgot": fgOpen(); break;   // eigener Bereich von unten (Entwurf A, 10.12.2026) statt kleinem Text
@@ -1286,6 +1290,7 @@ document.addEventListener("click", function(e){
     case "catclose": closeCatPop(); break;
     case "chtrip": chTripTap(t.getAttribute("data-k")); break;
     case "chdoc": chDocOpen(t.getAttribute("data-k")); break;
+    case "cheo": chEoTap(t.getAttribute("data-k")); break;
     case "chdocshare": chDocShare(); break;
     case "chct": var cct = CHCT[t.getAttribute("data-k")]; if(cct) pfoOpen(cct.u); break;
     case "viaedit": closeCatPop(); startViaPick(parseInt(t.getAttribute("data-leg"), 10)); break;

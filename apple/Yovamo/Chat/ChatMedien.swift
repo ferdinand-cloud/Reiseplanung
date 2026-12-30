@@ -71,6 +71,9 @@ final class ChatBilder {
         }
     }
 
+    /// großes Bild, falls es schon entpackt im Speicher liegt (Gruppenbild sofort zeigen)
+    func bereitGross(cid: String, foto: String) -> UIImage? { speicher.object(forKey: "\(cid)/\(foto)" as NSString) }
+
     /// Album-Kachel scharf, sobald das Foto auf dem Gerät liegt (Fehler 19.12.2026, IMG_3509: der Verlauf zeigte immer
     /// nur die 260-px-Vorschau `th`, auch wenn das große Foto längst geladen war). Quelle: Ablage auf dem Gerät, sonst einmal
     /// laden wie das Vollbild (`gross`, legt es dann ab). Verkleinert auf `kachelKante` (240 pt × 3), damit viele Fotos im
@@ -308,6 +311,7 @@ struct ChatVollBild: View {
     @Binding var gezoomt: Bool
     var tipp: (() -> Void)? = nil
     @State private var gross: UIImage?
+    @State private var fehlt = false
 
     var body: some View {
         ZStack {
@@ -321,7 +325,15 @@ struct ChatVollBild: View {
                     if let v = ChatBilder.shared.vorschau(bild.vorschau) {
                         Image(uiImage: v).resizable().scaledToFit().blur(radius: 6)
                     }
-                    ProgressView().tint(.white)
+                    // nicht ladbar (kein Netz, Datei weg): sagen statt endlos drehen; erneutes Öffnen versucht es wieder
+                    if fehlt {
+                        Text("Foto ließ sich nicht laden")
+                            .font(.footnote).foregroundStyle(.white)
+                            .padding(.horizontal, 14).padding(.vertical, 8)
+                            .background(.black.opacity(0.55), in: .capsule)
+                    } else {
+                        ProgressView().tint(.white)
+                    }
                 }
                 .contentShape(.rect)
                 .onTapGesture { tipp?() }
@@ -331,7 +343,9 @@ struct ChatVollBild: View {
         .task(id: bild.id) {
             // Vorschau/Oberflächentests ohne Firebase: Vorschaubild als großes Bild (zoombar)
             guard FirebaseStart.an else { gross = ChatBilder.shared.vorschau(bild.vorschau); return }
+            fehlt = false
             gross = await ChatBilder.shared.gross(cid: cid, foto: bild.id, imSpeicher: bild.imSpeicher)
+            if !Task.isCancelled { fehlt = gross == nil }
         }
     }
 }
@@ -441,12 +455,21 @@ final class SprachSpieler: NSObject, AVAudioPlayerDelegate {
     @ObservationIgnored private var takt: Task<Void, Never>?
     var dauer: TimeInterval { spieler?.duration ?? 0 }
 
+    /// Tempo 1× / 1,5× / 2× (Ferdinand 25.12.2026, Messenger-Punkt 7): gilt für alle Sprachnachrichten, auf dem Gerät gemerkt
+    private(set) var tempo = ChatSprachWelle.tempo(UserDefaults.standard.double(forKey: "rp-vospd"))
+    func tempoWeiter() {
+        tempo = ChatSprachWelle.naechstesTempo(tempo)
+        UserDefaults.standard.set(tempo, forKey: "rp-vospd")
+        spieler?.rate = Float(tempo)
+    }
+
     func umschalten(cid: String, nachricht: String, vo: Sprachnachricht, von: String = "") {
         if aktuell == nachricht, spieler != nil {
             pauseUmschalten()
             return
         }
         stopp()
+        fehler[nachricht] = nil
         laedt = nachricht
         Task {
             defer { if laedt == nachricht { laedt = nil } }
@@ -457,7 +480,9 @@ final class SprachSpieler: NSObject, AVAudioPlayerDelegate {
                 guard laedt == nachricht else { return }   // inzwischen andere Nachricht gewählt oder gestoppt
                 let s = try AVAudioPlayer(data: d)
                 s.delegate = self
+                s.enableRate = true   // muss vor prepareToPlay stehen
                 s.prepareToPlay()
+                s.rate = Float(tempo)
                 spieler = s
                 aktuell = nachricht
                 chat = cid
@@ -474,7 +499,31 @@ final class SprachSpieler: NSObject, AVAudioPlayerDelegate {
     /// Anhalten/Weiter für die laufende Nachricht (Blase und Leiste oben)
     func pauseUmschalten() {
         guard let s = spieler else { return }
-        if s.isPlaying { s.pause(); spielt = false; zeit = s.currentTime } else { s.play(); spielt = true; mitlaufen() }
+        if s.isPlaying { anhalten(); return }
+        Task {
+            // nach einem Anruf ist die Sitzung nicht mehr aktiv: erst wieder holen, dann an derselben Stelle weiter
+            try? await TonSitzung.aktivieren(.playback, modus: .spokenAudio)
+            guard spieler === s, !s.isPlaying else { return }   // inzwischen gestoppt oder andere Nachricht
+            spielt = s.play()
+            mitlaufen()
+        }
+    }
+
+    private func anhalten() {
+        guard let s = spieler else { return }
+        s.pause()
+        spielt = false
+        zeit = s.currentTime
+    }
+
+    /// Kopfhörer abgezogen oder getrennt: anhalten statt laut über den Lautsprecher weiterzuspielen (Apples Vorgabe für Wiedergabe)
+    override private init() {
+        super.init()
+        NotificationCenter.default.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { n in
+            let grund = (n.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt).flatMap(AVAudioSession.RouteChangeReason.init(rawValue:))
+            guard grund == .oldDeviceUnavailable else { return }
+            MainActor.assumeIsolated { SprachSpieler.shared.anhalten() }
+        }
     }
 
     func springen(anteil: Double) {
@@ -488,6 +537,8 @@ final class SprachSpieler: NSObject, AVAudioPlayerDelegate {
         takt = Task { [weak self] in
             while !Task.isCancelled {
                 guard let self, self.spielt, let s = self.spieler else { return }
+                // vom System angehalten (Anruf, Siri, andere App): Symbol auf „Abspielen“, Stelle bleibt
+                guard s.isPlaying else { self.spielt = false; return }
                 self.zeit = s.currentTime
                 try? await Task.sleep(for: .milliseconds(50))
             }
@@ -495,7 +546,9 @@ final class SprachSpieler: NSObject, AVAudioPlayerDelegate {
     }
 
     func stopp() {
-        spieler?.stop()
+        laedt = nil
+        // Sitzung nur freigeben, wenn etwas lief: andere Apps (Musik) spielen dann weiter
+        if spieler != nil { spieler?.stop(); TonSitzung.beenden() }
         spieler = nil
         takt?.cancel()
         zeit = 0
@@ -534,7 +587,12 @@ final class SprachSpieler: NSObject, AVAudioPlayerDelegate {
     }
 
     nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+        let ende = ObjectIdentifier(player)
         Task { @MainActor in
+            // inzwischen läuft eine andere Nachricht: deren Zustand nicht zurücksetzen
+            guard let s = self.spieler, ObjectIdentifier(s) == ende else { return }
+            self.spieler = nil
+            TonSitzung.beenden()
             self.spielt = false
             self.aktuell = nil
             self.chat = nil
@@ -583,6 +641,7 @@ struct ChatPDF: View {
                 .appendingPathComponent("chat-\(dokument.id)")
                 .appendingPathExtension("pdf")
             if FileManager.default.fileExists(atPath: ziel.path) { datei = ziel; return }
+            guard FirebaseStart.an else { fehler = true; return }
             do {
                 let d = try await Storage.storage().reference(withPath: "chats/\(cid)/docs/\(dokument.id)").data(maxSize: 10 * 1024 * 1024)
                 try d.write(to: ziel, options: .atomic)

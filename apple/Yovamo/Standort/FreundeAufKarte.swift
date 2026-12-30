@@ -121,6 +121,8 @@ struct FreundeWerkzeug: View {
                         .foregroundStyle(Farbe.text)
                         .frame(width: 22, height: 22)
                         .glassEffect(.regular.interactive(), in: Circle())
+                        // nur der sichtbare Kreis: der Rahmen 34 × 34 liegt über dem Knopf „Freunde“ und nähme ihm Tipps weg
+                        .contentShape(Circle())
                         .frame(width: 34, height: 34)
                 }
                 .buttonStyle(.plain)

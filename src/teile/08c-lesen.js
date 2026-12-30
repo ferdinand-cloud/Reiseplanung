@@ -34,7 +34,7 @@ function rdmeWatch(){
   try { rdmeUn = fbDb.collection("chread").doc(me).onSnapshot(function(d){
     RDME_OK = true; var m = (d.exists && d.data().m) || {}; Object.keys(m).forEach(function(k){ if((m[k]||0) > (RDME[k]||0)){ if(RDME_GOT) bdgLog("S", k.slice(0, 6)+" "+(d.metadata && d.metadata.hasPendingWrites ? "lokal" : "server")); RDME[k] = m[k]; } }); RDME_GOT = true;
     if(typeof chBadge==="function") chBadge(); if(chPage && !chOpen) renderCh(); rdMigrate();
-  }, function(){ RDME_GOT = true; }); } catch(e){ return; }
+  }, function(){ RDME_GOT = true; rdmeUn = null; fbNeu("chread", rdmeWatch); }); } catch(e){ return; }
   if(typeof rdmeUn!=="function"){ rdmeUn = null; return; }
   frUnsub.push(function(){ if(rdmeUn){ rdmeUn(); rdmeUn = null; } RDME = {}; RDME_GOT = false; RDME_OK = false; DLW = {}; rdOthersWatch(null); });
 }
@@ -66,7 +66,7 @@ function rdLesezeit(at, u, h, r){ var t = rdZeit(at, h), k = function(x){ if(x >
   for(var i = 0; i < chMsgs.length; i++){ var m = chMsgs[i]; if(m && m.from===u && !m.sys && (m.at || 0) > at){ k(m.at); break; } }
   if(r > 0) k(r); return t; }
 function rdShare(cid, at, neu){ var me = acct.user && acct.user.uid; if(!me || !fbDb) return;
-  var ref = fbDb.collection("chats").doc(cid).collection("rd").doc(me), nurR = function(){ rdTry(function(){ return ref.set({r:at}); }); };
+  var ref = fbDb.collection("chats").doc(cid).collection("rd").doc(me), nurR = function(){ rdTry(function(){ return ref.set({r:at}, {merge:true}); }); };   // merge: ohne Netz lässt sich h nicht holen, die bisherigen Lesezeiten dürfen dabei nicht verloren gehen (25.12.2026)
   if(RDH_NO || typeof ref.get!=="function"){ nurR(); return; }
   var go = function(){ if(neu) RDH[cid] = rdZeiten(RDH[cid], at, RDH_MAX);
     rdTry(function(){ return ref.set({r:at, h:RDH[cid]}).catch(function(e){ if(e && e.code==="permission-denied"){ RDH_NO = true; return ref.set({r:at}); } }); });
@@ -107,33 +107,23 @@ function rdOthersWatch(cid, force){
   });
 }
 function rdMembersChanged(){ var c = chOpen && CH.byId[chOpen]; if(!c || RDO.cid!==chOpen) return; if((c.members || []).join()!==RDO.ms) rdOthersWatch(chOpen, true); }
+/* Mitglieder zum Zeitpunkt einer Nachricht: wer später dazukam, zählt für ältere Nachrichten nicht mit – sonst wurden blaue Haken wieder grau
+   (Ferdinand 25.12.2026). Beitritt: jn.{uid} am Chat-Dokument, für früher Hinzugefügte die Systemzeile „hat … hinzugefügt“ im geladenen Verlauf. */
+function chJn(us){ var o = {}, t = Date.now(); us.forEach(function(u){ o[u] = t; }); return o; }
+function rdDamals(c, at){ var ms = c.members || []; if(!c.grp) return ms; var jn = Object.assign({}, c.jn || {});
+  if(c.id===chOpen) chMsgs.forEach(function(m){ if(m.sys && m.sys.k==="add") (m.sys.u || []).forEach(function(u){ jn[u] = Math.max(jn[u] || 0, m.at || 0); }); });
+  return ms.filter(function(u){ return !(jn[u] > at); }); }
 // Zustand einer eigenen Nachricht: 1 gesendet, 2 zugestellt, 3 gelesen (alle anderen)
 function rdState(m){
   var me = acct.user && acct.user.uid, c = CH.byId[chOpen]; if(!c || !m || m.from!==me) return 0; var at = m.at || 0;
-  var us = (c.members || []).filter(function(u){ return u!==me; }); if(!us.length) return 1;
+  var us = rdDamals(c, at).filter(function(u){ return u!==me; }); if(!us.length) return 1;
   var dl = c.dl || {}, rd = rdOn() && RDO.cid===chOpen ? RDO.r : {};
   if(us.every(function(u){ return (rd[u] || 0) >= at; })) return 3;
   if(us.every(function(u){ return (rd[u] || 0) >= at || (dl[u] || 0) >= at; })) return 2;
   return 1;
 }
 function rdSig(){ var c = CH.byId[chOpen] || {}; return JSON.stringify(c.dl || {})+JSON.stringify(RDO.cid===chOpen ? RDO.r : {})+rdOn(); }
-/* Lesemarke im Zweier-Chat (Wischen nach links, Ferdinand 19.12.2026): eigene Nachricht gelesen = s 3 (zwei blaue Haken) + Lesezeit des Gegenübers,
-   nur zugestellt = s 2 (zwei graue) + Zustellzeit, sonst nichts; fremde Nachricht = eigene Lesezeit ohne Haken. t = 0: Zeit nicht bekannt
-   (nur noch bei „zugestellt“ ohne Zustellzeit; gelesen hat über rdLesezeit immer eine Zeit). */
-function rdMark(m){
-  var me = acct.user && acct.user.uid, c = CH.byId[chOpen]; if(!c || !m || !me || m.sys || c.grp) return {s:0, t:0}; var at = m.at || 0;
-  if(m.from!==me) return {s:0, t:rdLesezeit(at, me, RDH[chOpen], 0)};
-  var u = (c.members || []).filter(function(x){ return x!==me; })[0]; if(!u) return {s:0, t:0};
-  var on = rdOn() && RDO.cid===chOpen, r = on ? (RDO.r[u] || 0) : 0;
-  if(r >= at) return {s:3, t:rdLesezeit(at, u, RDO.h[u], r)};
-  if(((c.dl || {})[u] || 0) >= at) return {s:2, t:rdZeit(at, (c.dlh || {})[u])};
-  return {s:0, t:0};
-}
 function rdUhr(t){ return new Date(t).toLocaleTimeString("de-DE", {hour:"2-digit", minute:"2-digit"}); }
-// am Sendetag nur „21:55“, sonst mit Wochentag („Sa 07:12“)
-function rdMarkTxt(t, sent){ var d = new Date(t); return (d.toDateString()===new Date(sent).toDateString() ? "" : d.toLocaleDateString("de-DE", {weekday:"short"})+" ")+rdUhr(t); }
-function rdMarkHTML(m){ var k = rdMark(m); if(!k.s && !k.t) return "";
-  return "<span class=\"ch-lz"+(k.s===2 ? " z" : "")+"\" aria-hidden=\"true\">"+(k.s ? "<i class=\"ch-rd s"+k.s+"\">"+RDTICK2+"</i>" : "")+(k.t ? "<b>"+esc(rdMarkTxt(k.t, m.at || 0))+"</b>" : "")+"</span>"; }
 // Zeit auf der Nachrichteninfo wie WhatsApp: heute nur die Uhrzeit, sonst „gestern“ bzw. Datum davor
 function rdInfoZeit(t){ if(!t) return ""; var d = new Date(t), n = new Date(), y = new Date(n); y.setDate(n.getDate() - 1);
   var tag = d.toDateString()===n.toDateString() ? "" : d.toDateString()===y.toDateString() ? "gestern" : d.toLocaleDateString("de-DE", {day:"2-digit", month:"2-digit", year:"2-digit"});
@@ -153,7 +143,7 @@ function rdInfoOpen(id){
 }
 function rdInfoHTML(id){
   var m = chMsgById(id), c = CH.byId[chOpen], me = acct.user && acct.user.uid; if(!m || !c || !me) return ""; var at = m.at || 0;
-  var us = (c.members || []).filter(function(u){ return u!==me; }), dl = c.dl || {}, dlh = c.dlh || {}, on = rdOn() && RDO.cid===chOpen, rd = on ? RDO.r : {}, rh = on ? RDO.h : {};
+  var us = rdDamals(c, at).filter(function(u){ return u!==me; }), dl = c.dl || {}, dlh = c.dlh || {}, on = rdOn() && RDO.cid===chOpen, rd = on ? RDO.r : {}, rh = on ? RDO.h : {};
   var gel = us.filter(function(u){ return (rd[u] || 0) >= at; }), zu = us.filter(function(u){ return gel.indexOf(u) < 0 && (dl[u] || 0) >= at; }), aus = us.filter(function(u){ return gel.indexOf(u) < 0 && zu.indexOf(u) < 0; });
   // nach Zeit, Unbekannte hinten
   var ord = function(L, zt){ return L.map(function(u, i){ return {u:u, t:zt(u), i:i}; }).sort(function(a, b){ return a.t && b.t ? (a.t - b.t || a.i - b.i) : a.t ? -1 : b.t ? 1 : a.i - b.i; }); };

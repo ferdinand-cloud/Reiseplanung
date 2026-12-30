@@ -1,6 +1,5 @@
 import Foundation
 import FirebaseFirestore
-import FirebaseAuth
 import YovamoKern
 
 // Zuständig: Thread „Fotos und Profil in der iPhone-App bauen“.
@@ -51,8 +50,8 @@ enum FotoSozial {
         }
     }
 
-    private static var ich: String { Auth.auth().currentUser?.uid ?? "" }
-    private static var mail: String { Auth.auth().currentUser?.email?.lowercased() ?? "" }
+    private static var ich: String { AngemeldetesKonto.uid ?? "" }
+    private static var mail: String { AngemeldetesKonto.mail?.lowercased() ?? "" }
     private static var jetzt: Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
     private static func sammlung(_ reise: String, _ name: String) -> CollectionReference {
         Firestore.firestore().collection("trips").document(reise).collection(name)
@@ -60,6 +59,7 @@ enum FotoSozial {
 
     /// Gefällt mir am Foto an/aus
     static func fotoHerz(reise: String, foto: String, rechte: FotoRechte, an: Bool) async throws {
+        try Beispielschutz.pruefen()
         guard rechte.darfSchreiben(ich) else { throw Fehler.nichtErlaubt }
         let ref = sammlung(reise, rechte.sammlung).document("lk_\(foto)_\(ich)")
         if an {
@@ -71,6 +71,7 @@ enum FotoSozial {
 
     /// Herz an einem Kommentar an/aus (in der Sammlung des Kommentars, Mitteilung an den Verfasser)
     static func kommentarHerz(reise: String, kommentar k: FotoKommentar, rechte: FotoRechte, an: Bool) async throws {
+        try Beispielschutz.pruefen()
         guard rechte.darfSchreiben(ich) else { throw Fehler.nichtErlaubt }
         let ref = sammlung(reise, k.sammlung).document("lc_\(k.id)_\(ich)")
         if an {
@@ -83,6 +84,7 @@ enum FotoSozial {
     /// Kommentar oder Antwort schreiben
     static func kommentieren(reise: String, foto: String, text roh: String, antwortAuf: FotoKommentar?,
                              rechte: FotoRechte) async throws {
+        try Beispielschutz.pruefen()
         let text = roh.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { throw Fehler.leer }
         guard rechte.darfSchreiben(ich) else { throw Fehler.nichtErlaubt }

@@ -14,14 +14,14 @@ function chUnSave(){ clearTimeout(chUnT); chUnT = setTimeout(function(){ var me 
   CH.list.forEach(function(c){ var x = CHUN[c.id]; if(x && chUnread(c)) o[c.id] = {f:x.f, t:x.t, n:x.n, v:x.v ? 1 : 0}; });
   var a = {}; a[me] = o; try { localStorage.setItem("rp-chun", JSON.stringify(a)); } catch(e){} }, 400); }
 function chUnFrom(c){ return Math.max(chMyRead(c), typeof chClrAt==="function" ? chClrAt(c) : 0); }
-function chUnZaehlt(m, me){ return !!(m && m.from && m.from!==me && !m.sys); }
+function chUnZaehlt(m, me, c){ return !!(m && m.from && m.from!==me && !m.sys && !chBlkMsg(c && c.grp, m)); }
 // Zahl der ungelesenen Nachrichten; 0 = keine bekannt (nur markiert oder Zahl noch nicht da); 100 = „99+“
 function chUnN(c){
   var me = chMe(), L = c && c.last || {}; if(!c || !c.id || !me) return 0;
   if(!(L.at && L.from && L.from!==me && L.at > chMyRead(c))) return 0;
   var from = chUnFrom(c), M = CHMC[c.id];
   if(M && M.length && (M[M.length-1].at || 0) >= L.at && (CHOLD[c.id]===false || (M[0].at || 0) <= from)){
-    var n = 0; M.forEach(function(m){ if((m.at || 0) > from && chUnZaehlt(m, me)) n++; }); return Math.min(n, CHUNMAX + 1); }
+    var n = 0; M.forEach(function(m){ if((m.at || 0) > from && chUnZaehlt(m, me, c)) n++; }); return Math.min(n, CHUNMAX + 1); }
   var S = chUnStore(), x = S[c.id];
   if(!x || x.f!==from){ x = S[c.id] = {f:from, t:from, n:0, v:false}; }
   if(x.n <= CHUNMAX && x.t < L.at) chUnGet(c.id, x);
@@ -31,10 +31,10 @@ function chUnGet(cid, x){
   if(x.busy || !fbDb || typeof fbDb.collection!=="function") return; var me = chMe(), k = CHUNMAX + 1 - x.n; if(k < 1) return; x.busy = true;
   var fail = function(){ x.busy = false; };
   try { chMsgsCol(cid).orderBy("at").startAfter(x.t).limit(k).get().then(function(qs){ x.busy = false; var S = chUnStore(); if(S[cid]!==x) return;
-    var docs = (qs && qs.docs) || []; docs.forEach(function(d){ var m = d.data() || {}; if(chUnZaehlt(m, me)) x.n++; if((m.at || 0) > x.t) x.t = m.at; });
+    var docs = (qs && qs.docs) || []; docs.forEach(function(d){ var m = d.data() || {}; if(chUnZaehlt(m, me, CH.byId[cid])) x.n++; if((m.at || 0) > x.t) x.t = m.at; });
     if(docs.length >= k) x.n = CHUNMAX + 1;   // mehr als 99: nicht weiter zählen
     var L = (CH.byId[cid] || {}).last || {}; if(!docs.length && L.at > x.t) x.t = L.at;   // nichts Neues gefunden (z. B. gelöscht): nicht erneut fragen
-    x.v = true; chUnSave(); chUnDraw(cid); }, fail); } catch(e){ fail(); }
+    x.v = true; chUnSave(); chUnDraw(cid); if(x.n && chBlkLast(CH.byId[cid])){ chBadge(); if(chPage && !chOpen) renderCh(); } }, fail); } catch(e){ fail(); }
 }
 function chUnTxt(n){ return n > CHUNMAX ? CHUNMAX+"+" : n ? String(n) : ""; }
 function chUnLbl(n){ return n ? (n > CHUNMAX ? "mehr als "+CHUNMAX : n)+" ungelesen" : "Ungelesen"; }

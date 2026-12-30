@@ -101,9 +101,18 @@ struct ProfilSeite: View {
                     .profilReiseMerken(kopf.id)   // Haupt-Thread: LetzteLage
             }
             .profilReiseMerken(nil)
+            // Rundgang aus Hilfe und Info gestartet: danach wieder genau dort
+            .onChange(of: RundgangModell.shared.danach, initial: true) { _, d in
+                guard d == .hilfe else { return }
+                RundgangModell.shared.danach = nil
+                pfad = NavigationPath([EinstellungenZiel(), EinstellungenZiel(seite: .hilfe)])
+            }
             .profilReiseWiederholen(pfad: $pfad, reisen: reisen.reisen)
             // Hinweis einer neuen Mitteilung angetippt (Haupt-Thread, Web frToast „Ansehen“): Mitteilungen öffnen
-            .onChange(of: MitteilungenModell.shared.oeffnen) { pfad = NavigationPath([MitteilungenZiel()]) }
+            // initial: auch nach dem Start durch eine Push-Mitteilung, wenn diese Seite erst danach entsteht
+            .onChange(of: MitteilungenModell.shared.oeffnen, initial: true) {
+                if MitteilungenModell.shared.oeffnenAbholen() { pfad = NavigationPath([MitteilungenZiel()]) }
+            }
             .navigationDestination(for: ZieleListeZiel.self) { _ in ZieleSeite() }
             .navigationDestination(for: GeloeschteReisenZiel.self) { _ in ReisenSeite(uid: uid, reisen: reisen, start: .archiv) }
             .navigationDestination(for: FreundeZiel.self) { _ in
@@ -115,7 +124,7 @@ struct ProfilSeite: View {
                 }
             }
             // Teilen-Thread; als Wert im Pfad (isPresented neben einem Pfad-Stapel führt zu doppeltem Zurück, FALLEN 9)
-            .navigationDestination(for: StoryNeuZiel.self) { _ in StoryErstellen(ich: uid) }
+            .navigationDestination(for: StoryNeuZiel.self) { _ in StoryErstellen(ich: uid, fertig: { pfad = NavigationPath() }) }
         }
         .sheet(isPresented: $highlightNeu) {
             HighlightErstellen(ich: uid, reisen: reisen.reisen, bearbeiten: nil) // Teilen-Thread

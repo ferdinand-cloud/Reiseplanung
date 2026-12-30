@@ -35,4 +35,16 @@ struct ChatEntwurfTests {
         #expect(ChatEntwurf.mit(e, cid: "c2", text: "", antwort: nil) == nil)
         #expect(ChatEntwurf.mit(e, cid: "c1", text: "b", antwort: nil)?["c1"]?.t == "b")
     }
+
+    /// Text getippt (nur auf dem Gerät gesichert), gesendet und gleich zurück: der Entwurf darf nach einem Neustart nicht wiederkommen
+    @Test func gesendeterTextBleibtNichtAlsEntwurf() {
+        let ich = "test-" + UUID().uuidString
+        let m = ChatModell()
+        m.vorschauFuellen(ich: ich, chats: [], gelesen: [:])
+        m.entwurfSichern("c1", text: "Schon gesendet", antwort: nil)
+        #expect(ChatEntwurf.alle(ich: ich)["c1"] != nil)
+        m.entwurf("c1", text: "", antwort: nil)
+        #expect(ChatEntwurf.alle(ich: ich)["c1"] == nil)
+        ChatEntwurf.speichern([:], ich: ich)
+    }
 }

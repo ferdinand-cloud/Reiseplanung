@@ -680,7 +680,7 @@ document.addEventListener("click", function(e){ var b = e.target.closest && e.ta
    bis das Hochladen fertig ist, dann ist er farbig. Fehler: die Story kommt zurück. Beim Öffnen einer Story dreht sich der Ring am Profilbild,
    bis das ganze Bild geladen ist. ---------- */
 var STUP = null;
-function stRingUp(on){ var c = document.querySelector("#stRowBox .st-me"); if(c) c.classList.toggle("fx-up", !!on); }
+function stRingUp(on){ var c = document.querySelector("#stRowBox .st-me"); if(c) { c.classList.toggle("fx-up", !!on); var n = c.querySelector(":scope > i"); if(n) n.textContent = on ? "Wird geteilt" : "Deine Story"; } }
 (function(){
   var p0 = stPost; stPost = function(){ var el = $("stPop"), pv = el && el.querySelector(".st-prev img"), r = pv && pv.getBoundingClientRect(), src = pv && pv.src;
     var res = p0.apply(this, arguments);

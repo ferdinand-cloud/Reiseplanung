@@ -3,6 +3,8 @@ import SwiftUI
 @main
 struct YovamoApp: App {
     @State private var konto = KontoModell()
+    /// Push über Apple: Gerätekennung, Antippen, Vordergrund (Profil/PushGeraet.swift)
+    @UIApplicationDelegateAdaptor(PushAppDelegate.self) private var pushDelegate
 
     init() {
         FirebaseStart.konfigurieren()
@@ -27,9 +29,27 @@ struct YovamoApp: App {
 /// Entscheidet zwischen Anmeldung und Reisen.
 struct Wurzel: View {
     @Environment(KontoModell.self) private var konto
+    @Environment(\.scenePhase) private var phase
     @State private var bedingungen = NutzungsbedingungenModell()
 
+    @State private var rundgang = RundgangModell.shared
+
     var body: some View {
+        ZStack {
+            // Beispielreise im Rundgang: die App ist so lange abgebaut (Rundgang/RundgangModell.swift)
+            if !rundgang.appWeg { app }
+            if rundgang.offen { RundgangWurzel().zIndex(1) }
+        }
+        .tint(Farbe.akzent)
+        .erscheinungsbild()   // Fotos/Profil-Thread: Auto/Hell/Dunkel aus Einstellungen › App und Karte (Web rp-theme)
+        .task { konto.beobachten() }
+        // Abgemeldet: keine Reisedaten auf Sperr- und Home-Bildschirm lassen (Unterwegs/UnterwegsModell.swift)
+        .onChange(of: konto.uid) { alt, neu in if alt != nil, neu == nil { UnterwegsModell.leeren() } }
+        // App kommt nach vorn (auch ohne Tipp auf eine Mitteilung): Mitteilungen gelesener Chats wegräumen (wie WhatsApp)
+        .onChange(of: phase) { _, p in if p == .active { PushAufraeumen.bald() } }
+    }
+
+    @ViewBuilder private var app: some View {
         Group {
             if !FirebaseStart.bereit {
                 OhneKonfiguration()
@@ -45,20 +65,18 @@ struct Wurzel: View {
                     .onlineHerzschlag(uid: uid)
                     .chatHinweis()   // Glas-Banner bei neuer Chat-Nachricht mit Schnellantwort (Chat-Thread, Web 08c)
                     .hochladenFrage()   // Reisefotos später hochladen + einmalige Abfrage mobile Daten (Speicherkonzept 17.12.2026)
+                    .storyMeldung(wurzel: true)   // Story teilen: Meldung, „Ansehen“, Weiterschicken nach Funkloch/Neustart (Teilen/StoryHochladen)
                     .task(id: uid) {
                         bedingungen.beobachten(uid: uid)
                         Sicherheit.shared.starten(uid: uid)
                     }
+                    // Push über Apple: bei jedem Start Gerätekennung holen und ablegen, wenn erlaubt (Profil/PushGeraet.swift)
+                    .task(id: uid) { await PushGeraet.shared.starten(uid: uid) }
                     .fullScreenCover(isPresented: .constant(bedingungen.noetig)) {
                         NutzungsbedingungenAnsicht(modell: bedingungen)
                     }
             }
         }
-        .tint(Farbe.akzent)
-        .erscheinungsbild()   // Fotos/Profil-Thread: Auto/Hell/Dunkel aus Einstellungen › App und Karte (Web rp-theme)
-        .task { konto.beobachten() }
-        // Abgemeldet: keine Reisedaten auf Sperr- und Home-Bildschirm lassen
-        .onChange(of: konto.uid) { alt, neu in if alt != nil, neu == nil { UnterwegsModell.leeren() } }
     }
 }
 

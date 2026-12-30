@@ -34,6 +34,7 @@ final class PlatzhalterStimmen {
 
     /// Systemzeile „„X“ für „Mittagessen“ übernommen“, eigene Abstimmung zugleich beenden (`poll.end`)
     static func uebernommen(chat: String, nachricht m: String, ich: String, vonMir: Bool, platzhalter: String, auswahl: String) async {
+        guard !Beispielschutz.an else { return }
         guard !ich.isEmpty else { return }
         let at = Int64(Date().timeIntervalSince1970 * 1000)
         let n = PlatzhalterAbstimmung.uebernommenNotiz(ich: ich, platzhalter: platzhalter, auswahl: auswahl, at: at)

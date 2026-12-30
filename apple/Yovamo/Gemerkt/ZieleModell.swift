@@ -9,7 +9,10 @@ import YovamoKern
 /// Je Ziel ein `ReiseModell` (öffentlicher Teil + `priv/data`), geschrieben wird nur über dessen `aendern` (ReiseSpeicher).
 @Observable
 final class ZieleModell {
-    static let shared = ZieleModell()
+    /// eigene Fassung für die Beispielreise im Rundgang, damit sich ihre Daten nie mit dem Konto mischen (Beispielschutz)
+    static var shared: ZieleModell { Beispielschutz.an ? beispiel : echt }
+    private static let echt = ZieleModell()
+    private static let beispiel = ZieleModell()
 
     private(set) var laedt = true
     private(set) var modelle: [String: ReiseModell] = [:]
@@ -74,7 +77,7 @@ final class ZieleModell {
         if let da = GemerktZiele.finden(ziele, q) {
             return "„\(name)“ ist schon in „\(da.ziel.name)“ gemerkt."
         }
-        guard FirebaseStart.an else { return "In der Vorschau wird nichts gespeichert." }
+        guard FirebaseStart.an else { return Beispielschutz.an ? Beispielschutz.text : "In der Vorschau wird nichts gespeichert." }
         let ich = Auth.auth().currentUser?.uid ?? uid
         let id = ReiseBearbeiten.neueId("w")
         var e = GemerktZiele.eintrag(q, uid: ich, nutzerName: ProfilLader.shared.profil(ich)?.name,
@@ -111,7 +114,7 @@ final class ZieleModell {
     /// „Liste importieren“ ohne Ziel (Web `ziSave` ohne `zid`): jeder Ort ins passende Ziel, sonst in ein neues Ziel
     /// nach Stadt; Orte derselben Stadt landen im selben neuen Ziel. Je Ziel eine Änderung. Liefert den Hinweis.
     func importieren(_ orte: [JSONWert]) async -> String {
-        guard FirebaseStart.an else { return "In der Vorschau wird nichts gespeichert." }
+        guard FirebaseStart.an else { return Beispielschutz.an ? Beispielschutz.text : "In der Vorschau wird nichts gespeichert." }
         let ich = Auth.auth().currentUser?.uid ?? uid
         let nutzer = ProfilLader.shared.profil(ich)?.name
         let jetzt = Date().timeIntervalSince1970 * 1000
@@ -180,7 +183,7 @@ final class ZieleModell {
     /// Geteilte Liste „Als Ziel merken“ (`lkTake(true)`): neues Ziel mit dem Namen der Liste, Gebiet = Rahmen um alle Orte,
     /// jeder Ort mit Empfehlung `rec {by:"", name}` der Person, die geteilt hat. Liefert den Hinweis.
     func listeAlsZiel(_ g: GemerktTeilen.Geteilt) async -> String {
-        guard FirebaseStart.an else { return "In der Vorschau wird nichts gespeichert." }
+        guard FirebaseStart.an else { return Beispielschutz.an ? Beispielschutz.text : "In der Vorschau wird nichts gespeichert." }
         guard let geb = GemerktTeilen.gebiet(id: ReiseBearbeiten.neueId("o"), name: g.name, orte: g.orte) else { return "Die Liste enthält keine Orte." }
         let ich = Auth.auth().currentUser?.uid ?? uid
         let nutzer = ProfilLader.shared.profil(ich)?.name
@@ -215,7 +218,7 @@ final class ZieleModell {
 
     /// Neues Ziel für eine Stadt, Region oder ein Land anlegen („+ Neues Ziel“, `zielNew`). nil = geklappt, sonst Meldung.
     func neuesZiel(name: String, lage: Lage) async -> String? {
-        guard FirebaseStart.an else { return "In der Vorschau wird nichts gespeichert." }
+        guard FirebaseStart.an else { return Beispielschutz.an ? Beispielschutz.text : "In der Vorschau wird nichts gespeichert." }
         let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
         if let da = ziele.first(where: { Gemerkt.norm($0.name) == Gemerkt.norm(n) }) { return "„\(da.name)“ gibt es schon als Ziel." }
         let roh = GemerktZiele.neuesZiel(id: ReiseBearbeiten.neueId("z"), name: n,

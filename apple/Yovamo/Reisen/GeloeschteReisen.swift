@@ -95,6 +95,7 @@ struct GeloeschteReisenAbschnitt: View {
     }
 
     private static func leeren(_ c: CollectionReference, reise: String, fotos: Bool) async {
+        guard !Beispielschutz.an else { return }
         for _ in 0..<200 {
             guard let qs = try? await c.limit(to: 50).getDocuments(), !qs.documents.isEmpty else { return }
             var fehler = false

@@ -638,6 +638,10 @@ struct OrtDetailsInhalt: View {
     var mitNotiz = true
     /// gesetzt: nur die Liste zeigen, das Feld steht fest unten am Bereich (`KommentarFeldUnten`)
     var kommentare: OrtKommentarZustand? = nil
+    static func merkEintrag(_ o: Ort) -> JSONWert {
+        .objekt(["n": .text(o.name), "c": o.roh["c"] ?? .text("sight"), "addr": o.roh["addr"] ?? .text(""),
+                 "la": .zahl(o.breite ?? 0), "lo": .zahl(o.laenge ?? 0)])
+    }
     @Environment(\.ansichtStift) private var ansichtStift
     @Environment(ReiseModell.self) private var modell: ReiseModell?
 
@@ -656,6 +660,16 @@ struct OrtDetailsInhalt: View {
                 }
             } else if mitNotiz, let n = reise.notiz(ort.id) {
                 Insel { Text(n).font(.system(size: 15)).foregroundStyle(Farbe.text).padding(16) }
+            }
+            // Beobachter merken sich Orte der fremden Reise in den eigenen Zielen (Rundgang-Karte B6, Skript 24.12.2026);
+            // nur Name, Art und Lage, keine Verknüpfung zur fremden Reise
+            if let m = modell, m.personen.beobachter.contains(m.ich), ort.hatLage, ort.art != "hotel", !ort.istPlatzhalter {
+                MerkenKnopf(ort: Self.merkEintrag(ort)) {
+                    Label("Für meine Reisen merken", systemImage: "bookmark")
+                        .font(.system(size: 15.5, weight: .medium))
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.glass)
             }
             if FirebaseStart.an, let m = modell, !m.ich.isEmpty, !ort.istPlatzhalter {
                 let wurzel = ort.unterortVon ?? ort.id

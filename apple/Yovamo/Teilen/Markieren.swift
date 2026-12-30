@@ -1,6 +1,5 @@
 import SwiftUI
 import Observation
-import FirebaseAuth
 import FirebaseFirestore
 import YovamoKern
 
@@ -42,7 +41,10 @@ nonisolated struct MarkierEintrag: Identifiable, Hashable, Sendable {
 @MainActor
 @Observable
 final class MarkierenModell {
-    static let shared = MarkierenModell()
+    /// eigene Fassung für die Beispielreise im Rundgang, damit sich ihre Daten nie mit dem Konto mischen (Beispielschutz)
+    static var shared: MarkierenModell { Beispielschutz.an ? beispiel : echt }
+    private static let echt = MarkierenModell()
+    private static let beispiel = MarkierenModell()
     private(set) var meine: [MarkierEintrag] = []
     private(set) var geladen = false
     /// markierte Personen je Reisefoto (einmal je Sitzung gelesen)
@@ -91,7 +93,7 @@ final class MarkierenModell {
         let key = Self.k(reise, foto)
         guard neu || aufFoto[key] == nil else { return }
         aufFoto[key] = aufFoto[key] ?? []
-        guard let d = try? await Firestore.firestore().collection("trips").document(reise).collection("photos").document(foto).getDocument() else { return }
+        guard FirebaseStart.an, let d = try? await Firestore.firestore().collection("trips").document(reise).collection("photos").document(foto).getDocument() else { return }
         let v = d.data() ?? [:]
         aufFoto[key] = v["tg"] as? [String] ?? []
         if v["priv"] as? Bool == true { privat.insert(key) } else { privat.remove(key) }
@@ -99,6 +101,7 @@ final class MarkierenModell {
 
     /// Markierungen speichern (`tgWrite`): tg am Foto, Verzeichnis je neu Markiertem anlegen, je Entferntem löschen
     func speichern(reise: String, foto: String, ort: String, neu: [String], alt: [String]) async -> String? {
+        if Beispielschutz.an { return Beispielschutz.text }
         let me = ich
         let sel = Array(neu.prefix(20))
         let dazu = sel.filter { !alt.contains($0) }, weg = alt.filter { !sel.contains($0) }
@@ -159,6 +162,7 @@ final class MarkierenModell {
 
     /// Mich entfernen (Foto oder Story): nur mich aus tg, Verzeichnis-Eintrag weg
     func michEntfernen(istStory: Bool, reise: String, foto: String) async {
+        guard !Beispielschutz.an else { return }
         let me = ich
         let db = Firestore.firestore()
         let ref = istStory ? db.collection("stories").document(reise).collection("items").document(foto)
@@ -172,6 +176,7 @@ final class MarkierenModell {
 
     /// „In meinem Profil zeigen“ (`tgShSet`)
     func zeigen(_ id: String, _ an: Bool) {
+        guard !Beispielschutz.an else { return }
         if let i = meine.firstIndex(where: { $0.id == id }) { meine[i].zeigen = an }
         Self.verzeichnis(ich).document(id).updateData(["sh": an])
     }
@@ -207,7 +212,7 @@ struct FotoMarkiertZeile: View {
     @State private var mitglieder: [String] = []
     @State private var beobachter: [String] = []
     private var m: MarkierenModell { .shared }
-    private var ich: String { Auth.auth().currentUser?.uid ?? "" }
+    private var ich: String { AngemeldetesKonto.uid ?? "" }
 
     var body: some View {
         let l = m.markiert(reise: reise, foto: foto)
@@ -234,7 +239,7 @@ struct FotoMarkiertZeile: View {
         .task(id: "\(reise)|\(foto)") {
             m.starten(ich: ich)
             await m.laden(reise: reise, foto: foto)
-            if mitglieder.isEmpty, let d = try? await Firestore.firestore().collection("trips").document(reise).getDocument(), let v = d.data() {
+            if FirebaseStart.an, mitglieder.isEmpty, let d = try? await Firestore.firestore().collection("trips").document(reise).getDocument(), let v = d.data() {
                 mitglieder = v["members"] as? [String] ?? []
                 beobachter = v["viewers"] as? [String] ?? []
             }
@@ -258,7 +263,7 @@ struct AufDiesemFoto: View {
     @State private var fehler: String?
     @State private var privatFrage = false
     private var m: MarkierenModell { .shared }
-    private var ich: String { Auth.auth().currentUser?.uid ?? "" }
+    private var ich: String { AngemeldetesKonto.uid ?? "" }
     private var darf: Bool { mitglieder.contains(ich) && !beobachter.contains(ich) }
 
     var body: some View {

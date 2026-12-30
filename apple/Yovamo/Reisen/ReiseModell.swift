@@ -111,16 +111,15 @@ final class ReiseModell {
         }
     }
 
-    #if DEBUG
     /// Vorschau ohne Firebase (Startargument „-vorschau“, Bildvergleich mit der Web-App): Reise fest, Änderungen nur lokal
     @ObservationIgnored private(set) var vorschau = false
-    func vorschauStarten(_ r: Reise, ich uid: String) {
+    /// und Beispielreise im Rundgang (`kopf`: Personen und Rolle wie im Reise-Dokument)
+    func vorschauStarten(_ r: Reise, ich uid: String, kopf: ReiseKopf? = nil) {
         stoppen()
-        id = r.id; ich = uid; beobachter = false; vorschau = true
-        personen = Personen(besitzer: uid, mitglieder: [uid])
+        id = r.id; ich = uid; beobachter = kopf?.istBeobachter(uid) ?? false; vorschau = true
+        personen = Personen(besitzer: kopf?.besitzer ?? uid, mitglieder: kopf?.mitglieder ?? [uid], beobachter: kopf?.beobachter ?? [])
         reise = r; laedt = false; fehler = nil
     }
-    #endif
 
     func stoppen() {
         horcher.forEach { $0.remove() }

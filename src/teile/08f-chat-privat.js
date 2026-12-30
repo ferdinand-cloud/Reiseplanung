@@ -10,7 +10,7 @@ function cfgWatch(){
   if(cfgUn || !fbDb || !acct.user) return; var me = acct.user.uid;
   try { cfgUn = fbDb.collection("chcfg").doc(me).collection("c").onSnapshot(function(qs){
     var n = {}; qs.docs.forEach(function(d){ n[d.id] = d.data(); }); CFG = n; CFG_OK = true; cfgMigrate(); cfgChanged();
-  }, function(){ CFG_OK = false; }); } catch(e){ return; }
+  }, function(){ CFG_OK = false; cfgUn = null; fbNeu("chcfg", cfgWatch); }); } catch(e){ return; }
   if(typeof cfgUn!=="function"){ cfgUn = null; return; }
   frUnsub.push(function(){ if(cfgUn){ cfgUn(); cfgUn = null; } CFG = {}; CFG_OK = false; CFGMIG = {}; });
 }

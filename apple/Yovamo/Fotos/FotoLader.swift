@@ -82,6 +82,13 @@ final class FotoLader {
             case let .reise(_, foto) where foto.hasPrefix("mo:"):
                 guard let b = UIImage(named: "titel-" + String(foto.dropFirst(3))) else { return nil }
                 return b.preparingForDisplay() ?? b
+            // Beispielreise im Rundgang: Foto aus dem App-Paket
+            case let .daten(text) where text.hasPrefix("bsp:"):
+                guard let b = UIImage(named: "beispiel-" + String(text.dropFirst(4))) else { return nil }
+                return b.preparingForDisplay() ?? b
+            case let .reise(_, foto) where foto.hasPrefix("bsp:"):
+                guard let b = UIImage(named: "beispiel-" + String(foto.dropFirst(4))) else { return nil }
+                return b.preparingForDisplay() ?? b
             case let .reise(_, foto) where foto.hasPrefix("st:"):
                 daten = await Self.ausSpeicher(String(foto.dropFirst(3)), ordner: ordner, netz: netz)
             case let .reise(reise, foto): daten = await Self.daten(reise: reise, foto: foto, ordner: ordner, netz: netz)
@@ -136,6 +143,13 @@ final class FotoLader {
     func vormerken(speicher pfad: String, daten: Data) {
         let datei = ordner.appendingPathComponent("st_" + pfad.replacingOccurrences(of: "/", with: "_"))
         try? daten.write(to: datei, options: .atomic)
+    }
+
+    /// Eigene Story, die gerade geteilt wird: sofort zeigen, ohne Server und ohne zweiten Download
+    func vormerken(story: String, von: String, jpeg: Data) {
+        vormerken(speicher: "stories/\(von)/\(story)", daten: jpeg)
+        guard let b = UIImage(data: jpeg) else { return }
+        speicher.setObject(b, forKey: "\(FotoQuelle.story(von: von, story: story).id)|0" as NSString, cost: Int(b.size.width * b.size.height * 4))
     }
 
     /// Schon geladen? (für sofortiges Zeichnen ohne Ladeumriss)

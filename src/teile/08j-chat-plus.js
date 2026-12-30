@@ -3,7 +3,7 @@
    Drei Stufen: (1) Optionen als 4×2-Raster + darunter randlos die Vorschau (Fotos oder zuletzt gewählter Reiter), Nachrichtenfeld direkt
    über dem Panel; (2) hochgezogen bis ~40 % der Höhe: Optionen weichen einer Kopfzeile (Umschalter Fotos | Orte, × rechts), das Panel
    legt sich über das Nachrichtenfeld, noch kein Scrollen; (3) bis unter die Statusleiste, jetzt scrollbar, bei Orte mit Suche.
-   Fotos = neueste Fotos aus den eigenen Jovamo-Reisen (die Mediathek darf eine Web-App nicht lesen), Orte = zuletzt angesehen + Gemerkt.
+   Fotos = neueste Fotos aus den eigenen Yovamo-Reisen (die Mediathek darf eine Web-App nicht lesen), Orte = zuletzt angesehen + Gemerkt.
    Ein Tipp schickt Foto bzw. Ort sofort. Bewegung nach docs/BEWEGUNG.md: nur transform, 1050 px/s mit Apple-Kurve, Ziehen folgt dem Finger,
    Wisch-Schwelle wischGo. Das Nachrichtenfeld gleitet über chSetH (FLIP) auf das Panel, wie bei der Tastatur. */
 var CX = {on:false, st:0, tab:"ph", q:"", h:[0, 0, 0, 0], y:0, drag:null, t:0, gap:8, oh:0, pr:0};   // gap = Abstand zum Rand links/rechts/unten (wie WhatsApp)
@@ -149,19 +149,22 @@ function cxPhotoObj(tid, ph){ var t = S.trips[tid], pid = "", ps = (t && t.photo
   var p = pid && t.places[pid]; if(!p) return Promise.resolve(null);
   var o = {ph:ph, pid:pid, gid:gidFor(tid), n:p.n, c:p.c, trip:t.name||""};
   return recThumb(ph).then(function(th){ if(th) o.th = th; return o; }, function(){ return o; }); }
+// Vorschaubild lädt noch: ein zweiter Tipp schickt nicht noch einmal, und nach einem Chatwechsel geht nichts in den falschen Chat (Nachtprüfung 25.12.2026)
+function cxSendOnce(pr, none){ if(!chOpen || CX.snd===chOpen) return; var cid = CX.snd = chOpen, end = function(){ if(CX.snd===cid) CX.snd = ""; };
+  pr.then(function(o){ end(); if(chOpen!==cid) return; if(!o){ toast(none, false); return; } cxClose(); cxSendObj(o); }, function(){ end(); if(chOpen===cid) toast(none, false); }); }
 function cxClick(e){ var t = e.target.closest && e.target.closest("[data-cp]"); if(!t) return; var a = t.getAttribute("data-cp");
   if(a==="x"){ cxClose(); return; }
   if(a==="tab-ph" || a==="tab-pl"){ var k = a.slice(4); if(k!==CX.tab){ CX.tab = k; cxFill(); } return; }
   if(a==="cam" && chNurText()){ chTxtHinweis(); return; }   // Speicherkonzept 17.12.2026 (08k): Kamera-Fotos nur in der App
-  if(a==="sendph"){ cxPhotoObj(t.getAttribute("data-trip"), t.getAttribute("data-ph")).then(function(o){ if(!o){ toast("Foto nicht gefunden", false); return; } cxClose(); cxSendObj(o); }); return; }
-  if(a==="sendpl"){ var tid = t.getAttribute("data-trip"), pid = t.getAttribute("data-pid"); chPlaceFrom(tid, pid).then(function(o){ if(!o){ toast("Ort nicht gefunden", false); return; } cxClose(); cxSendObj(o); }); return; }
+  if(a==="sendph"){ cxSendOnce(cxPhotoObj(t.getAttribute("data-trip"), t.getAttribute("data-ph")), "Foto nicht gefunden"); return; }
+  if(a==="sendpl"){ var tid = t.getAttribute("data-trip"), pid = t.getAttribute("data-pid"); cxSendOnce(chPlaceFrom(tid, pid), "Ort nicht gefunden"); return; }
   if(a==="ph" || a==="pl"){ cxSet(2, {tab:a}); return; }
   if(a==="cam"){ $("cpCam").click(); return; }
   if(a==="poll"){ var rc = CH.byId[chOpen] && CH.byId[chOpen].trip; cxClose(); if(rc) rcSlotPollAsk(); else chPollNew(); return; }
   if(a==="live"){ cxClose(true); cxLive(); return; }
   if(a==="trip"){ cxSet(2, {tab:"tr"}); return; }
   if(a==="sendtr"){ cxTripAsk(t.getAttribute("data-trip")); return; }
-  if(a==="contact"){ CX.cq = ""; CX.cres = []; cxSet(2, {tab:"ct"}); return; }
+  if(a==="contact"){ CX.cq = ""; CX.cres = []; CX.cqd = ""; CX.cbusy = false; cxSet(2, {tab:"ct"}); return; }
   if(a==="sendct"){ cxCtSend(t.getAttribute("data-u"), t.getAttribute("data-n")); return; }
   if(a==="doc"){ $("cpDoc").click(); return; } }
 /* ---------- Reise teilen (Ferdinand 09.12.2026): alle Reisen, in denen ich mitreise; beim Teilen wählen: nur ansehen · als Beobachter · als Mitreisende einladen.
@@ -313,14 +316,18 @@ function cxDocSend(f){ var me = acct.user && acct.user.uid, cid = chOpen; if(!me
   if(f.size > CXDOC_MAX - 1){ toast("Das PDF ist größer als 10 MB", false); return; }
   var id = "d"+Date.now().toString(36)+Math.random().toString(36).slice(2, 8), r = cxDocRef(cid, id);
   if(!r){ toast("Dokumente gehen nur mit Anmeldung und Internet", false); return; }
-  toast("PDF wird hochgeladen …", false);
-  window.rpStorage.uploadBytes(r, f, {contentType:"application/pdf", customMetadata:{by:me}}).then(function(){
-    var msg = {from:me, t:"", at:Date.now(), doc:{id:id, n:String(f.name || "Dokument.pdf").slice(0, 120), sz:f.size}};
-    return chCommit(cid, msg).catch(function(e){ chFailAdd(cid, msg, e); }); },
-    function(e){ toast("Hochladen fehlgeschlagen"+((e && e.code)==="storage/unauthorized" ? " (keine Berechtigung)" : ""), false); }); }
+  cxDocGo(cid, {from:me, t:"", at:Date.now(), doc:{id:id, n:String(f.name || "Dokument.pdf").slice(0, 120), sz:f.size}}, {f:f}); }
+/* Hochladen und schreiben, auch für „erneut senden“ (x = {f:Datei, up:1 wenn schon oben}). Solange steht die Karte mit Ladekreis im Chat wie bei
+   Fotos; scheitert es, bleibt sie mit rotem ! stehen (Ferdinand 25.12.2026) */
+function cxDocGo(cid, msg, x){ var r = cxDocRef(cid, msg.doc.id), mdoc = fbDb ? chMsgsCol(cid).doc() : null, pid = mdoc ? mdoc.id : "p-"+msg.doc.id;
+  if(!r){ chFailAdd(cid, msg, null, {doc:x}); return; }
+  (CHPEND[cid] = CHPEND[cid] || []).push(Object.assign({id:pid, pend:1}, msg)); if(chOpen===cid) renderChMsgs(true);
+  (x.up ? Promise.resolve() : window.rpStorage.uploadBytes(r, x.f, {contentType:"application/pdf", customMetadata:{by:msg.from}}).then(function(){ x.up = 1; }))
+    .then(function(){ msg.at = Date.now(); return chCommit(cid, msg, mdoc); })
+    .then(function(){ chPendDel(cid, pid); }, function(e){ chPendDel(cid, pid); chFailAdd(cid, msg, e && e.code==="storage/unauthorized" ? {code:"permission-denied"} : e, {doc:x}); }); }
 function cxSize(b){ return b >= 1048576 ? (b / 1048576).toFixed(1).replace(".", ",")+" MB" : Math.max(1, Math.round(b / 1024))+" KB"; }
 var CHDOC = {};
-function chDocCard(d, key){ return "<button type=\"button\" class=\"ch-pl ch-doc\" data-act=\"chdoc\" data-k=\""+key+"\"><span class=\"ch-doci\">"+cxIc("doc")+"<em>PDF</em></span>"+
+function chDocCard(d, key, pend){ return "<button type=\"button\" class=\"ch-pl ch-doc\" data-act=\"chdoc\" data-k=\""+key+"\"><span class=\"ch-doci\">"+cxIc("doc")+"<em>PDF</em>"+(pend ? "<span class=\"ch-up\" aria-label=\"Wird gesendet\"><i></i></span>" : "")+"</span>"+
   "<span class=\"ch-plb\"><b>"+esc(d.n || "Dokument.pdf")+"</b><small>PDF · "+cxSize(d.sz || 0)+"</small></span></button>"; }
 // Anzeige: Bereich von unten (fast Vollbild), Seiten als Bilder, nur sichtbare werden gezeichnet; Teilen-Knopf links neben × (Sichern in Dateien usw.)
 var CXPDF = {lib:null, doc:null, blob:null, n:"", io:null};
@@ -332,9 +339,11 @@ function chDocOpen(k){ var d = CHDOC[k], cid = chOpen; if(!d || !cid) return; va
   cp.innerHTML = "<div class=\"pop-card ch-pdf\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Dokument\"><div class=\"pop-head\"><button type=\"button\" class=\"ch-pdfsh\" data-act=\"chdocshare\" aria-label=\"Teilen oder sichern\" disabled>"+ic("share")+"</button><h4>"+esc(d.n || "Dokument")+"</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>"+
     "<div class=\"ch-pdfb\" id=\"chPdfB\"><p class=\"note cp-none\">PDF wird geladen …</p></div></div>";
   cp.hidden = false; CXPDF.n = d.n || "Dokument.pdf"; CXPDF.blob = null;
-  Promise.all([chDocLoad(cid, d), cxPdfLib()]).then(function(a){ CXPDF.blob = a[0]; var sb = cp.querySelector(".ch-pdfsh"); if(sb) sb.disabled = false;
-    return a[0].arrayBuffer().then(function(buf){ return a[1].getDocument({data:new Uint8Array(buf), isEvalSupported:false, standardFontDataUrl:cxPdfBase()+"pdfjs/standard_fonts/", cMapUrl:cxPdfBase()+"pdfjs/cmaps/", cMapPacked:true}).promise; }); }).then(function(pdf){ CXPDF.doc = pdf; cxPdfPages(pdf); },
-    function(e){ var b = $("chPdfB"); if(b) b.innerHTML = "<p class=\"note cp-none\">Das PDF konnte nicht geladen werden"+((e && e.code)==="storage/object-not-found" ? " (gelöscht)" : "")+".</p>"; }); }
+  // schon geschlossen oder inzwischen ein anderes PDF offen: spätes Ergebnis verwerfen, sonst zeigte und teilte der Bereich das falsche Dokument
+  var karte = cp.firstElementChild, weg = function(){ return cp.hidden || cp.firstElementChild!==karte; };
+  Promise.all([chDocLoad(cid, d), cxPdfLib()]).then(function(a){ if(weg()) return null; CXPDF.blob = a[0]; var sb = cp.querySelector(".ch-pdfsh"); if(sb) sb.disabled = false;
+    return a[0].arrayBuffer().then(function(buf){ return a[1].getDocument({data:new Uint8Array(buf), isEvalSupported:false, standardFontDataUrl:cxPdfBase()+"pdfjs/standard_fonts/", cMapUrl:cxPdfBase()+"pdfjs/cmaps/", cMapPacked:true}).promise; }); }).then(function(pdf){ if(!pdf || weg()) return; CXPDF.doc = pdf; cxPdfPages(pdf); },
+    function(e){ if(weg()) return; var b = $("chPdfB"); if(b) b.innerHTML = "<p class=\"note cp-none\">Das PDF konnte nicht geladen werden"+((e && e.code)==="storage/object-not-found" ? " (gelöscht)" : "")+".</p>"; }); }
 function cxPdfPages(pdf){ var b = $("chPdfB"); if(!b) return; var w = Math.min(b.clientWidth || innerWidth, 900), h = "";
   for(var i = 1; i <= pdf.numPages; i++) h += "<div class=\"ch-pdfp\" data-pg=\""+i+"\" style=\"aspect-ratio:1/1.414\"><canvas></canvas></div>";
   b.innerHTML = h; if(CXPDF.io) CXPDF.io.disconnect();

@@ -102,7 +102,8 @@ function tgTog(u){ if(!TGP || !u) return; if(TGP.sel[u]) delete TGP.sel[u]; else
 function tgPickBack(){ var U = TGP; TGP = null; if(U && U.back && U.k!=="n"){ TGS = {k:U.k, a:U.a, b:U.b}; tgShowRender(true); } else { closeCatPop(); if(STV && !STVW) STV.pause = false; if(U && U.k==="n" && typeof stRender==="function") stRender(); } }
 function tgSave(){
   var U = TGP; if(!U || !acct.user || !fbDb) return; var me = tgMe(), now = U.k==="n" ? null : U.old, sel = Object.keys(U.sel);
-  if(U.k==="n"){ if(STED) STED.tg = sel; tgPickBack(); return; }   // neue Story: wird mit dem Teilen gespeichert (stPost)
+  if(U.k==="n"){ var w = null; if(STED){ STED.tg = sel; w = sfUntag(U.old.filter(function(u){ return sel.indexOf(u) < 0; })); }
+    if(w) w.then(function(){ if(TGP===U) tgPickBack(); else if(STED && !STED.fs) stRender(); }); else tgPickBack(); return; }   // neue Story: wird mit dem Teilen gespeichert (stPost)
   var add = sel.filter(function(u){ return now.indexOf(u) < 0; }), rem = now.filter(function(u){ return sel.indexOf(u) < 0; });
   if(!add.length && !rem.length){ tgPickBack(); return; }
   var go = function(){ tgWrite(U.k, U.a, U.b, sel, add, rem).then(function(){ tgPickBack(); toast(add.length && !rem.length ? (add.length===1 ? tgNameOf(add[0]).replace(/^dir$/, "Du")+" markiert" : add.length+" Personen markiert") : "Markierungen gespeichert", false); },

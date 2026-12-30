@@ -56,6 +56,8 @@ planer-reisen
 chat-liste
 chat-verlauf
 chat-gruppe
+chat-emoji
+chat-sprache
 chat-info
 chat-info-gruppe
 chat-info-reisechat
@@ -119,6 +121,7 @@ ziel-seite
 # Stories/Ankündigen
 teilen-story-neu
 teilen-story-leer
+teilen-story-ablauf
 teilen-ankuendigen
 teilen-ankuendigen-auswahl
 teilen-tipps
@@ -144,3 +147,8 @@ planer-reise-viel
 planer-planer-viel
 planer-tag-viel
 planer-unterkuenfte-viel
+
+# Rundgang „Was kann Yovamo?“ (24.12.2026)
+rundgang
+rundgang-schluss
+rundgang-frei

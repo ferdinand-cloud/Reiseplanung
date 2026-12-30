@@ -408,6 +408,7 @@ struct TitelbildBlatt: View {
 
     /// Außerhalb des MainActor (Storage-Typen sind nicht Sendable). Gleiche Datei schon da (gleicher Hash) = kein Fehler.
     nonisolated static func hochladen(pfad: String, jpeg: Data, ich: String) async -> String? {
+        if Beispielschutz.an { return Beispielschutz.text }
         let m = StorageMetadata()
         m.contentType = "image/jpeg"
         m.customMetadata = ["by": ich]

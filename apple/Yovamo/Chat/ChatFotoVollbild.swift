@@ -89,6 +89,7 @@ struct ChatFotoVollbild: View {
                 if v.translation.height > 120 || v.predictedEndTranslation.height > 400 { zu() }
                 else { withAnimation(.spring(duration: 0.3)) { zug = 0 } }
             }, isEnabled: !gezoomt)
+        .modifier(ChatMeldung(modell: modell))
         .sheet(isPresented: $teilenOffen) {
             if let e {
                 ChatFotoTeilen(cid: cid, eintrag: e, wer: wer(e.nachricht), modell: modell, reisen: reisen) {
@@ -99,13 +100,8 @@ struct ChatFotoVollbild: View {
         }
         .sheet(isPresented: $weiterleitenOffen) {
             if let e {
-                WeiterleitenWahl(modell: modell) { u in
-                    Task {
-                        do {
-                            try await modell.fotosWeiterleiten(e.nachricht, aus: cid, an: u, nur: [e.bild])
-                            modell.hinweis = "An \(modell.name(u)) weitergeleitet"
-                        } catch { modell.hinweis = "Weiterleiten fehlgeschlagen" }
-                    }
+                WeiterleitenWahl(modell: modell, reisen: reisen) { ziele in
+                    modell.weiterleiten([e.nachricht], aus: cid, an: ziele, reisen: reisen, nur: [e.bild])
                 }
             }
         }
@@ -144,7 +140,7 @@ struct ChatFotoVollbild: View {
                     .frame(width: 44, height: 44)
                     .glassEffect(.regular.interactive(), in: .circle)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(FlaechenStil())
             .accessibilityLabel("Zurück")
             .accessibilityIdentifier("chat-foto-zurueck")
             Spacer(minLength: 0)
@@ -194,7 +190,7 @@ struct ChatFotoVollbild: View {
                             .frame(width: 44, height: 44)
                             .background(eigene == x ? Farbe.feld : .clear, in: .circle)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(FlaechenStil())
                     .accessibilityLabel(eigene == x ? "Reaktion \(x) entfernen" : "Mit \(x) reagieren")
                 }
                 Button { emojiOffen = true } label: {
@@ -202,7 +198,7 @@ struct ChatFotoVollbild: View {
                         .overlay(alignment: .topTrailing) { Image(systemName: "plus").font(.system(size: 9, weight: .bold)).offset(x: 4, y: -2) }
                         .frame(width: 44, height: 44)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(FlaechenStil())
                 .accessibilityLabel("Andere Reaktion")
             }
             .padding(.leading, 18)
@@ -252,6 +248,7 @@ struct ChatFotoVollbild: View {
                             .onTapGesture { withAnimation(Bewegung.bereich) { aktuell = x.id } }
                             .id(x.id)
                             .accessibilityLabel("Foto \((eintraege.firstIndex(of: x) ?? 0) + 1) von \(eintraege.count)")
+                            .accessibilityAddTraits(an ? [.isButton, .isSelected] : .isButton)
                     }
                 }
                 .padding(.horizontal, 180)
@@ -270,7 +267,7 @@ struct ChatFotoVollbild: View {
                 .frame(width: 52, height: 52)
                 .glassEffect(.regular.interactive(), in: .circle)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(FlaechenStil())
         .accessibilityLabel(name)
         .accessibilityIdentifier(id ?? name)
     }

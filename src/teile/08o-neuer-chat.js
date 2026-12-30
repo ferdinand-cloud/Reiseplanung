@@ -117,7 +117,7 @@ function ncJump(c, l){ var hs = [].slice.call(c.querySelectorAll(".nc-lbl[data-n
     if(a==="x") ncCloseAll(); else if(a==="go") ncGo(b.getAttribute("data-uid")); else if(a==="chat"){ var cid = b.getAttribute("data-cid"); ncCloseAll(); openChPage(cid); }
     else if(a==="grp") ncGrp(); else if(a==="pick") ncPick(b.getAttribute("data-uid")); else if(a==="back2") ncPop("ncPop2"); else if(a==="back3"){ var i = $("grpN"); if(i) NC.n = i.value; ncPop("ncPop3"); }
     else if(a==="weiter") ncWeiter(); else if(a==="mk") ncMake();
-    else if(a==="fg"){ var g = ncGroups().filter(function(x){ return x.g.id===b.getAttribute("data-g"); })[0]; if(g){ var all = g.u.every(function(u){ return NC.sel[u]; }); g.u.forEach(function(u){ if(all) delete NC.sel[u]; else NC.sel[u] = 1; }); ncUpd2(); } } });
+    else if(a==="fg"){ var g = ncGroups().filter(function(x){ return x.g.id===b.getAttribute("data-g"); })[0]; if(g){ var all = g.u.every(function(u){ return NC.sel[u]; }); var voll = false; g.u.forEach(function(u){ if(all) delete NC.sel[u]; else if(!NC.sel[u]){ if(Object.keys(NC.sel).length >= CHGMAX - 1) voll = true; else NC.sel[u] = 1; } }); if(voll) toast("Höchstens "+(CHGMAX - 1)+" Mitglieder", false); ncUpd2(); } } });
   // Tippen ins Suchfeld zeichnet nur die Treffer neu (Feld behält Fokus und Tastatur)
   document.addEventListener("input", function(e){ var t = e.target; if(!NC || !t || (t.id!=="ncQ" && t.id!=="ncQ2")) return;
     if(t.id==="ncQ"){ NC.q = t.value; var r = $("ncRes"); kbHold(t, function(){ r.innerHTML = ncRes1(); }); var c = r.closest(".nc-card"); c.scrollTop = 0; ncIdxSync($("ncPop")); }

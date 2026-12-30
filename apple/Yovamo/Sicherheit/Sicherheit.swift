@@ -23,7 +23,7 @@ final class Sicherheit {
     @ObservationIgnored private var horcher: ListenerRegistration?
     @ObservationIgnored private var gemeldet: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "yv-gemeldet") ?? [])
 
-    private var db: Firestore { Firestore.firestore() }
+    private var db: FirebaseFirestore.Firestore { Firestore.firestore() }
 
     /// Mehrfach aufrufbar (jeder Bereich darf es beim Erscheinen aufrufen).
     func starten(uid: String) {
@@ -50,6 +50,7 @@ final class Sicherheit {
     func schonGemeldet(_ m: Meldung) -> Bool { gemeldet.contains(m.ziel) }
 
     func melden(_ m: Meldung, grund: Int) async throws {
+        try Beispielschutz.pruefen()
         guard Self.schreibenFreigegeben else { throw Fehler.nichtFreigegeben }
         guard !ich.isEmpty else { throw Fehler.nichtAngemeldet }
         let at = Int64(Date().timeIntervalSince1970 * 1000)
@@ -60,6 +61,7 @@ final class Sicherheit {
 
     /// Wie blkSet: Blockierung anlegen und beide Folgen-Einträge löschen (eine Freundschaft endet).
     func blockieren(_ uid: String, name: String) async throws {
+        try Beispielschutz.pruefen()
         guard Self.schreibenFreigegeben else { throw Fehler.nichtFreigegeben }
         guard !ich.isEmpty, !uid.isEmpty, uid != ich else { throw Fehler.nichtAngemeldet }
         let b = db.batch()
@@ -71,6 +73,7 @@ final class Sicherheit {
     }
 
     func freigeben(_ uid: String) async throws {
+        try Beispielschutz.pruefen()
         guard Self.schreibenFreigegeben else { throw Fehler.nichtFreigegeben }
         try await db.collection("blocks").document(Blockieren.dokId(ich: ich, person: uid)).delete()
         blockiert.remove(uid)

@@ -244,6 +244,8 @@ private struct MediathekZelle: View {
 struct MediathekSendeLeiste: View {
     let anzahl: Int
     @Binding var unterschrift: String
+    /// Schalter „1“ rechts im Feld wie WhatsApp (nur bei einem Foto); an = keine Bildunterschrift
+    var einmal: Binding<Bool>?
     let bearbeiten: () -> Void
     let senden: () -> Void
 
@@ -256,14 +258,19 @@ struct MediathekSendeLeiste: View {
                     .frame(width: 48, height: 48)
                     .background(Color(white: 0.2), in: .rect(cornerRadius: 12))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(FlaechenStil())
             .accessibilityLabel("Fotos bearbeiten")
             .accessibilityIdentifier("chat-mediathek-bearbeiten")
 
-            TextField("Bildunterschrift hinzufügen", text: $unterschrift, axis: .vertical)
+            TextField(einmal?.wrappedValue == true ? "Einmalansicht" : "Bildunterschrift hinzufügen", text: $unterschrift, axis: .vertical)
                 .lineLimit(1...4)
-                .padding(.horizontal, 16)
+                .disabled(einmal?.wrappedValue == true)
+                .padding(.leading, 16)
+                .padding(.trailing, einmal == nil ? 16 : 48)
                 .padding(.vertical, 13)
+                .overlay(alignment: .trailing) {
+                    if let einmal { EinmalSchalter(an: einmal, groesse: 26).padding(.trailing, 2) }
+                }
                 .frame(minHeight: 48)
                 .glassEffect(.regular, in: .rect(cornerRadius: 24))
                 .accessibilityIdentifier("chat-mediathek-unterschrift")
@@ -297,7 +304,7 @@ struct SendenKnopf: View {
                         .offset(x: 5, y: -5)
                 }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(FlaechenStil())
         .accessibilityLabel(anzahl == 1 ? "Foto senden" : "\(anzahl) Fotos senden")
         .accessibilityIdentifier("chat-mediathek-senden")
     }
@@ -408,7 +415,7 @@ struct ChatFotoBearbeiten: View {
                         .overlay(Circle().stroke(.white, lineWidth: farbe == i ? 3 : 1))
                         .scaleEffect(farbe == i ? 1.15 : 1)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(FlaechenStil())
                 .accessibilityLabel("Farbe \(i + 1)")
             }
         }
@@ -428,7 +435,8 @@ struct ChatFotoBearbeiten: View {
                                     .clipShape(.rect(cornerRadius: 8))
                                     .overlay(RoundedRectangle(cornerRadius: 8).stroke(f.id == fotos[index ?? 0].id ? Farbe.akzent : .clear, lineWidth: 2))
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(FlaechenStil())
+                            .accessibilityLabel("Foto \((fotos.firstIndex { $0.id == f.id } ?? 0) + 1) von \(fotos.count)")
                         }
                     }
                     .padding(.horizontal, 12)
@@ -465,7 +473,7 @@ struct ChatFotoBearbeiten: View {
                 .frame(width: 44, height: 44)
                 .glassEffect(.regular.interactive(), in: Circle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(FlaechenStil())
         .accessibilityLabel(name)
     }
 

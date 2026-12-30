@@ -6,6 +6,84 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 25.12.2026 · iPhone: Story nach „Teilen“ nicht zu sehen, dadurch doppelt hochgeladen
+
+**Meldung:** Ferdinand 25.12. (Build 1005), Wortlaut im Eintrag „Teil Web“ darunter.
+**Ursache (aus dem Code, nicht am Gerät nachgestellt):** 1. `teilen()` lud auf dem Formular hoch und rief danach nur `dismiss` auf; das gehört zur Rasterseite unter dem Formular. Eine Erfolgsmeldung gab es nicht, aus Profil und Chat ist keine Stories-Leiste zu sehen, und der eigene Kreis zeigt nur einen Ring. 2. Jeder Versuch bekam eine neue Kennung, `teilen()` war gegen einen zweiten Aufruf nicht gesperrt, und `batch.commit()` wartet ohne Netz still und schreibt später doch: zweiter Versuch = zweite Story. 3. Bei Fehler oder App-Ende war der Entwurf weg.
+**Lösung:** „Teilen“ legt die Story mit fester Kennung auf dem Gerät ab und schließt sofort; `StoryHochladen` lädt im Hintergrund hoch und zeigt den Zustand am eigenen Kreis und als Meldung (siehe `docs/funktionen/06-profil-konto.md` 6.7). Geschrieben wird in einer Transaktion, die eine schon angekommene Story als Erfolg erkennt. Nach 45 s ohne Fortschritt „Nicht geteilt“, Weiterschicken bei Netz, App vorn und Neustart. Fällt der Horcher auf eigene Stories aus, bleibt der letzte Stand stehen.
+**Commit/Version:** Zweig `iphone/story-teilen`. **Test:** Kern `StoryPostausgangTests`, `StoryHochladenTests`, Oberfläche `ProfilAblaufTests.testStoryTeilenZeigtFortschrittUndErfolg`, `…FehlerUndErneut`. Am Gerät noch zu prüfen. Schon doppelt geteilte Stories bleiben unangetastet.
+
+## 25.12.2026 · iPhone: per @Sticker markierte Person fehlt in „Personen markieren“
+
+**Meldung:** Ferdinand 25.12. (Build 1005): „Wenn man bei einer Story jemand auf dem Foto markiert ist die Person nicht in dem Menü markiert“.
+**Ursache (aus dem Code):** `StorySticker.person` enthielt nur den Namen und wurde als Text ins Bild gerechnet. Die Markierten (`tg`, `tagIn`) kamen allein aus der Menü-Auswahl. Die Person bekam deshalb auch keine Mitteilung, kein Foto unter „Mit mir“ und sah die Story nur, wenn sie ohnehin zum Kreis gehörte.
+**Lösung:** Der Sticker trägt die Kennung; Markierte = Sticker + Menü-Auswahl, jede Person einmal (`StoryMarkierung` im Kern). Sticker gelöscht = nicht mehr markiert, außer zusätzlich im Menü gewählt. Im Menü abgewählt = Sticker weg, Bild neu gerechnet (`StoryBearbeiten.rechnen`), wie Instagram: Sticker = Markierung. Schon geteilte Stories bleiben unverändert.
+**Commit/Version:** Zweig `iphone/story-markierung`. **Test:** Kern `StoryMarkierungTests`, `StoryMarkierungBildTests`, Oberflächentest `testNeueStoryPersonStickerImMenue`.
+
+## 25.12.2026 · Story nach „Teilen“ nicht zu sehen, dadurch doppelt hochgeladen (Teil Web)
+
+**Meldung:** Ferdinand 25.12. (iPhone-App, Build 1005): „Beim Drücken auf Story teilen erscheint dann nicht die Story nach dem Laden. Und man weiß nicht, ob die Story jetzt hochgeladen wurde oder nicht. Deswegen habe ich gerade eine doppelt hochgeladen.“
+**Ursache (aus dem Code, Web mitgeprüft):** Im Web drehte zwar der Ring am eigenen Kreis, der Text blieb aber „Deine Story“. Jeder Versuch bekam eine neue Kennung, und `batch.commit()` wartet ohne Netz still und schreibt später trotzdem: Ein zweiter Versuch nach einem Funkloch ergab eine zweite Story. Fehler standen nur kurz als Meldung da. Die iPhone-App hat dieselbe Schwäche und zusätzlich gar keine Erfolgsanzeige (eigener Eintrag auf Zweig `iphone/story-teilen`).
+**Lösung (Web):** Kennung je Entwurf fest (`stSid`), Schreiben in einer Transaktion, die eine schon angekommene Story erkennt; ohne Netz sofort ein Fehler statt stillem Warten, nach 60 s ohne Ergebnis ebenso. Am Kreis steht „Wird geteilt“, bei Fehler kommt der Entwurf mit Grund und „Erneut versuchen“ zurück; während des Teilens lässt sich keine neue Story beginnen. Markierte werden danach je Person einzeln eingetragen (Regel-Grenze 20 Zugriffe). Grenze: Ein Neuladen der Seite während des Teilens verliert im Web den Entwurf.
+**Commit/Version:** v1255. **Test:** „Neue Story teilen: Leiste zeigt „Wird geteilt“ …“. Schon doppelt geteilte Stories bleiben unangetastet.
+
+## 25.12.2026 · Web: im Menü abgewählte Person blieb als @Sticker auf dem Story-Foto
+
+**Meldung:** Beim Prüfen der iPhone-Meldung „Person auf dem Foto ist nicht im Menü markiert“ im Web gefunden (dort gibt es nur Sticker für schon im Menü Gewählte, der gemeldete Fall selbst tritt nicht auf).
+**Ursache (aus dem Code):** Der Sticker speicherte nur den Namen, nicht die Person. `tgSave` änderte nur `STED.tg`; Sticker und fertig gerechnetes Bild blieben.
+**Lösung:** Sticker trägt die Kennung `u`; `sfUntag` nimmt beim Abwählen die Sticker der Person weg und rechnet das Bild neu (wie Instagram: Sticker = Markierung). Nur den Sticker löschen lässt die Menü-Auswahl stehen.
+**Commit/Version:** v1251. **Test:** „Neue Story: Person im Menü abwählen nimmt ihren Sticker vom Foto …“.
+
+## 25.12.2026 · Chat: Zipfel der Nachrichtenblase mit Stufen
+
+**Meldung:** Ferdinand 25.12. 11:09, Bild IMG_3646 (eigene Blase mit Zitat, iPhone-App): Kante der Blase am Zipfel unten und an der Seite versetzt.
+**Ursache (nachgerechnet, deckt sich mit dem Bild):** `BlasenForm` füllte für den Zipfel nur 14 × 13 pt der runden Ecke. Apples `.continuous`-Ecke mit Radius 18 beginnt aber schon 27,5 pt vor der Ecke; am Rand des gefüllten Stücks war die Blase schon 0,6 pt (unten) und 0,8 pt (Seite) eingezogen. Betraf jede Blase mit Zipfel (Text, Zitat, Foto mit Text, Sprachnachricht, „Tippt …“), eigene wie fremde, hell und dunkel. Web: eigene Form (Maske), dort nur 0,2 px Versatz am Ansatz.
+**Lösung:** iPhone: ganzes Viertel bis zur Mitte der Blase füllen, Zipfel läuft tangential aus der Seitenkante. Web: Maske endet genau auf der Kante.
+**Test:** `BlasenFormTests` (Kante lückenlos, beide Seiten, drei Größen); Web „Sprechblasen wie WhatsApp“. Am Gerät noch zu prüfen.
+
+## 25.12.2026 · iPhone: ältere Nachrichten fehlten in der Ablage auf dem Gerät
+
+**Meldung:** Ferdinand 25.12. zur Suche: „immer alles. in der nativen app sollten auch alle nachrichten auf dem iphone sein“ – beim Nachprüfen gefunden.
+**Ursache (aus dem Code):** Der Abgleich holte nur Nachrichten nach der *neuesten* abgelegten. Wurde ein Chat vorher geöffnet, lagen dort nur die letzten 100; alles davor galt als vorhanden und kam nie. Dasselbe nach mehr als 100 verpassten Nachrichten, wenn das Nachfüllen abbrach.
+**Lösung:** Die Ablage merkt sich, bis wohin sie vom Anfang an lückenlos ist (`s`, `ChatAblage.lueckenlosBis`); der Abgleich lädt ab dort. Bestehende Ablagen ohne diese Angabe holt er einmal ganz. Die Suchen in Übersicht und Chat laufen auf diesem Bestand.
+**Test:** `ChatVerbesserungenTests.lueckenlosNurOhneLuecke`, `sucheFindetAlles`. Am Gerät noch zu prüfen.
+
+## 25.12.2026 · iPhone-Chat: Tastatur auf, neueste Nachrichten nicht sichtbar
+
+**Meldung:** Ferdinand 25.12. 02:10: „Teilweise, wenn man auf die Tastatur geht in einem geöffneten Chat, sieht man nicht die neusten Nachrichten, sondern ist etwas weiter oben.“ Erneut 25.12. 10:59 MEZ (Build 1005, nur erste Fassung): „… die Tastatur geht über den Chat und man muss dann manuell nach unten scrollen.“
+**Stand 25.12. ~11:50: für iOS 26 BEHOBEN** – Ferdinands MacBook, iOS-26.2-Simulator, Aufnahmen vorher/nachher (Projektdateien blatt-video26-main-unten.png, blatt-video26-tastatur-unten.png): auf dem Stand von Build 1005 verdeckt die Tastatur 547–549, mit der 3. Fassung (iphone/chat-tastatur d6d53fcd) stehen sie direkt über dem Feld; weiter oben fährt der sichtbare Teil mit. iOS 27.2 im Simulator: beide Stände richtig. **Offen: Ferdinands Test auf dem echten iPhone (iOS 27.3/27.2.1)** – dort trat der Fehler auf, obwohl der iOS-27-Simulator ihn nicht zeigt. Kandidaten, falls er bleibt: echte Chats mit nachladenden Bildern (Höhen ändern sich während der Tastaturbewegung), langsameres Gerät (keyboardDidShow-Nachprüfung nach 0,8 s zu früh), schwebende/andere Tastatur (Vorschlagsleiste, Diktat), Chat gerade geöffnet (UIScrollView noch nicht gefunden – seit d6d53fcd abgefangen).
+**Stand 25.12. ~06:30: NACHGESTELLT auf GitHub (Xcode 26.6, iOS-26.5-Simulator, Lauf 51725287345, Zweig iphone/chat-nachtpruefung mit der ersten Lösung): langer Verlauf (Ludwig, 550), Tastatur auf → „Lang 548/549“ hinter Feld und Tastatur, „Nach unten“ erscheint (Bild tastatur-lang-1 im Zweig ablauf-bilder-iphone-chat-nachtpruefung); ebenso anna (offen ohne/mit „Neue Nachrichten“). Auf Ferdinands MacBook (Xcode 27.3, iOS 27.2) blieben alle 12 Fälle grün, auch ohne Lösung. Die erste Lösung griff unter iOS 26 nicht, weil sie nur auf einen wachsenden unteren Rand achtete.**
+**Vermutete Ursache (aus dem Code):** Die Eingabe sitzt in `safeAreaBar(edge: .bottom)`. Geht die Tastatur auf, wächst bei SwiftUI nur der untere Rand des Verlaufs (`contentInsets.bottom`), die Scroll-Fläche selbst bleibt gleich groß. Den Verlauf am Ende hält nur `defaultScrollAnchor(.bottom)`, und diese Rolle gilt laut Apple für Größenänderungen von Inhalt und Fläche (`.sizeChanges`), nicht sicher für einen wachsenden Rand. Bleibt die Stelle (`contentOffset`) stehen, liegen die neuesten Nachrichten um die Tastaturhöhe hinter Feld und Tastatur. Gleiches Bild bei anderen Apps im Apple-Forum (Thread 811057: Liste mit Feld in `safeAreaBar`, letzte Einträge bleiben unter der Tastatur, `scrollTo` beim Fokus wirkungslos). „Teilweise“ passt dazu: im kurzen Verlauf (Oberflächentest `testTastaturVerdecktVerlaufNicht`) hält iOS das Ende; im langen Verlauf schätzt der LazyVStack Höhen, das Ende liegt oft ein paar Punkte daneben, und an „Neue Nachrichten“ geöffnete Chats stehen nie am Ende. Die Web-App ist nicht betroffen: `chSetH` setzt den Verlauf beim Öffnen der Tastatur ans Ende, wenn er bis 80 px davor stand.
+**4. Fassung (nach GitHub-Lauf 51767214323, iOS 26.5, d6d53fcd):** erstes Öffnen grün, aber zweites Öffnen (auf-zu-2, lang (2)) und „ungelesen“ rot. Das Ablauf-Protokoll zeigte: iOS schickte dabei KEIN `keyboardWillShow`/`keyboardDidShow`, also liefen die Nachprüfungen nicht; außerdem weicht der Rest laut SwiftUI-Rändern von dem der UIScrollView ab (201 pt, obwohl die letzte Nachricht über dem Feld stand) und nach dem Schließen blieb der Verlauf 124 pt vor dem Ende stehen (knapp über der 120-pt-Grenze). Jetzt: Öffnen wird auch an der schrumpfenden Fläche erkannt (≥ 40 pt, nach der ersten ruhigen Messung), „unten“ nach dem Rest der UIScrollView in Ruhe, und stand der Verlauf beim letzten Öffnen unten und hat der Finger ihn nicht weggezogen, geht er beim nächsten Öffnen wieder ans Ende; Nachprüfungen nach Tastaturdauer + 60 ms, 0,35 s, 0,8 s unabhängig von den Meldungen.
+**Stand 25.12. ~13:45: BEHOBEN und belegt.** Nachgestellt unter iOS 27.3 (Simulator iPhone 18 Pro) auf dem Stand von Build 1005: `testProbeHochgeschoben` und `testProbeNachScrollenOben` rot (nach dem Hochscrollen Lang 539–545 sichtbar, Tastatur legt sich über 543–545, Verlauf fährt nicht mit; Bild probe-alt-nach-scrollen-oben.png). Mit iphone/chat-tastatur 0d23c429 + main unter 27.3 und 26.2 alle 5 Proben, `ChatTastaturFaelleTests` (Emoji übersprungen) und `testTastaturLangerVerlaufZeigtNeueste` im ersten Versuch grün. Offen nur Ferdinands Bestätigung am iPhone (Build 1006).
+**Hinweis Ferdinand 25.12. 13:17:** „Es ist tatsächlich nur, wenn ich in dem Chat bereits einmal gescrollt habe. Aus der Übersicht geöffnet ist das am Anfang nicht der Fall, erst nach dem Scrollen.“ Kein bisheriger Test scrollte vor dem Tipp ins Feld → neue Tests `ChatTastaturProbeTests.testProbeNachScrollen`/`…NachScrollenOben` (auf Build-1005-Stand: Zweig iphone/chat-tastatur-probe). Vermutung: Nach dem Scrollen merkt sich SwiftUI die Stelle an einer Zeile (ScrollPosition) statt „unten“ und hält beim Öffnen der Tastatur diese Zeile fest. Seit ad5320f4+ rechnet auch das Mitfahren (nicht ganz unten) mit dem Rest der UIScrollView.
+**5. Fassung (MacBook iOS 26.2, dc74b61f):** zweites Öffnen schoss 375 pt über das Ende (y 10409, Ende 10034), die letzte Nachricht lag hinter dem Kopf. Ursache: Die Nachprüfung des ersten Öffnens setzte das Ende über SwiftUI (`scrollTo(edge: .bottom)`). SwiftUI merkt sich diese Stelle und setzt sie beim nächsten Öffnen selbst neu, mit doppelt gerechnetem Tastaturrand (sichtbare Höhe −124). Jetzt korrigiert die Nachprüfung über die UIScrollView in beide Richtungen (auch zurück, wenn der Verlauf über dem Ende steht), SwiftUI nur noch ohne gefundene UIScrollView.
+**Lösung (3. Fassung, d30efa50/d6d53fcd):** zusätzlich misst der Folger den Abstand zum Ende beim Öffnen (`keyboardWillShow`) direkt an der UIScrollView und prüft nach `keyboardDidShow` dreimal (sofort, 0,35 s, 0,8 s) – ans Ende über SwiftUI (`position.scrollTo(edge: .bottom)`), weil SwiftUI eine nur über UIKit gesetzte Stelle beim nächsten Layout überschreiben kann (GitHub iOS 26: zweites Öffnen blieb stehen); greift auch, wenn die UIScrollView noch nicht gefunden ist. Ablauf-Protokoll (nur `-vorschau`, Kennung „tastatur-protokoll“) steht in roten Testmeldungen. **2. Fassung:** `TastaturFolger` (`Chat/ChatTastaturFolgen.swift`) achtet auf die sichtbare Höhe des Verlaufs (Fläche minus Ränder; je nach iOS wird der Rand größer oder die Fläche kleiner) und prüft nach dem Ende der Tastaturbewegung (`keyboardDidShow`) noch einmal: stand der Verlauf vorher unten, steht er danach sicher am Ende. Erste Fassung: per `onScrollGeometryChange` den Zuwachs des unteren Rands (ab 40 pt = Tastatur) und führt die UIScrollView in einer Bewegung mit Dauer und Kurve der iOS-Tastatur nach: stand der Verlauf bis 120 pt vor dem Ende, ganz ans Ende; sonst um den Zuwachs, sodass dieselben Zeilen über dem Feld bleiben. Hat iOS schon ausgeglichen, passiert nichts. Regel als reine Funktion im Kern (`ChatTastaturAnker`).
+**Commit/Version:** in main 0c205c673 (Zweig iphone/chat-tastatur 3739f307b) als vorsorgliche Verbesserung, nicht als behobener Fehler. Letzte Mac-Runde 25.12. ~04:00: Vergleichsstand ohne Lösung (fc3f4819b) und mit Lösung beide ohne rote Tests (Emoji übersprungen, keine Emoji-Taste im Simulator); Bilder in den Projektdateien vorher4-/nachher4-tastatur-*.png. Offen: Ferdinands Bestätigung am iPhone und in welcher Lage es auftrat (u. a. möglich: viele ungelesene Nachrichten, Chat öffnet absichtlich an „Neue Nachrichten“ – dann Gestaltungsfrage, kein Fehler).
+**Test:** Oberflächentests `ChatAblaufTests.testTastaturLangerVerlaufZeigtNeueste` und `ChatTastaturFaelleTests` (12 Fälle), Kern `ChatTastaturAnkerTests`.
+
+## 25.12.2026 · Messenger-Nachtprüfung iPhone (Auftrag Ferdinand 25.12.2026)
+
+**Meldung:** Systematische Durchsicht von `apple/Yovamo/Chat`, keine Einzelmeldung. Funde aus dem Code; am Gerät noch nicht nachgestellt.
+**Ursachen und Lösungen:** Verlauf: Lücke nach über 100 neuen Nachrichten, Ende aus dem Zwischenspeicher, Ladekreis ohne Ende nach „Chat leeren“, unbestätigte Nachrichten dauerhaft abgelegt, Horcher nach Fehler tot · Springen: Zitat, Foto, Chat-Info und Alle Medien luden nicht nach · Senden: nicht Gesendetes nur bis zum Verlassen des Chats, Sprachnachricht bei Fehler verloren und Senden solange gesperrt, Doppelversand beim HD-Umschalten, Einmal-Foto bei Fehler verloren, angefangener Text von der Bildunterschrift überschrieben, PDF mit Zeit vor dem Hochladen · Ton: Aufnahme nach 2 Minuten verworfen (Web sendet sie), andere Apps blieben nach dem Abspielen stumm, Verlassen des Chats gab die Tonsitzung der laufenden Nachricht frei · Konto: beim Abmelden blieb der Chat-Zustand stehen, Postausgang nicht nach Konto getrennt · Hinweise: Banner für alte Nachrichten beim Start, Banner für den offenen Chat nach Rückkehr aus einem Banner-Chat, keine Meldung bei Abstimmung · Anzeige: Suche der Übersicht fand Gelöschtes, „Neue Nachrichten“ beim Kaltstart falsch, Name weg bei Profilfehler, entfernt aus Gruppe hieß „Dieses Konto wurde gelöscht“, langer Gruppenname, Foto-Vollbild lud endlos.
+**Commit/Version:** Zweig `iphone/chat-nachtpruefung`.
+**Test:** Kern `ChatOeffnenTests` (4 neue), `ChatEreignisTests.stimmeMeldenWieWeb`; Rest von Hand am iPhone.
+
+## 25.12.2026 · iPhone-App: Nachtlauf der Oberflächentests, Absturz im Rundgang bei „Story“ und „Einladen“
+
+**Meldung:** Probe-Nachtlauf auf main (Issue 1): `testProbenTeilen` und `testProbenUnterwegs` rot, App stürzt ab. Auf dem MacBook waren dieselben Tests grün.
+**Ursache:** Vier Absturzberichte, zwei Stellen. `StoryErstellen.dauerLaden()` rief beim Erscheinen `Firestore.firestore()` auf, `EinladenBlatt.body` las `Auth.auth()`, beide ohne vorher zu prüfen, ob Firebase eingerichtet ist. GitHub baut ohne `GoogleService-Info.plist`, dort brechen beide Aufrufe die App ab. Auf dem MacBook liegt die Datei, deshalb fiel es dort nicht auf. Ausgelieferte Bauten (TestFlight) enthalten die Datei immer und richten Firebase vor der ersten Ansicht ein; sie sind nicht betroffen.
+**Lösung:** Das Laden prüft zuerst `FirebaseStart.an`; Ansichten lesen das Konto über `AngemeldetesKonto.uid`/`.mail`, das ohne Firebase leer bleibt. Gleiche Lücke an 15 weiteren Zeilen geschlossen (Foto-Galerie, Foto-Kommentare, Story-Ansicht und -Archiv, Markieren, Teilen, PDF im Chat, Einladung).
+**Commit/Version:** Zweig iphone/rundgang-absturz.
+**Test:** `FirebaseZugriffTests` (sucht im Quelltext nach ungeprüften Zugriffen in Ansichten; schlägt mit dem alten Stand an), dazu der Nachtlauf selbst.
+
+## 25.12.2026 · Messenger-Nachtprüfung Web (Auftrag Ferdinand 25.12.2026)
+
+**Meldung:** Systematische Durchsicht des Web-Chats (08*.js), keine Einzelmeldung. Fehler im Code gefunden und mit Test nachgestellt.
+**Ursachen und Lösungen:** Senden war global gesperrt, bis der Server bestätigte · Fotos und Sprachnachrichten gingen bei Fehlern verloren und trugen den Zeitpunkt vor dem Hochladen · Lücke im Verlauf nach über 100 neuen Nachrichten · Stand aus dem Gerätespeicher galt als vollständig (ältere luden nicht nach) · Sprung zu Zitat/Fixiert fand nur Geladenes · Suche und Vorschau zeigten für mich Gelöschtes · „Für mich löschen“ löste die Fixierung für alle · Kontakt/PDF/Reise wurden leer weitergeleitet · Vorschau nannte Fotos und Sprachnachrichten „Ort“ · Stimme/Fixierung wurden bei Fehler nicht zurückgenommen · nicht Gesendetes blieb nach dem Abmelden im Speicher · Meldungen mit Entwicklertext („Firestore-Regeln …“). Einzeln in `docs/FALLEN.md` 9.
+**Commit/Version:** v1224.
+**Test:** „Messenger-Prüfung (25.12.2026) …“ (zwei Tests).
+
 ## 21.12.2026 · Web-Rundgang (dunkel): Weltkarte im Profil hell
 
 **Meldung:** Nächtlicher Rundgang im Dunkelmodus v1214: Profil › Weltkarte zeigt eine helle Karte im dunklen Profil.
@@ -1833,3 +1911,118 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Symptom: In jedem Sammellauf seit ~19.12. rot: `testKartenBereichRastetGrossUndHalbhochEin`, `testKartenBereichXObenRechts` („gemerkt: Bereich öffnet nicht“), `testEntdeckenVollbildScrollen` („× kleiner als 44 pt“, 14 pt), `testTagesleisteWischenOhneMenue` („Meldung ohne Rückgängig“).
 - Ursache: Aufnahme + Tipp-Ereignis im Bilder-Zweig `ablauf-bilder-sammellauf`: der Tipp auf „Gemerkt“ (Mitte des Bedienelements, 274,2/754,9) lag genau in der Lücke zwischen Lesezeichen-Symbol (bis x 274,0) und Zahl (ab x 274,7) – bei `.buttonStyle(.plain)` ist nur das Gezeichnete antippbar, nicht der 40×48-Rahmen. Am Mac-Simulator (anderes Gerät) traf die Mitte das Symbol. Entdecken-×: gleiche Ursache (Knopf nur so groß wie das ×). Tagesleiste: Abfragen im GitHub-Simulator so langsam, dass die Meldung (7 s) vor dem Tipp auf „Rückgängig“ verschwand.
 - Lösung (iphone/tests-stabil): `.contentShape` für Gemerkt, Tagebuch und Vollbild-× (ganze Fläche antippbar, auch am iPhone); Test sucht und tippt „Rückgängig“ zuerst. Regel docs/FALLEN.md 4.
+
+## 25.12.2026 – Chat stand 12 px zu weit links (Web, v1226)
+- Symptom: Nach dem Antippen der Eingabe und dem Sprung zu einer zitierten Nachricht war der ganze Chat samt Kopf und Eingabeleiste um 12 px nach links gerutscht und blieb so (Durchklicken der Live-Seite im iPhone-Format).
+- Ursache: `#chView` ist mit `overflow:hidden` begrenzt, der Inhalt ist aber 12 px breiter; der Browser schiebt solche Behälter trotzdem, um ein Element zu zeigen. Der Wächter setzte nur `scrollTop` zurück.
+- Lösung: Der Wächter setzt auch `scrollLeft` auf 0. Test „Chat-Fläche rutscht nie seitlich“.
+
+## 25.12.2026 – Klicktest „Seitenwischen“ rot im Volllauf (35c8f17)
+- Ursache: kein App-Fehler. Auf dem ausgelasteten Prüfrechner kamen die Fingerbewegungen so langsam an, dass zu Recht kein Schwung gemessen wurde (mit 12-facher Bremse nachgestellt).
+- Lösung: Test schickt beide Wische mit festen Zeitstempeln.
+
+## 25.12.2026 – iPhone-Chat, Nachtprüfung Teil 2 (Durchsicht der Nebenseiten, am Gerät nicht nachgestellt)
+- „Tipps holen“: Ging die Nachricht an einen Freund nicht raus und man tippte noch einmal auf Senden, bekamen alle anderen sie doppelt. Jetzt geht sie nur noch an die, die sie nicht bekommen haben; blockierte Personen stehen nicht mehr zur Wahl.
+- Online-Punkt und Haken in der Übersicht: Nach einem Lesefehler (z. B. Status beim Gegenüber gerade aus) blieb die Person bis zum Neustart der App ohne Status, weil der tote Horcher seinen Platz behielt. Jetzt wird er freigegeben und beim nächsten Öffnen neu verbunden; beim Kontowechsel wird alles beendet.
+- Chat-Design: Nach dem Wechsel des eigenen Hintergrundfotos blieb das alte stehen; ein nicht ladbares Foto gab keine Meldung; Foto wurde dreifach zu groß gezeichnet.
+- Neue Abstimmung: Entfernen der letzten Antwortzeile konnte abstürzen (Zugriff hinter dem Ende der Liste).
+
+## 25.12.2026 – iPhone-Chat, Nachtprüfung Teil 3 (eigene Korrekturen gegengelesen, Rest durchgesehen; am Gerät nicht nachgestellt)
+- Meldungen aus dem offenen Chat (weitergeleitet, Nachricht nicht mehr da, Einmalansicht schon geöffnet, Aufnahme nach 2 Minuten gesendet) erschienen erst beim Zurückgehen in die Übersicht. Jetzt dort, wo man gerade ist (`ChatMeldung`).
+- Entwurf: Text gesendet und den Chat innerhalb von 0,6 s verlassen → der gesendete Text blieb auf dem Gerät gespeichert und stand nach dem Neustart wieder im Feld. Test: `gesendeterTextBleibtNichtAlsEntwurf`.
+- „Für alle löschen“ bei älteren Nachrichten (vor den neuesten 100): Auf dem eigenen iPhone kam der alte Inhalt beim nächsten Öffnen aus der Ablage zurück. Jetzt wird die Ablage mitgeschrieben; lehnt der Server ab, steht die Nachricht wieder da und es gibt eine Meldung.
+- Sprachnachricht: Startete die Aufnahme nicht, blieb die Tonsitzung an (Musik anderer Apps blieb stumm). „Nicht mehr blockieren“ meldet jetzt einen Fehler.
+## 25.12.2026 – Chat (Web), Nachtprüfung Teil 3 (v1227)
+- Plus › Ort/Foto: Doppeltipp schickte alles zweimal, solange das Vorschaubild lud; nach einem Chatwechsel in dieser Zeit ging es in den falschen Chat. Jetzt einmal und nur in den Chat, in dem getippt wurde (`cxSendOnce`).
+- Plus › Kontakt: Dieselbe Suche fand beim zweiten Öffnen niemanden mehr (gemerktes Suchwort nicht zurückgesetzt).
+- Filter auf eine Freundesgruppe, die inzwischen gelöscht ist: Übersicht blieb leer, ohne sichtbaren Filter. Neue Gruppe: Freundesgruppe wählen hält jetzt die Höchstzahl ein.
+- Test: „Messenger-Prüfung: Doppeltipp auf Ort/Foto …“ (vorher rot: Ort zweimal geschickt).
+
+## 25.12.2026 – Chat (Web), Nachtprüfung Teil 4 (v1228)
+- Fotoansicht: Eine wieder entfernte Reaktion blieb unten markiert, sobald der Server den Verlauf neu geliefert hatte (Ansicht hielt die alten Nachrichten-Objekte). Test: „Messenger-Prüfung: Reaktion in der Fotoansicht …“ (vorher rot).
+- Online-Punkt in der Übersicht: Nach einem Lesefehler blieb die Person bis zum Neuladen ohne Punkt (wie iPhone Teil 2). Jetzt nach 5 Minuten beim nächsten Abgleich neu.
+- Chat-Design: nicht ladbares Hintergrundfoto gab keine Meldung.
+
+## 25.12.2026 – Chat (Web), Nachtprüfung Teil 5 (v1229)
+- Gelesen, ohne hinzusehen: War ein Chat offen und die App nicht zu sehen (anderer Tab, Bildschirm gesperrt), setzte jede neue Nachricht sofort die Lesestelle. Die andere Person bekam blaue Haken, die eigene Zahl und die Push-Mitteilung verschwanden. Jetzt nur bei sichtbarer App (`chSeen`), beim Zurückkommen nachgeholt. Die iPhone-App machte es schon richtig.
+- Chat-Liste, Stumm/Ausgeblendet, Lesestellen und Namen blieben nach einem Lesefehler von Firestore bis zum Neuladen stehen; auch Herunterziehen half nicht, weil der tote Horcher noch als angemeldet galt. Jetzt höchstens fünf neue Versuche mit wachsendem Abstand (`fbNeu`).
+- Lesezeiten: War die eigene Liste ohne Netz nicht zu holen, überschrieb das Lesen sie mit der reinen Lesestelle, alle früheren Uhrzeiten waren weg. Jetzt wird nur ergänzt (merge). iPhone genauso behoben.
+- Test: „Messenger-Prüfung: offener Chat gilt nur bei sichtbarer App als gelesen …“
+
+## 25.12.2026 – Chat (iPhone), Nachtprüfung Teil 5 (per Durchsicht gefunden, nicht am Gerät nachgestellt)
+- Antwort aus der Mitteilung: Die geteilte Lesestelle `rd` fehlte. Der Chat galt danach als gelesen, beim Öffnen schrieb sie niemand mehr, die andere Person behielt graue Haken. Jetzt mitgeschrieben (merge).
+- Antwort aus der Mitteilung scheitert: Der Text war weg. Jetzt liegt er als Entwurf im Chat.
+- Abmelden: Zahl am App-Symbol und Mitteilungen des alten Kontos blieben stehen; ohne Netz blieb das Gerät bei Apple angemeldet. Jetzt räumt `PushAufraeumen.abgemeldet` auf und das Gerät meldet sich bei Apple ab.
+- Zahl am Symbol: kurz nach dem Start zählte jeder Chat als ungelesen, bis die Lesestellen geladen waren.
+- Gruppe anlegen brach ab, wenn sich eine Person nicht hinzufügen ließ (wie Web v1230).
+- Schnellantwort im Hinweis-Banner: ließ den Chat bei der anderen Person ungelesen (graue Haken), und eine angefangene Antwort war nach 20 s ohne Eingabe oder beim Wegwischen weg. Jetzt gilt der Chat als gelesen, das Banner bleibt bei angefangenem Text stehen, Wegwischen legt ihn als Entwurf in den Chat.
+- Nachricht aus dem Funkloch trug die Uhrzeit vom Tippen: hatte die andere Person inzwischen gelesen, kam sie dort ohne Zähler und mit blauen Haken an. Jetzt zählt der Zeitpunkt des Rausgehens (`spaetRaus`, wie Web `chSpaet`, dort mit zwei Sitzungen nachgestellt).
+- Runde Knöpfe im Chat reagierten nur auf dem dünnen Symbol, nicht auf der ganzen Fläche (`.buttonStyle(.plain)` ohne `contentShape`): „Nach unten“, „Fixiert“, Zurück in der Fotoansicht und rund 20 weitere. Beleg: Bilder des Nachtlaufs, der Tipp auf die Mitte geht durch; dieselbe Ursache wie bei „Gemerkt“ am 21.12. Jetzt `FlaechenStil`. Der nächste GitHub-Lauf muss es bestätigen.
+- Halten-Menü: bei sehr großer Schrift abgeschnitten; VoiceOver las den Verlauf dahinter und jede Zeile doppelt vor.
+- Sprachnachricht: Nach einem Anruf mittendrin zeigte die Blase weiter „läuft“; beim Abziehen der Kopfhörer lief sie laut über den Lautsprecher weiter. Jetzt hält sie in beiden Fällen an derselben Stelle an.
+
+## 25.12.2026 – Chat (iPhone), Nachtprüfung Teil 6 (per Durchsicht gefunden, nicht am Gerät nachgestellt)
+- Einmal-Foto: Wer die Ansicht bei langsamem Netz schloss, bevor das Foto geladen war, bekam es nie zu sehen, trotzdem galt es als geöffnet und war verloren (der Ladevorgang lief nach dem Schließen weiter und trug „geöffnet“ ein). Jetzt bricht `laden()` nach dem Schließen ab, das Foto bleibt ungeöffnet.
+- Hinweis bei neuem Foto: „Foto · Foto“ bzw. „Foto · 3 Fotos“; in der Übersicht trugen Kontakt, PDF, Reise und Tag die Ortsnadel (wie Web v1237).
+
+## 25.12.2026 – Chat (Web), Nachtprüfung Teil 6 (v1230)
+- Plus-Bereich, PDF-Karte, Kontakt, geteilte Reise, Einmal-Ziffer: 16 Schriftangaben waren unwirksam (`font: … var(--f-ui,inherit)`, `inherit` ist in der Kurzform nicht erlaubt und `--f-ui` gab es nie). Sichtbar: „PDF“ ragte aus dem Symbol, Suchfeld unter 16 px (Safari zoomt beim Antippen). Jetzt `var(--f-body)`.
+- Gruppe anlegen: Ließ sich eine Person nicht hinzufügen, brach das Anlegen ab und meldete „nicht erstellt“, obwohl die Gruppe halb fertig in der Liste stand. Jetzt entsteht sie mit den übrigen und nennt, wer fehlt.
+- Entfernen/Verlassen nahm die Mitgliederliste von vor der Rückfrage; ging währenddessen jemand, lehnte der Server ab.
+- Test: „Messenger-Prüfung: Schriftgrößen im Plus-Bereich …“
+
+## 25.12.2026 – Chat (Web), Nachtprüfung Teil 7 (v1231)
+- Wer in einem Chat weit zurückgeblättert hatte, bekam danach bei jedem Öffnen und jeder neuen Nachricht den ganzen geladenen Verlauf neu gezeichnet (1.500 Nachrichten: rund 200 ms je Zeichnen am Rechner, am Handy deutlich mehr). Jetzt behält der Chat beim nächsten Öffnen die neuesten 100 bzw. alles ab der ersten ungelesenen (`chKurz`). Test: „weit zurückgeblätterter Chat …“.
+
+## 25.12.2026 – Chat (Web), Nachtprüfung Teil 8 (v1232)
+- Festgestellte Sprachaufnahme: Bei einem Anruf oder beim Wechsel aus der App lief die Uhr weiter; nach 2 Minuten ging die Aufnahme ungefragt raus, sofort beim Zurückkommen. Jetzt hält sie an (`vrHalt`), das Mikrofon wird frei, Senden oder Verwerfen entscheidet die Person; die Dauer zählt die Unterbrechung nicht mit.
+- Roter Aufnahmepunkt lag seit 17.12. am Rand der Leiste statt neben der Zeit, und der Punkt an der Abspielstelle blinkte: zwei Regeln für `.ch-vdot`. Die Aufnahme heißt jetzt `.ch-vrdot`.
+- Test: „Messenger-Prüfung: unterbrochene Aufnahme …“ (mit nachgebautem Mikrofon; echter Anruf nicht nachgestellt).
+
+## 25.12.2026 – Chat (iPhone), Nachtprüfung Teil 4
+- Nach einem Lesefehler von Firestore standen Chat-Liste, Stumm/Archiv und Lesestellen, bis man die Chat-Seite neu öffnete; dabei war die Liste kurz leer. Jetzt neue Anmeldung mit wachsendem Abstand (`ChatModell.neuVerbinden`), die Liste bleibt stehen. Nicht am Gerät nachgestellt.
+- Lesezeiten: ohne Netz überschrieb das Lesen die eigene Liste (`setData` ohne `merge`), wie im Web (dort im Test nachgestellt).
+
+- Schnellantwort im Banner (v1233): Die Lesezeit der beantworteten Nachricht fehlte, weil der Chat erst nach dem Senden als gelesen galt. Jetzt vorher.
+- Suche im Chat (v1233): Ein Treffer in einer Blase mit Foto oder Zitat ersetzte den ganzen Inhalt durch den Text, Foto, Zitat und Uhrzeit verschwanden bis zum nächsten Treffer. Kam eine neue Nachricht, war die Markierung weg. Jetzt markiert `chsMark` nur das Wort. Test: „Suche im Chat lässt Foto … stehen“.
+- Suche im Chat (v1234): Die Suchen-Taste und der Kalender sprangen im langen Verlauf nicht zum Treffer, der Chat blieb am Ende stehen (Schließen der Tastatur setzte die Lage danach neu). Jetzt erst Tastatur zu, dann springen (`chsBlur`).
+
+## 25.12.2026 – Chat (Web), Nachtprüfung Teil 9 (v1235, v1236), mit zwei Sitzungen gegen Firestore-Emulator und echte Regeln nachgestellt
+- Nachricht aus dem Funkloch trug die Uhrzeit vom Tippen. Hatte die andere Person inzwischen gelesen, kam sie dort ohne Zähler an und zeigte sofort blaue Haken, obwohl niemand sie gesehen hatte; die Übersicht sprang auf einen älteren Stand zurück. Jetzt setzt `chSpaet` nach später Bestätigung (ab 8 s) den Zeitpunkt des Rausgehens. Rest: Wird die App im Funkloch beendet, bleibt die alte Uhrzeit.
+- Fotos aus dem Chat weiterleiten, teilen, kopieren, in die Story oder als Profilbild (v1236): scheiterte mit „atob …“ bzw. „Foto nicht verfügbar“, sobald das Foto aus Storage geladen war (alle Fotos anderer und eigene nach einem Neustart). Ursache: `d2blob` erwartet data:, `spLoad` liefert blob:. Jetzt `chAlDaten`. Seit der Umstellung der Chat-Fotos auf Storage.
+- Aus der offenen Gruppe entfernt oder die Person selbst blockiert (v1236): Eingabe blieb stehen, Senden endete mit „keine Berechtigung“. Jetzt steht der Grund statt der Eingabe (`chRausUpd`, `chBlkUpd`), wie am iPhone; nach Wiederaufnahme lädt der Verlauf von selbst.
+- Hinweis bei neuer Nachricht (v1237): Bei Fotos stand „Foto · Foto“ bzw. „Foto · 3 Fotos“; Kontakt, PDF, Reise und Tag trugen dort und in der Übersicht die Ortsnadel. Jetzt `chLastIc` mit passendem Symbol.
+- PDF (v1237): Wer ein großes PDF schloss und ein zweites öffnete, sah nach dem späten Laden das erste und teilte das falsche Dokument. Jetzt wird ein spätes Ergebnis verworfen.
+- Gelöschtes Konto (v1238): Im Kopf stand unter „Gelöschter Nutzer“ weiter „online“ bzw. „zuletzt online …“, in der Übersicht der grüne Punkt (der Eintrag in `pres` überlebt das Löschen). Jetzt ausgeblendet (`chGone`).
+- Ortskarte im Chat (v1239): Mit vier Knöpfen (Merken, Einplanen, Lesezeichen, Karte) ragte der Kartenknopf über den Rand und war abgeschnitten. Jetzt breitere Karte und Umbruch auf schmalen Geräten.
+- Hinweis-Banner (v1239): Öffnete man den Chat im Moment, in dem die Nachricht kam, lag der Hinweis 5 s über dem offenen Chat. Jetzt erscheint er dann nicht.
+- Konto ohne Reise (v1240): Der `body` trägt dann selbst die Klasse `notrip`; die Regeln des Leer-Kastens (`.notrip p`, `.notrip .btn`, `display:grid`, Innenabstand) trafen dadurch die ganze App. Sichtbar z. B. im Chat-Design: Hinweistext klebte am Rand. Jetzt `div.notrip`.
+- Chat-Anfragen (v1240) standen im Filter „Ungelesen“ und zählten bei Favoriten/Gruppen mit, obwohl sie nur unter „Anfragen“ gehören (iPhone war richtig).
+- ⋯ › Stumm im neuen Chat ohne Nachricht (v1240) meldete „Ton wieder an“, ohne etwas zu tun; Favorit tat still nichts. Beides gilt jetzt sofort, wie am iPhone.
+- Neuer Chat (v1241): „online“ fehlte im Kopf, bis man den Chat neu öffnete. Der Server erlaubt das Lesen erst, wenn es den Chat gibt; der abgelehnte Horcher war danach tot. Jetzt verbindet er sich von selbst neu (`presPause`: dreimal bald, dann alle 5 min).
+- Nachrichten auswählen im Dunkelmodus (v1241): Der Haken war weiß auf weiß (Regel hing an `.dark`, die Klasse gibt es nicht).
+- Dateiname beim Teilen von Chat-Fotos hieß „jovamo-foto“ (v1241), jetzt „yovamo-foto“.
+- Chat-Design im Dunkelmodus (v1242): Mit hellem Hintergrund stand weiße Schrift in weißen Blasen, + und Mikrofon waren unsichtbar; mit dunklem Hintergrund im hellen Modus waren Karten kaum lesbar. Jetzt nimmt der Chat die Farbtabelle, die zum gewählten Grund passt (`.chlk-bg`/`.chlk-dk`), auch in der Vorschau.
+- Kopf der Bereiche „Mehr“ (Chat-Zeile) und „Foto teilen“ (v1242): Das 44er Bild ragte aus der 36er Spalte und berührte den Namen.
+- Lange Verläufe im Chat zäh (v1243, gemessen mit 700 Nachrichten und vierfach gebremstem Prozessor): (1) `.sh-card:has(> .sh-foot) > *` ließ den Browser bei jeder Änderung an der Seite alle Elemente neu gestalten (betraf die ganze App) → Klasse `shf` (footPlace). (2) Knopf „Nach unten“ schrieb in jedem Bild beim Rollen seinen Zähler neu und löste damit `nbSync` samt Neuberechnung aus → nur bei Änderung schreiben. (3) Eingabe maß bei jedem Buchstaben mit `height:auto` nach → nur wenn sich die Zeilenzahl ändern kann. Rollen 7 → 37 Bilder/s, Neuberechnung je Buchstabe 2 × 190 ms → keine.
+- iPhone-Chat (25.12.2026, per Durchsicht/Oberflächentest, am Gerät nicht nachgestellt): Farben richten sich nach dem Chat-Hintergrund statt nach dem Dunkelmodus (`chatFarben`, wie Web v1242). Tipp auf „Fixiert“ während der Verlauf rollt: Auf GitHub (iOS 26) blieb die Nachricht am unteren Rand stehen (Test `testFixierteNachrichtSofortAuchBeimRollen`), auf dem Mac (iOS 27.2) grün. **Ursache** (Video des Laufs 51759058972): `scrollTo` landet erst weit daneben, weil der Verlauf die Zeilenhöhen schätzt, die Zielzeile existiert dann noch nicht; das eine Nachsetzen holte sie nur an den Rand. Längeres Warten und ein leicht anderer Anker halfen nicht. **Behoben:** `einmitten` wiederholt (höchstens fünfmal) mit der gemessenen Stelle der Zeile (`ZielMarke`), auch bei Suchtreffern.
+- Viele Chats (v1243): Mit 60 Chats meldeten sich beim Öffnen der Übersicht 120 Zuhörer (Profil, Online) auf einmal an; die Nachrichten eines danach geöffneten Chats kamen am Testserver erst nach gut 4 s (bei 200 Chats über 10 s), jetzt nach etwa 1 s. Es sind höchstens 8 unbeantwortete Anmeldungen gleichzeitig (`pfReihe`).
+- iPhone-Chat, Sprachnachricht (25.12.2026, Mac-Prüfung): VoiceOver erreichte den Tempo-Knopf nicht einzeln, weil `NachrichtZeile` jede Nachricht zu einem Element zusammenfasst (`.combine`). Sprachnachrichten sind jetzt ein Behälter (`.contain`), „Reagieren und mehr“ hängt am Abspielknopf. Test `testSprachnachrichtTempo`.
+- iPhone-Chat, Aufnahme einer Sprachnachricht (25.12.2026): Ein Tipp auf den Namen oben verwarf die laufende Aufnahme, weil `onDisappear` auch beim Darüberschieben einer Seite kommt. Jetzt hält sie an und lässt sich fortsetzen. Die Grenze von 2 Minuten misst die App selbst; `record(forDuration:)` passt nicht zu Pausen. Am Gerät noch zu prüfen.
+- Kleine Messenger-Punkte (v1248, Ferdinand „Alle bauen“): Text einer für alle gelöschten Nachricht blieb im Zitat und in der Suche lesbar (jetzt `chats.gel`); blaue Haken wurden grau, sobald jemand in die Gruppe kam (jetzt zählen nur damalige Mitglieder); die Übersicht zeigte die nur für mich gelöschte Nachricht weiter (`chcfg.hl`); Nachrichten Blockierter in Gruppen waren im Web sichtbar; derselbe Tag im Such-Kalender löste kein zweites Mal aus (Feld wird geleert); PDF und Abstimmung gingen bei einem Fehler verloren (rotes !); beim Konto-Löschen blieb der Online-Eintrag stehen. Tests „Kleine Messenger-Punkte“, „Online-Status (25.12.2026)“.
+
+## 25.12.2026 – iPhone-App: Knöpfe außerhalb des Chats vorsorglich auf ganzer Fläche antippbar (Fehler nicht nachgestellt)
+- Vermutete Ursache wie im Chat: `.buttonStyle(.plain)` ohne eigene Fläche, antippbar ist dann nur das Gezeichnete. Von 40 Knöpfen aus der Textsuche hatten 19 diese Bauweise, 21 hatten schon eine Fläche; dazu 9 weitere Stellen gleicher Bauweise (u. a. Tavi auf der Karte, Knöpfe rechts am Foto, runde Knöpfe der Zielseite).
+- Vorsorglich geändert: `FlaechenStil` bzw. `.contentShape` am Etikett. Test: `KnopfFlaecheTests` (prüft nur die Quellen, nicht das Antippen).
+- **Nicht nachgestellt:** Am MacBook (Simulator iPhone 18 Pro, iOS 27.2) reagierten die geprüften Knöpfe auch im Stand davor (main 4e0ee2d53) in der Mitte und 3 pt innerhalb jeder Kante. Mit der Änderung ebenso, Aussehen pixelgleich; beim × der Story wuchs die VoiceOver-Fläche von 14×14 auf 40×40. Ob der Fehler am iPhone bestand, ist offen. Ungeprüft: Papierflieger und Stift an einer Gruppe im Tagesplan, runde Knöpfe der Navigation, Herz am Kommentar.
+
+## 25.12.2026 – iPhone-Chat: Häkchen an den Nachrichten fehlen (Build 1005)
+- Symptom (Ferdinand am iPhone): Seit Linksziehen im Zweier-Chat die Nachrichteninfo öffnet, stehen keine Häkchen mehr an den Nachrichten.
+- Ursache: In der iPhone-App standen Haken je Nachricht nur in der Lesezeit-Spalte beim Linkswischen (seit 19.12.), dauerhaft nur „Gelesen/Zugestellt/Gesendet“ unter der letzten eigenen Nachricht. Mit der Spalte (6b731c2) fielen sie weg. Web nicht betroffen: dort stehen die Haken unter der letzten Blase jeder eigenen Folge (`rdTickHTML`).
+- Lösung: iPhone zeigt die Haken wie das Web unter jeder eigenen Folge (`HakenZeichen` in `NachrichtZeile`), die Nachrichteninfo bleibt zusätzlich. Tests: Web „Nachricht zur Mitte ziehen“ (Haken neben der Nachrichteninfo, dazu langsameres kurzes Ziehen gegen Schwung), iPhone `testNachrichtInfoSeite`.
+
+## 25.12.2026 – iPhone-App: Absturz beim Antippen einer Push-Mitteilung (Build 1006)
+- Symptom (Ferdinand am iPhone): Yovamo stürzt ab, wenn man eine Push-Mitteilung antippt, die keine Chat-Nachricht ist.
+- Ursache (drei gleiche Absturzberichte vom iPhone, Build 1006, iOS 27.3): `PushAppDelegate` nutzte die `async`-Fassung von `userNotificationCenter(_:didReceive:)` als `nonisolated`. Swift meldet das Ende dann auf einem Hintergrund-Thread an iOS; UIKit erneuert dabei den Schnappschuss der App (`_updateSnapshotAndStateRestorationWithAction` → `_performBlockAfterCATransactionCommitSynchronizes`), prüft auf den Haupt-Thread und bricht ab (SIGABRT). Chat-Mitteilungen laufen durch dieselbe Methode; warum es nur bei den anderen auffiel, ist offen.
+- Zweiter Fehler, im Code gefunden: Ohne Chat zählt der Tipp nur `MitteilungenModell.oeffnen` hoch. War die App beendet oder das Profil noch nie offen, gab es die Profilseite noch nicht und die Mitteilungen gingen nicht auf.
+- Lösung: Fassung mit `completionHandler`, Meldung immer auf dem MainActor (`PushAppDelegate.verarbeiten`); das Öffnen bleibt vorgemerkt, bis das Profil es abholt (`seiteOeffnen`/`oeffnenAbholen`). Tests: `PushAntippenTests`, Oberflächentest `PushAblaufTests`.

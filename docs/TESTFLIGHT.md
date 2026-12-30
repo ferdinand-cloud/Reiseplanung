@@ -1,6 +1,8 @@
 # iPhone-App in TestFlight (Yovamo, `apple/`)
 
-Stand 19.12.2026 (Thread „iPhone-App in TestFlight bringen“). Apple Developer Program als Person (Ferdinand): Kauf in Bearbeitung (developer.apple.com zeigt am 19.12. „Kauf abschließen … bis zu 48 Stunden“). Die Schritte unten gehen erst danach.
+Stand 23.12.2026: Apple Developer Program als Person (Ferdinand) ist **aktiv**. Die einmaligen Schritte unten gehen jetzt. Für die kostenlose App und TestFlight sind **keine Steuer- und Bankdaten** nötig (nur für kostenpflichtige Apps oder In-App-Käufe, Vereinbarung „Paid Apps“). Der DSA-Händlerstatus wird erst für den Store in der EU gebraucht, nicht für TestFlight. Später zieht das Konto auf eine Firma um (Entscheidung 21.12.2026); TestFlight geht vorher schon mit dem Personenkonto.
+
+Erster Bau 23.12.2026: Version 0.1.0 (Build 1001) von main a1679a95 auf Ferdinands Mac per `xcodebuild archive` + `-exportArchive` mit dem ASC-Schlüssel hochgeladen („EXPORT SUCCEEDED“, 16:06 Uhr). Die GitHub-Action bekam an dem Tag keinen Mac (Kapazität, Lauf nach 15 min abgebrochen); der Mac ist der Ersatzweg. Warnungen „Upload Symbols Failed“ für absl/grpc/openssl_grpc (fehlende dSYMs der Firebase-Pakete) sind harmlos. Interne Testgruppe „Ich“ mit automatischer Verteilung angelegt. Nächste Builds brauchen eine höhere Build-Nummer (Mac: `CURRENT_PROJECT_VERSION=…`). Build 1001 ist verarbeitet und auf Ferdinands iPhone installiert (23.12.2026). Upload-Schlüssel auf dem Mac: `~/.appstoreconnect/private_keys/AuthKey_L4YMPTZS44.p8` (Standardort, den xcodebuild/altool selbst finden; nie ins Repo).
 
 ## Eckdaten
 
@@ -12,7 +14,7 @@ Stand 19.12.2026 (Thread „iPhone-App in TestFlight bringen“). Apple Develope
 | Verschlüsselung (Export) | `ITSAppUsesNonExemptEncryption = NO` (nur HTTPS) → App Store Connect fragt nicht je Build nach |
 | Datenschutz | `apple/Yovamo/App/PrivacyInfo.xcprivacy`; Angaben für App Store Connect in `docs/STORE.md` Abschnitt 4 |
 | App Check | Release-Bau nutzt App Attest; Entitlement `appattest-environment = production` (`apple/Yovamo/App/Yovamo.entitlements`, nur im Release-Bau, damit Debug-Bauten aufs iPhone ohne Mitgliedschaft signieren). App Check wird noch nicht erzwungen (`docs/APP-CHECK.md`) |
-| Push | noch nicht eingebaut (kein FirebaseMessaging, kein `aps-environment`) – eigener Schritt nach dem ersten TestFlight-Build |
+| Push | über Apple direkt (APNs, ohne FirebaseMessaging), seit 24.12.2026: `aps-environment` production im Release-Bau, development im Debug-Bau (`YovamoDebug.entitlements`); Schlüssel siehe `docs/PUSH-IPHONE.md` |
 
 ## Einmalig (nur Ferdinand)
 
@@ -54,5 +56,4 @@ Stand 19.12.2026 (Thread „iPhone-App in TestFlight bringen“). Apple Develope
 
 - Externe Tester (ohne App-Store-Connect-Zugang, bis 10 000): brauchen Beta-App-Prüfung, Testinformationen
   (Beschreibung, Feedback-E-Mail, Prüf-Konto) – Texte in `docs/STORE.md` Abschnitt 7.
-- Push: Capability Push Notifications + APNs-Schlüssel in Firebase, FirebaseMessaging einbauen.
 - App Check: in Firebase › App Check die iOS-App für App Attest registrieren (Team-ID nötig), dann erst erzwingen.

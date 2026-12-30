@@ -18,8 +18,9 @@ function chSelBarHTML(art){ var b = function(cls, act, lbl, svg){ return "<butto
 var CHSELCK = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5.5 10.4l3 3 6-6.6\"/></svg>";
 // wählbar: echte Nachrichten (keine wartenden/fehlgeschlagenen, keine Systemzeilen)
 function chSelOk(m){ return !!(m && m.id && !m.sys && !m.pend && !m.fail) && (!CHSEL || CHSEL.art!=="fwd" || chFwdOk(m)); }
-// weiterleitbar: Text, Ort, Tag, Foto/Album (Sprachnachrichten, Abstimmungen und gelöschte noch nicht)
-function chFwdOk(m){ return !!(m && !m.del && !m.vo && !m.poll); }
+// weiterleitbar: Text, Ort, Tag, Foto/Album, Kontakt, PDF, Reise „nur ansehen“ (Sprachnachrichten, Abstimmungen, Einladungen und gelöschte nicht).
+// Vorher gingen Kontakt, PDF und Reise als leere Nachricht raus (25.12.2026)
+function chFwdOk(m){ return !!(m && !m.del && !m.vo && !m.poll && !m.eo && !(m.trip && m.trip.role!=="view") && (m.t || m.photo || m.place || m.day || (m.al && m.al.length) || m.ct || m.doc || m.trip)); }
 function chSelWrap(m, row){ var ok = chSelOk(m), on = ok && CHSEL && CHSEL.ids[m.id];
   return "<div class=\"ch-selr"+(on ? " on" : "")+(ok ? "" : " na")+"\""+(ok ? " data-sel=\""+esc(m.id)+"\" role=\"checkbox\" aria-checked=\""+(on ? "true" : "false")+"\" aria-label=\"Nachricht auswählen\"" : "")+">"+
     "<span class=\"ch-sck\" aria-hidden=\"true\">"+(ok ? CHSELCK : "")+"</span>"+row+"</div>"; }
@@ -68,12 +69,13 @@ function chDelAll(ids){ var me = acct.user && acct.user.uid, cid = chOpen, c = C
   var ref = fbDb.collection("chats").doc(cid), last = null;
   ids.forEach(function(id){ var m = chMsgById(id); if(!m || m.from!==me) return;
     var files = [].concat((m.al || []).filter(function(x){ return x && x.st; }).map(function(x){ return "chats/"+cid+"/img/"+x.id; }),
-      m.vo && m.vo.st ? ["chats/"+cid+"/vo/"+m.vo.id] : [], m.doc && m.doc.id ? ["chats/"+cid+"/docs/"+m.doc.id] : []);
+      m.vo && m.vo.st ? ["chats/"+cid+"/vo/"+m.vo.id] : [], m.doc && m.doc.id ? ["chats/"+cid+"/docs/"+m.doc.id] : [], m.eo && m.eo.id ? ["chats/"+cid+"/eo/"+m.eo.id] : []);
     var tomb = {from:me, at:m.at || 0, del:true}, old = Object.assign({}, m);
     Object.keys(m).forEach(function(k){ if(k!=="id") delete m[k]; }); Object.assign(m, tomb);
+    chGelSet(cid, id);
     ref.collection("msgs").doc(id).set(tomb).then(function(){
       files.forEach(function(p){ var r = typeof spRef==="function" ? spRef(p) : null; if(r) window.rpStorage.deleteObject(r).catch(function(){}); });
-    }, function(){ Object.assign(m, old); delete m.del; renderChMsgs(false); toast("Löschen für alle fehlgeschlagen", false); });
+    }, function(){ Object.assign(m, old); delete m.del; chGelSet(cid, id, true); renderChMsgs(false); toast("Löschen für alle fehlgeschlagen", false); });
     if(c && c.last && c.last.from===me && c.last.at===m.at) last = m;
     if(c && c.pin && c.pin.id===id){ c.pin = null; ref.update({pin:null}).catch(function(){}); }
     if(chRe && chRe.id===id){ chRe = null; renderChRe(); } });
@@ -83,34 +85,64 @@ function chDelAll(ids){ var me = acct.user && acct.user.uid, cid = chOpen, c = C
 function chDelBub(m, mine, tm){ return "<div class=\"ch-bub ch-delm\">"+ic("ban", "ii")+"<i>"+(mine ? "Du hast diese Nachricht gelöscht." : "Diese Nachricht wurde gelöscht.")+"</i>"+tm+"</div>"; }
 
 /* ---------- Weiterleiten/Teilen aus der Auswahl (Ferdinand 20.12.2026, IMG_3579) ----------
-   Weiterleiten fragt wie bisher „Weiterleiten an“ (Freund mit Suche, Bereich von unten) und schickt alle gewählten Nachrichten in Chat-Reihenfolge
-   als neue Nachrichten (fwd:true) in dessen Chat; Fotos werden kopiert (Ort nur bei eigenen Fotos mit). Teilen gibt Text und Fotos ans System-Teilen. */
-var CHSELF = null;   // gemerkte Auswahl, solange „Weiterleiten an“ offen ist
-function chSelFwd(){ var ids = chSelIds(); if(!ids.length) return; if(!FR.friends.length){ toast("Werdet zuerst Freunde (Freundschaftsanfrage)", false); return; }
-  CHSELF = {cid:chOpen, ids:ids}; var t = ids.length===1 ? "Weiterleiten an" : ids.length+" Nachrichten weiterleiten an";
-  var cp = $("catPop"); cp.innerHTML = "<div class=\"pop-card ask-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Weiterleiten\"><div class=\"pop-head\"><h4>"+esc(t)+"</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>"+
-    frSearchHTML("fwd", FR.friends.filter(function(f){ return f.uid; }).map(function(f){ return {uid:f.uid, name:chName(f.uid), email:f.email}; }), "chselfwdto", "", null, true)+"</div>";
+   Weiterleiten fragt „Weiterleiten an“ (Bereich von unten): letzte Chats samt Gruppen und Reisechats, darunter die übrigen Freunde. Mehrere wählbar,
+   gesendet wird mit dem Knopf unten (Ferdinand 25.12.2026, Messenger-Punkt 4). Alle gewählten Nachrichten gehen in Chat-Reihenfolge als neue
+   Nachrichten (fwd:true) in jeden Ziel-Chat; Fotos und PDFs werden kopiert (Ort nur bei eigenen Fotos mit). Teilen gibt Text und Fotos ans System-Teilen. */
+var CHSELF = null, CHFWMAX = 10;   // CHSELF = {cid: Quelle, L: [Nachrichten], sel: {Ziel-Chat: 1}, q}, solange „Weiterleiten an“ offen ist
+function chSelFwd(){ var ids = chSelIds(); if(ids.length) chFwdOpen(ids.map(chMsgById).filter(chFwdOk)); }
+function chFwdOpen(L){ if(!L.length) return; if(!chFwdZiele("").n){ toast("Werdet zuerst Freunde (Freundschaftsanfrage)", false); return; }
+  CHSELF = {cid:chOpen, L:L, sel:{}, q:""}; var cp = $("catPop");
+  cp.innerHTML = "<div class=\"pop-card nc-card fw-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Weiterleiten\">"+buHead(L.length===1 ? "Weiterleiten an" : L.length+" Nachrichten weiterleiten an", "data-act=\"catclose\"")+
+    "<div class=\"nc-top\">"+ncSearchHTML("fwQ", "", "Personen und Gruppen")+"</div><div class=\"nc-res\" id=\"fwRes\">"+chFwdRes()+"</div>"+
+    "<div class=\"pop-foot\"><button type=\"button\" class=\"pf-go\" id=\"fwGo\" data-act=\"chfwdgo\" disabled>Senden</button></div></div>";
   cp.hidden = false; }
+// Ziele: Chats neueste zuerst (ohne Anfragen, Blockierte, gelöschte Konten), dann Freunde ohne Chat; q = Suche im Namen, bei Gruppen auch in den Mitgliedern
+function chFwdZiele(q){ var me = acct.user && acct.user.uid, da = {}, C = [];
+  CH.list.forEach(function(c){ var u = c.grp ? "" : chOther(c); if(!c.grp && (!u || isBlocked(u) || chGone(u))) return; da[c.id] = 1; if(typeof anRq==="function" && anRq(c)) return;
+    var hit = !q || norm(chNm(c)).replace(/^@/, "").indexOf(q) > -1 || (c.grp && (c.members || []).some(function(x){ return x!==me && ncHit(x, q); })); if(hit) C.push(c); });
+  C.sort(function(a, b){ return ((b.last || {}).at || b.at || 0) - ((a.last || {}).at || a.at || 0); });
+  var F = ncSort(ncFriends().map(function(f){ return f.uid; }).filter(function(u){ return !da[chId(me, u)] && (!q || ncHit(u, q)); }));
+  return {C:C, F:F, n:C.length + F.length}; }
+function chFwdRes(){ var o = CHSELF, q = ncQ(o ? o.q : ""), Z = chFwdZiele(q), me = acct.user.uid;
+  var row = function(cid, bild, name, sub){ var on = !!(o && o.sel[cid]); return "<button type=\"button\" class=\"nc-row"+(on ? " on" : "")+"\" data-act=\"chfwdpick\" data-cid=\""+esc(cid)+"\" aria-pressed=\""+on+"\">"+bild+
+    "<span class=\"nc-t\"><b>"+esc(name)+"</b>"+(sub ? "<small>"+esc(sub)+"</small>" : "")+"</span><span class=\"nc-ck\">"+(on ? CHGCK : "")+"</span></button>"; };
+  var h = (Z.C.length ? ncLbl("Letzte Chats")+ncIsl(Z.C.map(function(c){ return c.grp ? row(c.id, chGrpAv(c, "ch-av sm nc-gpav"), chGrpName(c), (c.members || []).filter(function(u){ return u!==me; }).map(function(u){ return chName(u); }).join(", ")) : row(c.id, chAv(chOther(c), "nc-av"), chNm(c)); })) : "")+
+    (Z.F.length ? ncLbl("Freunde")+ncIsl(Z.F.map(function(u){ return row(chId(me, u), chAv(u, "nc-av"), chName(u)); })) : "");
+  return h || "<p class=\"nc-note\">Niemand mit diesem Namen gefunden.</p>"; }
+function chFwdPick(cid, b){ var o = CHSELF; if(!o || !cid) return; var n = Object.keys(o.sel).length;
+  if(o.sel[cid]) delete o.sel[cid]; else { if(n >= CHFWMAX){ toast("Höchstens "+CHFWMAX+" Chats auf einmal", false); return; } o.sel[cid] = 1; }
+  // nur diese Zeile und der Knopf: Liste, Scrollstand und Tastatur bleiben
+  var on = !!o.sel[cid]; n = Object.keys(o.sel).length; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); b.querySelector(".nc-ck").innerHTML = on ? CHGCK : "";
+  var g = $("fwGo"); g.disabled = !n; g.textContent = n > 1 ? "An "+n+" Chats senden" : "Senden"; }
+document.addEventListener("input", function(e){ if(!CHSELF || !e.target || e.target.id!=="fwQ") return; CHSELF.q = e.target.value; var r = $("fwRes"); kbHold(e.target, function(){ r.innerHTML = chFwdRes(); }); r.closest(".nc-card").scrollTop = 0; });
+document.addEventListener("mousedown", function(e){ var ae = document.activeElement; if(ae && ae.id==="fwQ" && e.target.closest && e.target.closest("[data-act=chfwdpick]")) e.preventDefault(); }, true);
 // Inhalt einer Nachricht zum Weiterleiten (ohne Antwort-Zitat, Reaktionen, Lesestand)
-function chFwdMsg(m, me, at){ var o = {from:me, t:m.t || "", at:at, fwd:true}; if(m.photo) o.photo = m.photo; if(m.place) o.place = m.place; if(m.day) o.day = m.day; return o; }
-// Fotos zuerst hochladen (Storage, sonst Firestore wie beim Senden), dann alle Nachrichten in EINEM Schreibvorgang, Zeitstempel in Chat-Reihenfolge
-function chFwdMany(u, sel){ if(!sel || !u || !fbDb || !acct.user) return Promise.resolve(); var me = acct.user.uid, cid = chId(me, u), src = sel.cid, t0 = Date.now(), cref = fbDb.collection("chats").doc(cid), mref = cref.collection("msgs");
-  var L = sel.ids.map(chMsgById).filter(chFwdOk);
+function chFwdMsg(m, me, at){ var o = {from:me, t:m.t || "", at:at, fwd:true}; if(m.photo) o.photo = m.photo; if(m.place) o.place = m.place; if(m.day) o.day = m.day; if(m.ct) o.ct = m.ct; if(m.trip) o.trip = m.trip; return o; }
+// In EINEN Chat: Fotos und PDFs zuerst hochladen (Storage, sonst Firestore wie beim Senden), dann alle Nachrichten in EINEM Schreibvorgang, Zeitstempel in Chat-Reihenfolge
+function chFwdIn(cid, src, L){ if(!cid || !fbDb || !acct.user) return Promise.reject(new Error("offline")); var me = acct.user.uid, cref = fbDb.collection("chats").doc(cid), mref = cref.collection("msgs");
+  L = L.filter(chFwdOk); if(!L.length) return Promise.reject(new Error("nichts zu senden"));
   var copy = function(m, x){ var key = "ca:"+src+":"+x.id, id = uid("al"), it = {id:id, th:x.th, w:x.w, h:x.h}; if(m.from===me && x.la!=null){ it.la = x.la; it.lo = x.lo; }
-    return chAlGet(key).then(function(d){ d = d || x.th; if(!d) throw new Error("Foto nicht verfügbar"); CHALF["ca:"+cid+":"+id] = d;
+    return chAlDaten(key).then(function(d){ d = d || x.th; if(!d) throw new Error("Foto nicht verfügbar"); CHALF["ca:"+cid+":"+id] = d;
       var viaFs = function(){ delete it.st; return mref.doc(id).set({from:me, img:d}); };
       return typeof spOn==="function" && spOn() ? spPut("chats/"+cid+"/img/"+id, d2blob(d), {contentType:"image/jpeg", customMetadata:{by:me}}).then(function(){ it.st = 1; }, viaFs) : viaFs(); }).then(function(){ return it; }); };
-  return Promise.all(L.map(function(m){ return m.al && m.al.length ? Promise.all(m.al.map(function(x){ return copy(m, x); })) : null; })).then(function(AL){
-    var names = {}, b = fbDb.batch(), last = null; names[me] = (PROF && PROF.name) || ""; names[u] = chName(u);
-    L.forEach(function(m, i){ var at = t0 + i, o = chFwdMsg(m, me, at), pl = m.photo || m.day || m.place;
+  // PDF: Datei in den Ordner des anderen Chats kopieren (nur dessen Mitglieder dürfen sie dort lesen)
+  var copyDoc = function(d){ var id = "d"+Date.now().toString(36)+Math.random().toString(36).slice(2, 8), r = cxDocRef(cid, id); if(!r) return Promise.reject(new Error("offline"));
+    return chDocLoad(src, d).then(function(bl){ return window.rpStorage.uploadBytes(r, bl, {contentType:"application/pdf", customMetadata:{by:me}}); }).then(function(){ return {id:id, n:d.n, sz:d.sz}; }); };
+  var DL = []; return Promise.all(L.map(function(m, i){ return m.doc ? copyDoc(m.doc).then(function(d){ DL[i] = d; }) : null; })).then(function(){ return Promise.all(L.map(function(m){ return m.al && m.al.length ? Promise.all(m.al.map(function(x){ return copy(m, x); })) : null; })); }).then(function(AL){
+    var t0 = Date.now(), b = fbDb.batch(), last = null;   // erst nach dem Hochladen: sonst läge die Nachricht vor der Lesestelle der anderen
+    L.forEach(function(m, i){ var at = t0 + i, o = chFwdMsg(m, me, at), pl = m.photo || m.day || m.place || m.trip || m.ct || DL[i]; if(DL[i]) o.doc = DL[i];
       last = {t:(m.t || "").slice(0, 140), from:me, at:at, place:pl ? chLastPl(pl) : "", ph:!!m.photo};
-      if(AL[i]){ o.al = AL[i]; last.place = last.place || "Foto"; last.ph = true; }
+      if(AL[i]){ o.al = AL[i]; last.place = last.place || (AL[i].length===1 ? "Foto" : AL[i].length+" Fotos"); last.ph = true; }
       b.set(mref.doc(), o); });
-    b.set(cref, {members:[me, u].sort(), names:names, at:last ? last.at : t0, last:last || {t:"", from:me, at:t0, place:"", ph:false}}, {merge:true});
+    b.set(cref, chDocSet(cid, {at:last.at, last:last}), {merge:true});
     return b.commit(); }); }
-function chSelFwdTo(u){ var sel = CHSELF; CHSELF = null; closeCatPop(); if(!sel || !u) return; var n = sel.ids.length;
-  chSelEnd();
-  chFwdMany(u, sel).then(function(){ toast((n===1 ? "An " : n+" Nachrichten an ")+chName(u)+" weitergeleitet", false); }, function(e){ toast("Weiterleiten fehlgeschlagen"+(e && e.message ? ": "+e.message : ""), false); }); }
+// an alle gewählten nacheinander (nicht alle Fotos gleichzeitig hochladen); scheitert einer, gehen die übrigen trotzdem raus
+function chFwdGo(){ var o = CHSELF; CHSELF = null; closeCatPop(); if(!o) return Promise.resolve(); var Z = Object.keys(o.sel), n = o.L.length, ab = []; if(!Z.length) return Promise.resolve();
+  if(CHSEL) chSelEnd(); var nm = function(cid){ var c = CH.byId[cid]; return c ? chNm(c) : chName(chPartner(cid)); };
+  return Z.reduce(function(p, cid){ return p.then(function(){ return chFwdIn(cid, o.cid, o.L).catch(function(){ ab.push(cid); }); }); }, Promise.resolve()).then(function(){
+    var was = n===1 ? "An " : n+" Nachrichten an ";
+    if(!ab.length) toast(was+(Z.length===1 ? nm(Z[0]) : Z.length+" Chats")+" weitergeleitet", false);
+    else toast(ab.length===Z.length ? "Weiterleiten fehlgeschlagen" : "Nicht weitergeleitet an "+ab.map(nm).join(", "), false); }); }
 // Teilen: Texte (Ort/Tag als Name) und Fotos als Dateien ans iOS-Teilen; ohne Teilen-Funktion in die Zwischenablage
 function chSelShare(){ var ids = chSelIds(), cid = chOpen; if(!ids.length) return; var L = ids.map(chMsgById);
   var txt = L.map(function(m){ var pl = m.photo || m.day || m.place; return [m.t || "", pl ? chLastPl(pl) : ""].filter(Boolean).join("\n"); }).filter(Boolean).join("\n\n");
@@ -119,5 +151,5 @@ function chSelShare(){ var ids = chSelIds(), cid = chOpen; if(!ids.length) retur
     if(navigator.share) return navigator.share({text:txt}).then(done, function(){});
     try { navigator.clipboard.writeText(txt).then(function(){ toast("Kopiert", false); done(); }, function(){ toast("Teilen nicht möglich", false); }); } catch(x){ toast("Teilen nicht möglich", false); } };
   if(!keys.length || !navigator.share || !navigator.canShare) return viaText();
-  Promise.all(keys.map(function(x, i){ return chAlGet(x.k).then(function(d){ d = d || x.th; return d ? new File([d2blob(d)], "jovamo-foto-"+(i+1)+".jpg", {type:"image/jpeg"}) : null; }); }))
+  Promise.all(keys.map(function(x, i){ return chAlDaten(x.k).then(function(d){ d = d || x.th; return d ? new File([d2blob(d)], "yovamo-foto-"+(i+1)+".jpg", {type:"image/jpeg"}) : null; }); }))
   .then(function(F){ F = F.filter(Boolean); var o = {files:F}; if(txt) o.text = txt; if(!F.length || !navigator.canShare(o)) return viaText(); return navigator.share(o).then(done, function(){}); }); }

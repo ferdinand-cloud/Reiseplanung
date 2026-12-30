@@ -9,12 +9,13 @@ public enum ChatUngelesen {
     public static let max = 99
 
     /// zählt diese Nachricht mit?
-    public static func zaehlt(_ m: ChatNachricht, ab: Int64, ich: String) -> Bool {
-        m.at > ab && !m.von.isEmpty && m.von != ich && m.system == nil
+    public static func zaehlt(_ m: ChatNachricht, ab: Int64, ich: String, ohne: Set<String> = []) -> Bool {
+        m.at > ab && !m.von.isEmpty && m.von != ich && m.system == nil && !ohne.contains(m.von)
     }
 
-    public static func zaehlen(_ L: [ChatNachricht], ab: Int64, ich: String) -> Int {
-        min(L.filter { zaehlt($0, ab: ab, ich: ich) }.count, max + 1)
+    /// `ohne`: in Gruppen blockierte Personen (25.12.2026)
+    public static func zaehlen(_ L: [ChatNachricht], ab: Int64, ich: String, ohne: Set<String> = []) -> Int {
+        min(L.filter { zaehlt($0, ab: ab, ich: ich, ohne: ohne) }.count, max + 1)
     }
 
     /// Reicht der geladene Verlauf, um ohne Server zu zählen? Er muss bis zur letzten Nachricht des Chats gehen und vor der
@@ -44,9 +45,9 @@ public enum ChatUngelesen {
         public var grenze: Int { Swift.max(1, ChatUngelesen.max + 1 - n) }
 
         /// geholte Nachrichten (nach `bis`, nach Zeit sortiert) einrechnen
-        public mutating func dazu(_ L: [ChatNachricht], ich: String, letzte: Int64, grenze k: Int) {
+        public mutating func dazu(_ L: [ChatNachricht], ich: String, letzte: Int64, grenze k: Int, ohne: Set<String> = []) {
             for m in L {
-                if ChatUngelesen.zaehlt(m, ab: ab, ich: ich) { n += 1 }
+                if ChatUngelesen.zaehlt(m, ab: ab, ich: ich, ohne: ohne) { n += 1 }
                 if m.at > bis { bis = m.at }
             }
             if L.count >= k { n = ChatUngelesen.max + 1 }

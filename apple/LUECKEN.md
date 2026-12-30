@@ -187,7 +187,7 @@ Vergleich: Web-Bilder `node tests/vergleich/web-bilder-profil.mjs <ordner>` (gle
 | [x] | Profil: Ankündigungen als eigene Zeile unter den Highlights; Web: ganz links in derselben Leiste | anOwnCircles, anFriendCircles | fotos-profil |
 | [x] | Profil-Foto im Vollbild ohne Herz, Kommentare, Senden, Merken, Ort (Ferdinand 16.12. Variante B) | dcvMeta (dcvlike, dcvsave, dcvmap) | fotos-profil |
 | [x] | Passwort zurücksetzen: Erklärung linksbündig statt mittig wie Web; Mitteilungen › Anfrage ablehnen: × akzentblau statt dunkel | pwPop, nt-req | fotos-profil |
-| ➖ | Daten: Plan sichern/Sicherung laden, Fehlerprotokoll, Datenmüll prüfen bleiben Web (Daten liegen im Konto; Laden überschreibt Reisen); App-Demo nur Web | s-daten | – |
+| ➖ | Daten: Plan sichern/Sicherung laden, Fehlerprotokoll, Datenmüll prüfen bleiben Web (Daten liegen im Konto; Laden überschreibt Reisen); App-Demo der Web-App: im iPhone seit 24.12. durch den Rundgang „Was kann Yovamo?“ ersetzt (`Yovamo/Rundgang/`) | s-daten | – |
 | ➖ | Profil: „Neue Reise“/„Reise nachtragen“ stehen in der Web-Zeitleiste immer, im iPhone im Plus-Menü oben links (Ferdinand 13.12. 21:00), in der Zeitleiste nur ohne Reisen – bleibt so | pf-newrow | – |
 
 ### Reiseseite, Planer, Tagesplan, Unterkünfte, Gemerkt, Rückblick (Thread „iPhone-Planer, Tagesplan und Gemerkt angleichen“, Zweig iphone/planer)
