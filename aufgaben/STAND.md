@@ -8,7 +8,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Repo privat stellen und Mac als Prüfrechner](wartet-auf-dich/2026-12-17-repo-privat-mac-runner.md) – Gesamtplan (Strato entschieden 17.12.) – offen: ÖPNV/Transitous, Freigabe-Weg, Madrid/Chicago · Vorschläge in Projektdatei repo-privat/gesamtplan-2026-12-17.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2UcBiCM9xSu2YEUBwPb6Bi))
 - [Codequalität und Leistung analysieren](wartet-auf-dich/2026-12-19-code-analyse.md) – welche Funde zuerst angegangen werden (Vorschlag Paket 1 „Schnell und billig“) · Vorschläge in docs/analyse-2026-12-19/0-gesamtbericht.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFT6ZuJYVTKvYfo753C5qVV8))
 
-## Zu testen am iPhone (158)
+## Zu testen am iPhone (160)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
@@ -147,6 +147,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Unterkünfte-Seite neu gestalten (Einstieg aus dem Planer je Ziel)](zu-testen/2026-12-20-unterkuenfte-seite-neu.md) – Planer › Ziel aufklappen › Unterkunft-Zeile antippen: Bereich „Unterkunft in <Ziel>“ von unten, Nächte anwählen, Unterkunft wählen (auch zwei Unterkünfte an einem Ziel), eine Nacht auf „Unterwegs“, wieder offen lassen · v1204 (Web) und iPhone-App (Zweig iphone/unterkunft-ziel, nach dem Sammellauf in main)
 - [Wegpunkt mit Rückfrage löschen](zu-testen/2026-12-20-wegpunkt-mit-rueckfrage-loeschen.md) – Beim „Weg lenken“ einen gesetzten Wegpunkt erneut antippen → daneben Mülleimer (rot) links vom Punkt, × rechts vom Punkt; × oder Tipp daneben behält ihn, Mülleimer löscht ihn · Web v1188 · iPhone nach dem Sammellauf (Zweig iphone/wegpunkt-loeschen)
 - [Zurück ins Reise-Menü ohne Hochfahren](zu-testen/2026-12-20-zurueck-reise-menue.md) – Reise-Menü › Planer bzw. Einstellungen › zurück (‹ und Wischen vom linken Rand) → Menü steht sofort da, fährt nicht hoch · Web v1196 · iPhone nach dem Sammellauf (Zweig iphone/menue-zurueck)
+- [Automatische Titelbilder für Reisen ohne Foto](zu-testen/2026-12-21-automatische-titelbilder.md) – Reise ohne eigenes Foto zeigt in der Reiseliste und auf der Reiseseite ein passendes Postkarten-Motiv statt grauer Fläche · Web v1220, iPhone ab nächstem TestFlight-Build
 - [Fehler-Rundgang iPhone-App und Abgleich mit Web (Nacht)](zu-testen/2026-12-21-fehler-rundgang-abgleich.md) – iPhone im Dunkelmodus: Karte dunkel; auf kleinem iPhone Tageskapsel, „Einplanen“, „Blockieren“, „3 Nächte“ ungekürzt; lange Etappe als „Std. Min.“ · v1215
 - [Fotoübersicht der Reise von unten](zu-testen/2026-12-21-fotouebersicht-der-reise.md) – iPhone-App › Reiseseite › „Fotos“ (oder Kachel „+n“) öffnet die Fotoübersicht von unten: Highlights, Tage, Orte, Aufgenommen von, alle Fotos; Tag/Ort antippen zeigt das Raster, Foto antippen die Galerie, „Fotos hinzufügen“ unten · iPhone main 353a8ac (Zusammenführung 3480b22)
 - [Gemerkt-Umschalter schöner gestalten](zu-testen/2026-12-21-gemerkt-umschalter-schoener.md) – Gemerkt › Umschalter Offen/Eingeplant/Zurückgestellt als weiße Kapsel mit blauem Feld, darunter Zeile „Sortiert / nach …“ ohne Leerraum · Web v1219 · iPhone-App in main (0257ae9c), nach „beides neu holen“ prüfbar
@@ -168,16 +169,16 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Story-Markierung ins Menü übernehmen](zu-testen/2026-12-25-story-markierung-menue.md) – iPhone (Build 1006) Neue Story › Vollbild › Sticker › Person: steht danach unter „Personen markieren“; Sticker löschen bzw. dort abwählen entfernt sie an beiden Stellen · Web v1251
 - [Geteilte Story sofort sichtbar zeigen](zu-testen/2026-12-25-story-teilen-rueckmeldung.md) – Story teilen: eigener Kreis zeigt sofort „Wird geteilt“ und danach „Geteilt“; im Flugmodus bleibt sie als „Wartet“ stehen und kommt später genau einmal an · Web v1255, iPhone ab Build 1006
 - [Tipp-Anzeige mit drei Punkten im Chat](zu-testen/2026-12-25-tipp-anzeige.md) – iPhone-App – schreibt jemand im Chat, steht unten eine Blase mit drei hüpfenden Punkten (Web hatte sie schon) · iPhone-App nach Neu-Holen in Xcode
+- [Reisepass als Pass-Leiste mit Weltkugel (Runde 2, Variante 3)](zu-testen/2026-12-30-reisepass-pass-leiste.md) – Profil › Zeile „Reisepass“ antippen, Kugel drehen, Siegel antippen (Kugel dreht hin), „Reise öffnen“; nach unten wischen schließt · Web v1258, iPhone ab nächstem TestFlight-Build
 
-## In Arbeit (7)
+## In Arbeit (6)
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
 - [iPhone-App auf dem Mac bauen und prüfen](in-arbeit/2026-12-13-mac-bauen-pruefen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVW2DNBzX3sB3UjQH5BpQPa))
 - [Native iPhone-App aufbauen](in-arbeit/2026-12-13-native-iphone-app.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF989DzAEc1ZsqAXmiKKZXvd))
 - [Chat-Scrollen flüssig mit 120 Hz (iPhone-App)](in-arbeit/2026-12-20-chat-scrollen-120hz.md) – entschieden: 20.12.2026 – erst messen (Instruments am Mac), dann gezielt beheben · Thread: Chat-Scrollen flüssig mit 120 Hz
-- [Automatische Titelbilder für Reisen ohne Foto](in-arbeit/2026-12-21-automatische-titelbilder.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFF1gQTvMGKkCmkr9xt6za1s)
+- [Live-Anzeige „Nächster Stopp“ und Widget „Noch 5 Tage bis …“](in-arbeit/2026-12-21-live-anzeige-widget.md) – entschieden: 2026-12-21 – Mischung: Live-Anzeige als Zeitleiste (Vorschlag 1), Widget mit Titelbild der Reise (Vorschlag 2) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFF1gQTvMGKkCmkr9xt6za1s)
 - [Absturz beim Antippen von Mitteilungen beheben](in-arbeit/2026-12-25-absturz-beim-antippen-von-mitteilungen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFMB6CoaUcoEFEcdNqgpqwb7)
-- [Reisepass als Pass-Leiste mit Weltkugel (Runde 2, Variante 3)](in-arbeit/2026-12-30-reisepass-pass-leiste.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFF1gQTvMGKkCmkr9xt6za1s)
 
 ## Als Nächstes (0, in dieser Reihenfolge)
 
