@@ -597,7 +597,15 @@ struct TitelBild: View {
                 .fill(LinearGradient(colors: [farbe, farbe.mix(with: .black, by: 0.5)], startPoint: .topLeading, endPoint: .bottomTrailing))
                 .overlay {
                     if let bild {
-                        Image(uiImage: bild).resizable().scaledToFill()
+                        // Bild genau auf die Fläche zuschneiden: scaledToFill allein steht seitlich über (Rahmen breiter als das iPhone,
+                        // SeitenBreiteTests rot, seit Reisen ohne Foto ein Motiv zeigen; FALLEN 11)
+                        // Vorher zuschneiden statt scaledToFill: das überstehende Bild zählte trotz clipped() zum Rahmen der Titelzeile
+                        // (433 statt 402 pt breit, SeitenBreiteTests rot, seit Reisen ohne Foto ein Motiv zeigen)
+                        GeometryReader { g in
+                            Image(uiImage: TitelBild.zuschneiden(bild, auf: g.size)).resizable()
+                                .frame(width: g.size.width, height: g.size.height)
+                        }
+                        .accessibilityHidden(true)
                     } else {
                         Text(anfang)
                             .font(.system(size: randlos ? 64 : 56, weight: .semibold))
@@ -634,6 +642,17 @@ struct TitelBild: View {
             bild = await FotoLader.shared.bild(reise: reise.id, foto: f, kante: 400)
         }
         .accessibilityElement(children: .combine)
+    }
+
+    /// Mittleren Ausschnitt im Seitenverhältnis der Fläche (wie scaledToFill, aber ohne Überstand)
+    static func zuschneiden(_ b: UIImage, auf g: CGSize) -> UIImage {
+        guard g.width > 0, g.height > 0, b.size.width > 0, b.size.height > 0, let cg = b.cgImage else { return b }
+        let ziel = g.width / g.height, px = CGSize(width: CGFloat(cg.width), height: CGFloat(cg.height))
+        var r = CGRect(origin: .zero, size: px)
+        if px.width / px.height > ziel { r.size.width = px.height * ziel; r.origin.x = (px.width - r.width) / 2 }
+        else { r.size.height = px.width / ziel; r.origin.y = (px.height - r.height) / 2 }
+        guard let c = cg.cropping(to: r.integral) else { return b }
+        return UIImage(cgImage: c, scale: b.scale, orientation: b.imageOrientation)
     }
 
     /// Abdunkelung über dem Bild (Web `.rsp-hero::after`)
