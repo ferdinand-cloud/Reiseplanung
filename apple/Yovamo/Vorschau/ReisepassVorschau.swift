@@ -49,6 +49,7 @@ struct ReisepassVorschau: View {
                     }
                     .padding(.horizontal, 16)
                 }
+                .scrollGrundAus()
                 .background(Farbe.grund)
                 .navigationTitle("Profil")
             }

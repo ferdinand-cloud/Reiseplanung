@@ -225,6 +225,8 @@ struct ReisepassVoll: View {
                                 Text("Nachtragen").font(.system(size: 12, weight: .semibold)).foregroundStyle(.white)
                                 Text(" ").font(.system(size: 11))
                             }
+                            .frame(maxWidth: .infinity)
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                     }
@@ -240,6 +242,7 @@ struct ReisepassVoll: View {
                 }
                 .padding(.horizontal, 18).padding(.bottom, 24)
             }
+            .scrollGrundAus()
             .scrollIndicators(.hidden)
         }
         .foregroundStyle(Color(hex: 0xF2F6FA))
