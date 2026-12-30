@@ -9,6 +9,7 @@ Pausiert (Grundumfang fertig): Standort/Startseite, Wunschliste/Rückblick, Stor
 | Karte inkl. ÖPNV | `Yovamo/Karte/`, `Kern/…/OEPNV.swift` | Haupt-Thread | `iphone/haupt` |
 | Chat | `Yovamo/Chat/` (Einstieg `ChatSeite`), `Yovamo/Sicherheit/` (Melden, Blockieren, Wortfilter; von allen Bereichen genutzt); Kern `ChatFotoAnsicht.swift` (+ Tests); kleiner Eingriff `Teilen/StoryErstellen` (`startBild`, 18.12.) | Chat in der iPhone-App bauen; Fotoansicht wie WhatsApp (18.12.) | `iphone/chat` |
 | Fotos, Profil | `Yovamo/Fotos/`, `Yovamo/Profil/` (Einstieg `ProfilSeite`) | Fotos und Profil in der iPhone-App bauen | `iphone/fotos-profil` |
+| Reisepass mit Weltkugel | `Yovamo/Profil/ReisepassKugel.swift`, `Yovamo/Vorschau/ReisepassVorschau.swift`, Kern `PassSiegel.swift` (+ Tests), `YovamoUITests/ReisepassAblaufTests.swift`; kleiner Eingriff `ProfilSeite.swift` (EigeneReisen), `Reisepass.swift` (WeltModell.siegel) | Reisepass Pass-Leiste (Runde 2, Variante 3) | `iphone/reisepass-kugel` |
 | Planer, Tagesplan, Reise | `Yovamo/Reisen/`, `Yovamo/Planer/`; Schreibweg `ReiseSpeicher`/`ReiseAenderung` (alle Reise-Änderungen laufen hierüber) | Planer und Tagesplan in der iPhone-App bauen | `iphone/planer` |
 | Standort mit Freunden, Startseite | `Yovamo/Standort/`, `Yovamo/Start/` (Einstieg auf der Karte als MapContent nach Absprache) | Standort und Startseite in der iPhone-App bauen | `iphone/standort` |
 | Wunschliste, Rückblick, Nachtragen, PDF | `Yovamo/Gemerkt/`, `Yovamo/Rueckblick/` | Wunschliste und Rückblick in der iPhone-App bauen | `iphone/gemerkt` |

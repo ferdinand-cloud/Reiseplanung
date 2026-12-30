@@ -152,3 +152,5 @@ planer-unterkuenfte-viel
 rundgang
 rundgang-schluss
 rundgang-frei
+reisepass-leiste
+reisepass-voll
