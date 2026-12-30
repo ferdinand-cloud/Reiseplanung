@@ -1215,7 +1215,8 @@ function pfStampSVG(c, uid){
 function pfPassBox(L, cls, act, v, uid){ var lb = L.length+(L.length===1 ? " Land" : " Länder");
   return "<div class=\"pfo-pass rps"+(cls ? " "+cls : "")+"\"><div class=\"pfo-pl1\"><span>Reisepass</span><button type=\"button\" class=\"rps-all\" data-act=\""+act+"\" data-v=\""+v+"\" aria-label=\""+lb+", auf der Karte zeigen\">"+lb+"<svg viewBox=\"0 0 8 14\" aria-hidden=\"true\"><path d=\"M1 1l6 6-6 6\"/></svg></button></div><div class=\"rps-row\">"+
     L.map(function(c){ return "<button type=\"button\" class=\"pfo-stp rps-st\" data-act=\""+act+"\" data-v=\""+v+"\" data-cc=\""+esc(c.cc || c.c)+"\" aria-label=\""+esc([c.c, c.sub, c.lbl, c.n > 1 ? c.n+" Reisen" : ""].filter(Boolean).join(", "))+"\">"+pfStampSVG(c, uid || "")+(c.n > 1 ? "<i>"+c.n+"</i>" : "")+"</button>"; }).join("")+"</div></div>"; }
-function pfPassHTML(){ var L = pfStamps(); return L.length ? pfPassBox(L, "pf-pass", "pftab", "welt", "m") : ""; }
+/* Eigenes Profil: Pass-Leiste mit Weltkugel (09q-reisepass-kugel.js, Ferdinand 21.12.2026) statt der Stempel je Land; pfPassBox bleibt fürs fremde Profil */
+function pfPassHTML(){ return ppLeisteHTML(); }
 function renderProfile(){
   var el = $("profView"); if(!el || (SWP.keep==="profView" && el.firstChild)) return; if(profTab!=="welt") wmStop();
   var h = "<div class=\"pf\">";
@@ -1263,7 +1264,7 @@ function renderProfile(){
   PFSTCNT = {}; list.forEach(function(id){ var k = tripStatus(S.trips[id]); PFSTCNT[k] = (PFSTCNT[k]||0) + 1; });
   var stSel = profTab==="mine" ? pfStatSel() : [];
   if(stSel.length) list = list.filter(function(id){ return pfStat[tripStatus(S.trips[id])]; });
-  if(profTab==="mine" && pfCo.length && !stSel.length) h += pfPassHTML();
+  if(profTab==="mine" && !stSel.length) h += pfPassHTML();
   if(all0 && !list.length) h += "<p class=\"note pf-empty\">Keine Reisen mit diesem Status.</p>";
   if(!all0) h += "<p class=\"note pf-empty\">"+(profTab==="obs" ? "Du beobachtest noch keine Reise. Wenn dich jemand als Beobachter einlädt, erscheint sie hier." : "Noch keine eigene Reise erstellt.")+"</p>"+(profTab!=="obs" ? "<div class=\"pf-acts\"><button type=\"button\" class=\"btn\" data-act=\"tripnew\">Erste Reise anlegen</button><button type=\"button\" class=\"btn g pf-nach0\" data-act=\"rnopen\">Vergangene Reise nachtragen</button></div>" : "");
   if(pfView()==="grid" && (list.length || (profTab==="mine" && all0))){
@@ -1297,7 +1298,7 @@ function renderProfile(){
   if(INVITES.length) h += "<button type=\"button\" class=\"pf-inv\" data-act=\"opentrips\" data-v=\"req\">"+ic("mail", "ii")+" "+INVITES.length+(INVITES.length===1 ? " Einladung zu einer Reise" : " Einladungen zu Reisen")+" ›</button>";
   var nfo = frUnread(); if(nfo) h += "<button type=\"button\" class=\"pf-inv\" data-act=\"openfriends\" data-v=\"req\">"+ic("useradd", "ii")+" "+nfo+(nfo===1 ? " Freundschaftsanfrage" : " Freundschaftsanfragen")+" ›</button>";
   h += "</div>";
-  el.innerHTML = h; fillPhotos(el); hlThumbs(el); if(profTab==="mitmir") tgFill(el); pfStick();
+  el.innerHTML = h; fillPhotos(el); ppLeisteFill(el); hlThumbs(el); if(profTab==="mitmir") tgFill(el); pfStick();
   if(profTab==="welt") wmMount();
   zRenderPop();
   if(profTab==="ziele") zLinkRender();

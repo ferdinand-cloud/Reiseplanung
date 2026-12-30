@@ -13404,7 +13404,7 @@ await test("Profil anderer Personen: Profilbild antippen öffnet es groß, Schli
   ok(await rp(`$("avFull").hidden && !$("pfoView").hidden && PFO && PFO.uid==="u_bild"`), "Nach dem Schließen nicht zurück auf dem Profil");
   await rp(`pfoClose(true); true`);
 });
-await test("Reisepass als Stempelseite: je Land ein Stempel, neueste zuerst, Zähler ab 2 Reisen, seitliche Leiste, Tipp zeigt die Karte", async () => {
+await test("Reisepass mit Weltkugel (Pass-Leiste): Zeile mit Zahl der Stempel und Länder, Vollansicht von unten, Siegel je Reise, Tipp dreht die Kugel, Reise öffnen", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; PROF = {name:"Ferdinand_V", nameLower:"ferdinand_v"}; profTab = "mine"; WMCC = {};
     var mk = function(id, name, a, b, orte){ var t = newTripObj({id:id, name:name, start:a, end:b}); t.orte = orte.map(function(o){ WMCC[wmCKey({la:o[1], lo:o[2]})] = {c:o[3], cc:o[4]}; return {n:o[0], la:o[1], lo:o[2]}; }); S.trips[id] = t; };
@@ -13415,22 +13415,49 @@ await test("Reisepass als Stempelseite: je Land ein Stempel, neueste zuerst, Zä
     mk("t_mal", "Mallorca", "2099-05-01", "2099-05-05", [["Palma", 39.57, 2.65, "Spanien", "ES"]]);
     S.trips.t_test.orte.forEach(function(o){ if(hasLoc(o)) WMCC[wmCKey(o)] = {c:"Vereinigte Staaten", cc:"US"}; });
     openProfile(); true`); await page.waitForTimeout(400);
-  const P = JSON.parse(await rp(`var b = document.querySelector("#profView .pf-pass"), r = b.querySelector(".rps-row"), cs = getComputedStyle(r); JSON.stringify({
-    cc:[].map.call(r.children, function(x){ return x.getAttribute("data-cc")+(x.querySelector("i") ? x.querySelector("i").textContent : ""); }), lab:r.children[1].getAttribute("aria-label"), all:b.querySelector(".rps-all").textContent,
-    ox:cs.overflowX, ob:cs.overscrollBehaviorX, old:b.querySelectorAll(".pfo-stps").length, txt:r.children[1].querySelector("svg").textContent,
-    fz:Math.min.apply(null, [].map.call(r.querySelectorAll("text"), function(t){ return +t.getAttribute("font-size"); })),
-    wide:[].filter.call(r.querySelectorAll("svg > text"), function(t){ return t.getBBox().width > 92; }).length,
-    side:document.querySelector("#profView").scrollWidth > document.querySelector("#profView").clientWidth + 1})`));
-  ok(P.cc.join(",")==="US,PT2,JP,DO", "Stempel falsch (neueste zuerst, Zähler bei 2 Reisen, geplante Reise ohne Stempel): "+JSON.stringify(P.cc));
-  ok(/Portugal/.test(P.lab) && /Lissabon/.test(P.lab) && /Sep 2026/.test(P.lab) && /2 Reisen/.test(P.lab), "Beschreibung des Stempels falsch: "+P.lab);
-  ok(/PORTUGAL/.test(P.txt) && /LISSABON/.test(P.txt) && /SEP 2026/.test(P.txt), "Stempel zeigt nicht Land, Stadt und Monat: "+P.txt);
-  ok(/^4 Länder/.test(P.all) && !P.old, "Kopf „4 Länder“ fehlt oder alte Kreise noch da: "+P.all);
-  ok(P.ox==="auto" && P.ob==="contain", "Stempel-Leiste scrollt nicht nativ seitlich: "+P.ox+"/"+P.ob);
-  ok(P.fz >= 4.2 && !P.wide, "Stempel-Schrift zu klein oder breiter als der Stempel: "+JSON.stringify([P.fz, P.wide]));
-  ok(!P.side, "Profil lässt sich mit Stempeln seitlich verschieben");
-  await shot("reisepass-stempel");
-  await page.tap("#profView .rps-st[data-cc=JP]"); await page.waitForTimeout(300);
-  ok(await rp(`profTab==="welt"`), "Tipp auf einen Stempel zeigt nicht die Karte");
+  await page.waitForFunction(() => window.__rp(`!!WMLAND`), null, {timeout:5000}).catch(() => {});
+  const P = JSON.parse(await rp(`var r = document.querySelector("#profView .pps-row"); JSON.stringify({tx:r && r.querySelector(".pps-tx").textContent, n:r ? r.querySelectorAll(".pps-st .pps-sg").length : -1,
+    mehr:r && r.querySelector("em") && r.querySelector("em").textContent, old:document.querySelectorAll("#profView .pfo-pass").length, mini:!!(r && r.querySelector("canvas.pps-mini")),
+    h:r ? Math.round(r.getBoundingClientRect().height) : 0, side:$("profView").scrollWidth > $("profView").clientWidth + 1})`));
+  ok(P.tx==="Reisepass5 Stempel · 4 Länder", "Text der Pass-Leiste falsch (geplante Reise ohne Stempel): "+P.tx);
+  ok(P.n===3 && P.mehr==="+2" && !P.old && P.mini, "Leiste zeigt nicht die drei neuesten Siegel, +2 und die Kugel (oder alte Stempel noch da): "+JSON.stringify(P));
+  ok(P.h >= 56 && P.h <= 84 && !P.side, "Pass-Leiste zu hoch/niedrig oder Profil seitlich verschiebbar: "+JSON.stringify(P));
+  await shot("reisepass-leiste");
+  await page.tap("#profView .pps-row");
+  await page.waitForFunction(() => { const e = document.getElementById("ppView"); return e && Math.abs(e.getBoundingClientRect().top) < 1; }, null, {timeout:3000});
+  const V = JSON.parse(await rp(`var e = $("ppView"); JSON.stringify({sg:[].map.call(e.querySelectorAll(".pp-sg[data-v]"), function(x){ return x.querySelector("b").textContent+"|"+x.querySelector("small").textContent; }),
+    z:[].map.call(e.querySelectorAll(".pp-zahlen span"), function(x){ return x.textContent; }), neu:!!e.querySelector(".pp-neu"), welt:!!e.querySelector(".pp-welt"),
+    cv:e.querySelector(".pp-kugel canvas").width > 200, bg:getComputedStyle(e).backgroundImage.indexOf("gradient") > -1, open:document.body.classList.contains("pp-open"),
+    px:(function(){ var c = e.querySelector(".pp-kugel canvas"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data, g = 0; for(var i = 0; i < d.length; i += 16) if(d[i+1] > 180 && d[i] < 160) g++; return g; })()})`));
+  ok(V.sg.length===5 && V.sg[1]==="Lissabon|Sep 2026" && V.sg[4]==="Faro|Aug 2021", "Siegel je Reise falsch (neueste zuerst, Ort und Monat): "+JSON.stringify(V.sg));
+  ok(V.z[0]==="4Länder" && V.z[1]==="5Reisen" && /Tage$/.test(V.z[2]), "Zahlen falsch: "+JSON.stringify(V.z));
+  ok(V.neu && V.welt && V.cv && V.bg && V.open, "Nachtragen, Weltkarte, Kugel oder dunkler Grund fehlt: "+JSON.stringify(V));
+  ok(V.px > 20, "Kugel zeigt keine bereisten Länder (grün): "+V.px);
+  await shot("reisepass-voll");
+  await page.tap("#ppView .pp-sg[data-v=t_kyo]"); await page.waitForTimeout(1100);
+  const K = JSON.parse(await rp(`JSON.stringify({rot:PPK.rot.map(Math.round), inf:$("ppView").querySelector(".pp-info").textContent, on:$("ppView").querySelector(".pp-sg.on").getAttribute("data-v")})`));
+  ok(Math.abs(K.rot[0] + 136) <= 1 && Math.abs(K.rot[1] + 35) <= 1, "Kugel dreht sich nicht zum Ziel: "+JSON.stringify(K.rot));
+  ok(/Kyoto · Japan/.test(K.inf) && /Reise öffnen/.test(K.inf) && K.on==="t_kyo", "Reise zum Siegel fehlt: "+K.inf);
+  await shot("reisepass-siegel");
+  await page.tap("#ppView .pp-auf");
+  await page.waitForFunction(() => window.__rp(`!document.getElementById("ppView") && RSP && RSP.id==="t_kyo"`), null, {timeout:3000});   // öffnet die Reiseseite wie eine Reise in der Zeitleiste
+  await rp(`rspClose(true); true`); await page.waitForTimeout(300);
+  await page.tap("#profView .pps-row"); await page.waitForFunction(() => { const e = document.getElementById("ppView"); return e && Math.abs(e.getBoundingClientRect().top) < 1; }, null, {timeout:3000});
+  // kurzes Ziehen federt zurück, langes Wischen nach unten schließt (am Kopf angesetzt)
+  const cdp = await page.context().newCDPSession(page);
+  const zieh = async (d) => { await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:200, y:40, id:1}]});
+    for(let i = 1; i <= 8; i++){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:200, y:40 + d*i/8, id:1}]}); await page.waitForTimeout(30); }
+    await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); };
+  await zieh(50); await page.waitForTimeout(700);
+  ok(await rp(`!!document.getElementById("ppView") && Math.abs($("ppView").getBoundingClientRect().top) < 1`), "Kurzes Ziehen schließt den Reisepass oder federt nicht zurück");
+  await zieh(260);
+  await page.waitForFunction(() => window.__rp(`!document.getElementById("ppView") && !document.body.classList.contains("pp-open") && profOpen`), null, {timeout:3000});
+  await page.tap("#profView .pps-row"); await page.waitForFunction(() => !!document.getElementById("ppView"), null, {timeout:3000}); await page.waitForTimeout(550);
+  await page.tap("#ppView .pp-x");
+  await page.waitForFunction(() => window.__rp(`!document.getElementById("ppView") && !document.body.classList.contains("pp-open") && profOpen`), null, {timeout:3000});
+  await page.tap("#profView .pps-row"); await page.waitForFunction(() => !!document.getElementById("ppView"), null, {timeout:3000}); await page.waitForTimeout(550);
+  await page.tap("#ppView .pp-welt"); await page.waitForTimeout(500);
+  ok(await rp(`profTab==="welt" && !document.getElementById("ppView")`), "„Weltkarte mit allen Orten“ zeigt nicht die Karte");
   await rp(`profTab = "mine"; closeProfile(); true`);
 });
 
