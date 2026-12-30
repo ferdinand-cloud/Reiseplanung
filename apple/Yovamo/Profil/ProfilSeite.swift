@@ -189,8 +189,8 @@ struct ProfilSeite: View {
     @ViewBuilder private var inhalt: some View {
         switch reiter {
         case .reisen:
-            EigeneReisen(uid: uid, modell: reisen, stempel: welt.stempel(LaenderDienst.shared),
-                         neueReise: $neueReise, nachtragen: $nachtragen) { withAnimation(.snappy) { reiter = .karte } }
+            EigeneReisen(uid: uid, modell: reisen, siegel: welt.siegel(LaenderDienst.shared),
+                         neueReise: $neueReise, nachtragen: $nachtragen, oeffnen: { pfad.append($0) }) { withAnimation(.snappy) { reiter = .karte } }
             // Web: „Gelöschte Reisen“ unten im Profil, nur wenn es welche gibt → Reisen-Seite im Reiter Archiv (opentrips data-v=arch, Seite vom Planer-Thread)
             if !reisen.geloeschte.isEmpty {
                 NavigationLink(value: GeloeschteReisenZiel()) {
@@ -233,14 +233,15 @@ struct FreundeZiel: Hashable {}
 nonisolated struct StoryNeuZiel: Hashable {}
 
 /// Reiter Reisen (nur für dich) wie `renderProfile`: Kapseln Alle · Beobachtet · Ziele + Umschalter Zeitleiste/Kacheln,
-/// Reisepass, Zeitleiste (.pfo-tl: Linie links, Punkt je Reise, Jahr/Gruppe, Name, Zeitraum · Rolle, Fotostreifen 76 px)
+/// Reisepass-Leiste mit Weltkugel (ReisepassKugel.swift), Zeitleiste (.pfo-tl: Linie links, Punkt je Reise, Jahr/Gruppe, Name, Zeitraum · Rolle, Fotostreifen 76 px)
 /// oder Kacheln (.pf-grid). Oben „Neue Reise“ und „Reise nachtragen“ als Kapseln (.pf-newrow).
 private struct EigeneReisen: View {
     let uid: String
     let modell: ReisenModell
-    let stempel: [Stempel]
+    let siegel: [PassSiegel]
     @Binding var neueReise: Bool
     @Binding var nachtragen: Bool
+    let oeffnen: (ReiseKopf) -> Void
     let zurKarte: () -> Void
     @State private var beobachtet = false
     @State private var statusWahl: Set<ReiseKopf.Status> = []   // Web: pfStat (Mehrfachauswahl, leer = alle)
@@ -272,9 +273,9 @@ private struct EigeneReisen: View {
                 AnsichtUmschalter(ansicht: $ansicht)
             }
             .frame(minHeight: 52)
-            if !beobachtet && !stempel.isEmpty {
-                ReisepassLeiste(stempel: stempel, alle: zurKarte)
-                    .padding(.bottom, 12)
+            if !beobachtet && statusWahl.isEmpty && !siegel.isEmpty {
+                PassLeiste(siegel: siegel, koepfe: modell.reisen, oeffnen: oeffnen, nachtragen: { nachtragen = true }, zurKarte: zurKarte)
+                    .padding(.top, 4).padding(.bottom, 14)
             }
             if modell.laedt && modell.reisen.isEmpty {
                 LadeUmriss()

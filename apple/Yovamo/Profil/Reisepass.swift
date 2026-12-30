@@ -172,6 +172,13 @@ final class WeltModell {
         })
     }
 
+    /// Siegel je begonnene Reise für den Reisepass mit Weltkugel (`ppTrips`, ReisepassKugel.swift)
+    func siegel(_ laender: LaenderDienst) -> [PassSiegel] {
+        guard laender.karte != nil else { return [] }
+        return PassSiegel.aus(staedte.map { PassSiegel.Stelle(reise: $0.reise, name: $0.name, breite: $0.breite, laenge: $0.laenge) },
+                              zeitJe: startJe) { laender.land($0, $1) }
+    }
+
     static func ms(_ datum: String) -> Double {
         let t = datum.split(separator: "-").compactMap { Int($0) }
         guard t.count >= 1 else { return 0 }
