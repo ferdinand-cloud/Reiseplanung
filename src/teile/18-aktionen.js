@@ -776,6 +776,7 @@ document.addEventListener("click", function(e){
     case "shopen": shOpen(S.cur); break;
     case "shclose": shClose(); break;
     case "cvclose": cvClose(); break;
+    case "ppopen": ppOpen(); break;   // Reisepass mit Weltkugel (09q)
     case "pftab": profTab = t.getAttribute("data-v"); renderProfile(); break;
     case "pfview": lsSet("rp-pfview", segFlip(t, pfView(), "tl", "grid")); renderProfile(); break;
     case "wmfull": wmFull(!WMFULL); break;

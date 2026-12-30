@@ -10595,3 +10595,66 @@ body.k2e #tripMenu:has(.tm-top + .tm-body > .tm-acts) .tm-grip{margin-bottom:12p
 .nc-card.fw-card{display:flex;flex-direction:column}
 .nc-card.fw-card > *{flex:none}
 .nc-card.fw-card > .nc-res{flex:1 0 auto}
+
+/* ---------- Reisepass mit Weltkugel (09q-reisepass-kugel.js, Ferdinand 21.12.2026, Variante 3 „Pass-Leiste“) ---------- */
+.pps-row{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;margin:4px 0 14px;padding:10px 12px 10px 10px;border:0;border-radius:18px;background:var(--card,var(--sheet));
+  box-shadow:0 1px 2px rgba(0,0,0,.05),0 4px 14px rgba(0,0,0,.05);color:var(--ink);text-align:left;font:inherit;cursor:pointer;transition:transform .18s}
+.pps-row:active{transform:scale(.985)}
+.pps-mini{width:44px;height:44px;flex:none;border-radius:50%}
+.pps-tx{display:flex;flex-direction:column;gap:1px;flex:1 0 auto;min-width:0}
+.pps-tx b{font-size:16px;font-weight:600}
+.pps-tx small{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pps-st{display:flex;flex:none}
+.pps-st{margin-left:auto}
+.pps-st .pps-sg+.pps-sg{margin-left:-9px}
+.pps-row>em{font-style:normal;font-size:13px;font-weight:600;color:var(--accent)}
+.pps-chev{width:8px;height:14px;flex:none;fill:none;stroke:var(--muted);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* Siegel: gewellter Rand um ein rundes Bild */
+.pps-sg{position:relative;display:block;width:64px;height:64px;flex:none}
+.pps-sg.k{width:32px;height:32px}
+.pps-sg>svg{position:absolute;inset:0;width:100%;height:100%;fill:#fff;filter:drop-shadow(0 1px 2px rgba(0,0,0,.18))}
+.pps-sg>span{position:absolute;inset:9%;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#E8EEF3}
+.pps-sg img{width:100%;height:100%;object-fit:cover;display:block}
+.pps-sg i{width:100%;height:100%;display:grid;place-items:center;font-style:normal;font-weight:600;font-size:.34em;color:#fff;background:var(--cc,#8DA4D0)}
+.pps-sg.k i{font-size:12px}
+.pps-sg:not(.k) i{font-size:20px}
+/* Vollansicht: dunkel, bildschirmfüllend von unten (wie Foto-Vollbild, BEWEGUNG 7 Nr. 19) */
+#ppView{position:fixed;inset:0;z-index:9000;display:flex;flex-direction:column;background:linear-gradient(180deg,#14283B 0%,#0C1A28 100%);color:#F2F6FA;
+  transform:translateY(100%);transition:transform .5s cubic-bezier(.32,.72,0,1);will-change:transform}
+#ppView.an{transform:none}
+#ppView.weg{transform:translateY(100%);transition-duration:.4s}
+@media (prefers-reduced-motion: reduce){ #ppView,#ppView.weg{transition:opacity .2s;transform:none} #ppView:not(.an){opacity:0} }
+.pp-kopf{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 6px}
+.pp-kopf h2{margin:0;text-align:center;font-size:17px;font-weight:600}
+.pp-x{width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.12);display:grid;place-items:center;cursor:pointer}
+.pp-x svg{width:13px;height:13px;stroke:#fff;stroke-width:2;stroke-linecap:round}
+.pp-x:active{transform:scale(.92)}
+.pp-inhalt{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:0 18px calc(env(safe-area-inset-bottom,0px) + 24px)}
+.pp-kugel{width:min(100%,360px);margin:6px auto 0;aspect-ratio:1;touch-action:none;cursor:grab}
+.pp-kugel canvas{display:block;width:100%;height:100%}
+.pp-info{display:flex;align-items:center;gap:12px;margin:10px 0 0;padding:12px 12px 12px 16px;border-radius:18px;background:rgba(255,255,255,.1);animation:ppIn .3s ease-out}
+.pp-info[hidden]{display:none}
+.pp-info>div{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.pp-info b{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pp-info small{font-size:13px;color:rgba(242,246,250,.7)}
+.pp-auf{flex:none;border:0;border-radius:999px;padding:9px 16px;background:#9CC6DD;color:#0C1A28;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.pp-auf:active{transform:scale(.96)}
+@keyframes ppIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.pp-zahlen{display:flex;justify-content:center;margin:14px auto 18px;width:max-content;border-radius:14px;background:rgba(255,255,255,.08)}
+.pp-zahlen span{display:flex;flex-direction:column;align-items:center;padding:8px 18px}
+.pp-zahlen span+span{border-left:1px solid rgba(255,255,255,.12)}
+.pp-zahlen b{font-size:19px;font-weight:700}
+.pp-zahlen small{font-size:12px;color:rgba(242,246,250,.65)}
+.pp-raster{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:14px 8px}
+.pp-sg{display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:none;color:inherit;font:inherit;padding:0;cursor:pointer;min-width:0}
+.pp-sg b{font-size:12px;font-weight:600;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pp-sg small{font-size:11px;color:rgba(242,246,250,.6)}
+.pp-sg:active .pps-sg{transform:scale(.94)}
+.pp-sg .pps-sg{transition:transform .2s}
+.pp-sg.on .pps-sg>svg{fill:#9CC6DD}
+.pp-sg.on .pps-sg{transform:scale(1.06)}
+.pp-neu .pps-sg>span{inset:4%;background:none;border:1.5px dashed rgba(255,255,255,.45)}
+.pp-neu .pps-sg svg.ii,.pp-neu .pps-sg>span>svg{position:static;width:22px;height:22px;fill:none;stroke:#fff;stroke-width:1.8;filter:none}
+.pp-welt{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:22px 0 0;padding:13px;border:1px solid rgba(255,255,255,.16);border-radius:16px;background:rgba(255,255,255,.06);color:#fff;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.pp-welt svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6}
+body.pp-open .tabbar,body.pp-open .bnav{visibility:hidden}
