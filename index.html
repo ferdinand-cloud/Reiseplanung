@@ -10616,6 +10616,69 @@ body.k2e #tripMenu:has(.tm-top + .tm-body > .tm-acts) .tm-grip{margin-bottom:12p
 .nc-card.fw-card{display:flex;flex-direction:column}
 .nc-card.fw-card > *{flex:none}
 .nc-card.fw-card > .nc-res{flex:1 0 auto}
+
+/* ---------- Reisepass mit Weltkugel (09q-reisepass-kugel.js, Ferdinand 21.12.2026, Variante 3 „Pass-Leiste“) ---------- */
+.pps-row{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;margin:4px 0 14px;padding:10px 12px 10px 10px;border:0;border-radius:18px;background:var(--card,var(--sheet));
+  box-shadow:0 1px 2px rgba(0,0,0,.05),0 4px 14px rgba(0,0,0,.05);color:var(--ink);text-align:left;font:inherit;cursor:pointer;transition:transform .18s}
+.pps-row:active{transform:scale(.985)}
+.pps-mini{width:44px;height:44px;flex:none;border-radius:50%}
+.pps-tx{display:flex;flex-direction:column;gap:1px;flex:1 0 auto;min-width:0}
+.pps-tx b{font-size:16px;font-weight:600}
+.pps-tx small{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pps-st{display:flex;flex:none}
+.pps-st{margin-left:auto}
+.pps-st .pps-sg+.pps-sg{margin-left:-9px}
+.pps-row>em{font-style:normal;font-size:13px;font-weight:600;color:var(--accent)}
+.pps-chev{width:8px;height:14px;flex:none;fill:none;stroke:var(--muted);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* Siegel: gewellter Rand um ein rundes Bild */
+.pps-sg{position:relative;display:block;width:64px;height:64px;flex:none}
+.pps-sg.k{width:32px;height:32px}
+.pps-sg>svg{position:absolute;inset:0;width:100%;height:100%;fill:#fff;filter:drop-shadow(0 1px 2px rgba(0,0,0,.18))}
+.pps-sg>span{position:absolute;inset:9%;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#E8EEF3}
+.pps-sg img{width:100%;height:100%;object-fit:cover;display:block}
+.pps-sg i{width:100%;height:100%;display:grid;place-items:center;font-style:normal;font-weight:600;font-size:.34em;color:#fff;background:var(--cc,#8DA4D0)}
+.pps-sg.k i{font-size:12px}
+.pps-sg:not(.k) i{font-size:20px}
+/* Vollansicht: dunkel, bildschirmfüllend von unten (wie Foto-Vollbild, BEWEGUNG 7 Nr. 19) */
+#ppView{position:fixed;inset:0;z-index:9000;display:flex;flex-direction:column;background:linear-gradient(180deg,#14283B 0%,#0C1A28 100%);color:#F2F6FA;
+  transform:translateY(100%);transition:transform .5s cubic-bezier(.32,.72,0,1);will-change:transform}
+#ppView.an{transform:none}
+#ppView.weg{transform:translateY(100%);transition-duration:.4s}
+@media (prefers-reduced-motion: reduce){ #ppView,#ppView.weg{transition:opacity .2s;transform:none} #ppView:not(.an){opacity:0} }
+.pp-kopf{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 6px}
+.pp-kopf h2{margin:0;text-align:center;font-size:17px;font-weight:600}
+.pp-x{width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.12);display:grid;place-items:center;cursor:pointer}
+.pp-x svg{width:13px;height:13px;stroke:#fff;stroke-width:2;stroke-linecap:round}
+.pp-x:active{transform:scale(.92)}
+.pp-inhalt{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:0 18px calc(env(safe-area-inset-bottom,0px) + 24px)}
+.pp-kugel{width:min(100%,360px);margin:6px auto 0;aspect-ratio:1;touch-action:none;cursor:grab}
+.pp-kugel canvas{display:block;width:100%;height:100%}
+.pp-info{display:flex;align-items:center;gap:12px;margin:10px 0 0;padding:12px 12px 12px 16px;border-radius:18px;background:rgba(255,255,255,.1);animation:ppIn .3s ease-out}
+.pp-info[hidden]{display:none}
+.pp-info>div{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.pp-info b{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pp-info small{font-size:13px;color:rgba(242,246,250,.7)}
+.pp-auf{flex:none;border:0;border-radius:999px;padding:9px 16px;background:#9CC6DD;color:#0C1A28;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.pp-auf:active{transform:scale(.96)}
+@keyframes ppIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.pp-zahlen{display:flex;justify-content:center;margin:14px auto 18px;width:max-content;border-radius:14px;background:rgba(255,255,255,.08)}
+.pp-zahlen span{display:flex;flex-direction:column;align-items:center;padding:8px 18px}
+.pp-zahlen span+span{border-left:1px solid rgba(255,255,255,.12)}
+.pp-zahlen b{font-size:19px;font-weight:700}
+.pp-zahlen small{font-size:12px;color:rgba(242,246,250,.65)}
+.pp-raster{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:14px 8px}
+.pp-sg{display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:none;color:inherit;font:inherit;padding:0;cursor:pointer;min-width:0}
+.pp-sg b{font-size:12px;font-weight:600;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pp-sg small{font-size:11px;color:rgba(242,246,250,.6)}
+.pp-sg:active .pps-sg{transform:scale(.94)}
+.pp-sg .pps-sg{transition:transform .2s}
+.pp-sg.on .pps-sg>svg{fill:#9CC6DD}
+.pp-sg.on .pps-sg{transform:scale(1.06)}
+.pp-neu .pps-sg>span{inset:4%;background:none;border:1.5px dashed rgba(255,255,255,.45)}
+.pp-neu .pps-sg svg.ii,.pp-neu .pps-sg>span>svg{position:static;width:22px;height:22px;fill:none;stroke:#fff;stroke-width:1.8;filter:none}
+.pp-welt{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:22px 0 0;padding:13px;border:1px solid rgba(255,255,255,.16);border-radius:16px;background:rgba(255,255,255,.06);color:#fff;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.pp-welt svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6}
+body.pp-open .tabbar,body.pp-open .bnav{visibility:hidden}
 /*@@ ende @@*/
 </style>
 </head>
@@ -21214,7 +21277,8 @@ function pfStampSVG(c, uid){
 function pfPassBox(L, cls, act, v, uid){ var lb = L.length+(L.length===1 ? " Land" : " Länder");
   return "<div class=\"pfo-pass rps"+(cls ? " "+cls : "")+"\"><div class=\"pfo-pl1\"><span>Reisepass</span><button type=\"button\" class=\"rps-all\" data-act=\""+act+"\" data-v=\""+v+"\" aria-label=\""+lb+", auf der Karte zeigen\">"+lb+"<svg viewBox=\"0 0 8 14\" aria-hidden=\"true\"><path d=\"M1 1l6 6-6 6\"/></svg></button></div><div class=\"rps-row\">"+
     L.map(function(c){ return "<button type=\"button\" class=\"pfo-stp rps-st\" data-act=\""+act+"\" data-v=\""+v+"\" data-cc=\""+esc(c.cc || c.c)+"\" aria-label=\""+esc([c.c, c.sub, c.lbl, c.n > 1 ? c.n+" Reisen" : ""].filter(Boolean).join(", "))+"\">"+pfStampSVG(c, uid || "")+(c.n > 1 ? "<i>"+c.n+"</i>" : "")+"</button>"; }).join("")+"</div></div>"; }
-function pfPassHTML(){ var L = pfStamps(); return L.length ? pfPassBox(L, "pf-pass", "pftab", "welt", "m") : ""; }
+/* Eigenes Profil: Pass-Leiste mit Weltkugel (09q-reisepass-kugel.js, Ferdinand 21.12.2026) statt der Stempel je Land; pfPassBox bleibt fürs fremde Profil */
+function pfPassHTML(){ return ppLeisteHTML(); }
 function renderProfile(){
   var el = $("profView"); if(!el || (SWP.keep==="profView" && el.firstChild)) return; if(profTab!=="welt") wmStop();
   var h = "<div class=\"pf\">";
@@ -21262,7 +21326,7 @@ function renderProfile(){
   PFSTCNT = {}; list.forEach(function(id){ var k = tripStatus(S.trips[id]); PFSTCNT[k] = (PFSTCNT[k]||0) + 1; });
   var stSel = profTab==="mine" ? pfStatSel() : [];
   if(stSel.length) list = list.filter(function(id){ return pfStat[tripStatus(S.trips[id])]; });
-  if(profTab==="mine" && pfCo.length && !stSel.length) h += pfPassHTML();
+  if(profTab==="mine" && !stSel.length) h += pfPassHTML();
   if(all0 && !list.length) h += "<p class=\"note pf-empty\">Keine Reisen mit diesem Status.</p>";
   if(!all0) h += "<p class=\"note pf-empty\">"+(profTab==="obs" ? "Du beobachtest noch keine Reise. Wenn dich jemand als Beobachter einlädt, erscheint sie hier." : "Noch keine eigene Reise erstellt.")+"</p>"+(profTab!=="obs" ? "<div class=\"pf-acts\"><button type=\"button\" class=\"btn\" data-act=\"tripnew\">Erste Reise anlegen</button><button type=\"button\" class=\"btn g pf-nach0\" data-act=\"rnopen\">Vergangene Reise nachtragen</button></div>" : "");
   if(pfView()==="grid" && (list.length || (profTab==="mine" && all0))){
@@ -21296,7 +21360,7 @@ function renderProfile(){
   if(INVITES.length) h += "<button type=\"button\" class=\"pf-inv\" data-act=\"opentrips\" data-v=\"req\">"+ic("mail", "ii")+" "+INVITES.length+(INVITES.length===1 ? " Einladung zu einer Reise" : " Einladungen zu Reisen")+" ›</button>";
   var nfo = frUnread(); if(nfo) h += "<button type=\"button\" class=\"pf-inv\" data-act=\"openfriends\" data-v=\"req\">"+ic("useradd", "ii")+" "+nfo+(nfo===1 ? " Freundschaftsanfrage" : " Freundschaftsanfragen")+" ›</button>";
   h += "</div>";
-  el.innerHTML = h; fillPhotos(el); hlThumbs(el); if(profTab==="mitmir") tgFill(el); pfStick();
+  el.innerHTML = h; fillPhotos(el); ppLeisteFill(el); hlThumbs(el); if(profTab==="mitmir") tgFill(el); pfStick();
   if(profTab==="welt") wmMount();
   zRenderPop();
   if(profTab==="ziele") zLinkRender();
@@ -25574,6 +25638,121 @@ function kstAct(a, t){
 // Zeile auf der Reiseseite (09g): Saldo, sobald die Abrechnung einmal geladen war
 function kstRowSub(id){ var g = acct.user ? gidFor(id) : id; if(KST && KST.g===g && KST.ok){ var b = kstBal().B[kstMe()] || 0, kw = KST.cfg.kw || "EUR"; return b > 0 ? "Du bekommst "+kstMoney(b, kw) : b < 0 ? "Du schuldest "+kstMoney(-b, kw) : KST.cfg.zu ? "Abgeschlossen" : "Ausgeglichen"; }
   return "Ausgaben teilen, Salden, begleichen"; }
+/*@@ src/teile/09q-reisepass-kugel.js @@*/
+/* ---------- Reisepass mit Weltkugel (Ferdinand 21.12.2026: Runde 2, Variante 3 „Pass-Leiste mit Vollansicht“) ----------
+   Im Reiter Reisen eine schmale Zeile (kleine Kugel als Bild, „N Stempel · M Länder“, die drei neuesten Siegel). Tipp öffnet den
+   Reisepass bildschirmfüllend auf Dunkel: große Kugel (gezeichnet aus laender.json, bereiste Länder grün), Zahlen, alle Siegel im Raster.
+   Tipp auf ein Siegel dreht die Kugel zum Ziel und zeigt die Reise mit „Reise öffnen“. Je Reise ein Siegel mit dem Titelbild.
+   Nur das eigene Profil; fremde Profile behalten die Stempel je Land (09b). Ersetzt die Leiste „Reisepass · N Länder“ (pfPassBox). */
+var PPK = {el:null, rot:[10, -40], sel:"", raf:0, drag:null, L:null};
+/* Eigene begonnene Reisen mit Lage (wie Reisepass/Weltkarte: ohne Beobachtete, Ziele, Gelöschte, Beispielreise), neueste zuerst */
+function ppTrips(){ var tk = todayKeySafe(), out = [];
+  Object.keys(S.trips).forEach(function(tid){ var t = S.trips[tid]; if(!t || t.ziel || isViewerOf(tid) || t.arch || (t.starter && t.seed)) return;
+    if(!(t.nach || (t.start && (!tk || t.start <= tk)))) return;
+    var os = (t.orte||[]).filter(hasLoc); if(!os.length){ var h = (t.hotels||[]).filter(hasLoc)[0]; if(h) os = [{la:h.la, lo:h.lo, n:t.name}]; }
+    if(!os.length) return;
+    var key = t.start || (typeof rnKey==="function" ? rnKey(t) : "") || "", x = wmCountry(os[0]) || {}, d = 0, a = parseD(t.start), b = parseD(t.end);
+    if(a && b) d = Math.max(0, Math.round((Math.min(b, parseD(tk) || b) - a)/864e5) + 1);
+    out.push({tid:tid, n:os[0].n || t.name || "Reise", name:t.name || "Reise", la:+os[0].la, lo:+os[0].lo, cc:x.cc || "", c:x.c || "",
+      pts:os.map(function(o){ return [+o.lo, +o.la]; }), key:key, lbl:pfMonY(key), cov:tripCover(tid), days:d, von:t.start || "", bis:t.end || "" }); });
+  return out.sort(function(a, b){ return a.key < b.key ? 1 : a.key > b.key ? -1 : a.n.localeCompare(b.n); }); }
+function ppCountries(L){ var c = {}; L.forEach(function(r){ if(r.cc) c[r.cc] = 1; }); return Object.keys(c); }
+/* Siegel: gewellter Rand (SVG) um das runde Titelbild, darunter Ziel und Monat */
+var PP_WELLE = (function(){ var p = "", n = 22, i; for(i = 0; i <= n*2; i++){ var a = Math.PI*2*i/(n*2) - Math.PI/2, r = i % 2 ? 46 : 50; p += (i ? "L" : "M")+(50 + r*Math.cos(a)).toFixed(2)+" "+(50 + r*Math.sin(a)).toFixed(2); } return p+"Z"; })();
+function ppSiegel(r, klein){ var bild = r.cov ? "<img data-ph=\""+esc(r.cov)+"\" alt=\"\">" : "<i style=\"--cc:"+tripColor(r.tid)+"\">"+esc(tripInitials(r.name))+"</i>";
+  return "<span class=\"pps-sg"+(klein ? " k" : "")+"\" aria-hidden=\"true\"><svg viewBox=\"0 0 100 100\"><path d=\""+PP_WELLE+"\"/></svg><span>"+bild+"</span></span>"; }
+/* Zeile im Reiter Reisen */
+function ppLeisteHTML(){ var L = ppTrips(); if(!L.length) return ""; var nc = ppCountries(L).length, mehr = L.length - 3;
+  return "<button type=\"button\" class=\"pps-row\" data-act=\"ppopen\" aria-label=\"Reisepass: "+L.length+(L.length===1 ? " Stempel" : " Stempel")+", "+nc+(nc===1 ? " Land" : " Länder")+", öffnen\">"+
+    "<canvas class=\"pps-mini\" width=\"88\" height=\"88\" aria-hidden=\"true\"></canvas><span class=\"pps-tx\"><b>Reisepass</b><small>"+L.length+" Stempel · "+nc+(nc===1 ? " Land" : " Länder")+"</small></span>"+
+    "<span class=\"pps-st\">"+L.slice(0, 3).map(function(r){ return ppSiegel(r, true); }).join("")+"</span>"+(mehr > 0 ? "<em>+"+mehr+"</em>" : "")+
+    "<svg class=\"pps-chev\" viewBox=\"0 0 8 14\" aria-hidden=\"true\"><path d=\"M1 1l6 6-6 6\"/></svg></button>"; }
+/* Nach renderProfile: kleine Kugel zeichnen (zur neuesten Reise gedreht) */
+function ppLeisteFill(root){ var c = root && root.querySelector(".pps-mini"); if(!c) return; var L = ppTrips();
+  var go = function(){ if(!c.isConnected) return; var r = L[0]; ppZeichnen(c, r ? [-r.lo, -Math.max(-50, Math.min(50, r.la))] : [10, -40], ppCountries(L), [], "", true); };
+  if(WMLAND) go(); else wmLandLoad().then(go).catch(function(){}); }
+
+/* ---------- Kugel zeichnen: orthografische Projektion, Rückseite an den Rand gelegt (genügt für Flächen) ---------- */
+function ppProj(lo, la, rot){ var l = (lo + rot[0])*Math.PI/180, p = la*Math.PI/180, p0 = -rot[1]*Math.PI/180,
+    cp = Math.cos(p), x = cp*Math.sin(l), y = Math.cos(p0)*Math.sin(p) - Math.sin(p0)*cp*Math.cos(l), z = Math.sin(p0)*Math.sin(p) + Math.cos(p0)*cp*Math.cos(l);
+  return [x, -y, z]; }
+function ppZeichnen(cv, rot, bereist, punkte, sel, klein){ var g = cv.getContext("2d"), W = cv.width, H = cv.height, R = Math.min(W, H)/2 - (klein ? 1 : 4), cx = W/2, cy = H/2, on = {};
+  bereist.forEach(function(k){ on[k] = 1; });
+  g.clearRect(0, 0, W, H);
+  var og = g.createRadialGradient(cx - R*.35, cy - R*.4, R*.1, cx, cy, R); og.addColorStop(0, "#2E5372"); og.addColorStop(1, "#11263A");
+  g.beginPath(); g.arc(cx, cy, R, 0, Math.PI*2); g.fillStyle = og; g.fill();
+  if(WMLAND) WMLAND.features.forEach(function(f){ var gr = f.geometry, P = gr.type==="Polygon" ? [gr.coordinates] : gr.coordinates, hit = on[f.properties.cc];
+    g.beginPath(); var any = false;
+    P.forEach(function(pl){ var ring = pl[0], vis = false, pts = ring.map(function(c){ var q = ppProj(c[0], c[1], rot); if(q[2] > 0) vis = true; return q; }); if(!vis) return; any = true;
+      pts.forEach(function(q, i){ var x = q[0], y = q[1]; if(q[2] < 0){ var m = Math.sqrt(x*x + y*y) || 1; x /= m; y /= m; } g[i ? "lineTo" : "moveTo"](cx + x*R, cy + y*R); }); g.closePath(); });
+    if(!any) return;
+    g.fillStyle = hit ? "#7ED6A1" : "rgba(160,190,215,.22)"; g.fill();
+    if(!klein){ g.strokeStyle = hit ? "rgba(210,255,225,.55)" : "rgba(190,215,235,.16)"; g.lineWidth = 1; g.stroke(); } });
+  var lg = g.createRadialGradient(cx - R*.4, cy - R*.5, R*.05, cx, cy, R*1.02); lg.addColorStop(0, "rgba(255,255,255,.16)"); lg.addColorStop(.55, "rgba(255,255,255,0)"); lg.addColorStop(1, "rgba(0,0,0,.28)");
+  g.beginPath(); g.arc(cx, cy, R, 0, Math.PI*2); g.fillStyle = lg; g.fill();
+  if(!klein){ g.lineWidth = 1.5; g.strokeStyle = "rgba(170,205,230,.35)"; g.stroke(); }
+  punkte.forEach(function(p){ var q = ppProj(p.lo, p.la, rot); if(q[2] <= 0.02) return; var x = cx + q[0]*R, y = cy + q[1]*R, s = p.tid===sel;
+    g.beginPath(); g.arc(x, y, s ? 6 : 3.5, 0, Math.PI*2); g.fillStyle = "#fff"; g.fill();
+    if(s){ g.beginPath(); g.arc(x, y, 13, 0, Math.PI*2); g.strokeStyle = "rgba(255,255,255,.75)"; g.lineWidth = 2; g.stroke(); g.beginPath(); g.arc(x, y, 22, 0, Math.PI*2); g.strokeStyle = "rgba(255,255,255,.3)"; g.stroke(); } }); }
+
+/* ---------- Vollansicht ---------- */
+function ppHTML(L){ var nc = ppCountries(L).length, tage = L.reduce(function(s, r){ return s + r.days; }, 0);
+  return "<div class=\"pp-kopf\"><button type=\"button\" class=\"pp-x\" data-pp=\"zu\" aria-label=\"Schließen\"><svg viewBox=\"0 0 14 14\" aria-hidden=\"true\"><path d=\"M2 2l10 10M12 2L2 12\"/></svg></button><h2>Reisepass</h2><span></span></div>"+
+    "<div class=\"pp-inhalt\"><div class=\"pp-kugel\"><canvas aria-label=\"Weltkugel mit deinen bereisten Ländern. Zum Drehen ziehen.\" role=\"img\"></canvas></div>"+
+    "<div class=\"pp-info\" hidden></div>"+
+    "<div class=\"pp-zahlen\"><span><b>"+nc+"</b><small>"+(nc===1 ? "Land" : "Länder")+"</small></span><span><b>"+L.length+"</b><small>"+(L.length===1 ? "Reise" : "Reisen")+"</small></span><span><b>"+fmtN(tage)+"</b><small>"+(tage===1 ? "Tag" : "Tage")+"</small></span></div>"+
+    "<div class=\"pp-raster\">"+L.map(function(r){ return "<button type=\"button\" class=\"pp-sg\" data-pp=\"sel\" data-v=\""+esc(r.tid)+"\" aria-label=\""+esc(r.n+", "+r.lbl)+"\">"+ppSiegel(r)+"<b>"+esc(r.n)+"</b><small>"+esc(r.lbl)+"</small></button>"; }).join("")+
+      "<button type=\"button\" class=\"pp-sg pp-neu\" data-pp=\"nach\"><span class=\"pps-sg\" aria-hidden=\"true\"><span>"+ic("plus")+"</span></span><b>Nachtragen</b><small>&nbsp;</small></button></div>"+
+    "<button type=\"button\" class=\"pp-welt\" data-pp=\"welt\">"+ic("globe")+"<span>Weltkarte mit allen Orten</span></button></div>"; }
+function ppOpen(){ var L = ppTrips(); if(!L.length) return; PPK.L = L; PPK.sel = "";
+  var el = PPK.el || (PPK.el = document.createElement("div")); el.id = "ppView"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Reisepass");
+  el.innerHTML = ppHTML(L); if(!el.isConnected) document.body.appendChild(el);
+  var r = L[0]; PPK.rot = [-r.lo, -Math.max(-50, Math.min(50, r.la))];
+  fillPhotos(el); el.classList.remove("an"); void el.offsetWidth; el.classList.add("an"); document.body.classList.add("pp-open");
+  ppGross(); if(!WMLAND) wmLandLoad().then(ppMalen).catch(function(){});
+  if(!el.ppWired){ el.ppWired = 1;
+    el.addEventListener("click", function(e){ e.stopPropagation(); var b = e.target.closest("[data-pp]"); if(!b) return; var a = b.getAttribute("data-pp");
+      if(a==="zu") ppClose(); else if(a==="sel") ppWaehlen(b.getAttribute("data-v"));
+      else if(a==="offen"){ var tid = b.getAttribute("data-v"); ppClose(true); var f = document.createElement("button"); f.setAttribute("data-act", "pfopen"); f.setAttribute("data-trip", tid); f.hidden = true; document.body.appendChild(f); f.click(); f.remove(); }
+      else if(a==="welt"){ ppClose(); profTab = "welt"; renderProfile(); }
+      else if(a==="nach"){ ppClose(true); if(typeof rnOpen==="function") rnOpen(); } });
+    el.addEventListener("keydown", function(e){ if(e.key==="Escape") ppClose(); });
+    var cv = el.querySelector("canvas");
+    el.addEventListener("pointerdown", function(e){ if(!e.target.closest(".pp-kugel")) return; PPK.drag = {x:e.clientX, y:e.clientY, r:PPK.rot.slice(), id:e.pointerId}; cancelAnimationFrame(PPK.raf); try { e.target.setPointerCapture(e.pointerId); } catch(x){} });
+    el.addEventListener("pointermove", function(e){ var d = PPK.drag; if(!d || d.id!==e.pointerId) return; var k = 180/Math.max(160, el.querySelector(".pp-kugel").clientWidth);
+      PPK.rot = [d.r[0] + (e.clientX - d.x)*k, Math.max(-70, Math.min(70, d.r[1] + (e.clientY - d.y)*k))]; ppMalen(); });
+    ["pointerup", "pointercancel"].forEach(function(n){ el.addEventListener(n, function(){ PPK.drag = null; }); });
+    // Nach unten wegwischen (wie Foto-Vollbild): oben im Inhalt oder am Kopf ansetzen, folgt dem Finger, ab 110 px oder schnell → zu, sonst zurück
+    var sw = null, inh = function(){ return el.querySelector(".pp-inhalt"); };
+    el.addEventListener("touchstart", function(e){ if(e.touches.length!==1 || e.target.closest(".pp-kugel")) return; var c = inh(); if(c && c.scrollTop > 0 && !e.target.closest(".pp-kopf")) return;
+      sw = {y:e.touches[0].clientY, x:e.touches[0].clientX, t:Date.now(), d:0, on:false}; }, {passive:true});
+    el.addEventListener("touchmove", function(e){ if(!sw) return; var dy = e.touches[0].clientY - sw.y, dx = e.touches[0].clientX - sw.x;
+      if(!sw.on){ if(Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)){ sw = null; return; } if(dy < 8) { if(dy < -8) sw = null; return; } sw.on = true; el.style.transition = "none"; }
+      sw.d = Math.max(0, dy); el.style.transform = "translateY("+sw.d+"px)"; if(e.cancelable) e.preventDefault(); }, {passive:false});
+    el.addEventListener("touchend", function(){ if(!sw) return; var o = sw; sw = null; if(!o.on) return; el.style.transition = ""; el.style.transform = "";
+      if(o.d > 110 || (o.d > 30 && o.d/Math.max(1, Date.now() - o.t) > .5)) ppClose(); });
+    el.addEventListener("touchcancel", function(){ if(sw && sw.on){ el.style.transition = ""; el.style.transform = ""; } sw = null; });
+    addEventListener("resize", function(){ if(document.body.classList.contains("pp-open")) ppGross(); });
+    void cv; }
+  setTimeout(function(){ var x = el.querySelector(".pp-x"); if(x) x.focus({preventScroll:true}); }, 60); }
+function ppGross(){ var el = PPK.el, cv = el && el.querySelector("canvas"); if(!cv) return; var w = cv.parentNode.clientWidth || 300, dpr = Math.min(3, devicePixelRatio || 1);
+  cv.width = Math.round(w*dpr); cv.height = Math.round(w*dpr); cv.style.width = cv.style.height = w+"px"; ppMalen(); }
+function ppMalen(){ var el = PPK.el, cv = el && el.querySelector("canvas"); if(!cv || !PPK.L) return;
+  ppZeichnen(cv, PPK.rot, ppCountries(PPK.L), PPK.L, PPK.sel, false); }
+/* Siegel antippen: Kugel dreht sich in 0,9 s zum Ziel (kürzester Weg), darüber die Reise mit „Reise öffnen“ */
+function ppWaehlen(tid){ var r = (PPK.L||[]).filter(function(x){ return x.tid===tid; })[0], el = PPK.el; if(!r || !el) return;
+  PPK.sel = tid; el.querySelectorAll(".pp-sg").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-v")===tid); b.setAttribute("aria-pressed", b.getAttribute("data-v")===tid ? "true" : "false"); });
+  var inf = el.querySelector(".pp-info"), zr = r.von && r.bis ? shortD(r.von)+"–"+shortD(r.bis) : r.lbl;
+  inf.innerHTML = "<div><b>"+esc(r.n)+(r.c ? " · "+esc(r.c)+" "+wmFlag(r.cc) : "")+"</b><small>"+esc([zr, r.days ? r.days+(r.days===1 ? " Tag" : " Tage") : ""].filter(Boolean).join(" · "))+"</small></div>"+
+    "<button type=\"button\" class=\"pp-auf\" data-pp=\"offen\" data-v=\""+esc(tid)+"\">Reise öffnen</button>"; inf.hidden = false;
+  var a = PPK.rot.slice(), z = [-r.lo, -Math.max(-60, Math.min(60, r.la))], d0 = ((z[0] - a[0]) % 360 + 540) % 360 - 180, t0 = performance.now(), T = matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : 900;
+  cancelAnimationFrame(PPK.raf);
+  (function step(now){ var k = Math.min(1, (now - t0)/T), e = 1 - Math.pow(1 - k, 3); PPK.rot = [a[0] + d0*e, a[1] + (z[1] - a[1])*e]; if(k >= 1) PPK.rot[0] = ((PPK.rot[0] % 360) + 540) % 360 - 180; ppMalen(); if(k < 1) PPK.raf = requestAnimationFrame(step); })(t0);
+  var kg = el.querySelector(".pp-inhalt"); if(kg && kg.scrollTop > 40) kg.scrollTo({top:0, behavior:"smooth"}); }
+function ppClose(sofort){ var el = PPK.el; if(!el || !document.body.classList.contains("pp-open")) return; cancelAnimationFrame(PPK.raf); document.body.classList.remove("pp-open");
+  if(sofort){ el.classList.remove("an"); el.remove(); return; }
+  el.classList.remove("an"); el.classList.add("weg"); setTimeout(function(){ el.classList.remove("weg"); if(!document.body.classList.contains("pp-open")) el.remove(); }, 420);
+  var b = document.querySelector("#profView .pps-row"); if(b) b.focus({preventScroll:true}); }
 /*@@ src/teile/10-karte.js @@*/
 /* ---------- Tage der Reise ---------- */
 var DAYCACHE = null;
@@ -38058,6 +38237,7 @@ document.addEventListener("click", function(e){
     case "shopen": shOpen(S.cur); break;
     case "shclose": shClose(); break;
     case "cvclose": cvClose(); break;
+    case "ppopen": ppOpen(); break;   // Reisepass mit Weltkugel (09q)
     case "pftab": profTab = t.getAttribute("data-v"); renderProfile(); break;
     case "pfview": lsSet("rp-pfview", segFlip(t, pfView(), "tl", "grid")); renderProfile(); break;
     case "wmfull": wmFull(!WMFULL); break;
