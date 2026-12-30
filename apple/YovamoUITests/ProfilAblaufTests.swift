@@ -32,7 +32,10 @@ final class ProfilAblaufTests: XCTestCase {
 
     @MainActor private func tippe(_ titel: String) {
         let z = zeile(titel)
-        XCTAssertTrue(z.waitForExistence(timeout: 4), "Zeile „\(titel)“ fehlt")
+        // Zeile kann unterhalb des sichtbaren Bereichs liegen (Mitteilungen: Ton-Auswahl darüber), dann hinscrollen
+        var n = 0
+        while !(z.waitForExistence(timeout: n == 0 ? 4 : 1) && z.isHittable) && n < 4 { app.swipeUp(); n += 1 }
+        XCTAssertTrue(z.exists, "Zeile „\(titel)“ fehlt")
         z.tap()
     }
 

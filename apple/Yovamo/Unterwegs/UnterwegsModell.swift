@@ -50,6 +50,7 @@ final class UnterwegsModell {
         let laufend = LiveAnzeigen.laufend()
         if an && laedt && r == nil { return }   // Reise noch nicht gelesen: nichts beenden
         guard an, let r, let t = r.tage.first(where: { $0.schluessel == heute }), let s = UnterwegsAnzeige.von(r, tag: heute) else {
+            guard !laufend.isEmpty else { return }   // nichts zu beenden: ActivityKit gar nicht erst anfassen
             await LiveAnzeigen.beenden(laufend.map(\.id))
             // von uns beendet: kommt heute wieder ein Stopp dazu, darf sie neu erscheinen
             if !laufend.isEmpty { UserDefaults.standard.removeObject(forKey: Self.tagSchluessel) }
@@ -121,15 +122,27 @@ nonisolated enum LiveAnzeigen {
     }
 }
 
+/// Eigene unsichtbare Ansicht: Änderungen der beobachteten Reise zeichnen nur sie neu, nicht die ganze App
+/// (als Modifier direkt an Hauptseiten setzte jede Änderung z. B. das Wegscrollen des Suchfelds zurück, SucheAblaufTests)
 private struct UnterwegsHintergrund: ViewModifier {
+    let uid: String
+    let reisen: ReisenModell
+
+    func body(content: Content) -> some View {
+        content.background { UnterwegsBeobachter(uid: uid, reisen: reisen).accessibilityHidden(true) }
+    }
+}
+
+private struct UnterwegsBeobachter: View {
     let uid: String
     let reisen: ReisenModell
     @State private var modell = UnterwegsModell()
     @Environment(\.scenePhase) private var phase
     @AppStorage(UnterwegsModell.anSchluessel) private var an = true
 
-    func body(content: Content) -> some View {
-        content
+    var body: some View {
+        Color.clear
+            .allowsHitTesting(false)
             .task(id: reisen.reisen) {
                 guard !reisen.laedt else { return }
                 modell.waehlen(reisen.reisen, uid: uid)

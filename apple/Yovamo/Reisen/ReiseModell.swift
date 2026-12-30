@@ -49,10 +49,11 @@ final class ReiseModell {
         if id == self.id && beobachter == self.beobachter && !horcher.isEmpty { return }
         stoppen()
         self.id = id
-        self.ich = uid
+        // beobachtete Werte nur bei echter Änderung setzen: jedes Setzen meldet eine Änderung und zeichnet Beobachter neu
+        if self.ich != uid { self.ich = uid }
         self.beobachter = beobachter
         // Ohne Firebase (Vorschau/Oberflächentest) stürzt Firestore.firestore() ab: nichts laden (Fehler 20.12.2026)
-        guard FirebaseStart.an else { laedt = false; return }
+        guard FirebaseStart.an else { if laedt { laedt = false }; return }
         laedt = true
         let ref = Firestore.firestore().collection("trips").document(id)
         horcher.append(ref.addSnapshotListener { [weak self] s, f in
