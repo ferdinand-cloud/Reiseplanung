@@ -21383,6 +21383,12 @@ await test("Gestaltung 31.12.: Einladen-Umschalter gestaltet, Abrechnung nicht a
   for(const [id, n] of [["chIn", "Nachricht"], ["nText", "Notiz zum Ort"], ["grpNewIn", "Neue Gruppe"], ["gsIn", "Suche"]]) ok(css.includes('id=\\"'+id+'\\" aria-label=\\"'+n+'\\"'), "Feld #"+id+" ohne Namen");
   ok(!/Weg konnte nicht berechnet werden"\+\(e/.test(css), "Navigation zeigt wieder die technische Fehlermeldung");
 });
+await test("Fehler nicht verschlucken (31.12.): Einladung ablehnen meldet, wenn es nicht geklappt hat", async () => {
+  await seed();
+  await rp(`(function(){ var tr = tripRef, fb = window.firebase; window.firebase = {firestore:{FieldValue:{arrayRemove:function(x){ return x; }}}}; tripRef = function(){ return {update:function(){ return Promise.reject({code:"permission-denied"}); }}; };
+    INVITES = [{id:"t_x"}]; invDecline("t_x"); tripRef = tr; window.firebase = fb; return true; })()`);
+  await page.waitForFunction(() => /Ablehnen fehlgeschlagen/.test(document.body.innerText), null, {timeout:3000});
+});
 srv.close();
 if(SHARD){ console.log("@@"+JSON.stringify(results)); process.exit(0); }
 report(results);

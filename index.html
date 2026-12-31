@@ -12482,7 +12482,7 @@ function folDecline(uid1){
 // Zurückziehen (eigene Anfrage) oder Freundschaft beenden (beide Dokumente löschen, sonst bliebe eine Anfrage übrig)
 function folUnfollow(uid1){
   var nm = frName(uid1), st0 = frState(uid1), me = acct.user.uid; closeJpMore();
-  if(st0==="requested"){ askConfirm("Anfrage an @"+nm+" zurückziehen?", "", "Zurückziehen", function(){ folRef(me, uid1).delete().then(function(){ toast("Anfrage zurückgezogen", false); frAfter(); }, function(){}); }); return; }
+  if(st0==="requested"){ askConfirm("Anfrage an @"+nm+" zurückziehen?", "", "Zurückziehen", function(){ folRef(me, uid1).delete().then(function(){ toast("Anfrage zurückgezogen", false); frAfter(); }, function(){ toast("Zurückziehen fehlgeschlagen", false); }); }); return; }
   if(st0!=="friend") return;
   askConfirm("Freundschaft mit "+atn(nm)+" beenden?", "Kein Chat, keine Einladungen und keine „Freunde“-Inhalte mehr. Gemeinsame Reisen bleiben. "+atn(nm)+" wird nicht benachrichtigt.", "Beenden", function(){
     var b = fbDb.batch(); b.delete(folRef(me, uid1)); b.delete(folRef(uid1, me));
@@ -13075,7 +13075,7 @@ function invAccept(id){
   if(!(iv && iv.viewer)) akJoinMark(id); // Beitritt als Aktivität festhalten, sobald die Reise da ist
   tripRef(id).update(u).then(function(){ toast("Einladung angenommen", false); if(iv && iv.viewer) setTimeout(function(){ obsAsk(id); }, 1500); if(!(iv && iv.ziel)){ S.cur = id; lsSet(KEY, JSON.stringify(S)); } acctPull(); closeSettings(); if(iv && iv.ziel) setTimeout(function(){ openZiele(S.trips[id] ? id : ""); }, 600); }, function(e){ toast("Annehmen fehlgeschlagen: "+(e && e.message), false); });
 }
-function invDecline(id){ var FV = window.firebase.firestore.FieldValue, iv = INVITES.filter(function(x){ return x.id===id; })[0], u = {invites:FV.arrayRemove(myMail())}; if(iv && iv.viewer) u.viewInvites = FV.arrayRemove(myMail()); tripRef(id).update(u).then(function(){ toast("Einladung abgelehnt", false); }, function(){}); }
+function invDecline(id){ var FV = window.firebase.firestore.FieldValue, iv = INVITES.filter(function(x){ return x.id===id; })[0], u = {invites:FV.arrayRemove(myMail())}; if(iv && iv.viewer) u.viewInvites = FV.arrayRemove(myMail()); tripRef(id).update(u).then(function(){ toast("Einladung abgelehnt", false); }, function(){ toast("Ablehnen fehlgeschlagen", false); }); }
 var invRole = "member";
 function invLocal(mail){ var m = META[S.cur]; if(!m) return; if(m.invites.indexOf(mail)<0) m.invites.push(mail); m.viewInvites = (m.viewInvites||[]).filter(function(x){ return x!==mail; }); if(invRole==="viewer") m.viewInvites.push(mail); }
 function invUpd(mail){ var FV = window.firebase.firestore.FieldValue, u = {invites:FV.arrayUnion(mail)}; u.viewInvites = invRole==="viewer" ? FV.arrayUnion(mail) : FV.arrayRemove(mail); return u; }
@@ -16538,7 +16538,7 @@ function rcPollStop(id){ var m = chMsgById(id); if(!m || !m.poll || !m.poll.ph) 
   if(m.from===(acct.user && acct.user.uid)) m.poll = Object.assign({}, m.poll, {end:true});
   renderAll(); renderChMsgs(false); }
 function chPollEnd(id){ var m = chMsgById(id); if(!m || !m.poll || !chOpen || !fbDb) return; m.poll = Object.assign({}, m.poll, {end:true}); renderChMsgs(false);
-  fbDb.collection("chats").doc(chOpen).collection("msgs").doc(id).update({"poll.end":true}).catch(function(){}); }
+  fbDb.collection("chats").doc(chOpen).collection("msgs").doc(id).update({"poll.end":true}).catch(function(){ toast("Beenden fehlgeschlagen", false); }); }
 /* ---------- Gruppenchats (selbst erstellt, nie automatisch) ----------
    chats/{g…} = {grp:true, name, members, admin (Ersteller), names, at, last, read}. Kennung „g“ + Zufall ohne „_“ (Zweier-Chats: „uidA_uidB“).
    Mitglieder: nur Freunde des Erstellers (beim Erstellen/Hinzufügen), höchstens 32. Hinzufügen/Entfernen: Ersteller; Verlassen: jeder; Name: jedes Mitglied.

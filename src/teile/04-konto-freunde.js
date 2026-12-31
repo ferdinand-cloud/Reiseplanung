@@ -980,7 +980,7 @@ function folDecline(uid1){
 // Zurückziehen (eigene Anfrage) oder Freundschaft beenden (beide Dokumente löschen, sonst bliebe eine Anfrage übrig)
 function folUnfollow(uid1){
   var nm = frName(uid1), st0 = frState(uid1), me = acct.user.uid; closeJpMore();
-  if(st0==="requested"){ askConfirm("Anfrage an @"+nm+" zurückziehen?", "", "Zurückziehen", function(){ folRef(me, uid1).delete().then(function(){ toast("Anfrage zurückgezogen", false); frAfter(); }, function(){}); }); return; }
+  if(st0==="requested"){ askConfirm("Anfrage an @"+nm+" zurückziehen?", "", "Zurückziehen", function(){ folRef(me, uid1).delete().then(function(){ toast("Anfrage zurückgezogen", false); frAfter(); }, function(){ toast("Zurückziehen fehlgeschlagen", false); }); }); return; }
   if(st0!=="friend") return;
   askConfirm("Freundschaft mit "+atn(nm)+" beenden?", "Kein Chat, keine Einladungen und keine „Freunde“-Inhalte mehr. Gemeinsame Reisen bleiben. "+atn(nm)+" wird nicht benachrichtigt.", "Beenden", function(){
     var b = fbDb.batch(); b.delete(folRef(me, uid1)); b.delete(folRef(uid1, me));
