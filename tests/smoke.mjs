@@ -21136,6 +21136,21 @@ await test("Liste per Link teilen: private Orte kommen nie in den Link; Offline-
   ok(css.a===css.b && css.o==="1", "Zweite Zeile des Offline-Hinweises blass: "+JSON.stringify(css)); ok(css.w==="normal", "Knopftext bricht im Wort");
 });
 
+await test("Sicherung laden: vorhandene Reisen nur nach Rückfrage ersetzen, fremde oder gelöschte als neue Reise anlegen (31.12.)", async () => {
+  await seed();
+  const datei = await rp(`JSON.stringify({app:"reiseplan", v:1, at:"2026-12-01T10:00:00Z", data:{cur:"t_test", trips:{t_test:JSON.parse(JSON.stringify(S.trips.t_test))}}})`);
+  const lade = t => page.evaluate(t => window.__rp("window.__imp = importPlan; true") && window.__imp(new File([t], "s.json", {type:"application/json"})), t);
+  await rp(`T().name = "Neuer Name"; save(); true`); await lade(datei);
+  await page.waitForSelector("#cfPop .cf-ok", {state:"visible"});
+  ok(/ersetz/i.test(await page.locator("#cfPop").innerText()) && await rp(`S.trips.t_test.name`)==="Neuer Name", "Ersetzt ohne Rückfrage");
+  await click("#cfPop .cf-ok"); await page.waitForFunction(() => window.__rp(`S.trips.t_test.name`)!=="Neuer Name", null, {timeout:4000});
+  const fremd = JSON.parse(datei); fremd.data.trips = {t_fremd:Object.assign({}, fremd.data.trips.t_test, {id:"t_fremd", name:"Fremde Reise", pubP:{p1:"x"}, photos:{p1:["ph1"]}})}; fremd.data.cur = "t_fremd";
+  await rp(`window.__u0 = acct.user; acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; true`); await lade(JSON.stringify(fremd));
+  await page.waitForFunction(() => window.__rp(`Object.keys(S.trips).some(function(k){ return S.trips[k].name==="Fremde Reise"; })`), null, {timeout:4000});
+  const r = await rp(`(function(){ var k = Object.keys(S.trips).filter(function(x){ return S.trips[x].name==="Fremde Reise"; }), t = S.trips[k[0]]; acct.user = __u0; return [k.length, k[0]!=="t_fremd", t.id===k[0], S.cur===k[0], !t.pubP || !Object.keys(t.pubP).length, !t.photos || !Object.keys(t.photos).length]; })()`);
+  ok(r.every(Boolean) && r[0]===1, "Fremde Reise falsch angelegt: "+JSON.stringify(r));
+});
+
 await test("Lange Wörter brechen um: Tagesplan, Ortskarte und Reiseseite laufen nicht aus der Karte (31.12.)", async () => {
   await seed();
   const w = "Donaudampfschifffahrtsgesellschaftskapitänsmützenabzeichen";

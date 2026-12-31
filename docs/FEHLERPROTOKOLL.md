@@ -6,6 +6,13 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 31.12.2026 · Web: „Sicherung laden“ überschrieb neuere Änderungen aller Mitreisenden; fremde Sicherung legte den Abgleich lahm; „1 Mitglieder“
+
+**Meldung:** Beim Durchtesten gefunden (Sicherung erstellt, zweite Person ändert, Sicherung geladen).
+**Ursache:** `importPlan` setzte jede Reise aus der Datei ohne Rückfrage ein. Der Abgleich hielt den alten Stand für neue eigene Änderungen und spielte ihn allen auf. Gehörte die Kennung einer Reise auf dem Server jemand anderem (Datei von einer anderen Person, neues Konto), lehnten die Regeln das Schreiben dauerhaft ab: „Abgleich fehlgeschlagen“ bei jedem Start.
+**Lösung:** Gibt es die Reise schon und weicht sie ab, fragt die App mit Datum der Datei; Reisen, bei denen man nur zuschaut, bleiben unberührt; unbekannte Reisen bekommen eine neue Kennung, ohne Fotos (stecken nicht in der Datei) und ohne Veröffentlichung. Dieselbe Datei lässt sich zweimal wählen. Einzahl bei Gruppen.
+**Commit/Version:** v1280. **Test:** „Sicherung laden …“.
+
 ## 31.12.2026 · Web: Menü „Suchen bei“ springt beim Schließen der Tastatur
 
 **Meldung:** Gesamtanalyse 31.12. (Teil Tempo), Klicktest „Tastatur überall flüssig“ auf einem Rechner rot.

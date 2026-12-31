@@ -45,7 +45,7 @@ function chiInfoHTML(){ var c = CH.byId[CHI.cid] || {id:CHI.cid, members:[]}, gr
   var trips = chiTrips(c), polls = chiPolls(), open = polls.filter(function(m){ return !m.poll.end; }).length, mu = chMuted(c), bg = chiBg(c);
   // Reisechat (Ferdinand 16.12.2026, Vorschlag A): Kreise Karte · Planer · Suchen · Stumm, Zeitraum im Untertitel, Reiseseite/Heute im Plan
   var rt = c.trip ? rcLocal(c.trip) : "", rtt = rt && S.trips[rt], rnow = rtt && tripStatus(rtt)==="now", nm0 = (c.members||[]).length;
-  var sub = c.trip ? ["Reisechat", rtt ? rangeLabel(rtt.start, rtt.end) : "", nm0===1 ? "1 Mitreisender" : nm0+" Mitreisende"].filter(Boolean).join(" · ") : grp ? nm0+" Mitglieder" : (trips.length ? trips.length+(trips.length===1 ? " gemeinsame Reise" : " gemeinsame Reisen") : frStLbl(frState(u)));
+  var sub = c.trip ? ["Reisechat", rtt ? rangeLabel(rtt.start, rtt.end) : "", nm0===1 ? "1 Mitreisender" : nm0+" Mitreisende"].filter(Boolean).join(" · ") : grp ? nm0+(nm0===1 ? " Mitglied" : " Mitglieder") : (trips.length ? trips.length+(trips.length===1 ? " gemeinsame Reise" : " gemeinsame Reisen") : frStLbl(frState(u)));
   var cir = function(icn, label, act, on){ return "<button type=\"button\" class=\"chi-c"+(on ? " on" : "")+"\" data-act=\""+act+"\"><span>"+ic(icn)+"</span>"+esc(label)+"</button>"; };
   return "<div class=\"chi-bg"+(bg ? "" : " none")+"\""+(bg ? " style=\"--chibg:url('"+imgQ(bg.replace(/'/g, "%27"))+"')\"" : " style=\"--avh:"+chHue(u || CHI.cid)+"\"")+" aria-hidden=\"true\"></div>"+
     "<div class=\"chi-top\"><button type=\"button\" class=\"chi-x\" data-act=\"chiback\" aria-label=\"Zurück zum Chat\">"+ic("back")+"</button></div>"+
@@ -63,7 +63,7 @@ function chiInfoHTML(){ var c = CH.byId[CHI.cid] || {id:CHI.cid, members:[]}, gr
    Admin fügt hinzu/entfernt. Verlässt der Admin die Gruppe, wird das am längsten dabei gewesene Mitglied Admin (chGrpLeave). */
 function chiGrpHTML(c){ var me = chMe(), adm = !c.trip && c.admin===me, ms = (c.members||[]).slice().sort(function(a, b){ return (b===c.admin && !c.trip) - (a===c.admin && !c.trip) || (b===me) - (a===me) || String(chName(a)).localeCompare(chName(b)); });
   return "<div class=\"chi-isl chi-grpn\"><form class=\"ch-grpn\" id=\"chGrpRenF\"><input type=\"text\" id=\"chGrpRen\" class=\"poll-q\" maxlength=\"60\" placeholder=\""+esc(c.trip ? rcTripName(c) : "Name der Gruppe")+"\" value=\""+esc(c.name||"")+"\" aria-label=\"Name der Gruppe\" enterkeyhint=\"done\"><button type=\"button\" class=\"btn g s\" data-act=\"chgrpren\">Speichern</button></form></div>"+
-    "<p class=\"chi-lbl\">"+ms.length+(c.trip ? " Mitreisende" : " Mitglieder")+"</p><div class=\"chi-isl chi-mems\">"+
+    "<p class=\"chi-lbl\">"+ms.length+(c.trip ? " Mitreisende" : ms.length===1 ? " Mitglied" : " Mitglieder")+"</p><div class=\"chi-isl chi-mems\">"+
     (adm && ms.length < CHGMAX ? chiRow("useradd", "Mitglied hinzufügen", null, "chgrpadd", "", "add") : "")+
     ms.map(function(u){ return "<div class=\"chi-row chi-mem\""+(u===me ? "" : pfoA(u))+">"+chAv(u, "chi-ri chi-mav")+"<span class=\"chi-rt\">"+esc(u===me ? "Du" : chName(u))+(u===c.admin && !c.trip ? "<small>Admin</small>" : "")+"</span>"+
       (adm && u!==me ? "<button type=\"button\" class=\"ch-grprm\" data-act=\"chgrprm\" data-uid=\""+esc(u)+"\" aria-label=\""+esc(chName(u))+" entfernen\">"+ic("close")+"</button>" : "")+"</div>"; }).join("")+"</div>"+
