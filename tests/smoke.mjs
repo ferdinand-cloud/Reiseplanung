@@ -5623,6 +5623,27 @@ await test("Gleichzeitig bearbeitet: Änderungen zweier Personen am selben Ort, 
   ok(r.gleich, "Ergebnis hängt davon ab, wer zuerst abgleicht: "+JSON.stringify(r));
 });
 
+await test("Fotos anderer laden von selbst, offener Ort zeigt Änderungen anderer, @-Liste wartet auf Namen (31.12.)", async () => {
+  await seed();
+  const r = await rp(`(function(){ var id = uid("ph"), da = false, keep = {fb:fbDb, u:acct.user, c:phCol, w:PHSPW, k:KNOWN[S.cur], m:META[S.cur]};
+    var px = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+    acct.user = {uid:"u_me", email:"me@example.com"}; KNOWN[S.cur] = 1; META[S.cur] = {owner:"u_me", members:["u_me","u_neu"], viewers:[], invites:[], viewInvites:[], admins:[], memberEmails:{}};
+    var prof = null; var leer = new Proxy({}, {get:function(o, k){ return k==="then" ? undefined : k==="onSnapshot" ? function(){ return function(){}; } : /^(get|set|update|delete|commit)$/.test(k) ? function(){ return new Promise(function(){}); } : function(){ return leer; }; }});
+    fbDb = {batch:function(){ return leer; }, runTransaction:function(){ return new Promise(function(){}); }, collection:function(n){ return n!=="profiles" ? leer : {where:function(){ return leer; }, doc:function(u){ return u!=="u_neu" ? leer : {get:function(){ return new Promise(function(res){ prof = function(){ res({exists:true, data:function(){ return {name:"neuling"}; }}); }; }); }}; }}; }};
+    phCol = function(){ return {doc:function(){ return {get:function(){ return Promise.resolve({exists:da, data:function(){ return da ? {data:px} : null; }}); }}; }}; };
+    PHSPW = [0.3, 0.3, 0.3, 0.3];
+    openJPop("p1", cur); var out = {vor:document.querySelectorAll("#jPop img[data-ph]").length};
+    T().photos = T().photos || {}; T().photos.p1 = [id]; jpFremd();
+    var q = function(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }, im = function(){ return document.querySelector('#jPop img[data-ph="'+id+'"]'); };
+    var bis = function(f){ var n = 0; return new Promise(function(r){ (function w(){ if(f() || ++n > 80) return r(); setTimeout(w, 50); })(); }); };
+    return bis(function(){ return !$("jpPhErr").hidden; }).then(function(){ out.da = !!im(); out.hin = $("jpPhErr").hidden ? "" : $("jpPhErr").textContent; da = true; return bis(function(){ return im() && im().getAttribute("src"); }); }).then(function(){ out.src = im() && im().getAttribute("src")===px; out.weg = $("jpPhErr").hidden;
+      var inp = document.createElement("input"), fo = document.createElement("form"); inp.type = "text"; inp.id = "phcIn"; fo.appendChild(inp); document.body.appendChild(fo); inp.value = "@neu"; inp.focus(); mnUpdate(inp); out.l1 = fo.querySelector(".mnlist").textContent; prof && prof(); return q(100).then(function(){ out.l2 = fo.querySelector(".mnlist").textContent; fo.remove(); }); })
+      .then(function(){ closeJPop(); fbDb = keep.fb; acct.user = keep.u; phCol = keep.c; PHSPW = keep.w; if(!keep.k) delete KNOWN[S.cur]; if(keep.m) META[S.cur] = keep.m; else delete META[S.cur]; delete INVN.u_neu; delete T().photos.p1; delete PHC[id]; return out; }); })()`);
+  ok(r.vor===0 && r.da, "Neues Foto erscheint nicht im offenen Ort: "+JSON.stringify(r));
+  ok(/gerade hochgeladen/.test(r.hin) && r.src && r.weg, "Foto lädt nicht von selbst nach: "+JSON.stringify(r));
+  ok(/geladen/.test(r.l1) && /@neuling/.test(r.l2), "@-Liste: "+JSON.stringify(r));
+});
+
 await test("Beobachter-Hinweis liegt neben dem ×, Reisepass zählt alle Länder einer Rundreise, Anfangsbuchstabe ohne @ (31.12.)", async () => {
   await seed();
   await rp(`META.t_test = {owner:"u_o", members:["u_o","u_me"], memberEmails:{}, invites:[], viewers:["u_me"], viewInvites:[]}; tab = "day"; dirty(); renderAll(); setSheet("full")`); await page.waitForTimeout(700);

@@ -6,6 +6,13 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 31.12.2026 · Web: neue Fotos anderer als kaputtes Bild, offener Ort zeigt Änderungen anderer nicht, @-Liste „Niemand mit diesem Namen“
+
+**Meldung:** Beim Durchtesten mit zwei Personen und Beobachter gefunden.
+**Ursache:** 1. Die Reise nennt ein neues Foto sofort, die Datei folgt erst nach dem Hochladen und nach dem Bereich „Text zu den Fotos“. Wer in dieser Zeit hinsah, bekam ein gestreiftes Bild mit „liegt nur auf dem Gerät“ und musste „Erneut laden“ antippen; auch das Titelbild in der Kopfzeile blieb leer. 2. `acctApply` zeichnete nach einem neuen Stand alles neu, nur den offenen Bereich des Orts nicht. 3. `personName` lädt Namen beim ersten Bedarf nach; war die @-Liste schon offen, blieb sie auf dem leeren Stand.
+**Lösung:** 1. `phSpaeter`: Fotos von heute sieht die App nach 5 s bis 1 min selbst noch einmal nach (höchstens achtmal), der Hinweis heißt solange „wird gerade hochgeladen“. 2. `jpFremd` zeichnet den offenen Ort neu, wartet aber, solange jemand tippt oder ein Menü offen ist; angefangener Kommentar bleibt. 3. Liste zeigt „Namen werden geladen …“ und füllt sich, sobald der Name da ist.
+**Commit/Version:** v1267. **Test:** „Fotos anderer laden von selbst …“.
+
 ## 31.12.2026 · Beobachter-Hinweis unter Griff und ×, Reisepass zählt zu wenige Länder, „@“ als Anfangsbuchstabe
 
 **Meldung:** Beim Durchtesten gefunden.
