@@ -71,9 +71,9 @@ Prüfstand: die echte App mit nachgebautem Server (Firebase-Emulatoren) und den 
 | F32 | Offenes Profil zog nach der angenommenen Anfrage nicht nach | Profil anderer | v1281 · be5badd2 |
 | F33 | „Angefragt“ unten abgeschnitten | Profil anderer | v1281 · be5badd2 |
 | F34 | Beobachter mit nur einer Reise konnten sie nicht verlassen | Reise verlassen | v1282 · 451c6296 |
-| F35 | Fügten zwei Personen gleichzeitig am selben Ort Fotos hinzu, blieb nur ein Teil davon (Teil 2, V12) | Fotos | v1283 |
-| F36 | Eigene wartende Änderung an einem Ort ging verloren, wenn jemand ihn gerade privat stellte oder den Haken entfernte | Abgleich | v1283 |
-| F37 | Foto landete in der falschen Reise, wenn man während des Hinzufügens die Reise wechselte | Fotos | v1283 |
+| F35 | Fügten zwei Personen gleichzeitig am selben Ort Fotos hinzu, blieb nur ein Teil davon (Teil 2, V12) | Fotos | v1283 · ccc55efb |
+| F36 | Eigene wartende Änderung an einem Ort ging verloren, wenn jemand ihn gerade privat stellte oder den Haken entfernte | Abgleich | v1283 · ccc55efb |
+| F37 | Foto landete in der falschen Reise, wenn man während des Hinzufügens die Reise wechselte | Fotos | v1283 · ccc55efb |
 
 Ursache, Lösung und Test stehen je Eintrag in `docs/FEHLERPROTOKOLL.md`. **Zu F21:** Ältere Reisen werden nachgeholt, sobald ein Gerät, das sie noch vollständig hat, die App öffnet.
 
