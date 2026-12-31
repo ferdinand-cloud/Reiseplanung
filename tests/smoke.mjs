@@ -12118,7 +12118,7 @@ await test("Messenger-Prüfung (25.12.2026): Doppeltipp auf Ort/Foto im Plus sch
   await page.waitForTimeout(700);
   const tipp = `(function(){ var b = document.createElement("button"); b.setAttribute("data-cp", "sendpl"); b.setAttribute("data-trip", "t_test"); b.setAttribute("data-pid", "p1"); $("cpBody").appendChild(b); b.click(); b.click(); return true; })()`;
   await rp(`cxOpen(); true`); await page.waitForTimeout(150);
-  await rp(tipp); await page.waitForTimeout(500);
+  await rp(tipp); await page.waitForFunction(() => window.__sent.length > 0, null, {timeout:8000}); await page.waitForTimeout(400); // erst auf das Senden warten (Last), dann auf ein mögliches zweites
   ok(await rp(`window.__sent.join()`)==="c1", "Doppeltipp schickt den Ort mehrfach: "+await rp(`window.__sent.join()`));
   // Chat gewechselt, während das Vorschaubild noch lädt: nicht in den anderen Chat schicken
   await rp(`window.__sent = []; cxOpen(); true`); await page.waitForTimeout(150);
