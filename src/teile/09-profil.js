@@ -407,6 +407,18 @@ function dlAllData(){
     (typeof CH!=="undefined" ? CH.list : []).forEach(function(c){
       jobs.push(fbDb.collection("chats").doc(c.id).collection("msgs").orderBy("at").get().then(function(qs){
         out.chats.push({id:c.id, name:c.grp ? chGrpName(c) : atn(chName(chOther(c))), gruppe:!!c.grp, nachrichten:qs.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); })}); }, function(){ miss.push("Chat"); })); });
+    // Rest, der zu dir gehört (31.12.2026, Auskunft und Mitnahme nach DSGVO Art. 15/20): gleiche Schlüssel wie in der iPhone-App (DatenExport.swift)
+    out.kommentare = {}; out.ausgaben = {}; out.weitere = {};
+    var alle = function(q, was, fn){ jobs.push(q.get().then(function(qs){ if(qs.docs.length) fn(qs.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); })); }, function(){ miss.push(was); })); };
+    Object.keys(S.trips||{}).forEach(function(id){ var ref = tripRef(id), vw = isViewerOf(id); if(!META[gidFor(id)] && !META[id]) return;
+      (vw ? ["comments"] : ["comments", "pcomments"]).forEach(function(c){ alle(ref.collection(c).where("by", "==", me), "Kommentare „"+tripName(id)+"“", function(l){ out.kommentare[id] = (out.kommentare[id] || []).concat(l); }); });
+      if(!vw) alle(ref.collection("kosten").where("cr", "==", me), "Ausgaben „"+tripName(id)+"“", function(l){ out.ausgaben[id] = l; }); });
+    var W = out.weitere, sub = function(p, n, was){ alle(fbDb.collection(p[0]).doc(me).collection(p[1]), was, function(l){ W[n] = l; }); }, eins = function(c, n, was){ jobs.push(fbDb.collection(c).doc(me).get().then(function(d){ if(d.exists) W[n] = d.data(); }, function(){ miss.push(was); })); };
+    sub(["recs", "items"], "empfehlungen", "Empfehlungen"); sub(["stories", "items"], "stories", "Stories"); sub(["users", "hls"], "highlights", "Highlights"); sub(["users", "fgroups"], "freundesgruppen", "Freundesgruppen");
+    sub(["users", "plans"], "ankuendigungen", "Ankündigungen"); sub(["planTips", "items"], "tipps", "Tipps"); sub(["tagIn", "items"], "fotosMitMir", "Fotos mit mir"); sub(["chcfg", "c"], "chatEinstellungen", "Chat-Einstellungen");
+    alle(pubCol().where("by", "==", me), "Öffentliche Orte", function(l){ W.oeffentlich = l; }); alle(fbDb.collection("blocks").where("by", "==", me), "Blockierte", function(l){ W.blockiert = l; });
+    ["from", "to"].forEach(function(k){ alle(fbDb.collection("follows").where(k, "==", me), "Freundschaften", function(l){ W[k==="from" ? "folgeIch" : "folgenMir"] = l; }); });
+    eins("abos", "abos", "Abos"); eins("flcfg", "standortFreunde", "Standort-Einstellungen"); eins("push", "mitteilungsEinstellungen", "Mitteilungs-Einstellungen");
   }
   Promise.all(jobs).then(function(){
     if(miss.length) out.fehlt = miss;

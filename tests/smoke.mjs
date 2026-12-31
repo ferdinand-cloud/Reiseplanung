@@ -15221,6 +15221,23 @@ await test("Einstellungen › App und Karte › Karte: 3D beim Hineinzoomen, Nav
   await rp(`lsSet("rp-3dv", "1"); v3d = true; lsSet("rp-nav-3d", "1"); nav3d = true; lsSet("rp-nav-rot", "0"); navRotOn = false; closeSettings(); true`);
 });
 
+await test("Reise zu groß (D1): ab 700 KB einmal Hinweis, ab 950 KB nicht hochladen, klare Meldung, Reise bleibt auf dem Gerät", async () => {
+  await seed();
+  const r = JSON.parse(await rp(`(function(){
+    clearTimeout(pushT); clearTimeout(acctRetryT); acctRetryN = 0; TRGSAG = {};
+    var oT = tripRef, oDb = fbDb, sss = shareSync, oPO = privOf, oTo = toast, meld = [], gesetzt = 0; privOf = function(){ return false; }; toast = function(m, u, s){ meld.push(m+"|"+(s||"")); };
+    var any = function(){ var P = new Proxy(function(){ return P; }, {get:function(o, k){ return k==="then" ? undefined : /^(get|set|update|delete|add)$/.test(k) ? function(){ return Promise.resolve({exists:false, size:0, docs:[], data:function(){ return {}; }}); } : k==="onSnapshot" ? function(){ return function(){}; } : P; }}); return P; };
+    tripRef = function(id){ return {id:id, collection:function(){ return any(); }}; }; shareSync = function(){};
+    fbDb = {collection:function(){ return any(); }, runTransaction:function(fn){ return fn({get:function(){ return Promise.resolve({exists:false}); }, set:function(){ gesetzt++; }}); }};
+    var warte = function(){ return new Promise(function(ok){ (function w(){ pushing ? setTimeout(w, 10) : ok(); })(); }); }, notes0 = S.trips.t_test.notes;
+    var lauf = function(kb){ S.trips.t_test.notes = {x:"ü".repeat(kb*500)}; Object.keys(pend).forEach(function(k){ delete pend[k]; }); pend.t_test = 1; gesetzt = 0; meld = []; acctPush(); return warte().then(function(){ clearTimeout(acctRetryT); clearTimeout(pushT); return {set:gesetzt, m:meld.slice(), pend:!!pend.t_test, st:acct.state, msg:acct.msg, da:S.trips.t_test.notes.x.length}; }); };
+    var o = {}; return lauf(100).then(function(x){ o.klein = x; return lauf(800); }).then(function(x){ o.warn = x; return lauf(810); }).then(function(x){ o.warn2 = x; return lauf(1000); }).then(function(x){ o.zu = x; return lauf(1001); }).then(function(x){ o.zu2 = x; return lauf(100); }).then(function(x){ o.ok = x;
+      S.trips.t_test.notes = notes0; TRGSAG = {}; acctRetryN = 0; tripRef = oT; fbDb = oDb; shareSync = sss; privOf = oPO; toast = oTo; delete pend.t_test; setAcct("ok", ""); return JSON.stringify(o); });
+  })()`));
+  ok(r.klein.set===1 && !r.klein.m.length && r.ok.set===1 && !r.ok.pend, "kleine Reise betroffen: "+JSON.stringify([r.klein, r.ok]));
+  ok(r.warn.set===1 && r.warn.m.length===1 && /sehr groß/.test(r.warn.m[0]) && r.warn2.set===1 && !r.warn2.m.length, "Hinweis fehlt oder kommt mehrfach: "+JSON.stringify([r.warn, r.warn2]));
+  ok(r.zu.set===0 && r.zu.pend && r.zu.st==="error" && /zu groß/.test(r.zu.msg) && r.zu.m.length===1 && r.zu.da===500000 && r.zu2.set===0 && !r.zu2.m.length, "zu große Reise: "+JSON.stringify([r.zu, r.zu2]));
+});
 await test("Einstellungen › Daten: Alle Daten herunterladen als eine Datei (Reisen, Fotos, Chats, ohne Schlüssel)", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; lsSet("rp-tlkey", "GEHEIM123"); ACCDL = "";
@@ -15228,14 +15245,19 @@ await test("Einstellungen › Daten: Alle Daten herunterladen als eine Datei (Re
   ok(!(await rp(`[].some.call(document.querySelectorAll("#acctPop .ag-soon"), function(e){ return /Alle Daten/.test(e.textContent); })`)), "Noch grau");
   const dl = page.waitForEvent("download", {timeout:8000});
   await rp(`var db0 = fbDb, qs = function(docs){ return Promise.resolve({size:docs.length, docs:docs.map(function(d){ return {id:d.id, data:function(){ return d; }}; })}); };
-    fbDb = {collection:function(n){ return {doc:function(id){ return {collection:function(sub){ var q = {where:function(){ return q; }, orderBy:function(){ return q; },
-      get:function(){ return sub==="msgs" ? qs([{id:"m1", from:"u_x", t:"Hallo Test", at:1}]) : qs([{id:"p1", by:"u_me", th:"data:x"}]); }}; return q; }}; }}; }};
-    document.querySelector('#acctPop [data-act=dlall]').click(); fbDb = db0; true`);
+    var meta0 = META; META = {}; Object.keys(S.trips).forEach(function(k){ META[k] = {members:["u_me"], viewers:[]}; });
+    var frage = function(n){ return {where:function(f, op, v){ return frage(n+"?"+f+"="+v); }, orderBy:function(){ return frage(n); }, get:function(){ return n.indexOf("abos/")===0 ? Promise.reject(new Error("zu")) : n.indexOf("/msgs") > 0 ? qs([{id:"m1", from:"u_x", t:"Hallo Test", at:1}]) : qs([{id:"p1", by:"u_me", th:"data:x", q:n}]); }}; };
+    fbDb = {collection:function(n){ var c = frage(n); c.doc = function(id){ return {get:function(){ return n==="abos" ? Promise.reject(new Error("zu")) : Promise.resolve({exists:true, data:function(){ return {q:n+"/"+id}; }}); }, collection:function(sub){ return frage(n+"/"+id+"/"+sub); }}; }; return c; }};
+    document.querySelector('#acctPop [data-act=dlall]').click(); fbDb = db0; META = meta0; true`);
   const d = await dl; const path = await d.path(); const fs = await import("fs"); const j = JSON.parse(fs.readFileSync(path, "utf8"));
   ok(/yovamo-alle-daten-/.test(d.suggestedFilename()), "Dateiname: "+d.suggestedFilename());
   ok(j.reisen && j.reisen.trips && Object.keys(j.reisen.trips).length > 0, "Reisen fehlen");
   ok(j.chats.length===1 && j.chats[0].nachrichten[0].t==="Hallo Test" && /Mia Muster/.test(j.chats[0].name), "Chat fehlt: "+JSON.stringify(j.chats));
   ok(Object.keys(j.fotos).length > 0, "Fotos fehlen");
+  const t0 = Object.keys(j.kommentare)[0], w = j.weitere;
+  ok(t0 && j.kommentare[t0].map(x => x.q.split("/")[2]).sort().join()==="comments?by=u_me,pcomments?by=u_me" && /kosten\?cr=u_me/.test(j.ausgaben[t0][0].q), "Eigene Kommentare oder Ausgaben fehlen: "+JSON.stringify([j.kommentare, j.ausgaben]).slice(0, 400));
+  ok(["empfehlungen", "stories", "highlights", "freundesgruppen", "ankuendigungen", "tipps", "fotosMitMir", "chatEinstellungen", "oeffentlich", "blockiert", "folgeIch", "folgenMir", "standortFreunde", "mitteilungsEinstellungen"].every(k => w[k]), "Teile fehlen: "+Object.keys(w));
+  ok(w.oeffentlich[0].q==="pub?by=u_me" && w.blockiert[0].q==="blocks?by=u_me" && j.fehlt.join()==="Abos", "Fremdes in der Datei oder Fehlendes nicht genannt: "+JSON.stringify([w.oeffentlich, w.blockiert, j.fehlt]));
   ok(!JSON.stringify(j).includes("GEHEIM123"), "Schlüssel in der Datei");
   await page.waitForTimeout(300);
   ok(/Heruntergeladen/.test(await rp(`document.querySelector("#acctPop > .ag-pg").textContent`)), "Kein Hinweis nach dem Herunterladen");
