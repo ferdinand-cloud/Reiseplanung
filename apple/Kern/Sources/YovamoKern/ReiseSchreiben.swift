@@ -9,8 +9,14 @@ public enum ReiseAbgleich {
     public static let jeEintrag: Set<String> = [
         "hfree", "hsIn", "dg", "places", "done", "times", "journal", "order", "legMode", "legAlt", "legOpt", "legLine", "via",
         "rating", "rateU", "overU", "notes", "photos", "groups", "privP", "privN", "privPh", "privTo", "capt", "tickets",
-        "stayB", "stayU", "flB", "akt"
+        "stayB", "stayU", "flB", "akt",
+        "pubP", "pubA", "pubCm", "overrated", "obsV"   // `MAPX`
     ]
+    /// Einträge, die Feld für Feld zusammengeführt werden (`FELDK`, wie Web v1260): eine Person ändert die Adresse,
+    /// die andere gleichzeitig die Art desselben Orts – beides bleibt
+    static let jeFeld: Set<String> = ["places", "journal", "dg", "rateU", "overU", "stayB", "flB"]
+    /// Listen mit Kennung (`LISTK`): zwei gleichzeitig angelegte Unterkünfte oder Flüge bleiben beide
+    static let listen: Set<String> = ["hotels", "flights", "lists"]
 
     /// Fehlend und `null` gelten als gleich (wie `jeq` mit JSON.stringify)
     static func gleich(_ a: JSONWert?, _ b: JSONWert?) -> Bool { (a ?? .null) == (b ?? .null) }
@@ -32,17 +38,66 @@ public enum ReiseAbgleich {
                     else if gleich(rv, bv) { v = lv }
                     else if gleich(lv, rv) { v = lv }
                     else if k == "order" { v = .liste(reihenfolge(bv, lv, rv, lokalVorrang: lokalVorrang)) }
+                    // zwei fügen gleichzeitig Fotos am selben Ort hinzu: beide bleiben, Gelöschtes bleibt weg
+                    else if k == "photos", lv?.liste != nil, rv?.liste != nil { v = .liste(reihenfolge(bv, lv, rv, lokalVorrang: lokalVorrang)) }
+                    else if jeFeld.contains(k), let lv, let rv { v = felder(bv, lv, rv, lokalVorrang: lokalVorrang) }
                     else { v = lokalVorrang ? lv : rv }
                     if let v { m[x] = v }
                 }
                 out[k] = .objekt(m)
             } else {
-                let v = gleich(l, b) ? r : gleich(r, b) ? l : (lokalVorrang ? l : r)
+                let v: JSONWert?
+                if gleich(l, b) { v = r }
+                else if gleich(r, b) { v = l }
+                else if listen.contains(k), let m = liste(b, l, r, lokalVorrang: lokalVorrang) { v = m }
+                else if k == "pubItem", let lo = l?.objekt, let ro = r?.objekt {
+                    // {n: {Ort: 1}, ph: {Foto: 1}}: je Art Feld für Feld (`pubItemM`)
+                    var m: [String: JSONWert] = [:]
+                    for x in Set(lo.keys).union(ro.keys) {
+                        m[x] = felder(b?.objekt?[x], lo[x] ?? .objekt([:]), ro[x] ?? .objekt([:]), lokalVorrang: lokalVorrang)
+                    }
+                    v = .objekt(m)
+                }
+                else { v = lokalVorrang ? l : r }
                 if let v { out[k] = v }
             }
         }
         out["updatedAt"] = .zahl(max(L["updatedAt"]?.zahl ?? 0, R["updatedAt"]?.zahl ?? 0))
         return .objekt(out)
+    }
+
+    /// Zwei Fassungen desselben Eintrags Feld für Feld (`mergeFeld`); am selben Feld gewinnt der jüngere Stand
+    static func felder(_ b: JSONWert?, _ l: JSONWert, _ r: JSONWert, lokalVorrang: Bool) -> JSONWert {
+        guard let lo = l.objekt, let ro = r.objekt else { return lokalVorrang ? l : r }
+        let bo = b?.objekt ?? [:]
+        var m: [String: JSONWert] = [:]
+        for x in Set(bo.keys).union(lo.keys).union(ro.keys) {
+            let v = gleich(lo[x], bo[x]) ? ro[x] : gleich(ro[x], bo[x]) ? lo[x] : (lokalVorrang ? lo[x] : ro[x])
+            if let v { m[x] = v }
+        }
+        return .objekt(m)
+    }
+
+    /// Listen aus Einträgen mit `id` je Kennung (`mergeListe`); nil = so nicht zusammenführbar (fehlende oder doppelte Kennung)
+    static func liste(_ b: JSONWert?, _ l: JSONWert?, _ r: JSONWert?, lokalVorrang: Bool) -> JSONWert? {
+        func je(_ w: JSONWert?) -> (ids: [String], nach: [String: JSONWert])? {
+            guard let a = w?.liste else { return nil }
+            var ids: [String] = [], nach: [String: JSONWert] = [:]
+            for x in a {
+                guard x.objekt != nil, let id = x["id"]?.text, !id.isEmpty, nach[id] == nil else { return nil }
+                ids.append(id); nach[id] = x
+            }
+            return (ids, nach)
+        }
+        guard let B = je(b ?? .liste([])), let L = je(l), let R = je(r) else { return nil }
+        let vorn = lokalVorrang ? L : R, hinten = lokalVorrang ? R : L
+        return .liste((vorn.ids + hinten.ids.filter { vorn.nach[$0] == nil }).compactMap { id in
+            let bv = B.nach[id], lv = L.nach[id], rv = R.nach[id]
+            if gleich(lv, bv) { return rv }
+            if gleich(rv, bv) { return lv }
+            if let lv, let rv { return felder(bv, lv, rv, lokalVorrang: lokalVorrang) }
+            return lokalVorrang ? lv : rv
+        })
     }
 
     /// Reihenfolge eines Tages (`mergeOrder`): Gewinner-Liste, dort Neues anhängen, dort Entferntes weglassen

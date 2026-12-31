@@ -41,6 +41,7 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 29. **Feedback: „Danke!“ war nie zu sehen** (das Leeren des Felds löschte die Meldung). **Freundesgruppe: zweiter Tipp auf „Fertig“ legte sie doppelt an; vor dem Laden der Freunde geöffnet, speicherte „Fertig“ sie leer.** Lösung: feste Kennung, Sperre, Mitglieder erst filtern, wenn die Freunde da sind.
 30. **Profil einer anderen Person aus Chat oder Entdecken: Tipp auf eine gemeinsame Reise ohne Wirkung.** Ursache: kein Ziel für `ReiseKopf` in diesen Stapeln. Lösung: eigenes Ziel in `profilZiele`. Ebenso im Chat, der über den Hinweis oben geöffnet wurde: Kontaktkarte und Mitglieder ohne Wirkung, „Chat löschen“ ließ die Seite offen. Test `gemeinsameReiseHatEinZiel`.
 31. **Reise-Einstellungen zeigten E-Mail-Adressen statt Benutzernamen; Hinweise „Ändern geht vorerst in der Web-App“ waren überholt.** Lösung: Name, sonst E-Mail (wie Web); „Ändern geht nur für Mitreisende“.
+32. **iPhone: Bearbeiten zwei Personen gleichzeitig denselben Ort, Tag oder die Unterkünfte, ging eine Änderung verloren.** Ursache wie im Web (Eintrag darunter, v1260): Der Abgleich verglich nur ganze Einträge. Lösung: `ReiseAbgleich.felder`/`liste` wie `mergeFeld`/`mergeListe`. Dazu Fotos: Fügten zwei gleichzeitig Fotos am selben Ort hinzu, verschwanden die der einen aus der Reise (im Web noch offen). Tests Kern `gleichzeitigBearbeitetBleibtBeides`, `fotosBeiderPersonenBleiben`.
 
 ## 31.12.2026 · Zwei Personen bearbeiten gleichzeitig denselben Ort oder Tag: eine Änderung ging verloren
 

@@ -36,6 +36,29 @@ struct ReiseSchreibenTests {
         #expect(ReiseAbgleich.dreiwege(basis: b, lokal: l, fern: r)["times"]?["p"]?.text == "12:00")
     }
 
+    /// Wie der Web-Test „Gleichzeitig bearbeitet …“ (v1260): zwei Personen am selben Ort, Tag und an den Unterkünften
+    @Test func gleichzeitigBearbeitetBleibtBeides() throws {
+        let b = try Self.j(#"{"places":{"p1":{"n":"Katz","c":"essen"},"p2":{"n":"alt"},"p7":{"n":"weg"}},"journal":{"d":{"text":"Basis"}},"hotels":[{"id":"h","n":"Hotel"}],"pubItem":{"n":{"p1":1},"ph":{}}}"#)
+        let l = try Self.j(#"{"places":{"p1":{"n":"Katz","c":"essen","addr":"Neu"},"p2":{"n":"links"}},"journal":{"d":{"text":"Basis","hl":"p1"}},"hotels":[{"id":"h","n":"Hotel"},{"id":"hA","n":"A"}],"pubP":{"p4":1},"pubItem":{"n":{"p1":1,"p2":1},"ph":{}},"updatedAt":2}"#)
+        let r = try Self.j(#"{"places":{"p1":{"n":"Katz's","c":"cafe"},"p2":{"n":"rechts"},"p7":{"n":"weg"}},"journal":{"d":{"text":"Text von B"}},"hotels":[{"id":"h","n":"Hotel Neu"},{"id":"hB","n":"B"}],"pubP":{"p5":1},"pubItem":{"n":{},"ph":{"ph_a":1}},"updatedAt":1}"#)
+        for m in [ReiseAbgleich.dreiwege(basis: b, lokal: l, fern: r), ReiseAbgleich.dreiwege(basis: b, lokal: r, fern: l)] {
+            #expect(m["places"]?["p1"] == (try Self.j(#"{"n":"Katz's","c":"cafe","addr":"Neu"}"#)))
+            #expect(m["places"]?["p2"]?["n"]?.text == "links")       // echter Konflikt: der jüngere Stand gewinnt
+            #expect(m["places"]?["p7"] == nil)
+            #expect(m["journal"]?["d"] == (try Self.j(#"{"text":"Text von B","hl":"p1"}"#)))
+            #expect(Set((m["hotels"]?.liste ?? []).compactMap { $0["n"]?.text }) == ["Hotel Neu", "A", "B"])
+            #expect(Set((m["pubP"]?.objekt ?? [:]).keys) == ["p4", "p5"])
+            #expect(m["pubItem"] == (try Self.j(#"{"n":{"p2":1},"ph":{"ph_a":1}}"#)))
+        }
+    }
+
+    @Test func fotosBeiderPersonenBleiben() throws {
+        let b = try Self.j(#"{"photos":{"p":["a","b"]},"updatedAt":1}"#)
+        let l = try Self.j(#"{"photos":{"p":["a","b","l"]},"updatedAt":3}"#)
+        let r = try Self.j(#"{"photos":{"p":["b","r"]},"updatedAt":2}"#)     // a gelöscht, r neu
+        #expect(ReiseAbgleich.dreiwege(basis: b, lokal: l, fern: r)["photos"]?["p"]?.textListe == ["b", "l", "r"])
+    }
+
     @Test func zeitstempelImmerNeuer() {
         #expect(ReiseAbgleich.zeitstempel(jetzt: 1000.7, reise: 2000, privat: 1500) == 2001)
         #expect(ReiseAbgleich.zeitstempel(jetzt: 5000, reise: 2000, privat: 1500) == 5000)
