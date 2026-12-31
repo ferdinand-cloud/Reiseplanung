@@ -113,6 +113,10 @@ final class AbrechnungModell {
     func speichern(_ e: Abrechnung.Eintrag, neu: Bool, neueBelege: [Data], entfernteBelege: [String]) async -> Bool {
         guard let s = sammlung else { lokal(e); return true }
         var e = e
+        if !neueBelege.isEmpty, !Netz.shared.online {
+            meldung = "Belegfotos brauchen Internet. Speichere die Ausgabe ohne Foto oder versuch es später."
+            return false
+        }
         do {
             for (i, jpeg) in neueBelege.enumerated() where e.belege.count < 5 {
                 let n = "\(e.id)_\(String(Abrechnung.jetztMs(), radix: 36))\(i)"
@@ -122,8 +126,9 @@ final class AbrechnungModell {
                 _ = try await Storage.storage().reference(withPath: "trips/\(reise)/belege/\(n)").putDataAsync(jpeg, metadata: m)
                 e.belege.append(n)
             }
-            try await s.document(e.id).setData(e.felder(ich: ich, geaendert: neu ? nil : Abrechnung.jetztMs()))
-            for f in entfernteBelege { try? await Storage.storage().reference(withPath: "trips/\(reise)/belege/\(f)").delete() }
+            let felder = e.felder(ich: ich, geaendert: neu ? nil : Abrechnung.jetztMs()), ref = s.document(e.id)
+            guard await weiter("Nicht gespeichert", { ref.setData(felder, completion: $0) }) else { return false }
+            belegeLoeschen(entfernteBelege)
             return true
         } catch {
             meldung = "Nicht gespeichert: \(error.localizedDescription)"
@@ -133,12 +138,37 @@ final class AbrechnungModell {
 
     func loeschen(_ e: Abrechnung.Eintrag) async {
         guard let s = sammlung else { eintraege.removeAll { $0.id == e.id }; return }
-        do {
-            try await s.document(e.id).delete()
-            for f in e.belege { try? await Storage.storage().reference(withPath: "trips/\(reise)/belege/\(f)").delete() }
-        } catch {
-            meldung = "Nicht gelöscht: \(error.localizedDescription)"
+        let ref = s.document(e.id)
+        if await weiter("Nicht gelöscht", { ref.delete(completion: $0) }) { belegeLoeschen(e.belege) }
+    }
+
+    /// Firestore bestätigt erst, wenn der Server antwortet: Ohne Netz drehte „Speichert …“ ohne Ende (Web `kstWeiter`, 31.12.2026).
+    /// Der Eintrag steht sofort in Anzeige und Warteschlange, darum höchstens 2,5 s warten, ohne Netz gar nicht.
+    /// Kommt später doch eine Ablehnung, erscheint sie als Meldung.
+    private func weiter(_ fehlertext: String, _ schreiben: (@escaping @Sendable (Error?) -> Void) -> Void) async -> Bool {
+        let b = Antwort()
+        schreiben { f in
+            let text = f?.localizedDescription
+            Task { @MainActor [weak self] in
+                b.da = true
+                b.fehler = text
+                if let text { self?.meldung = "\(fehlertext): \(text)" }
+            }
         }
+        let bis = Date().addingTimeInterval(Netz.shared.online ? 2.5 : 0)
+        while !b.da, Date() < bis { try? await Task.sleep(for: .milliseconds(40)) }
+        return b.fehler == nil
+    }
+
+    private final class Antwort {
+        var da = false
+        var fehler: String?
+    }
+
+    private func belegeLoeschen(_ l: [String]) {
+        let r = reise
+        guard !l.isEmpty else { return }
+        Task { for f in l { try? await Storage.storage().reference(withPath: "trips/\(r)/belege/\(f)").delete() } }
     }
 
     /// Zahlungen abhaken (`art:'z'` in Reisewährung) – wie `kstPaid`
@@ -150,25 +180,21 @@ final class AbrechnungModell {
                                zahler: u.von, an: u.an, datum: heute, von: ich, angelegt: jetzt)
         }
         guard let s = sammlung else { es.forEach(lokal); return true }
-        do {
-            for e in es { try await s.document(e.id).setData(e.felder(ich: ich, geaendert: nil)) }
-            return true
-        } catch {
-            meldung = "Nicht gespeichert: \(error.localizedDescription)"
-            return false
+        for e in es {
+            let felder = e.felder(ich: ich, geaendert: nil), ref = s.document(e.id)
+            guard await weiter("Nicht gespeichert", { ref.setData(felder, completion: $0) }) else { return false }
         }
+        return true
     }
 
-    /// Einstellungen schreiben (ganze `_cfg`, wie `kstCfgPatch`)
-    func konfigSpeichern(_ k: Abrechnung.Konfig) async -> Bool {
+    /// Einstellungen schreiben: nur das Geänderte gegenüber `basis` (Stand beim Öffnen, sonst der jetzige), wie `kstCfgPatch`
+    func konfigSpeichern(_ k: Abrechnung.Konfig, basis: Abrechnung.Konfig? = nil) async -> Bool {
         guard let s = sammlung else { konfig = k; return true }
-        do {
-            try await s.document("_cfg").setData(k.felder)
-            return true
-        } catch {
-            meldung = "Nicht gespeichert: \(error.localizedDescription)"
-            return false
-        }
+        var felder = k.aenderungen(gegen: basis ?? konfig, weg: FieldValue.delete())
+        guard !felder.isEmpty else { return true }
+        if felder["kw"] == nil, konfig == Abrechnung.Konfig() { felder["kw"] = k.waehrung }   // noch keine Einstellungen gespeichert
+        let ref = s.document("_cfg"), neu = felder
+        return await weiter("Nicht gespeichert", { ref.setData(neu, merge: true, completion: $0) })
     }
 
     func abschliessen(_ an: Bool) async {

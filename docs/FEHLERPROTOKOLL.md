@@ -109,6 +109,13 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 37. **VoiceOver: Beim Veröffentlichen hatten die Fotos in der Auswahl keinen Namen.** Lösung: „Foto 2 von 5“, gewählt wird angesagt.
 38. **Reisepass zählte bei Rundreisen nur das Land des ersten Ziels**, der Profilkopf alle (zwei Zahlen auf derselben Seite); die übrigen Länder blieben auf der Kugel grau. Gleicher Fehler wie im Web (v1262). Lösung: `PassSiegel.alleCc`. Test `rundreiseZaehltAlleLaender`.
 39. **Zeitraum im Chat und bei Ankündigungen:** „31.–31. Dez.“ für einen einzelnen Tag, „30.–2. Dez.“ für 30.12.2026 bis 2.12.2027, „Mai.“ mit Punkt. Lösung wie Web (v1259). Test `KommentareTests.zeitraum`.
+40. **Nach dem Abmelden blieben Suchverlauf der Karte, Tavi-Chats, Chat-Entwürfe, „Gefällt mir“ und die E-Mail aus „Passwort vergessen“ auf dem Gerät** und erschienen teils beim nächsten Konto (Web v1266). Lösung: `KontoAufraeumen.geraetLeeren`. Foto- und Firestore-Speicher bleiben (Bericht V9). Test `persoenlichesAufDemGeraetGehtBeimAbmelden`.
+41. **Letzter genauer Standort blieb in beendeten Reisen liegen**, wenn man „Standort teilen“ ausschaltete, die Reise verließ oder entfernt wurde (Web v1272). Lösung: in allen geteilten Reisen löschen, vor dem Austragen.
+42. **Abrechnung ohne Netz: „Speichert …“ ohne Ende** (Web v1270). Lösung: `AbrechnungModell.weiter` wartet höchstens 2,5 s, eine spätere Ablehnung kommt als Meldung; Belegfotos ohne Netz mit klarem Hinweis.
+43. **Abrechnung, Einstellungen:** gleichzeitige Änderungen überschrieben sich; nach Wechsel der Reisewährung galten die alten Kurse für die falsche Währung; getippter Gast ohne „Hinzufügen“ ging mit „Fertig“ verloren; eingefügte PayPal-Adresse ergab einen falschen Link. Lösung: `Konfig.aenderungen`, `waehrungWechseln`, `paypalName`. Tests Kern `einstellungenNurGeaendertes`, `waehrungWechselRechnetUm`, `paypalNameAusAdresse`.
+44. **Neues Foto anderer blieb als leere Fläche stehen**, wenn man vor dem Ende ihres Hochladens hinsah (Web v1267). Lösung: `FotoFlaeche` sieht bis zu sechsmal selbst nach.
+45. **„Alle Daten herunterladen“ war unvollständig** (Web v1269): Kommentare, Ausgaben, Empfehlungen, Stories, Highlights, Gruppen, Ankündigungen, Tipps, Abos, Blockierte und Einstellungen fehlten. Lösung: gleiche Teile und Schlüssel wie Web.
+46. **VoiceOver las Meldungen unten nicht vor.** Lösung: Ansage in `UntenMeldung`.
 **Commit/Version:** Zweig `iphone/pruefung-1231`.
 
 ## 31.12.2026 · Web: Kommentare, Freunde und offener Chat bleiben nach einem Fehler stehen

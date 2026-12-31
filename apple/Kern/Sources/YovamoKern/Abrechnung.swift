@@ -102,6 +102,14 @@ public enum Abrechnung {
     }
 
     /// Zahl mit Komma oder Punkt („0,92“) – wie `kstNum`
+    /// PayPal.me-Name aus dem Feld, auch wenn die ganze Adresse eingefügt wurde (wie Web `kstPP`)
+    public static func paypalName(_ text: String) -> String {
+        var t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let r = t.range(of: "paypal.me/", options: [.caseInsensitive, .backwards]) { t = String(t[r.upperBound...]) }
+        t = String(t.prefix { $0 != "/" && $0 != "?" })
+        return String(t.filter { $0.isASCII && ($0.isLetter || $0.isNumber || "._-".contains($0)) }.prefix(60))
+    }
+
     public static func zahlLesen(_ text: String) -> Double? {
         let s = text.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")
         guard !s.isEmpty, let x = Double(s), x.isFinite else { return nil }
@@ -291,6 +299,49 @@ public enum Abrechnung {
             zu = d["zu"] as? Bool == true
             zuVon = d["zuBy"] as? String ?? ""
             zuAm = (d["zuAt"] as? NSNumber)?.intValue ?? 0
+        }
+
+        /// Nur das Geänderte gegenüber `alt`, für `setData(merge: true)` (Web `kstCfgPatch`, 31.12.2026): Kurs, Gast und PayPal-Name,
+        /// die zwei Personen gleichzeitig eintragen, bleiben so beide. `weg` = Löschmarke von Firestore.
+        public func aenderungen(gegen alt: Konfig, weg: Any) -> [String: Any] {
+            var d: [String: Any] = [:]
+            if waehrung != alt.waehrung { d["kw"] = waehrung }
+            func teil<W: Equatable>(_ feld: String, _ neu: [String: W], _ vorher: [String: W], _ wert: (W) -> Any) {
+                var m: [String: Any] = [:]
+                for (k, v) in neu where vorher[k] != v { m[k] = wert(v) }
+                for k in vorher.keys where neu[k] == nil { m[k] = weg }
+                if !m.isEmpty { d[feld] = m }
+            }
+            teil("ku", kurse, alt.kurse) { $0 }
+            teil("pp", paypal, alt.paypal) { $0 }
+            func mitKonto(_ k: Konfig) -> [String: [String]] {
+                Dictionary(uniqueKeysWithValues: k.gaeste.map { ($0.key, [$0.value, k.gaesteKonto[$0.key] ?? ""]) })
+            }
+            teil("g", mitKonto(self), mitKonto(alt)) { x in x[1].isEmpty ? ["n": x[0]] : ["n": x[0], "u": x[1]] }
+            if zu != alt.zu { d["zu"] = zu ? true : weg }
+            if zuVon != alt.zuVon { d["zuBy"] = zuVon.isEmpty ? weg : zuVon }
+            if zuAm != alt.zuAm { d["zuAt"] = zuAm > 0 ? zuAm : weg }
+            return d
+        }
+
+        /// sechs gültige Stellen (Web `toPrecision(6)`)
+        private func sechsStellen(_ x: Double) -> Double {
+            guard x > 0, x.isFinite else { return x }
+            let f = pow(10, 5 - floor(log10(x)))
+            return (x * f).rounded() / f
+        }
+
+        /// Reisewährung wechseln: Kurse gelten je Reisewährung. Bekannter Kurs → umrechnen, sonst neu erfragen (leer)
+        public mutating func waehrungWechseln(auf neu: String) {
+            guard neu != waehrung else { return }
+            let alt = waehrung, um = kurse[neu] ?? 0
+            var k: [String: Double] = [:]
+            if um > 0 {
+                for (w, r) in kurse where w != neu { k[w] = sechsStellen(r / um) }
+                k[alt] = sechsStellen(1 / um)
+            }
+            kurse = k
+            waehrung = neu
         }
 
         /// Firestore-Felder (nur erlaubte Schlüssel kw, ku, g, pp, zu, zuBy, zuAt)

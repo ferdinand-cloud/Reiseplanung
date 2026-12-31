@@ -13,6 +13,8 @@ struct AbrechnungEinstellungen: View {
     @State private var gast = ""
     @State private var paypal = ""
     @State private var bereit = false
+    /// Stand beim Öffnen: gespeichert wird nur, was hier geändert wurde
+    @State private var basis = Abrechnung.Konfig()
     @State private var speichert = false
 
     private var zu: Bool { modell.konfig.zu }
@@ -36,7 +38,7 @@ struct AbrechnungEinstellungen: View {
                             HStack {
                                 Text("Salden in").font(.system(size: 15.5, weight: .medium)).foregroundStyle(Farbe.text)
                                 Spacer()
-                                Picker("Reisewährung", selection: $k.waehrung) {
+                                Picker("Reisewährung", selection: Binding(get: { k.waehrung }, set: { waehrungWechseln($0) })) {
                                     ForEach(Abrechnung.waehrungen, id: \.self) { w in Text("\(Abrechnung.symbol(w)) \(w)").tag(w) }
                                 }
                                 .tint(Farbe.leise)
@@ -147,9 +149,17 @@ struct AbrechnungEinstellungen: View {
             guard !bereit else { return }
             bereit = true
             k = modell.konfig
+            basis = k
             kurse = k.kurse.mapValues { Abrechnung.kurzText($0) }
             paypal = k.paypal[modell.ich] ?? ""
         }
+    }
+
+    /// Kurse gelten je Reisewährung: umrechnen oder neu erfragen (sonst galten die alten für die falsche Währung)
+    private func waehrungWechseln(_ neu: String) {
+        k.kurse = kurse.compactMapValues { Abrechnung.zahlLesen($0) }.filter { $0.value > 0 }
+        k.waehrungWechseln(auf: neu)
+        kurse = k.kurse.mapValues { Abrechnung.kurzText($0) }
     }
 
     private func gastHinzufuegen() {
@@ -160,18 +170,23 @@ struct AbrechnungEinstellungen: View {
     }
 
     private func speichern() {
+        if !zu { gastHinzufuegen() }   // getippter Name ohne „Hinzufügen“ ging mit „Fertig“ verloren
         var neu = zu ? modell.konfig : k
         if !zu {
             var ku: [String: Double] = [:]
-            for (w, t) in kurse { if let r = Abrechnung.zahlLesen(t), r > 0, w != neu.waehrung { ku[w] = r } }
+            for (w, t) in kurse {
+                // unveränderter Text: genauen Wert behalten, nicht den gerundeten
+                if let alt = k.kurse[w], w != neu.waehrung, Abrechnung.kurzText(alt) == t { ku[w] = alt; continue }
+                if let r = Abrechnung.zahlLesen(t), r > 0, w != neu.waehrung { ku[w] = r }
+            }
             neu.kurse = ku
         }
-        let p = paypal.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "paypal.me/", with: "")
-        neu.paypal[modell.ich] = p.isEmpty ? nil : String(p.prefix(60))
-        guard neu != modell.konfig || neu.paypal != modell.konfig.paypal else { schliessen(); return }
+        let p = Abrechnung.paypalName(paypal)
+        neu.paypal[modell.ich] = p.isEmpty ? nil : p
+        guard neu != (zu ? modell.konfig : basis) else { schliessen(); return }
         speichert = true
         Task {
-            let ok = await modell.konfigSpeichern(neu)
+            let ok = await modell.konfigSpeichern(neu, basis: zu ? modell.konfig : basis)
             speichert = false
             if ok { schliessen() }
         }

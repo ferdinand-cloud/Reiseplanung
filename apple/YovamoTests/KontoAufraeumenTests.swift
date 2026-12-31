@@ -21,6 +21,17 @@ struct KontoAufraeumenTests {
         #expect(ProfilLader.shared.profile.isEmpty)
     }
 
+    /// Suchverlauf, Entwürfe und Tavi-Chats gehören nicht zum nächsten Konto; Einstellungen des Geräts bleiben
+    @Test func persoenlichesAufDemGeraetGehtBeimAbmelden() throws {
+        let d = try #require(UserDefaults(suiteName: "konto-aufraeumen-test"))
+        for k in KontoAufraeumen.persoenlich { d.set("x", forKey: k) }
+        d.set("1", forKey: "rp-upcell")
+        KontoAufraeumen.geraetLeeren(d)
+        #expect(KontoAufraeumen.persoenlich.allSatisfy { d.object(forKey: $0) == nil })
+        #expect(d.string(forKey: "rp-upcell") == "1")
+        d.removePersistentDomain(forName: "konto-aufraeumen-test")
+    }
+
     /// Jedes gemeinsame Modell mit Horcher UND gemerktem Konto steht in `KontoAufraeumen` (oder begründet hier)
     @Test func jedesModellMitHorcherIstEingetragen() throws {
         let ordner = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Yovamo")

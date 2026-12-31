@@ -30,5 +30,15 @@ enum KontoAufraeumen {
             ProfilLader.shared.allesStoppen()
             Vorladen.zuruecksetzen()
         }
+        geraetLeeren()
+    }
+
+    /// Persönliches, das nur auf dem Gerät liegt und nicht zum nächsten Konto gehört (Web `acctGeraetLeeren`, 31.12.2026):
+    /// Suchverlauf der Karte, Chat-Entwürfe, Tavi-Chats, letzte Lage, „Gefällt mir“, E-Mail aus „Passwort vergessen“.
+    /// Geräte-Einstellungen (Ton, Netz, Ansicht) und noch nicht hochgeladene Fotos bleiben.
+    static let persoenlich = ["rp-sr-hist", "rp-chdr", "rp-last", "rp-likes", "rp-obsseen", "rp-fgsent", "reiseplan-ki-chats"]
+
+    static func geraetLeeren(_ d: UserDefaults = .standard) {
+        for k in persoenlich { d.removeObject(forKey: k) }
     }
 }

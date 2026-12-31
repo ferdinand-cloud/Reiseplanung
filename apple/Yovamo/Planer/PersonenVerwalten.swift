@@ -43,6 +43,8 @@ enum PersonenVerwalten {
         var u: [String: Any] = ["members": FieldValue.arrayRemove([uid]), "viewers": FieldValue.arrayRemove([uid]),
                                 "memberEmails.\(uid)": FieldValue.delete()]
         if warAdmin { u["admins"] = FieldValue.arrayRemove([uid]) }
+        // letzter Standort der Person geht mit; vor dem Austragen, danach fehlt das Recht (Web locWeg). Nicht darauf warten.
+        ref(reise).collection("loc").document(uid).delete()
         try await ref(reise).updateData(u)
     }
 
