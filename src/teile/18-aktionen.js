@@ -1020,8 +1020,8 @@ document.addEventListener("click", function(e){
     case "asksend": askSend(); break;
     case "askclose": askClose(); break;
     case "invshare": invShare(); break;
-    case "lkshare": lkShare(activeList!=="open" && activeList!=="none" ? listName(activeList) : (T().name || "Gemerkt"), listPool().filter(function(p){ return !dayOf(p.id) && catOk(p.c) && nbMatch(p) && grpOk(p) && qMatch(p); })); break;
-    case "lkzshare": { var lz = Z(t.getAttribute("data-z")); if(lz) lkShare(lz.name, Object.keys(lz.places).map(function(k){ return lz.places[k]; }).filter(function(p){ return !p.of; })); break; }
+    case "lkshare": lkShare(activeList!=="open" && activeList!=="none" ? listName(activeList) : (T().name || "Gemerkt"), listPool().filter(function(p){ return !dayOf(p.id) && catOk(p.c) && nbMatch(p) && grpOk(p) && qMatch(p); }), function(p){ return isPrivP(p.id); }); break;
+    case "lkzshare": { var lz = Z(t.getAttribute("data-z")); if(lz) lkShare(lz.name, Object.keys(lz.places).map(function(k){ return lz.places[k]; }).filter(function(p){ return !p.of; }), function(p){ return !!(lz.privP && lz.privP[p.id]); }); break; }
     case "lkclose": LKIN = null; closeCatPop(); break;
     case "lkwish": lkTake(false); break;
     case "lkziel": lkTake(true); break;

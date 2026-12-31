@@ -147,4 +147,13 @@ struct ReiseSchreibenTests {
         // priv/data da, aber leer/kaputt → ebenfalls nicht schreiben
         #expect(ReiseAbgleich.fernStand(oeffentlich: pub, oeffentlichZeit: 50, privat: nil, privatZeit: 60, privatDa: true) == nil)
     }
+
+    /// D1: Firestore nimmt höchstens 1 MiB je Dokument; gezählt werden Bytes, nicht Zeichen
+    @Test func zuGrosseReiseWirdNichtGeschrieben() throws {
+        let klein = try Self.j(#"{"name":"R"}"#)
+        #expect(try ReiseGroesse.geprueft(klein) == klein)
+        let gross = JSONWert.objekt(["name": .text("R"), "notes": .objekt(["x": .text(String(repeating: "ü", count: 480_000))])])
+        #expect(throws: ReiseSchreibFehler.zuGross) { try ReiseGroesse.geprueft(gross) }
+        #expect(ReiseSchreibFehler.zuGross.errorDescription?.contains("zu groß") == true)
+    }
 }

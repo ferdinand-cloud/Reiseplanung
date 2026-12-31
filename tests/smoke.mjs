@@ -10959,6 +10959,16 @@ await test("Mitverfolgen per Link: Besitzer schaltet Link ein, Empfänger fragt 
   ok(await rp(`Object.keys(__fs.vreqs||{}).length===0`), "Anfrage schon vor dem Bestätigen gesendet");
   await click("#cfPop .cf-ok"); await page.waitForTimeout(200);
   ok(await rp(`var r = (__fs.vreqs||{})["t_test_u_anna"]; !!r && r.owner==="u_me" && r.from==="u_anna" && r.name==="anna"`), "Anfrage nicht gespeichert: "+await rp(`JSON.stringify(__fs.vreqs)`));
+  // Noch einmal über den Link (31.12.): eine offene Anfrage lässt sich nicht überschreiben → „ist schon da“ statt Fehlertext des Servers
+  await rp(`window.__col = fbDb.collection; fbDb.collection = function(c){ var q = __col(c); if(c!=="vreqs") return q; var d0 = q.doc; q.doc = function(id){ var d = d0(id); d.set = function(){ return Promise.reject(new Error("PERMISSION_DENIED: evaluation error")); }; return d; }; return q; }; VLIN = "${key}"; vlCheck(); true`);
+  await page.waitForSelector("#cfPop .cf-ok", {state:"visible"}); await rp(`S = __me.S; true`); await click("#cfPop .cf-ok");
+  await page.waitForFunction(() => /schon da/.test(document.body.innerText), null, {timeout:4000});
+  ok(!/PERMISSION/.test(await page.evaluate(() => document.body.innerText)), "Technischer Fehlertext sichtbar");
+  await rp(`fbDb.collection = __col; true`);
+  // Neues Gerät (31.12.): die Anfrage kommt vor den Reisen an → erscheint, sobald die Reisen da sind
+  await rp(`acct.user = __me.u; S = {trips:{t_andere:__me.S.trips.t_test}, cur:"t_andere"}; VL.unsub = null; VL.req = []; vlWatch(); window.__v0 = VL.req.length+"/"+VL.fehlt; S = __me.S; VL.neu(); true`);
+  ok(await rp(`__v0`)==="0/true" && await rp(`VL.req.length===1 && VL.fehlt===false`), "Anfrage vor den Reisen geht verloren: "+await rp(`__v0+" "+VL.req.length`));
+  await rp(`VL.unsub(); VL.unsub = null; VL.req = []; true`);
   // Besitzer: Anfrage erscheint, Bestätigen macht anna zur Beobachterin
   await rp(`acct.user = __me.u; S = __me.S; PROF = {name:"ich"}; VL.unsub = null; vlWatch(); shOpen("t_test"); true`); await page.waitForTimeout(200);
   ok(await page.locator("#shPop .vl-rq").count()===1, "Anfrage nicht beim Besitzer");
@@ -11103,6 +11113,15 @@ await test("Öffentlich: Ort für alle freigeben, in pub speichern, in Entdecken
   ok(await rp(`!T().pubA.p4 && T().pubP.p4==="u_me"`), "Öffentlich nicht zurückgenommen");
   await rp(`recBusy = false; window.__log = []; recSync(); true`); await page.waitForTimeout(500);
   ok(await rp(`window.__log.some(function(x){ return x[0]==="/pub/u_me_t_test_p4" && x[1]==="del"; })`), "Öffentliche Empfehlung nicht gelöscht");
+  // 31.12.: Zurücknehmen ohne Netz oder während eines laufenden Abgleichs bleibt vorgemerkt und wird nachgeholt
+  await rp(`lsSet("rp-recs-u_me", JSON.stringify({t_test_p4:"x"})); T().pubP = {}; T().pubA = {}; window.__on = true; Object.defineProperty(navigator, "onLine", {configurable:true, get:function(){ return window.__on; }}); __on = false; window.__log = []; recSync(); true`);
+  ok(await rp(`recOffen()===true && !window.__log.length`), "Zurücknehmen ohne Netz nicht vorgemerkt");
+  await rp(`__on = true; clearTimeout(recT); recNach(); clearTimeout(recT); recBusy = true; recSync(); recBusy = false; recSync(); true`);
+  await page.waitForFunction(() => window.__log.some(x => x[0]==="/pub/u_me_t_test_p4" && x[1]==="del"), null, {timeout:4000});
+  ok(await rp(`recOffen()===false`), "Merker bleibt stehen");
+  await rp(`recBusy = true; recShare = false; recWipe(); window.__m = recOffen(); recBusy = false; window.__gel = 0; var c0 = fbDb.collection; fbDb.collection = function(n){ var q = c0(n); if(n==="pub"){ var w = q.where; q.where = function(){ return {get:function(){ return Promise.resolve({docs:[{data:function(){ return {photos:[]}; }, ref:{delete:function(){ window.__gel++; return Promise.resolve(); }}}]}); }}; }; } return q; }; recNach(); fbDb.collection = c0; true`);
+  await page.waitForFunction(() => window.__gel===1, null, {timeout:4000});
+  ok(await rp(`__m===true`), "Ausschalten während des Abgleichs nicht vorgemerkt"); await rp(`recShare = true; delete navigator.onLine; true`);
   await rp(`dcSrc = "all"; dcScope = "all"; DC.at = Date.now(); openDcPage(); true`); await page.waitForTimeout(500);
   const txt = await page.locator("#dcView").innerText();
   ok(txt.includes("Lucali") && txt.includes("öffentlich"), "Öffentliche Empfehlung fehlt in Entdecken");
@@ -12099,7 +12118,7 @@ await test("Messenger-Prüfung (25.12.2026): Doppeltipp auf Ort/Foto im Plus sch
   await page.waitForTimeout(700);
   const tipp = `(function(){ var b = document.createElement("button"); b.setAttribute("data-cp", "sendpl"); b.setAttribute("data-trip", "t_test"); b.setAttribute("data-pid", "p1"); $("cpBody").appendChild(b); b.click(); b.click(); return true; })()`;
   await rp(`cxOpen(); true`); await page.waitForTimeout(150);
-  await rp(tipp); await page.waitForTimeout(500);
+  await rp(tipp); await page.waitForFunction(() => window.__sent.length > 0, null, {timeout:8000}); await page.waitForTimeout(400); // erst auf das Senden warten (Last), dann auf ein mögliches zweites
   ok(await rp(`window.__sent.join()`)==="c1", "Doppeltipp schickt den Ort mehrfach: "+await rp(`window.__sent.join()`));
   // Chat gewechselt, während das Vorschaubild noch lädt: nicht in den anderen Chat schicken
   await rp(`window.__sent = []; cxOpen(); true`); await page.waitForTimeout(150);
@@ -13651,6 +13670,12 @@ await test("Profil anderer Personen (D1): aus Chat-Info › Profil von rechts, K
   await page.waitForFunction(() => window.__rp(`document.querySelectorAll("#pfoView .pfo-hc").length===1`), null, {timeout:3000});
   ok(await rp(`document.querySelector("#pfoView .pfo-hc").textContent==="Strände"`), "Nicht-Freund sieht Highlights, die nur für Freunde sind");
   await page.waitForTimeout(600); await shot("profil-fremd-oeffentlich");
+  // 31.12.: Anfrage wird angenommen, während das Profil offen ist → Profil zieht nach (Knöpfe, Quelle recs); Knopftext nicht unten abgeschnitten
+  await rp(`FR.out = [{uid:"u1", name:"Anna"}]; pfoFrUpd(); pfoRender(true); true`);
+  ok(await rp(`(function(){ var b = document.querySelector("#pfoView .pfo-pl span"); return /Angefragt/.test(b.textContent) && b.scrollHeight<=b.clientHeight; })()`), "„Angefragt“ fehlt oder ist unten abgeschnitten");
+  await rp(`FR.out = []; __asked = []; FR.friends = [{uid:"u1", name:"Anna"}]; pfoFrUpd(); true`);
+  await page.waitForFunction(() => window.__rp(`__asked.indexOf("recs") > -1 && /Freunde/.test(document.querySelector("#pfoView .pfo-pl").textContent)`), null, {timeout:4000});
+  await rp(`FR.friends = []; PFO.fst = ""; true`); await page.waitForTimeout(1200);
   // Überall, wo eine Person steht: Kommentar (Bild + Name), Entdecken-Autor, Chat-Info-Bild tragen den Profil-Link
   ok(await rp(`var h = cmIgOne({id:"c1", by:"u1", text:"Hi", at:1}); (h.match(/data-act="pfoopen" data-uid="u1"/g)||[]).length===2 && dcInfoHTML({by:"u1", fname:"Anna", n:"X", c:"essen", photos:[], also:[], cm:[]}).indexOf('data-act="pfoopen" data-uid="u1"') > -1`), "Profil-Links in Kommentaren/Entdecken fehlen");
   // Suche: Person antippen öffnet ihr Profil; der Knopf in der Zeile bleibt eigener Knopf
@@ -21102,6 +21127,55 @@ await test("Abrechnung (Entwurf A, 19.12.2026): Ausgabe in USD mit festem Betrag
   // Beobachter: kein Zugang
   ok(await rp(`(function(){ META.t_test.viewers = ["u_me"]; var r = kstOkTrip("t_test"); META.t_test.viewers = ["u_clara"]; return r; })()`) === false, "Beobachter kommt in die Abrechnung");
 });
+await test("Liste per Link teilen: private Orte kommen nie in den Link; Offline-Hinweis lesbar, Knopftexte nicht mitten im Wort getrennt (31.12.)", async () => {
+  await seed();
+  await rp(`window.__sh = []; try { Object.defineProperty(navigator, "share", {configurable:true, value:function(o){ __sh.push(o); return Promise.resolve(); }}); } catch(e){} true`);
+  const ps = `[{id:"a", n:"Offen Eins", c:"food", la:40.7, lo:-74}, {id:"b", n:"Geheim Zwei", c:"food", la:40.71, lo:-74.01}]`;
+  await rp(`lkShare("Liste", ${ps}, function(p){ return p.id==="b"; }); true`);
+  await page.waitForFunction(() => window.__sh.length===1, null, {timeout:4000});
+  const t1 = await page.evaluate(() => JSON.stringify(window.__sh[0]));
+  ok(/1 Ort/.test(t1) && !/Geheim/.test(t1), "Privater Ort im Link: "+t1.slice(0,200));
+  await rp(`lkShare("Liste", ${ps}, function(){ return true; }); true`);
+  await page.waitForFunction(() => /Private Orte lassen sich nicht/.test(document.body.innerText), null, {timeout:4000});
+  ok(await page.evaluate(() => window.__sh.length===1), "Nur private Orte: trotzdem geteilt");
+  const css = await page.evaluate(() => { const d = document.createElement("div"); d.className = "offline isl"; d.innerHTML = "<b>x</b><small>y</small><button>z</button>"; document.body.appendChild(d); const s = getComputedStyle(d.querySelector("small")); const r = {a:s.color, b:getComputedStyle(d).color, o:s.opacity, w:getComputedStyle(d.querySelector("button")).overflowWrap}; d.remove(); return r; });
+  ok(css.a===css.b && css.o==="1", "Zweite Zeile des Offline-Hinweises blass: "+JSON.stringify(css)); ok(css.w==="normal", "Knopftext bricht im Wort");
+});
+
+await test("Beobachter verlässt seine einzige Reise: sie kommt nicht zurück, das Verlassen geht an den Server (31.12.)", async () => {
+  await seed();
+  const r = await rp(`(function(){ var u0 = acct.user, ps = acctPush; acctPush = function(){}; acct.user = {uid:"u_o", email:"o@test.de"}; var id = S.cur, t = S.trips[id]; S.trips = {}; S.trips[id] = t; acctInitSigs();
+    META[id] = {owner:"u_x", members:["u_x","u_o"], viewers:["u_o"], admins:[], memberEmails:{}, invites:[], viewInvites:[]}; BASE[id] = JSON.parse(JSON.stringify(t)); KNOWN[id] = 1; pend = {}; delPend = {};
+    leaveTrip(id, false); var o = [!S.trips[id], !!delPend[id], !!S.trips[S.cur], Object.keys(pend).length===0]; clearTimeout(pushT); delPend = {}; delete KNOWN[id]; acct.user = u0; acctPush = ps; return o; })()`);
+  ok(r.every(Boolean), "Verlassen der einzigen Reise scheitert: "+JSON.stringify(r));
+});
+
+await test("Aus der Reise entfernt, während eine Änderung wartet: Reise geht weg, Abgleich hängt nicht im Fehler (31.12.)", async () => {
+  await seed();
+  await rp(`window.__u0 = acct.user; acct.user = {uid:"u_me", email:"me@test.de"}; KNOWN.t_test = 1; pend.t_test = 1; META.t_test = {owner:"u_x", members:["u_x"]}; true`);
+  ok(await rp(`acctSeen = {t_test:1}; acctRaus("t_test", {code:"permission-denied"})===false && acctRaus("t_test", {code:"unavailable"})===false && !!S.trips.t_test`), "Reise verschwindet, obwohl man noch dazugehört");
+  ok(await rp(`acctSeen = {}; acctRaus("t_test", {code:"unavailable"})===false && !!S.trips.t_test`), "Reise verschwindet bei einem Netzfehler");
+  ok(await rp(`var id = ord(cur)[0]; openJPop(id, cur); acctRaus("t_test", {code:"permission-denied"})===true && !S.trips.t_test && !pend.t_test && !KNOWN.t_test && !!S.trips[S.cur] && $("jPop").hidden`), "Reise bleibt nach dem Entfernen stehen");
+  await rp(`dirty(); pickDefaultDay(); renderAll(); true`);
+  await page.waitForFunction(() => /gehörst nicht mehr zur Reise/.test(document.body.innerText), null, {timeout:4000});
+  await rp(`acct.user = __u0; true`);
+});
+
+await test("Sicherung laden: vorhandene Reisen nur nach Rückfrage ersetzen, fremde oder gelöschte als neue Reise anlegen (31.12.)", async () => {
+  await seed();
+  const datei = await rp(`JSON.stringify({app:"reiseplan", v:1, at:"2026-12-01T10:00:00Z", data:{cur:"t_test", trips:{t_test:JSON.parse(JSON.stringify(S.trips.t_test))}}})`);
+  const lade = t => page.evaluate(t => window.__rp("window.__imp = importPlan; true") && window.__imp(new File([t], "s.json", {type:"application/json"})), t);
+  await rp(`T().name = "Neuer Name"; save(); true`); await lade(datei);
+  await page.waitForSelector("#cfPop .cf-ok", {state:"visible"});
+  ok(/ersetz/i.test(await page.locator("#cfPop").innerText()) && await rp(`S.trips.t_test.name`)==="Neuer Name", "Ersetzt ohne Rückfrage");
+  await click("#cfPop .cf-ok"); await page.waitForFunction(() => window.__rp(`S.trips.t_test.name`)!=="Neuer Name", null, {timeout:4000});
+  const fremd = JSON.parse(datei); fremd.data.trips = {t_fremd:Object.assign({}, fremd.data.trips.t_test, {id:"t_fremd", name:"Fremde Reise", pubP:{p1:"x"}, photos:{p1:["ph1"]}})}; fremd.data.cur = "t_fremd";
+  await rp(`window.__u0 = acct.user; acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; true`); await lade(JSON.stringify(fremd));
+  await page.waitForFunction(() => window.__rp(`Object.keys(S.trips).some(function(k){ return S.trips[k].name==="Fremde Reise"; })`), null, {timeout:4000});
+  const r = await rp(`(function(){ var k = Object.keys(S.trips).filter(function(x){ return S.trips[x].name==="Fremde Reise"; }), t = S.trips[k[0]]; acct.user = __u0; return [k.length, k[0]!=="t_fremd", t.id===k[0], S.cur===k[0], !t.pubP || !Object.keys(t.pubP).length, !t.photos || !Object.keys(t.photos).length]; })()`);
+  ok(r.every(Boolean) && r[0]===1, "Fremde Reise falsch angelegt: "+JSON.stringify(r));
+});
+
 await test("Lange Wörter brechen um: Tagesplan, Ortskarte und Reiseseite laufen nicht aus der Karte (31.12.)", async () => {
   await seed();
   const w = "Donaudampfschifffahrtsgesellschaftskapitänsmützenabzeichen";
@@ -21433,6 +21507,15 @@ await test("Fehler nicht verschlucken (31.12.): Einladung ablehnen meldet, wenn 
   await rp(`(function(){ var tr = tripRef, fb = window.firebase; window.firebase = {firestore:{FieldValue:{arrayRemove:function(x){ return x; }}}}; tripRef = function(){ return {update:function(){ return Promise.reject({code:"permission-denied"}); }}; };
     INVITES = [{id:"t_x"}]; invDecline("t_x"); tripRef = tr; window.firebase = fb; return true; })()`);
   await page.waitForFunction(() => /Ablehnen fehlgeschlagen/.test(document.body.innerText), null, {timeout:3000});
+});
+await test("Menü mit Suchfeld (31.12.): springt nicht, wenn es sich ändert, während die Tastatur noch zufährt", async () => {
+  await seed(); await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; closeMenus(); openSearch(); 1`); await page.waitForTimeout(300);
+  await click("#srchPop [data-act=srlocpick]"); await page.waitForSelector("#srLocQ"); await page.waitForTimeout(400); await page.locator("#srLocQ").last().tap(); await page.waitForTimeout(400);
+  const r = await page.evaluate(async () => { const w = ms => new Promise(f => setTimeout(f, ms)), m = document.getElementById("jpMenu"), vh = innerHeight - 336;
+    Object.defineProperty(visualViewport, "height", {configurable:true, get:() => vh}); visualViewport.dispatchEvent(new Event("resize")); await w(700);
+    const kb = document.body.classList.contains("kb"), t0 = m.dataset.kbt0; document.getElementById("srLocQ").blur(); await w(60); m.style.paddingBottom = "14px"; await w(150);
+    const zu = parseFloat(m.style.top); delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); await w(600); return {kb, t0:+t0, zu, ende:parseFloat(m.style.top)}; });
+  ok(r.kb && Math.abs(r.zu - r.t0) < 2 && Math.abs(r.ende - r.t0) < 2, "Menü springt beim Schließen der Tastatur: "+JSON.stringify(r));
 });
 srv.close();
 if(SHARD){ console.log("@@"+JSON.stringify(results)); process.exit(0); }

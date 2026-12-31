@@ -95,6 +95,50 @@ enum DatenExport {
         } else { fehlt.append("Chats") }
         out["chats"] = chats
 
+        // Rest, der zu dir gehört (31.12.2026, Auskunft und Mitnahme nach DSGVO Art. 15/20): gleiche Schlüssel wie dlAllData der Web-App
+        func liste(_ q: Query) async -> [[String: Any]]? {
+            guard let qs = try? await q.getDocuments() else { return nil }
+            return qs.documents.map { d in
+                var v = (jsonSicher(d.data()) as? [String: Any]) ?? [:]
+                v["id"] = d.documentID
+                return v
+            }
+        }
+        var kommentare: [String: Any] = [:], ausgaben: [String: Any] = [:], weitere: [String: Any] = [:]
+        for k in reisen where !k.geloescht {
+            let ref = db.collection("trips").document(k.id), beobachter = k.beobachter.contains(ich)
+            var l: [[String: Any]] = []
+            for c in beobachter ? ["comments"] : ["comments", "pcomments"] {
+                if let x = await liste(ref.collection(c).whereField("by", isEqualTo: ich)) { l += x } else { fehlt.append("Kommentare „\(k.name)“") }
+            }
+            if !l.isEmpty { kommentare[k.id] = l }
+            guard !beobachter else { continue }
+            if let x = await liste(ref.collection("kosten").whereField("cr", isEqualTo: ich)) { if !x.isEmpty { ausgaben[k.id] = x } } else { fehlt.append("Ausgaben „\(k.name)“") }
+        }
+        out["kommentare"] = kommentare
+        out["ausgaben"] = ausgaben
+        let abfragen: [(String, String, Query)] = [
+            ("empfehlungen", "Empfehlungen", db.collection("recs").document(ich).collection("items")),
+            ("stories", "Stories", db.collection("stories").document(ich).collection("items")),
+            ("highlights", "Highlights", db.collection("users").document(ich).collection("hls")),
+            ("freundesgruppen", "Freundesgruppen", db.collection("users").document(ich).collection("fgroups")),
+            ("ankuendigungen", "Ankündigungen", db.collection("users").document(ich).collection("plans")),
+            ("tipps", "Tipps", db.collection("planTips").document(ich).collection("items")),
+            ("fotosMitMir", "Fotos mit mir", db.collection("tagIn").document(ich).collection("items")),
+            ("chatEinstellungen", "Chat-Einstellungen", db.collection("chcfg").document(ich).collection("c")),
+            ("oeffentlich", "Öffentliche Orte", db.collection("pub").whereField("by", isEqualTo: ich)),
+            ("blockiert", "Blockierte", db.collection("blocks").whereField("by", isEqualTo: ich)),
+            ("folgeIch", "Freundschaften", db.collection("follows").whereField("from", isEqualTo: ich)),
+            ("folgenMir", "Freundschaften", db.collection("follows").whereField("to", isEqualTo: ich)),
+        ]
+        for (schluessel, was, q) in abfragen {
+            if let x = await liste(q) { if !x.isEmpty { weitere[schluessel] = x } } else { fehlt.append(was) }
+        }
+        for (sammlung, schluessel, was) in [("abos", "abos", "Abos"), ("flcfg", "standortFreunde", "Standort-Einstellungen"), ("push", "mitteilungsEinstellungen", "Mitteilungs-Einstellungen")] {
+            if let d = try? await db.collection(sammlung).document(ich).getDocument() { if let v = d.data() { weitere[schluessel] = jsonSicher(v) } } else { fehlt.append(was) }
+        }
+        out["weitere"] = weitere
+
         out["freunde"] = FreundeModell.shared.kreis.freunde.map { ["uid": $0, "name": ProfilLader.shared.name($0)] }
         if let m = try? JSONEncoder().encode(MitteilungenModell.shared.liste), let j = try? JSONSerialization.jsonObject(with: m) {
             out["mitteilungen"] = j

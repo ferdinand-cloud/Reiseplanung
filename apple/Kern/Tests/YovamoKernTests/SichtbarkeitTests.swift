@@ -19,6 +19,16 @@ struct SichtbarkeitTests {
      "journal":{"2027-05-10":{"hl":"Museum"}}}
     """)
 
+    /// Listen-Link: private Orte (auch weitere Besuche) kommen nie hinein
+    @Test func linkOhnePrivateOrte() throws {
+        var o = try #require(Self.reise.objekt)
+        o["privP"] = .objekt(["a": .zahl(1)])
+        let roh = JSONWert.objekt(o)
+        let orte = Reise(id: "r", roh: roh).orte.values.sorted { $0.id < $1.id }
+        #expect(Set(Sichtbarkeit.fuerLink(orte, roh).map(\.id)) == ["b", "h"])
+        #expect(Sichtbarkeit.fuerLink(orte, Self.reise).count == orte.count)
+    }
+
     @Test func stufenUndBesuche() {
         let r = Self.reise
         #expect(Sichtbarkeit.wurzel(r, "a2") == "a")

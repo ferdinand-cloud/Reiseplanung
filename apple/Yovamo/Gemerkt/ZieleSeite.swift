@@ -32,7 +32,7 @@ struct ZieleSeite: View {
                             Image(systemName: "plus").font(.system(size: 22, weight: .medium)).foregroundStyle(Farbe.aufAkzent)
                                 .frame(width: 46, height: 46).akzentFlaeche(Circle())
                             Text("Neues Ziel").font(.system(size: 16, weight: .semibold)).foregroundStyle(Farbe.text)
-                            Text("Stadt, Region oder Land").font(.footnote).foregroundStyle(Farbe.leise)
+                            Text("Stadt, Region oder Land").font(.footnote).foregroundStyle(Farbe.leise).multilineTextAlignment(.center).padding(.horizontal, 8)
                         }
                         .frame(maxWidth: .infinity).frame(height: 214)
                         .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous)
@@ -45,7 +45,7 @@ struct ZieleSeite: View {
                             Image(systemName: "square.and.arrow.down").font(.system(size: 20, weight: .medium)).foregroundStyle(Farbe.akzent)
                                 .frame(width: 46, height: 46).background(Farbe.akzent.opacity(0.12), in: Circle())
                             Text("Liste importieren").font(.system(size: 16, weight: .semibold)).foregroundStyle(Farbe.text)
-                            Text("Google Maps, KML, GPX, CSV").font(.footnote).foregroundStyle(Farbe.leise)
+                            Text("Google Maps, KML, GPX, CSV").font(.footnote).foregroundStyle(Farbe.leise).multilineTextAlignment(.center).padding(.horizontal, 8)
                         }
                         .frame(maxWidth: .infinity).frame(height: 214)
                         .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous)
@@ -396,7 +396,8 @@ struct ZielDetail: View {
                 Button { tipps = true } label: { ZielRundKnopfInhalt(symbol: "lightbulb", text: "Tipps holen", haupt: false) }
                     .buttonStyle(.plain).frame(maxWidth: .infinity)
             }
-            if orte.contains(where: { Lage.aus($0.roh) != nil }), let url = GemerktTeilen.link(name: z.name, von: "", orte: orte) {
+            let offene = Sichtbarkeit.fuerLink(orte, z.roh)
+            if offene.contains(where: { Lage.aus($0.roh) != nil }), let url = GemerktTeilen.link(name: z.name, von: "", orte: offene) {
                 ShareLink(item: url) { ZielRundKnopfInhalt(symbol: "square.and.arrow.up", text: "Teilen", haupt: false) }
                     .buttonStyle(.plain).frame(maxWidth: .infinity)
             }

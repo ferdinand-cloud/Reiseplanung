@@ -14,7 +14,7 @@ IC.grid = IC.grid || "<rect x=\"3\" y=\"3\" width=\"6\" height=\"6\" rx=\"1.2\"/
 function pfoEl(){ var el = $("pfoView"); if(!el){ el = document.createElement("div"); el.id = "pfoView"; el.hidden = true; document.body.appendChild(el); } return el; }
 function pfoOpen(u){ if(!u || !acct.user) return; if(u===acct.user.uid){ chiClose(true); closeChPage(); openProfile(); return; }
   var el = pfoEl(); if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); closeCatPop();
-  PFO = {uid:u, tab:"trips", trip:null, cat:"", items:[], busy:true, err:"", src:"", prof:CHPROF[u] || {}, subs:null};
+  PFO = {uid:u, tab:"trips", trip:null, cat:"", items:[], busy:true, err:"", src:"", prof:CHPROF[u] || {}, subs:null, fst:frState(u)};
   el.hidden = false; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Profil"); pfoRender(); el.scrollTop = 0;
   clearTimeout(el.__t); void el.offsetWidth; el.classList.add("on"); pfoLoad(); }
 function pfoClose(now){ pfCardOff(); var el = $("pfoView"); pfoMapStop(); hlFUnwatch(); if(!PFO && (!el || el.hidden)) return; PFO = null; if(!el) return; el.classList.remove("on"); clearTimeout(el.__t);
@@ -183,6 +183,8 @@ function pfoUnf(){ var u = PFO && PFO.uid, st = u && frState(u); if(!u) return; 
   if(st==="friend") askConfirm("Freundschaft mit "+atn(chName(u))+" beenden?", "Kein Chat, keine Einladungen und keine „Freunde“-Inhalte mehr. Gemeinsame Reisen bleiben.", "Beenden", function(){ folUnfollow(u); pfoLater(u); });
   else { folUnfollow(u); pfoLater(u); } }
 function pfoLater(u){ [700, 1800].forEach(function(ms){ setTimeout(function(){ if(PFO && PFO.uid===u){ var want = pfoIsFriend(u) ? "recs" : "pub"; if(!PFO.busy && PFO.src && PFO.src!==want){ PFO.busy = true; pfoLoad(); } pfoRender(true); } }, ms); }); }
+// Offenes Profil zieht nach, wenn die andere Person die Anfrage annimmt, ablehnt oder die Freundschaft beendet (31.12.2026)
+function pfoFrUpd(){ if(!PFO || !PFO.uid) return; var st = frState(PFO.uid); if(PFO.fst===undefined || PFO.fst===st){ PFO.fst = st; return; } PFO.fst = st; pfoLater(PFO.uid); }
 function pfoAct(a, t){ var u = PFO && PFO.uid;
   if(!u){ // eigenes Profil (Reiter Tipps/Fotos nutzen dieselben Bausteine)
     if(a==="pfocat" && PFME){ PFME.cat = t.getAttribute("data-v"); renderProfile(); }

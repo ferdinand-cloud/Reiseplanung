@@ -33,17 +33,27 @@ function importPlan(file){
     try {
       var j = JSON.parse(fr.result), d = j && j.data && j.data.trips ? j.data : j && j.trips ? j : null;
       if(!d) throw 0;
-      var n = 0; undoSnap = snapshot();
-      Object.keys(d.trips).forEach(function(k){ var t = normTrip(d.trips[k]); if(t){ S.trips[t.id] = t; n++; } });
-      if(!n) throw 0;
-      if(d.cur && S.trips[d.cur]) S.cur = d.cur;
-      save(); dirty(); pickDefaultDay(); renderAll(); fitDay(); toast(n+(n===1?" Reise":" Reisen")+" geladen", true);
+      // 31.12.2026: Eine Reise, die es im Konto nicht (mehr) gibt, wird als neue Reise angelegt. Mit der alten Kennung gehört sie auf dem Server
+      // womöglich jemand anderem, der Abgleich schlug dann für immer fehl. Vorhandene Reisen ersetzt die Datei nur nach Rückfrage (gilt für alle Mitreisenden).
+      var neu = [], alt = [], aus = 0;
+      Object.keys(d.trips).forEach(function(k){ var t = normTrip(d.trips[k]); if(!t) return;
+        if(!S.trips[t.id]) neu.push(t); else if(isViewerOf(t.id)) aus++; else if(JSON.stringify(S.trips[t.id])!==JSON.stringify(t)) alt.push(t); else aus++; });
+      if(!neu.length && !alt.length && !aus) throw 0;
+      if(!neu.length && !alt.length){ toast("Diese Reisen sind schon auf dem Stand der Datei", false); return; }
+      var los = function(){ var n = neu.length + alt.length, wo = {}; undoSnap = snapshot();
+        neu.forEach(function(t){ var o = t.id; if(acct.user){ t.id = uid(t.ziel ? "z" : "t"); ["photos", "capt", "privPh", "pubP", "pubA", "pubItem", "pubCm", "frei", "freiS", "akt"].forEach(function(f){ delete t[f]; }); if(t.cover && !t.cover.mo) delete t.cover; }   /* Fotos stecken nicht in der Datei; veröffentlicht wird nie ungefragt */ wo[o] = t.id; S.trips[t.id] = t; });
+        alt.forEach(function(t){ wo[t.id] = t.id; S.trips[t.id] = t; });
+        if(d.cur && wo[d.cur]) S.cur = wo[d.cur];
+        save(); dirty(); pickDefaultDay(); renderAll(); fitDay(); toast(n+(n===1?" Reise":" Reisen")+" geladen", true); };
+      if(!alt.length){ los(); return; }
+      var mit = alt.some(function(t){ return ((META[t.id]||{}).members||[]).length > 1; });
+      askConfirm(alt.length===1 ? "Reise „"+alt[0].name+"“ ersetzen?" : alt.length+" Reisen ersetzen?", "Der Stand aus der Datei"+(j.at && !isNaN(new Date(j.at)) ? " vom "+new Date(j.at).toLocaleDateString("de-DE") : "")+" ersetzt, was seitdem geändert wurde"+(mit ? ", auch die Änderungen deiner Mitreisenden" : "")+".", "Ersetzen", los);
     } catch(e){ toast("Die Datei ist keine Yovamo-Sicherung.", false); }
   };
   fr.readAsText(file);
 }
 document.addEventListener("change", function(e){ if(isRO() && (e.target.id==="phIn" || /^(move|time|rename)$/.test(e.target.getAttribute && e.target.getAttribute("data-act") || ""))){ e.stopImmediatePropagation(); renderSheet(); return; } if(e.target.id==="phIn" && jp){ addPhotos(jp.pid, e.target.files); return; } });
-document.addEventListener("change", function(e){ if((e.target.id==="impFile" || e.target.id==="impFileG") && e.target.files[0]) importPlan(e.target.files[0]); });
+document.addEventListener("change", function(e){ if((e.target.id==="impFile" || e.target.id==="impFileG") && e.target.files[0]) { importPlan(e.target.files[0]); e.target.value = ""; } });
 
 /* Reisename geht vor: passt nicht alles in die Leiste, wird der Zeitraum ausgeblendet */
 function tripFit(){ var b = $("tripBtn"); if(!b) return; b.classList.remove("nod"); var n = b.querySelector("b"); if(n && n.scrollWidth > n.clientWidth) b.classList.add("nod"); }

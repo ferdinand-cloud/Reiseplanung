@@ -121,14 +121,15 @@ struct AnkuendigenBlatt: View {
             .safeAreaInset(edge: .top, spacing: 0) {
                 BereichKopf(titel: bearbeiten == nil ? "Reise ankündigen" : "Ankündigung ändern")
             }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
+            .hauptAktionUnten {   // weicher Grund: Text liegt nie auf Text
                 VStack(spacing: 0) {
                     HauptAktion(titel: arbeitet ? "Sendet …" : (bearbeiten == nil ? "Ankündigen" : "Speichern"), symbol: "paperplane") {
                         Task { await speichern() }
                     }
                     .disabled(!kannSenden || arbeitet)
                     // Web .an-foot: unter der Hauptaktion
-                    Text(endeText + " · Tipps siehst nur du").font(.footnote).foregroundStyle(Farbe.leise).padding(.bottom, 6)
+                    Text(endeText + " · Tipps siehst nur du").font(.footnote).foregroundStyle(Farbe.leise)
+                        .multilineTextAlignment(.center).padding(.horizontal, 16).padding(.bottom, 6)
                 }
             }
             .navigationDestination(isPresented: $auswahlOffen) {

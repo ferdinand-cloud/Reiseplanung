@@ -56,6 +56,9 @@ public enum Sichtbarkeit {
         return (p[ort]?.istWahr ?? false) || (p[wurzel(roh, ort)]?.istWahr ?? false)
     }
 
+    /// Orte für einen Link, den jeder öffnen kann: private bleiben draußen (Web `lkShare`, 31.12.2026)
+    public static func fuerLink(_ orte: [Ort], _ roh: JSONWert) -> [Ort] { orte.filter { !istPrivat(roh, ort: $0.id) } }
+
     public static func stufe(_ roh: JSONWert, ort: String) -> Stufe {
         if istPrivat(roh, ort: ort) { return .privat }
         let r = wurzel(roh, ort)

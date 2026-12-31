@@ -457,7 +457,7 @@ struct GemerktListe: View {
         if kannAendern {
             Button { zieleOffen = true } label: { Label("Aus deinen Zielen übernehmen", systemImage: "square.and.arrow.down") }
         }
-        let zeigt = gefiltert(stand)
+        let zeigt = Sichtbarkeit.fuerLink(gefiltert(stand), aktuell.roh)
         if let url = GemerktTeilen.link(name: aktuell.name, von: ProfilLader.shared.profil(modell?.ich ?? "")?.name ?? "", orte: zeigt) {
             ShareLink(item: url, subject: Text(aktuell.name), message: Text(GemerktTeilen.text(name: aktuell.name, anzahl: min(zeigt.count, 80)))) {
                 Label("Angezeigte teilen", systemImage: "paperplane")

@@ -67,7 +67,7 @@ const natCmp = (a, b) => String(a).localeCompare(String(b), "de", { numeric: tru
 async function pbfGet(url) {
   const f = path.join(TMP, path.basename(url));
   if (fs.existsSync(f) && fs.statSync(f).size > 1e6) return f;
-  await run("curl", ["-sSfL", "--retry", "5", "--retry-all-errors", "--retry-delay", "20", "-o", f, url]);
+  await run("curl", ["-sSfL", "--retry", "5", "--retry-all-errors", "--retry-delay", "60", "-o", f, url]);
   log("  ok", (fs.statSync(f).size / 1e6).toFixed(0) + " MB");
   return f;
 }

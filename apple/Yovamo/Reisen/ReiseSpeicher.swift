@@ -40,7 +40,7 @@ enum ReiseSpeicher {
                     var l = lokal
                     if case .objekt(var o) = l { o["updatedAt"] = .zahl(jetzt); l = .objekt(o) }
                     var m = ReiseAbgleich.dreiwege(basis: basis, lokal: l, fern: fern)
-                    m = ReiseAbgleich.mitOrtszeit(m, heute: heute, minutenOst: minutenOst)
+                    m = try ReiseGroesse.geprueft(ReiseAbgleich.mitOrtszeit(m, heute: heute, minutenOst: minutenOst))   // D1: zu groß → klare Meldung
                     let zeit = ReiseAbgleich.zeitstempel(jetzt: jetzt, reise: reiseZeit, privat: privZeit)
                     if case .objekt(var o) = m { o["updatedAt"] = .zahl(zeit); m = .objekt(o) }
                     let json = try m.jsonText()

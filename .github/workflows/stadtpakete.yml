@@ -83,7 +83,7 @@ jobs:
           mkdir -p neu; cp -v neu/*.json out/ 2>/dev/null || echo "keine neuen Pakete"
           cd out
           node -e 'const fs=require("fs");fs.writeFileSync("index.json",JSON.stringify({v:1,at:new Date().toISOString(),cities:fs.readdirSync(".").filter(f=>/\.json$/.test(f)&&f!=="index.json").sort().map(f=>({f,b:fs.statSync(f).size}))}))'
-          printf '# Stadtpakete\n\nAutomatisch gebaut von .github/workflows/stadtpakete.yml – nicht von Hand ändern.\nQuellen und Lizenzen stehen in jeder Datei (Felder src, lic), u. a. VBB, Île-de-France Mobilités, Transport for London, BODS, OVapi, Wiener Linien, ÖBB, MVV, HVV, Roma Servizi per la Mobilità, CRTM, EMT Madrid, TMB, FGC, Renfe, Carris, CP, PID, Rejseplanen, DELFI/gtfs.de; Streckenverläufe © OpenStreetMap-Mitwirkende (ODbL).\n' > README.md
+          printf '# Stadtpakete\n\nAutomatisch gebaut von .github/workflows/stadtpakete.yml – nicht von Hand ändern.\nQuellen und Lizenzen stehen in jeder Datei (Felder src, lic), u. a. VBB, Île-de-France Mobilités, Transport for London, BODS, OVapi, Wiener Linien, ÖBB, MVV, HVV, Roma Servizi per la Mobilità, CRTM, EMT Madrid, TMB, FGC, Renfe, Metro de Lisboa, Carris, Carris Metropolitana, CP, PID, Rejseplanen, DELFI/gtfs.de; Streckenverläufe © OpenStreetMap-Mitwirkende (ODbL).\n' > README.md
           ls -la
           git init -q -b stadtpakete
           git config user.name "github-actions[bot]"
