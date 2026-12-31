@@ -231,7 +231,7 @@ private struct RueckblickInhalt: View {
         let hotel = reise.unterkunftEnde(k)?.name ?? ""
         if ziel.isEmpty && hotel.isEmpty { return nil }
         if hotel.isEmpty { return Text(ziel) }
-        let bett = Image(systemName: "bed.double")
+        let bett = Text(Image(systemName: "bed.double")).accessibilityLabel("Unterkunft")   // VoiceOver las sonst „Schlafenszeit“
         return ziel.isEmpty ? Text("\(bett) \(hotel)") : Text("\(ziel) · \(bett) \(hotel)")
     }
 

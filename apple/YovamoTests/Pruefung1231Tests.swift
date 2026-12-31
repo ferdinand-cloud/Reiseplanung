@@ -66,4 +66,10 @@ struct Pruefung1231Tests {
         #expect(q.contains("if f == nil { danach?() }"))
         #expect(!(try Self.quelle("Planer/TagesplanSeite.swift")).contains("meldung: $meldung)\n        withAnimation"))
     }
+
+    /// Dunkelmodus: Hausumrisse lagen als weißes Netz über der Karte, der Kopf der Chat-Info blieb hell unter weißer Uhrzeit.
+    @Test func dunkelOhneHelleReste() throws {
+        #expect(try Self.quelle("Karte/KartenFarben.swift").contains("f.fillOutlineColor = farbe("))
+        #expect(try Self.quelle("Chat/ChatInfo.swift").contains(".opacity(schema == .dark ? 0.35 : 1)"))
+    }
 }

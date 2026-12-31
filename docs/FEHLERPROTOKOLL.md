@@ -178,6 +178,9 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 50. **VoiceOver las Symbolnamen vor („building.columns“).** Lösung: `SymbolKreis` ist für VoiceOver Schmuck.
 51. **Meldungen stimmten nicht.** „Eingeplant“, „gelöscht“, „zurück in Gemerkt“ und „Reihenfolge geändert“ kamen im Tagesplan auch nach gescheitertem Speichern; ein Fehler beim Weiterleiten hieß „hatten sie schon“ und sperrte den zweiten Versuch; ein gescheiterter Upload hieß „nicht lesbar“; „Gesichter“ sagte nicht, wenn keines erkannt wurde. Lösung: `reiseAendern(… danach:)`, `weiterleitText`, eigene Zählung, Zahl der erkannten Gesichter. Tests `weiterleitenSagtWasGeschah`, `erfolgErstNachDemSpeichern`.
 52. **Geteilte Ankunft mit Bahn oder Bus stand beim Empfänger als „zu Fuß“.** Ursache: gesendet wurde die zuletzt gewählte Wegart. Lösung: `Navigation.geteilteArt`. Test `geteilteAnkunftNenntBahn`.
+53. **Dunkelmodus: weißes Netz aus Hausumrissen über der ganzen Karte, Straßennamen kaum lesbar** (Simulator-Bild, Web genauso). Ursache: abgedunkelt wurde nur die Füllung der Häuser, der Umriss blieb hellgrau. Lösung: Umriss `#45433E` in `KartenFarben` und `darkenStyle`. Tests `dunkelOhneHelleReste`, Klicktest „Karte dunkel“.
+54. **Dunkelmodus: Kopf der Chat-Info blieb hellgrün, Uhrzeit und „4 Mitglieder“ unlesbar.** Lösung: Farbe dort nur zu 35 % wie im Web.
+55. **VoiceOver las im Tagesrückblick „Schlafenszeit“** vor dem Namen der Unterkunft. Lösung: Symbol heißt „Unterkunft“.
 **Commit/Version:** Zweig `iphone/pruefung-1231`.
 
 ## 31.12.2026 · Web: Kommentare, Freunde und offener Chat bleiben nach einem Fehler stehen

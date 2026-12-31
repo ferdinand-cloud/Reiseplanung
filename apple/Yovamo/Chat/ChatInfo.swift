@@ -17,6 +17,7 @@ struct ChatInfo: View {
     var springen: (String) -> Void = { _ in }
     /// gesetzt im Chat: Suchen führt zurück in den Chat (Suche wie WhatsApp, ChatSuche.swift)
     @Environment(\.chatSucheStarten) private var sucheStarten
+    @Environment(\.colorScheme) private var schema
     @State private var name = ""
     @State private var hinzufuegen = false
     @State private var frage: Frage?
@@ -118,7 +119,7 @@ struct ChatInfo: View {
         }
         .scrollContentBackground(.hidden)
         .background(alignment: .top) {
-            LinearGradient(colors: [kopfFarbe(c, partner: partner, aussehen: aussehen), Color(uiColor: .systemGroupedBackground)],
+            LinearGradient(colors: [kopfFarbe(c, partner: partner, aussehen: aussehen).opacity(schema == .dark ? 0.35 : 1), Color(uiColor: .systemGroupedBackground)],
                            startPoint: .top, endPoint: .bottom)
                 .frame(height: 460)
                 .ignoresSafeArea()

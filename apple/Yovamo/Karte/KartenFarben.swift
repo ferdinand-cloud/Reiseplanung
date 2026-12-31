@@ -39,6 +39,8 @@ enum KartenFarben {
                 f.fillColor = farbe(id.contains("water") ? 0x1D2426
                                     : ["park", "wood", "grass", "landcover"].contains(where: id.contains) ? 0x2F3529
                                     : id.contains("building") ? 0x353430 : 0x2C2B28)
+                // Hausumrisse bringt der Stil in Hellgrau mit: dunkel lagen sie sonst als weißes Netz über der ganzen Karte (31.12.2026)
+                if id.contains("building") { f.fillOutlineColor = farbe(0x45433E) }
             case let s as MLNLineStyleLayer:
                 s.lineColor = farbe(id.contains("water") ? 0x1D2426
                                     : (id.contains("boundary") || id.contains("admin")) ? 0x4A4843
