@@ -52,6 +52,7 @@ struct VorschauWurzel: View {
             }
         }
         .tint(Farbe.akzent)
+        .erscheinungsbild()
     }
 
     /// Vorschau nur EINMAL aufbauen: Vorschauen füllen Beispieldaten in beobachtete Modelle (z. B. ChatModell.geladen). Liefe

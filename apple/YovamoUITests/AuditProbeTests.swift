@@ -35,8 +35,8 @@ final class AuditProbeTests: XCTestCase {
         t.name = "audit-\(kuerzel)"; t.lifetime = .keepAlways; add(t)
     }
 
-    @MainActor func test1Normal() { XCUIDevice.shared.appearance = .light; durchgang("hell", Self.neu, extra: [], pruefen: true) }
-    @MainActor func test2GrosseSchrift() {
+    @MainActor func aus1Normal() { XCUIDevice.shared.appearance = .light; durchgang("hell", Self.neu, extra: [], pruefen: true) }
+    @MainActor func aus2GrosseSchrift() {
         XCUIDevice.shared.appearance = .light
         durchgang("gross", Self.neu, extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"], pruefen: false)
     }
