@@ -82,8 +82,11 @@ extension ChatTeilen {
     /// Zeitraum wie rangeLabel: „3.–7. Dez.“ bzw. „28.11.–2.12.“
     public static func zeitraum(_ a: String, _ b: String) -> String {
         guard let A = Tag.datum(a), let B = Tag.datum(b) else { return "" }
-        let x = Tag.utc.dateComponents([.day, .month], from: A), y = Tag.utc.dateComponents([.day, .month], from: B)
-        if x.month == y.month, let m = y.month { return "\(x.day ?? 0).–\(y.day ?? 0). \(monat[m - 1].prefix(3))." }
+        let x = Tag.utc.dateComponents([.year, .month, .day], from: A), y = Tag.utc.dateComponents([.year, .month, .day], from: B)
+        // gleicher Monat nur im selben Jahr; ein einzelner Tag ohne „31.–31.“; „Mai“ ohne Punkt (wie Web 31.12.2026)
+        if x.year == y.year, x.month == y.month, let m = y.month {
+            return (x.day == y.day ? "" : "\(x.day ?? 0).–") + "\(y.day ?? 0). \(monat[m - 1].prefix(3))" + (m == 5 ? "" : ".")
+        }
         return kurz(a) + "–" + kurz(b)
     }
 
