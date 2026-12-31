@@ -3358,7 +3358,7 @@ a.ls-row{text-decoration:none}
 .cb-leg p{display:flex;gap:8px;margin:0;font-size:13px;line-height:1.35}
 .cb-leg small{display:block;color:var(--muted);font-size:12px}
 .cb-dot{flex:0 0 10px;height:10px;margin-top:4px;border-radius:50%;border:2.5px solid #0A6CDB;background:#fff;box-sizing:border-box}
-.notrip .nt-ic{font-size:40px;line-height:1;margin-bottom:8px}
+.notrip .nt-ic{width:auto;height:auto;flex:none;justify-self:start;border-radius:0;background:none;font-size:40px;line-height:1.2;margin-bottom:8px}   /* .nt-ic allein ist der 32-px-Kreis der Mitteilungen */
 .pubmk{display:inline-flex;vertical-align:-2px;margin-left:5px;color:#0A84FF}
 .pubmk svg{width:14px;height:14px}
 .jp-strip button{position:relative}

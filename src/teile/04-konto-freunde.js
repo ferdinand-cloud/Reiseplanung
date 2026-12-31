@@ -813,7 +813,7 @@ function frWatch(){
     FRREADY = gotI && gotO; folMail(); aboSync(); stSync(); if(DC.live) dcLoad(); if(FRREADY && typeof anSync==="function") setTimeout(anSync, 1500);
     setNavDot(INVITES.length > 0 || frUnread() > 0);
     var fb = $("frBadge"), un = frUnread(); if(fb){ fb.hidden = !un; fb.textContent = un; }
-    frNotify(); pfoMyCount(folOk!==false); if(typeof frlFriends==="function") frlFriends();
+    frNotify(); stsRedo(); pfoMyCount(folOk!==false); if(typeof frlFriends==="function") frlFriends();
     refreshSettings(); if(FRPOP==="req") frPopRender(); if(tab==="trip") renderSheet();
     var sig = [FR.friends.length, ABO.c.length, un].join(); if(profOpen && sig!==frSig) renderProfile(); frSig = sig;
   };

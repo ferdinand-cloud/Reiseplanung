@@ -46,7 +46,7 @@ function addD(s, n){ var d = parseD(s); d.setUTCDate(d.getUTCDate()+n); return k
 function shortD(s){ var d = parseD(s); return d ? d.getUTCDate()+"."+(d.getUTCMonth()+1)+"." : ""; }
 function rangeLabel(a, b){
   var A = parseD(a), B = parseD(b); if(!A || !B) return "";
-  if(A.getUTCMonth()===B.getUTCMonth()) return A.getUTCDate()+".–"+B.getUTCDate()+". "+MON[B.getUTCMonth()].slice(0,3)+".";
+  if(A.getUTCMonth()===B.getUTCMonth() && A.getUTCFullYear()===B.getUTCFullYear()) return A.getUTCDate()+"."+(a===b ? "" : "–"+B.getUTCDate()+".")+" "+MON[B.getUTCMonth()].slice(0,3)+(B.getUTCMonth()===4 ? "" : ".");
   return shortD(a)+"–"+shortD(b);
 }
 /* Reise-Status: Option (ohne Termin) · In Planung · Aktuell · Abgeschlossen (Enddatum vorbei) */

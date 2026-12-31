@@ -170,17 +170,31 @@ function tzSecs(ms, tz){
   try { var o = {}; new Intl.DateTimeFormat("en-GB", {timeZone:tz || "America/New_York", hour:"2-digit", minute:"2-digit", second:"2-digit", hour12:false}).formatToParts(new Date(ms)).forEach(function(x){ o[x.type] = x.value; });
     return (+o.hour%24)*3600 + (+o.minute)*60 + (+o.second); } catch(e){ var d = new Date(ms); return d.getHours()*3600 + d.getMinutes()*60 + d.getSeconds(); }
 }
-// Abfragezeitpunkt (UTC-ms) für Tag k und Ortszeit tm ("HH:MM"); Zeitzone: New York in der Region, sonst grob nach Längengrad
+/* Zeitzone am Ort (31.12.2026): New York in der Region, sonst aus Breite/Länge (tz-lookup.js, beim ersten Bedarf geladen).
+   "" = noch nicht geladen (PTZQ 1) oder nicht ladbar (PTZQ 2, dann grob nach Längengrad bzw. Gerätezeit) */
+var PTZQ = 0;
+function ptTz(p){
+  if(!p || !hasLoc(p)) return "";
+  if(p.lo > -76.5 && p.lo < -71.5 && p.la > 39 && p.la < 42.5) return "America/New_York";
+  if(typeof tzlookup==="function"){ try { return tzlookup(p.la, p.lo) || ""; } catch(e){ return ""; } }
+  if(!PTZQ){ PTZQ = 1; obsTz(function(){ PTZQ = 2; ALTCACHE = {}; TRCACHE = {}; renderSheet(); renderCard(); scheduleOverlay(); }); }
+  return "";
+}
+// „Jetzt“ am Ort einer Etappe (Tag und Sekunden ab Mitternacht), nicht in New York
+function ptNow(p){ return tzNow(ptTz(p)); }
+// Abfragezeitpunkt (UTC-ms) für Tag k und Ortszeit tm ("HH:MM") am Ort p, Sommerzeit eingerechnet
 function extWhen(k, tm, p){
   var q = tm.split(":"), base = Date.UTC(+k.slice(0,4), +k.slice(5,7)-1, +k.slice(8,10), +q[0], +q[1]);
-  var nyc = p.lo > -76.5 && p.lo < -71.5 && p.la > 39 && p.la < 42.5;
-  if(!nyc) return base - Math.round(p.lo/15)*3600000;
-  var off = (tzSecs(base, "America/New_York") - (base/1000 % 86400) + 86400*1.5) % 86400 - 43200; // Abstand Ortszeit – UTC
-  return base - off*1000;
+  var tz = ptTz(p); if(!tz) return base - Math.round(p.lo/15)*3600000;
+  // Abstand Ortszeit – UTC (−12 … +14 Std.); zweiter Durchgang mit dem gefundenen Zeitpunkt (Tag der Zeitumstellung)
+  var of = function(ms){ var o = {}; new Intl.DateTimeFormat("en-GB", {timeZone:tz, year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", hour12:false}).formatToParts(new Date(ms)).forEach(function(x){ o[x.type] = +x.value; });
+    return Date.UTC(o.year, o.month-1, o.day, o.hour % 24, o.minute) - ms; };
+  try { return base - of(base - of(base)); } catch(e){ return base - Math.round(p.lo/15)*3600000; }
 }
 // Fahrplan-Auskunft je Etappe: Ergebnis gemerkt (Speicher + Gerät), solange es lädt: null
 function extFor(a, b, k, xq){
-  var now = k===nyNow().key || k===todayKey(), tm = xq && xq.tm || (now ? "" : "09:00"), arr = !!(xq && xq.arr && xq.tm);
+  var now = k===ptNow(a).key, tm = xq && xq.tm || (now ? "" : "09:00"), arr = !!(xq && xq.arr && xq.tm);
+  if(tm && !ptTz(a) && PTZQ===1) return {st:"load"};   // Zeitzone lädt noch: danach zeichnet ptTz neu
   var ms = tm ? extWhen(k, tm, a) : Math.floor(Date.now()/600000)*600000;
   var key = [a.la.toFixed(4), a.lo.toFixed(4), b.la.toFixed(4), b.lo.toFixed(4), tm ? k+" "+tm : "jetzt"+ms, arr?1:0].join(",");
   var e = EXT[key];
@@ -426,7 +440,7 @@ function legHasChoice(r){ return !!(r && !r.walk && r.legs.some(function(l){ ret
 /* Auswahl der Linie: je Fahrt mit mehreren möglichen Linien, mit der nächsten Abfahrt je Linie */
 function openLinePick(li, btn){
   var lp = dayLegs(cur)[li]; if(!lp) return; var a = lp[0], b = lp[1], r = legRoute(a, b, cur); if(!legHasChoice(r)) return;
-  var ch = legGet("legLine", b) || {}, ctx = legCtx(a, b, r), now = nyNow(), t = ctx.base!=null ? ctx.base : (cur===now.key ? now.secs : null), h = "<div class=\"vp-h\">Linie wählen</div>";
+  var ch = legGet("legLine", b) || {}, ctx = legCtx(a, b, r), now = ptNow(a), t = ctx.base!=null ? ctx.base : (cur===now.key ? now.secs : null), h = "<div class=\"vp-h\">Linie wählen</div>";
   r.legs.forEach(function(l){
     if(l.t!=="ride"){ if(t!=null) t += l.secs||0; return; }
     var all = l.lines0 || l.alt || [l.r], key = legLineKey(l);
@@ -474,9 +488,10 @@ function schInit(){
   P2.forEach(function(pt, pi){ pt.st.forEach(function(si, pos){ if(pos < pt.st.length-1) (by[si] = by[si] || []).push([pi, pos]); }); });
   SCH = {p:P2, by:by}; return SCH;
 }
-function nyNow(){
+function nyNow(){ return tzNow("America/New_York"); }
+function tzNow(tz){
   try {
-    var f = new Intl.DateTimeFormat("en-CA", {timeZone:"America/New_York", year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", second:"2-digit", hour12:false}).formatToParts(new Date()), o = {};
+    var f = new Intl.DateTimeFormat("en-CA", {timeZone:tz || undefined, year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", second:"2-digit", hour12:false}).formatToParts(new Date()), o = {};
     f.forEach(function(x){ o[x.type] = x.value; });
     return {key:o.year+"-"+o.month+"-"+o.day, secs:(+o.hour%24)*3600 + (+o.minute)*60 + (+o.second)};
   } catch(e){ var n = new Date(); return {key:todayKey(), secs:n.getHours()*3600+n.getMinutes()*60+n.getSeconds()}; }
@@ -520,7 +535,7 @@ function stationDeps(sis){
 /* Wegbeschreibung als Zeitachse wie in Apple Karten: Uhrzeit · Linie · Schritt */
 function transitSteps(r, a, b, ctx){
   var WI = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"11\" cy=\"3.6\" r=\"1.6\"/><path d=\"M9.5 7.5l-2 4.5 2.5 2 1 4.5M9.5 7.5l3 1.5 1.5 3M8 12l-2.5 5.5\"/></svg>";
-  var now = nyNow(), day = (ctx && ctx.day) || cur, t = ctx && ctx.base!=null ? ctx.base : (day===now.key ? now.secs : null);
+  var now = ptNow(a), day = (ctx && ctx.day) || cur, t = ctx && ctx.base!=null ? ctx.base : (day===now.key ? now.secs : null);
   var T0 = function(x){ return x==null ? "" : hhmm(x); };
   var nm = function(p){ return p && p.n ? p.n : (p && p.id==="me" ? "Mein Standort" : "Start"); };
   // Knopf je Teilschritt: Navigation bis zum Ende dieses Schritts (Station, Wegpunkt, Ziel) starten
@@ -557,7 +572,7 @@ function transitSteps(r, a, b, ctx){
 // Nächste und übernächste Abfahrt der ersten Fahrt einer Etappe (heute ab jetzt, sonst ab eingetragener Uhrzeit)
 function legDeps(r, a, b){
   if(!r || r.walk) return "";
-  var ctx = legCtx(a, b, r), now = nyNow(), w = 0, first = null;
+  var ctx = legCtx(a, b, r), now = ptNow(a), w = 0, first = null;
   r.legs.forEach(function(l){ if(first) return; if(l.t==="ride") first = l; else w += l.secs||0; });
   if(!first) return "";
   var base = ctx.base!=null ? ctx.base + w : (cur===now.key ? now.secs + w : null);
@@ -571,7 +586,7 @@ function legDeps(r, a, b){
     (m!=null ? "<small>in "+m+" Min.</small>" : d[1] ? "<i>dann "+hhmm(d[1].t)+"</i>" : "")+"</span>";
 }
 function legCtx(a, b, r){
-  var now = nyNow(), o = b && legOptOf(b);
+  var now = ptNow(a), o = b && legOptOf(b);
   if(o && o.tm && (o.t==="dep" || o.t==="arr")){
     var q = o.tm.split(":"), t = (+q[0])*3600 + (+q[1])*60;
     if(o.t==="dep") return {day:cur, base:t};
@@ -594,9 +609,9 @@ var LOICO = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" st
 var LOKINDS = [["bus", "Bus"], ["sub", "U-Bahn"], ["ferry", "Fähre"]];
 function legOptOf(b){ var o = legGet("legOpt", b); return o && typeof o==="object" ? o : {}; }
 function legPref(b){ var o = legOptOf(b); return o.p && o.p.length ? o.p.slice().sort().join(",") : ""; }
-function loptSum(o, m){
+function loptSum(o, m, a){
   if(m==="car"){ var av = o.av==="toll" ? "Mautstraßen meiden" : o.av==="motorway" ? "Autobahnen meiden" : "Schnellster Weg"; return "Optionen: "+av; }
-  var t = o.t==="dep" && o.tm ? "Abfahrt "+o.tm : o.t==="arr" && o.tm ? "Ankunft bis "+o.tm : (cur===nyNow().key ? "Abfahrt jetzt" : "Abfahrt wie geplant");
+  var t = o.t==="dep" && o.tm ? "Abfahrt "+o.tm : o.t==="arr" && o.tm ? "Ankunft bis "+o.tm : (cur===ptNow(a).key ? "Abfahrt jetzt" : "Abfahrt wie geplant");
   var p = (o.p||[]).map(function(k){ return (LOKINDS.filter(function(x){ return x[0]===k; })[0]||[,k])[1]; });
   return "Optionen: "+t+(p.length ? " · "+p.join(", ")+" bevorzugt" : "");
 }
@@ -608,12 +623,12 @@ function openLopt(li, sh){
 }
 function loptDefTime(){
   var lp = dayLegs(cur)[LOPT.li], tm = lp && lp[0] && lp[0].id && timeOf(lp[0].id); if(tm) return tm;
-  var n = nyNow(), t = Math.ceil((n.secs + 300)/300)*300; return hhmm(t);
+  var n = ptNow(lp && lp[0]), t = Math.ceil((n.secs + 300)/300)*300; return hhmm(t);
 }
 function renderLopt(){
   if(!LOPT) return; var lp = dayLegs(cur)[LOPT.li]; if(!lp){ closeCatPop(); return; }
   if(LOPT.m==="car") return renderLoptCar(lp);
-  var today = cur===nyNow().key;
+  var today = cur===ptNow(lp[0]).key;
   var seg = [["now", today ? "Abfahrt jetzt" : "Wie geplant"], ["dep", "Abfahrt"], ["arr", "Ankunft"]].map(function(x){ return "<button type=\"button\" role=\"radio\" data-act=\"loptt\" data-v=\""+x[0]+"\" aria-checked=\""+(LOPT.t===x[0])+"\">"+x[1]+"</button>"; }).join("");
   var icons = {bus:LMBUS, sub:LMSUB, ferry:LMFERRY};
   var h = "<div class=\"pop-card lopt\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Routenoptionen\">"+
