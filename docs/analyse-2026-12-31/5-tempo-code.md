@@ -31,7 +31,7 @@ Ursache und Lösung stehen ausführlich in `docs/FEHLERPROTOKOLL.md` und `docs/F
 | 10 | Karte verschieben: Messung nach dem Zeichnen, Zeitzonen-Formatierer je Etappe und Bild neu, Prüfung der Leiste bei jedem Bild | Zeichnen je Bild 6,8 → 1,4 ms, App gesamt rund 11 → 2 ms (4× gebremst) | 1925b9fa (v1264) |
 | 11 | Voller Gerätespeicher: nur ein Zwischenspeicher wurde geopfert, dann „Speichern fehlgeschlagen“ | drei weitere weichen vorher dem Plan | bbeda1fb (v1268) |
 | 12 | Einladung ablehnen, Anfrage zurückziehen, Abstimmung beenden: Fehler ohne jede Meldung | Meldung erscheint (Test für „Ablehnen“) | a2a9cc43 (v1271) |
-| 13 | ÖPNV-Daten Lissabon: Quelle seit November weg (404), der wöchentliche Lauf war mindestens fünf Wochen rot | LISSABON | 7d09de32 |
+| 13 | ÖPNV-Daten Lissabon: Quelle seit November weg (404), der wöchentliche Lauf war mindestens fünf Wochen rot | neue Daten sind veröffentlicht: 29 Bahn-, Tram- und Fährlinien, 290 Buslinien (2.11.: 30 mit drei doppelten, 288). Zwischenzeitlich, am 31.12. von 18:42 bis etwa 19:00 UTC, fehlten durch meinen ersten Lauf dort alle Carris-Linien | 7d09de32, b7c74085, bda4d1d0 |
 | 14 | Linienkarte: Verbindungsfehler beim Download brach einzelne Länder ab (03.12. Frankreich; am 31.12. trotz fünf Versuchen im Abstand von 20 s Italien, Dänemark, Griechenland, Finnland; deren letzter Stand blieb) | wiederholt jetzt fünfmal im Abstand von einer Minute; ob das reicht, zeigt der nächste Lauf | 7d09de32, 192ae815 |
 | 15 | Stadtpakete: unsortierte Fahrpläne wurden zerstückelt und verworfen; ein leeres Paket wurde ungeprüft veröffentlicht | Gegenprobe Barcelona gemischt: 0 → 113 Linien; sortiert unverändert. Ein Paket mit weniger als halb so vielen Linien wird nicht mehr veröffentlicht | b7c74085 |
 | 16 | Menü „Suchen bei“ in der Kartensuche sprang beim Schließen der Tastatur um 57 Punkte und blieb dort | bleibt an seiner Stelle | 192ae815 (v1279) |
@@ -83,7 +83,7 @@ Unauffällig: toter Programmcode nur rund 4 KB, wortgleiche Funktionen rund 11 K
 | Nr. | Was und wo | Messwert | Nutzen | Aufwand | Empfehlung |
 |---|---|---|---|---|---|
 | Q1 | `tests/smoke.mjs` je Bereich aufteilen | 21.394 Zeilen, alle hängen neue Tests ans Ende. Heute zweimal: Zusammenführen ergab eine kaputte Testdatei auf main (einmal durch mich, nach wenigen Minuten behoben) | keine Konflikte, betroffene Tests schneller zu finden | mittel | **Ja** |
-| Q2 | Meldung, wenn ein geplanter Lauf rot ist (Stadtpakete, Linienkarte, Ortsdaten) | Stadtpakete seit 30.11. jede Woche rot, niemand sah es | veraltete Daten fallen sofort auf | klein | **Ja**, wie beim iPhone-Nachtlauf |
+| Q2 | Meldung, wenn ein geplanter Lauf rot ist (Stadtpakete, Linienkarte, Ortsdaten) | Stadtpakete seit 30.11. jede Woche rot, niemand sah es; Linienkarte am 3. und 31.12. teilweise rot | veraltete Daten fallen sofort auf | klein | **Ja**, wie beim iPhone-Nachtlauf |
 | Q3 | Feste Wartezeiten abbauen | 3.344 Stellen, zusammen 19 Minuten (19.12.: 3.029) | schnellere, stabilere Tests | groß, in Stufen | Bei jedem wackeligen Test mit erledigen |
 | Q4 | Langsamste Tests teilen | 99 s, 82 s und 75 s; Mittelwert 11 s | Volllauf etwas kürzer | klein | Ja |
 | Q5 | Testlücken | Aufzeichnung aller Klicktests: 3.845 von 4.099 Funktionen laufen mindestens einmal (94 %), 254 nie. „Läuft“ heißt nicht, dass das Ergebnis geprüft wird | Fehler fallen vor dir auf | mittel | Zuerst die Lücken unter der Tabelle |
