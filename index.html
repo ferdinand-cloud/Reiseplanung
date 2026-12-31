@@ -3379,7 +3379,7 @@ a.ls-row{text-decoration:none}
 .cb-leg p{display:flex;gap:8px;margin:0;font-size:13px;line-height:1.35}
 .cb-leg small{display:block;color:var(--muted);font-size:12px}
 .cb-dot{flex:0 0 10px;height:10px;margin-top:4px;border-radius:50%;border:2.5px solid #0A6CDB;background:#fff;box-sizing:border-box}
-.notrip .nt-ic{font-size:40px;line-height:1;margin-bottom:8px}
+.notrip .nt-ic{width:auto;height:auto;flex:none;justify-self:start;border-radius:0;background:none;font-size:40px;line-height:1.2;margin-bottom:8px}   /* .nt-ic allein ist der 32-px-Kreis der Mitteilungen */
 .pubmk{display:inline-flex;vertical-align:-2px;margin-left:5px;color:#0A84FF}
 .pubmk svg{width:14px;height:14px}
 .jp-strip button{position:relative}
@@ -11340,7 +11340,7 @@ function addD(s, n){ var d = parseD(s); d.setUTCDate(d.getUTCDate()+n); return k
 function shortD(s){ var d = parseD(s); return d ? d.getUTCDate()+"."+(d.getUTCMonth()+1)+"." : ""; }
 function rangeLabel(a, b){
   var A = parseD(a), B = parseD(b); if(!A || !B) return "";
-  if(A.getUTCMonth()===B.getUTCMonth()) return A.getUTCDate()+".–"+B.getUTCDate()+". "+MON[B.getUTCMonth()].slice(0,3)+".";
+  if(A.getUTCMonth()===B.getUTCMonth() && A.getUTCFullYear()===B.getUTCFullYear()) return A.getUTCDate()+"."+(a===b ? "" : "–"+B.getUTCDate()+".")+" "+MON[B.getUTCMonth()].slice(0,3)+(B.getUTCMonth()===4 ? "" : ".");
   return shortD(a)+"–"+shortD(b);
 }
 /* Reise-Status: Option (ohne Termin) · In Planung · Aktuell · Abgeschlossen (Enddatum vorbei) */
@@ -11861,23 +11861,38 @@ function mergeOrder(b, l, r, preferLocal){
   oth.forEach(function(id){ if(b.indexOf(id)<0 && win.indexOf(id)<0) win.push(id); });            // dort neu hinzugefügt
   return win.filter(function(id){ return !(b.indexOf(id)>-1 && oth.indexOf(id)<0); });              // dort entfernt
 }
+/* Feld für Feld statt ganzer Eintrag (31.12.2026): Eine Person ändert die Adresse, die andere gleichzeitig die Art desselben Orts, oder
+   eine schreibt ins Tagebuch und die andere wählt das Highlight des Tages: Beides bleibt. Vorher gewann der spätere Eintrag ganz. */
+var FELDK = ["places","journal","dg","rateU","overU","stayB","flB"], MAPX = ["pubP","pubA","pubCm","overrated","obsV"], LISTK = ["hotels","flights","lists"];
+function plainO(o){ return !!o && typeof o==="object" && !Array.isArray(o); }
+function mergeFeld(b, l, r, pl){ if(!plainO(l) || !plainO(r)) return pl ? l : r; b = plainO(b) ? b : {};
+  var m = {}, sk = {}; [b, l, r].forEach(function(o){ Object.keys(o).forEach(function(x){ sk[x] = 1; }); });
+  Object.keys(sk).forEach(function(x){ var v = jeq(l[x], b[x]) ? r[x] : jeq(r[x], b[x]) ? l[x] : (pl ? l[x] : r[x]); if(v!==undefined) m[x] = v; }); return m; }
+// Listen mit Kennung (Unterkünfte, Flüge, Listen): zwei gleichzeitig angelegte Einträge bleiben beide; null = so nicht zusammenführbar
+function mergeListe(b, l, r, pl){ var ix = function(a){ var o = {}; return Array.isArray(a) && a.every(function(x){ return plainO(x) && x.id && !o[x.id] && (o[x.id] = x); }) ? o : null; };
+  var B0 = ix(b || []), L0 = ix(l), R0 = ix(r); if(!B0 || !L0 || !R0) return null;
+  var ids = (pl ? l : r).map(function(x){ return x.id; }); (pl ? r : l).forEach(function(x){ if(ids.indexOf(x.id) < 0) ids.push(x.id); });
+  return ids.map(function(id){ var bv = B0[id], lv = L0[id], rv = R0[id];
+    return jeq(lv, bv) ? rv : jeq(rv, bv) ? lv : lv && rv ? mergeFeld(bv, lv, rv, pl) : (pl ? lv : rv); }).filter(Boolean); }
+function pubItemM(b, l, r, pl){ var m = {}; ["n","ph"].concat(Object.keys(l), Object.keys(r)).forEach(function(x){ if(!(x in m) && (l[x] || r[x])) m[x] = mergeFeld((b||{})[x], l[x] || {}, r[x] || {}, pl); }); return m; }
 function merge3(B, L, R){
   var out = {}, preferLocal = (L.updatedAt||0) >= (R.updatedAt||0);
   var keys = {}; [B, L, R].forEach(function(o){ Object.keys(o||{}).forEach(function(k){ keys[k] = 1; }); });
   Object.keys(keys).forEach(function(k){
     if(k==="updatedAt") return;
     var b = B[k], l = L[k], r = R[k];
-    if(MAPK.indexOf(k) > -1){
+    if(MAPK.indexOf(k) > -1 || MAPX.indexOf(k) > -1){
+      if(b===undefined && l===undefined && r===undefined) return;
       var m = {}, sk = {}; [b, l, r].forEach(function(o){ Object.keys(o||{}).forEach(function(x){ sk[x] = 1; }); });
       Object.keys(sk).forEach(function(x){
         var bv = (b||{})[x], lv = (l||{})[x], rv = (r||{})[x], v;
         if(jeq(lv, bv)) v = rv; else if(jeq(rv, bv)) v = lv; else if(jeq(lv, rv)) v = lv;
-        else v = k==="order" ? mergeOrder(bv, lv, rv, preferLocal) : (preferLocal ? lv : rv);
+        else v = k==="order" ? mergeOrder(bv, lv, rv, preferLocal) : lv && rv && FELDK.indexOf(k) > -1 ? mergeFeld(bv, lv, rv, preferLocal) : (preferLocal ? lv : rv);
         if(v!==undefined) m[x] = v;
       });
       out[k] = m;
     } else {
-      var v2 = jeq(l, b) ? r : jeq(r, b) ? l : (preferLocal ? l : r);
+      var v2 = jeq(l, b) ? r : jeq(r, b) ? l : (LISTK.indexOf(k) > -1 && mergeListe(b, l, r, preferLocal)) || (k==="pubItem" && plainO(l) && plainO(r) ? pubItemM(b, l, r, preferLocal) : preferLocal ? l : r);
       if(v2!==undefined) out[k] = v2;
     }
   });
@@ -12293,7 +12308,7 @@ function frWatch(){
     FRREADY = gotI && gotO; folMail(); aboSync(); stSync(); if(DC.live) dcLoad(); if(FRREADY && typeof anSync==="function") setTimeout(anSync, 1500);
     setNavDot(INVITES.length > 0 || frUnread() > 0);
     var fb = $("frBadge"), un = frUnread(); if(fb){ fb.hidden = !un; fb.textContent = un; }
-    frNotify(); pfoMyCount(folOk!==false); if(typeof frlFriends==="function") frlFriends();
+    frNotify(); stsRedo(); pfoMyCount(folOk!==false); if(typeof frlFriends==="function") frlFriends();
     refreshSettings(); if(FRPOP==="req") frPopRender(); if(tab==="trip") renderSheet();
     var sig = [FR.friends.length, ABO.c.length, un].join(); if(profOpen && sig!==frSig) renderProfile(); frSig = sig;
   };
@@ -14484,7 +14499,7 @@ function scopeObs(ctx){ return scopeAll(ctx).filter(isViewerOf).sort(function(a,
 var OWNN = {};
 function ownerName(id){ var m = META[id], u = m && m.owner; if(!u) return "";
   var f = FR.friends.filter(function(x){ return x.uid===u; })[0]; if(f && f.name) return atn(f.name); if(INVN[u]) return atn(INVN[u]); if(OWNN[u]) return atn(OWNN[u]);
-  if(!(u in OWNN) && typeof fbDb!=="undefined" && fbDb){ OWNN[u] = ""; fbDb.collection("profiles").doc(u).get().then(function(d){ var pv = d.exists && d.data(); if(pv && pv.name){ OWNN[u] = pv.name; renderTop(); } }, function(){}); }
+  if(!(u in OWNN) && typeof fbDb!=="undefined" && fbDb){ OWNN[u] = ""; fbDb.collection("profiles").doc(u).get().then(function(d){ var pv = d.exists && d.data(); if(pv && pv.name){ OWNN[u] = pv.name; renderTop(); stsRedo(); } }, function(){}); }
   return ""; }
 function obsSub(id){ var o = ownerName(id); return "Beobachtet"+(o ? " · von "+o : ""); }
 function scopeCur(ctx){ if(ctx==="dc"){ var tg = dcTgt(); return tg ? tg.id : ""; } if(ctx==="ls" && brwOn()) return S.cur; return zsOn() || S.cur; }
@@ -27450,17 +27465,31 @@ function tzSecs(ms, tz){
   try { var o = {}; new Intl.DateTimeFormat("en-GB", {timeZone:tz || "America/New_York", hour:"2-digit", minute:"2-digit", second:"2-digit", hour12:false}).formatToParts(new Date(ms)).forEach(function(x){ o[x.type] = x.value; });
     return (+o.hour%24)*3600 + (+o.minute)*60 + (+o.second); } catch(e){ var d = new Date(ms); return d.getHours()*3600 + d.getMinutes()*60 + d.getSeconds(); }
 }
-// Abfragezeitpunkt (UTC-ms) für Tag k und Ortszeit tm ("HH:MM"); Zeitzone: New York in der Region, sonst grob nach Längengrad
+/* Zeitzone am Ort (31.12.2026): New York in der Region, sonst aus Breite/Länge (tz-lookup.js, beim ersten Bedarf geladen).
+   "" = noch nicht geladen (PTZQ 1) oder nicht ladbar (PTZQ 2, dann grob nach Längengrad bzw. Gerätezeit) */
+var PTZQ = 0;
+function ptTz(p){
+  if(!p || !hasLoc(p)) return "";
+  if(p.lo > -76.5 && p.lo < -71.5 && p.la > 39 && p.la < 42.5) return "America/New_York";
+  if(typeof tzlookup==="function"){ try { return tzlookup(p.la, p.lo) || ""; } catch(e){ return ""; } }
+  if(!PTZQ){ PTZQ = 1; obsTz(function(){ PTZQ = 2; ALTCACHE = {}; TRCACHE = {}; renderSheet(); renderCard(); scheduleOverlay(); }); }
+  return "";
+}
+// „Jetzt“ am Ort einer Etappe (Tag und Sekunden ab Mitternacht), nicht in New York
+function ptNow(p){ return tzNow(ptTz(p)); }
+// Abfragezeitpunkt (UTC-ms) für Tag k und Ortszeit tm ("HH:MM") am Ort p, Sommerzeit eingerechnet
 function extWhen(k, tm, p){
   var q = tm.split(":"), base = Date.UTC(+k.slice(0,4), +k.slice(5,7)-1, +k.slice(8,10), +q[0], +q[1]);
-  var nyc = p.lo > -76.5 && p.lo < -71.5 && p.la > 39 && p.la < 42.5;
-  if(!nyc) return base - Math.round(p.lo/15)*3600000;
-  var off = (tzSecs(base, "America/New_York") - (base/1000 % 86400) + 86400*1.5) % 86400 - 43200; // Abstand Ortszeit – UTC
-  return base - off*1000;
+  var tz = ptTz(p); if(!tz) return base - Math.round(p.lo/15)*3600000;
+  // Abstand Ortszeit – UTC (−12 … +14 Std.); zweiter Durchgang mit dem gefundenen Zeitpunkt (Tag der Zeitumstellung)
+  var of = function(ms){ var o = {}; new Intl.DateTimeFormat("en-GB", {timeZone:tz, year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", hour12:false}).formatToParts(new Date(ms)).forEach(function(x){ o[x.type] = +x.value; });
+    return Date.UTC(o.year, o.month-1, o.day, o.hour % 24, o.minute) - ms; };
+  try { return base - of(base - of(base)); } catch(e){ return base - Math.round(p.lo/15)*3600000; }
 }
 // Fahrplan-Auskunft je Etappe: Ergebnis gemerkt (Speicher + Gerät), solange es lädt: null
 function extFor(a, b, k, xq){
-  var now = k===nyNow().key || k===todayKey(), tm = xq && xq.tm || (now ? "" : "09:00"), arr = !!(xq && xq.arr && xq.tm);
+  var now = k===ptNow(a).key, tm = xq && xq.tm || (now ? "" : "09:00"), arr = !!(xq && xq.arr && xq.tm);
+  if(tm && !ptTz(a) && PTZQ===1) return {st:"load"};   // Zeitzone lädt noch: danach zeichnet ptTz neu
   var ms = tm ? extWhen(k, tm, a) : Math.floor(Date.now()/600000)*600000;
   var key = [a.la.toFixed(4), a.lo.toFixed(4), b.la.toFixed(4), b.lo.toFixed(4), tm ? k+" "+tm : "jetzt"+ms, arr?1:0].join(",");
   var e = EXT[key];
@@ -27706,7 +27735,7 @@ function legHasChoice(r){ return !!(r && !r.walk && r.legs.some(function(l){ ret
 /* Auswahl der Linie: je Fahrt mit mehreren möglichen Linien, mit der nächsten Abfahrt je Linie */
 function openLinePick(li, btn){
   var lp = dayLegs(cur)[li]; if(!lp) return; var a = lp[0], b = lp[1], r = legRoute(a, b, cur); if(!legHasChoice(r)) return;
-  var ch = legGet("legLine", b) || {}, ctx = legCtx(a, b, r), now = nyNow(), t = ctx.base!=null ? ctx.base : (cur===now.key ? now.secs : null), h = "<div class=\"vp-h\">Linie wählen</div>";
+  var ch = legGet("legLine", b) || {}, ctx = legCtx(a, b, r), now = ptNow(a), t = ctx.base!=null ? ctx.base : (cur===now.key ? now.secs : null), h = "<div class=\"vp-h\">Linie wählen</div>";
   r.legs.forEach(function(l){
     if(l.t!=="ride"){ if(t!=null) t += l.secs||0; return; }
     var all = l.lines0 || l.alt || [l.r], key = legLineKey(l);
@@ -27754,9 +27783,10 @@ function schInit(){
   P2.forEach(function(pt, pi){ pt.st.forEach(function(si, pos){ if(pos < pt.st.length-1) (by[si] = by[si] || []).push([pi, pos]); }); });
   SCH = {p:P2, by:by}; return SCH;
 }
-function nyNow(){
+function nyNow(){ return tzNow("America/New_York"); }
+function tzNow(tz){
   try {
-    var f = new Intl.DateTimeFormat("en-CA", {timeZone:"America/New_York", year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", second:"2-digit", hour12:false}).formatToParts(new Date()), o = {};
+    var f = new Intl.DateTimeFormat("en-CA", {timeZone:tz || undefined, year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", second:"2-digit", hour12:false}).formatToParts(new Date()), o = {};
     f.forEach(function(x){ o[x.type] = x.value; });
     return {key:o.year+"-"+o.month+"-"+o.day, secs:(+o.hour%24)*3600 + (+o.minute)*60 + (+o.second)};
   } catch(e){ var n = new Date(); return {key:todayKey(), secs:n.getHours()*3600+n.getMinutes()*60+n.getSeconds()}; }
@@ -27800,7 +27830,7 @@ function stationDeps(sis){
 /* Wegbeschreibung als Zeitachse wie in Apple Karten: Uhrzeit · Linie · Schritt */
 function transitSteps(r, a, b, ctx){
   var WI = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"11\" cy=\"3.6\" r=\"1.6\"/><path d=\"M9.5 7.5l-2 4.5 2.5 2 1 4.5M9.5 7.5l3 1.5 1.5 3M8 12l-2.5 5.5\"/></svg>";
-  var now = nyNow(), day = (ctx && ctx.day) || cur, t = ctx && ctx.base!=null ? ctx.base : (day===now.key ? now.secs : null);
+  var now = ptNow(a), day = (ctx && ctx.day) || cur, t = ctx && ctx.base!=null ? ctx.base : (day===now.key ? now.secs : null);
   var T0 = function(x){ return x==null ? "" : hhmm(x); };
   var nm = function(p){ return p && p.n ? p.n : (p && p.id==="me" ? "Mein Standort" : "Start"); };
   // Knopf je Teilschritt: Navigation bis zum Ende dieses Schritts (Station, Wegpunkt, Ziel) starten
@@ -27837,7 +27867,7 @@ function transitSteps(r, a, b, ctx){
 // Nächste und übernächste Abfahrt der ersten Fahrt einer Etappe (heute ab jetzt, sonst ab eingetragener Uhrzeit)
 function legDeps(r, a, b){
   if(!r || r.walk) return "";
-  var ctx = legCtx(a, b, r), now = nyNow(), w = 0, first = null;
+  var ctx = legCtx(a, b, r), now = ptNow(a), w = 0, first = null;
   r.legs.forEach(function(l){ if(first) return; if(l.t==="ride") first = l; else w += l.secs||0; });
   if(!first) return "";
   var base = ctx.base!=null ? ctx.base + w : (cur===now.key ? now.secs + w : null);
@@ -27851,7 +27881,7 @@ function legDeps(r, a, b){
     (m!=null ? "<small>in "+m+" Min.</small>" : d[1] ? "<i>dann "+hhmm(d[1].t)+"</i>" : "")+"</span>";
 }
 function legCtx(a, b, r){
-  var now = nyNow(), o = b && legOptOf(b);
+  var now = ptNow(a), o = b && legOptOf(b);
   if(o && o.tm && (o.t==="dep" || o.t==="arr")){
     var q = o.tm.split(":"), t = (+q[0])*3600 + (+q[1])*60;
     if(o.t==="dep") return {day:cur, base:t};
@@ -27874,9 +27904,9 @@ var LOICO = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" st
 var LOKINDS = [["bus", "Bus"], ["sub", "U-Bahn"], ["ferry", "Fähre"]];
 function legOptOf(b){ var o = legGet("legOpt", b); return o && typeof o==="object" ? o : {}; }
 function legPref(b){ var o = legOptOf(b); return o.p && o.p.length ? o.p.slice().sort().join(",") : ""; }
-function loptSum(o, m){
+function loptSum(o, m, a){
   if(m==="car"){ var av = o.av==="toll" ? "Mautstraßen meiden" : o.av==="motorway" ? "Autobahnen meiden" : "Schnellster Weg"; return "Optionen: "+av; }
-  var t = o.t==="dep" && o.tm ? "Abfahrt "+o.tm : o.t==="arr" && o.tm ? "Ankunft bis "+o.tm : (cur===nyNow().key ? "Abfahrt jetzt" : "Abfahrt wie geplant");
+  var t = o.t==="dep" && o.tm ? "Abfahrt "+o.tm : o.t==="arr" && o.tm ? "Ankunft bis "+o.tm : (cur===ptNow(a).key ? "Abfahrt jetzt" : "Abfahrt wie geplant");
   var p = (o.p||[]).map(function(k){ return (LOKINDS.filter(function(x){ return x[0]===k; })[0]||[,k])[1]; });
   return "Optionen: "+t+(p.length ? " · "+p.join(", ")+" bevorzugt" : "");
 }
@@ -27888,12 +27918,12 @@ function openLopt(li, sh){
 }
 function loptDefTime(){
   var lp = dayLegs(cur)[LOPT.li], tm = lp && lp[0] && lp[0].id && timeOf(lp[0].id); if(tm) return tm;
-  var n = nyNow(), t = Math.ceil((n.secs + 300)/300)*300; return hhmm(t);
+  var n = ptNow(lp && lp[0]), t = Math.ceil((n.secs + 300)/300)*300; return hhmm(t);
 }
 function renderLopt(){
   if(!LOPT) return; var lp = dayLegs(cur)[LOPT.li]; if(!lp){ closeCatPop(); return; }
   if(LOPT.m==="car") return renderLoptCar(lp);
-  var today = cur===nyNow().key;
+  var today = cur===ptNow(lp[0]).key;
   var seg = [["now", today ? "Abfahrt jetzt" : "Wie geplant"], ["dep", "Abfahrt"], ["arr", "Ankunft"]].map(function(x){ return "<button type=\"button\" role=\"radio\" data-act=\"loptt\" data-v=\""+x[0]+"\" aria-checked=\""+(LOPT.t===x[0])+"\">"+x[1]+"</button>"; }).join("");
   var icons = {bus:LMBUS, sub:LMSUB, ferry:LMFERRY};
   var h = "<div class=\"pop-card lopt\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Routenoptionen\">"+
@@ -31007,7 +31037,7 @@ function renderSheetSoon(){ clearTimeout(rsTimer); rsTimer = setTimeout(function
 /* Wegpunkte, an denen man heute schon vorbeigekommen ist (bis 45 m), zählen für den Weg ab dem eigenen Standort nicht mehr
    (sonst führt die Route zurück zu einem Wegpunkt hinter einem). Gemerkt je Tag auf dem Gerät. */
 var PASSV = (function(){ try { var o = JSON.parse(lsGet("rp-passv")||"{}") || {}; return o.day===todayKeySafe() ? o : {day:todayKeySafe(), v:{}}; } catch(e){ return {day:"", v:{}}; } })();
-function todayKeySafe(){ try { return nyNow().key; } catch(e){ return ""; } }
+function todayKeySafe(){ return todayKey(); }   // bis 31.12.2026 Datum in New York: in Europa galt bis 6 Uhr früh noch der Vortag
 function viaAhead(a, b, v){
   v = v || []; if(!v.length || !a || !(a.id==="me" || a===me)) return v;
   var k = todayKeySafe(); if(PASSV.day!==k) PASSV = {day:k, v:{}};
@@ -31919,7 +31949,7 @@ var FERRYNAME = {ER:"East River", RS:"Rockaway-Soundview", SG:"St. George", AS:"
 function ferryLabel(r){ var l = r.legs.filter(function(x){ return x.t==="ride" && isFerry(x.r); })[0]; if(!l) return ""; var n = lineName(l.r); return (FERRYNAME[n] || n)+" ab "+NET.s[l.from][0].replace(/\s*\(Fähre\)$/, ""); }
 /* Wahl des Verkehrsmittels je Etappe: oben Umschalter Routenart (Auto · Zu Fuß · ÖPNV · Rad), darunter nur die Angaben und Optionen der gewählten Art.
    ÖPNV umfasst U-Bahn & Bus und Fähre. Umschalten lässt das Menü offen (keep = Inhalt an Ort und Stelle ersetzen). */
-function loptRow(li, b, m){ return "<button type=\"button\" role=\"menuitem\" class=\"lm-opt fg-keep\" data-act=\"loptopen\" data-leg=\""+li+"\"><span class=\"ai lmi\">"+LOICO+"</span><span class=\"cm-t\"><b>Routenoptionen</b><small>"+esc(loptSum(legOptOf(b), m).replace(/^Optionen: /, ""))+"</small></span></button>"; }
+function loptRow(li, b, m){ return "<button type=\"button\" role=\"menuitem\" class=\"lm-opt fg-keep\" data-act=\"loptopen\" data-leg=\""+li+"\"><span class=\"ai lmi\">"+LOICO+"</span><span class=\"cm-t\"><b>Routenoptionen</b><small>"+esc(loptSum(legOptOf(b), m, (dayLegs(cur)[li]||[])[0]).replace(/^Optionen: /, ""))+"</small></span></button>"; }
 var LMSEG = [["car", "Auto"], ["walk", "Zu Fuß"], ["oepnv", "ÖPNV"], ["bike", "Rad"]];
 function lmSegOf(m){ return m==="ferry" ? "oepnv" : m; }
 /* Start der Routeninfos (Ferdinand 08.12.2026): vorheriger Ort der Etappe oder „Mein Standort“. Die Wahl gilt für alle Etappen und bleibt gemerkt.
@@ -37600,10 +37630,27 @@ function tCtrl(){
 var UNDOQ = [];
 function undoCommit(){ var q = UNDOQ; UNDOQ = []; q.forEach(function(fn){ try { fn(); } catch(e){} }); }
 function undoLater(fn){ UNDOQ.push(fn); }
+/* Rückgängig nimmt nur die eigene Aktion zurück (31.12.2026): Was andere in den Sekunden dazwischen geändert haben, bleibt.
+   Vorher kam der ganze alte Stand aller Reisen zurück und löschte ihre Änderungen auch bei ihnen. Vorgehen wie beim Abgleich (merge3):
+   Ausgangspunkt = Stand nach der Aktion, eigene Seite = Stand davor, andere Seite = Stand jetzt. */
+var undoAfter = null;
+function undoRun(){
+  var V = JSON.parse(undoSnap), A = undoAfter && JSON.parse(undoAfter), ids = {}; undoSnap = undoAfter = null;
+  if(!A){ S = V; return; }
+  [V, A].forEach(function(o){ Object.keys(o.trips||{}).forEach(function(id){ ids[id] = 1; }); });
+  Object.keys(ids).forEach(function(id){ var v = V.trips[id], a = A.trips[id], n = S.trips[id];
+    if(!v){ delete S.trips[id]; return; }              // durch die Aktion entstanden
+    if(!a){ S.trips[id] = v; return; }                 // durch die Aktion entfernt
+    if(!n || jeq(v, a)) return;                        // inzwischen von anderen entfernt bzw. gar nicht betroffen
+    if(jeq(n, a)){ S.trips[id] = v; return; }
+    v.updatedAt = Math.max(v.updatedAt||0, n.updatedAt||0) + 1; S.trips[id] = merge3(a, v, n); });
+  if(S.trips[V.cur]) S.cur = V.cur;
+}
 function toast(msg, undo, sub){
-  undoCommit();
+  undoCommit(); undoAfter = null;
+  if(undo && undoSnap) setTimeout(function(){ if(undoSnap) undoAfter = snapshot(); }, 0);   // Stand gleich nach der Aktion
   if(kvMute){ undoSnap = null; return; } // Ziehen in den Plan der Kartenansicht: keine Meldung (Aufleuchten reicht)
-  tShow({msg:msg, sub:sub, btn:undo ? "<button type=\"button\" data-act=\"undo\">Rückgängig</button>" : "", ms:5000, end:function(){ undoSnap = null; undoCommit(); }});
+  tShow({msg:msg, sub:sub, btn:undo ? "<button type=\"button\" data-act=\"undo\">Rückgängig</button>" : "", ms:5000, end:function(){ undoSnap = undoAfter = null; undoCommit(); }});
 }
 function plan(id, k, at){
   var p = P(id); if(!p || dayOf(id) || !dayByKey(k)) return;
@@ -38816,7 +38863,7 @@ document.addEventListener("click", function(e){
     case "trippurge":
       var pid0 = t.getAttribute("data-trip"), pt = S.trips[pid0]; if(!pt || !pt.arch || !canDelTrip(pid0)) break;
       delete S.trips[pid0]; save(); dirty(); toast("Reise „"+pt.name+"“ endgültig gelöscht", false); renderAll(); if(accView==="trips") openSettings(); break;
-    case "undo": UNDOQ = []; if(undoSnap){ S = JSON.parse(undoSnap); undoSnap = null; save(); $("toast").hidden = true; dirty(); if(!dayByKey(cur)) pickDefaultDay(); renderAll(); if(PL.open) plRender(); } break;
+    case "undo": UNDOQ = []; if(undoSnap){ undoRun(); save(); $("toast").hidden = true; dirty(); if(!dayByKey(cur)) pickDefaultDay(); renderAll(); if(PL.open) plRender(); } break;
   }
 });
 $("pickCancel").addEventListener("click", function(){ endPick(); setSheet("mid"); renderSheet(); });
@@ -39748,8 +39795,8 @@ function stsApply(p){
     if(p.mode==="reise" || p.mode==="bald" || p.mode==="zurueck"){ var d0 = days()[0]; if(d0) cur = d0.key; tab = "day"; }
     sel = null; if(!desktop.matches && sheetState!=="min") setSheet("min"); renderAll();
     var el = stsEl(), h = nbOn() ? (ob ? obsHTML(p) : p.mode==="tag" ? stsTagHTML() : p.mode==="reise" ? stsReiseHTML() : stsWeltHTML()) : "";
-    STS.mode = p.mode; STS.id = p.id || ""; STS.wid = p.mode==="welt" ? STS.id : "";
-    if(h){ el.className = (p.mode==="tag" ? "st-o" : "st-u")+" m-"+p.mode; el.innerHTML = h; el.hidden = false; document.body.classList.add("sts-on"); fillPhotos(el); if(ob){ obsAfter(p, el); if(p.mode!=="zurueck" && STS.auto) setTimeout(function(){ if(STS.mode===p.mode) obsAsk(p.id); }, 1800); }
+    STS.mode = p.mode; STS.id = p.id || ""; STS.p = p; STS.wid = p.mode==="welt" ? STS.id : "";
+    STS.h = h; if(h){ el.className = (p.mode==="tag" ? "st-o" : "st-u")+" m-"+p.mode; el.innerHTML = h; el.hidden = false; document.body.classList.add("sts-on"); fillPhotos(el); if(ob){ obsAfter(p, el); if(p.mode!=="zurueck" && STS.auto) setTimeout(function(){ if(STS.mode===p.mode) obsAsk(p.id); }, 1800); }
       if(p.mode==="welt" && STS.id){ var c0 = el.querySelector(".sts-tc[data-id=\""+STS.id+"\"]"), wl = el.querySelector(".sts-wl"); if(c0 && wl) wl.scrollLeft = c0.offsetLeft - 16; } }
     placeFloating();
   } finally { STS.busy = false; }
@@ -39763,6 +39810,10 @@ function stsShow(force){
   if(p.mode==="welt" && !nbOn()) return false; // Laptop/quer: ohne die Reisekarten wäre der Globus allein kein guter Start → gemerkte Lage
   STS.shown = true; return stsApply(p);
 }
+/* Name/Freundschaft des Reisenden kam erst nach dem Öffnen an: Bereich im Stand neu füllen (31.12.2026, vorher blieb „Jemand ist in …“ ohne „Nachricht“ stehen) */
+function stsRedo(){ var p = STS.p, el = $("stsBox"), wl; if(!p || !STS.mode || STS.mode==="tag" || STS.mode==="reise" || !el || el.hidden || !S.trips[p.id]) return;
+  var ob = p.mode!=="welt", h = ob ? obsHTML(p) : stsWeltHTML(), x = (wl = el.querySelector(".sts-wl")) ? wl.scrollLeft : 0; if(STS.h===h) return; STS.h = h;
+  el.innerHTML = h; fillPhotos(el); if(ob) obsAfter(p, el); else if((wl = el.querySelector(".sts-wl"))) wl.scrollLeft = x; placeFloating(); }
 function stsWire(el){
   el.addEventListener("click", function(e){ var b = e.target.closest("[data-sts]"); if(!b) return; var a = b.getAttribute("data-sts");
     if(a==="x") stsOff();
@@ -39926,7 +39977,7 @@ function obsFolgeHTML(id, oid){
     h += "<div class=\"obs-nh\">"+(nw.first ? "Neu seit gestern" : "Neu seit deinem letzten Besuch")+" · "+parts+"</div>";
     if(nw.ph.length){ var sh = nw.ph.slice(0, 5), more = nw.ph.length - sh.length;
       h += "<div class=\"obs-th\">"+sh.map(function(x, i){ return "<button type=\"button\" class=\"obs-tp\" data-sts=\"ph\" data-ph=\""+esc(x.ph)+"\" data-pid=\""+esc(x.pid)+"\" aria-label=\"Foto ansehen\"><img data-ph=\""+esc(x.ph)+"\" alt=\"\">"+(i===sh.length - 1 && more > 0 ? "<i>+"+more+"</i>" : "")+"</button>"; }).join("")+"</div>"; } }
-  else h += "<div class=\"obs-nh lo\">Nichts Neues seit deinem letzten Besuch</div>";
+  else h += "<div class=\"obs-nh lo\">"+(nw.first ? "Noch keine Fotos und kein Tagebuch seit gestern" : "Nichts Neues seit deinem letzten Besuch")+"</div>";
   h += "<div class=\"obs-rbs\">"+obsRb("view", OBSI.play, "Ansehen", true)+
     (top ? obsRb("like", OBSI.heart, "Herz", false, " data-ph=\""+esc(top.ph)+"\""+(obsLiked(top.ph) ? " aria-pressed=\"true\"" : "")) + obsRb("cm", OBSI.cmt, "Kommentar", false, " data-ph=\""+esc(top.ph)+"\" data-pid=\""+esc(top.pid)+"\"") : "")+
     (isFriendU(obsOwner(id)) ? obsRb("chat", OBSI.msg, "Nachricht") : "")+"</div></div>";

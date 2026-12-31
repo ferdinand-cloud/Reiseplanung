@@ -103,10 +103,27 @@ function tCtrl(){
 var UNDOQ = [];
 function undoCommit(){ var q = UNDOQ; UNDOQ = []; q.forEach(function(fn){ try { fn(); } catch(e){} }); }
 function undoLater(fn){ UNDOQ.push(fn); }
+/* Rückgängig nimmt nur die eigene Aktion zurück (31.12.2026): Was andere in den Sekunden dazwischen geändert haben, bleibt.
+   Vorher kam der ganze alte Stand aller Reisen zurück und löschte ihre Änderungen auch bei ihnen. Vorgehen wie beim Abgleich (merge3):
+   Ausgangspunkt = Stand nach der Aktion, eigene Seite = Stand davor, andere Seite = Stand jetzt. */
+var undoAfter = null;
+function undoRun(){
+  var V = JSON.parse(undoSnap), A = undoAfter && JSON.parse(undoAfter), ids = {}; undoSnap = undoAfter = null;
+  if(!A){ S = V; return; }
+  [V, A].forEach(function(o){ Object.keys(o.trips||{}).forEach(function(id){ ids[id] = 1; }); });
+  Object.keys(ids).forEach(function(id){ var v = V.trips[id], a = A.trips[id], n = S.trips[id];
+    if(!v){ delete S.trips[id]; return; }              // durch die Aktion entstanden
+    if(!a){ S.trips[id] = v; return; }                 // durch die Aktion entfernt
+    if(!n || jeq(v, a)) return;                        // inzwischen von anderen entfernt bzw. gar nicht betroffen
+    if(jeq(n, a)){ S.trips[id] = v; return; }
+    v.updatedAt = Math.max(v.updatedAt||0, n.updatedAt||0) + 1; S.trips[id] = merge3(a, v, n); });
+  if(S.trips[V.cur]) S.cur = V.cur;
+}
 function toast(msg, undo, sub){
-  undoCommit();
+  undoCommit(); undoAfter = null;
+  if(undo && undoSnap) setTimeout(function(){ if(undoSnap) undoAfter = snapshot(); }, 0);   // Stand gleich nach der Aktion
   if(kvMute){ undoSnap = null; return; } // Ziehen in den Plan der Kartenansicht: keine Meldung (Aufleuchten reicht)
-  tShow({msg:msg, sub:sub, btn:undo ? "<button type=\"button\" data-act=\"undo\">Rückgängig</button>" : "", ms:5000, end:function(){ undoSnap = null; undoCommit(); }});
+  tShow({msg:msg, sub:sub, btn:undo ? "<button type=\"button\" data-act=\"undo\">Rückgängig</button>" : "", ms:5000, end:function(){ undoSnap = undoAfter = null; undoCommit(); }});
 }
 function plan(id, k, at){
   var p = P(id); if(!p || dayOf(id) || !dayByKey(k)) return;
@@ -1319,7 +1336,7 @@ document.addEventListener("click", function(e){
     case "trippurge":
       var pid0 = t.getAttribute("data-trip"), pt = S.trips[pid0]; if(!pt || !pt.arch || !canDelTrip(pid0)) break;
       delete S.trips[pid0]; save(); dirty(); toast("Reise „"+pt.name+"“ endgültig gelöscht", false); renderAll(); if(accView==="trips") openSettings(); break;
-    case "undo": UNDOQ = []; if(undoSnap){ S = JSON.parse(undoSnap); undoSnap = null; save(); $("toast").hidden = true; dirty(); if(!dayByKey(cur)) pickDefaultDay(); renderAll(); if(PL.open) plRender(); } break;
+    case "undo": UNDOQ = []; if(undoSnap){ undoRun(); save(); $("toast").hidden = true; dirty(); if(!dayByKey(cur)) pickDefaultDay(); renderAll(); if(PL.open) plRender(); } break;
   }
 });
 $("pickCancel").addEventListener("click", function(){ endPick(); setSheet("mid"); renderSheet(); });

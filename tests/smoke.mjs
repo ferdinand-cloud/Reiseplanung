@@ -5604,6 +5604,54 @@ await test("Kartenort: Bezirke und Leihräder folgen der Karte, Reise gilt in ih
   ok(await rp(`CTX.src==="osm" && DEST.k==="${lis}"`), "Quelle in Lissabon nicht OpenStreetMap: "+await rp(`CTX.src`));
 });
 
+await test("Gleichzeitig bearbeitet: Änderungen zweier Personen am selben Ort, Tag und an den Unterkünften bleiben beide (31.12.)", async () => {
+  await seed();
+  const r = await rp(`(function(){ var B = jclone(T()), L, R; B.journal = {"2026-12-30":{text:"Basis"}}; B.pubItem = {n:{p1:1}, ph:{}}; L = jclone(B); R = jclone(B); L.updatedAt = 2; R.updatedAt = 1;
+    L.places.p1.addr = "Neue Adresse"; R.places.p1.c = "cafe"; R.places.p1.n = "Katz's";
+    L.places.p2.n = "links"; R.places.p2.n = "rechts";                                        // echter Konflikt: der jüngere Stand gewinnt
+    L.journal["2026-12-30"].hl = "p1"; R.journal["2026-12-30"].text = "Text von B";
+    L.hotels.push({id:"hA", n:"Hotel A", from:"2026-12-30", to:"2026-12-31"}); R.hotels.push({id:"hB", n:"Hotel B", from:"2026-12-31", to:"2027-01-01"}); R.hotels[0].n = "Hotel Neu";
+    L.pubP = {p4:1}; R.pubP = {p5:1}; L.pubItem.n.p2 = 1; R.pubItem.ph.ph_a = 1; delete R.pubItem.n.p1;
+    delete L.places.p7;
+    var m = merge3(B, L, R), z = merge3(B, R, L);
+    return {p1:[m.places.p1.addr, m.places.p1.c, m.places.p1.n], p2:m.places.p2.n, j:m.journal["2026-12-30"], h:m.hotels.map(function(x){ return x.n; }), pub:Object.keys(m.pubP).sort(), it:m.pubItem, weg:!m.places.p7,
+      gleich:JSON.stringify(z.places.p1)===JSON.stringify(m.places.p1) && z.hotels.length===3 && z.places.p2.n==="links"}; })()`);
+  ok(r.p1.join()==="Neue Adresse,cafe,Katz's" && r.p2==="links" && r.weg, "Ort nicht Feld für Feld zusammengeführt: "+JSON.stringify(r));
+  ok(r.j.text==="Text von B" && r.j.hl==="p1", "Tagebuch/Highlight: "+JSON.stringify(r.j));
+  ok(r.h.sort().join()==="Hotel A,Hotel B,Hotel Neu", "Unterkunft verloren: "+JSON.stringify(r.h));
+  ok(r.pub.join()==="p4,p5" && r.it.n.p2===1 && !r.it.n.p1 && r.it.ph.ph_a===1, "Veröffentlicht: "+JSON.stringify([r.pub, r.it]));
+  ok(r.gleich, "Ergebnis hängt davon ab, wer zuerst abgleicht: "+JSON.stringify(r));
+});
+
+await test("ÖPNV-Zeiten in der Ortszeit des Orts: Zeitzone, Sommerzeit, „jetzt“ (31.12.)", async () => {
+  await seed();
+  // erster Bedarf lädt die Zeitzonen nach, bis dahin „lädt“ statt einer Abfrage mit falscher Zeit
+  await rp(`ptTz({la:48.8566, lo:2.3522})`);
+  await page.waitForFunction(() => window.__rp(`ptTz({la:48.8566, lo:2.3522})`)==="Europe/Paris", null, {timeout:6000});
+  const z = await rp(`[["2026-07-10","10:00",48.8566,2.3522],["2026-12-10","10:00",48.8566,2.3522],["2026-07-10","10:00",38.7223,-9.1393],["2026-07-10","10:00",28.6139,77.209],["2026-07-10","10:00",40.7306,-73.9973],["2026-03-29","09:00",52.52,13.405],["2027-01-01","00:30",35.6762,139.6503]].map(function(x){ return new Date(extWhen(x[0], x[1], {la:x[2], lo:x[3]})).toISOString().slice(0, 16); })`);
+  const soll = ["2026-07-10T08:00","2026-12-10T09:00","2026-07-10T09:00","2026-07-10T04:30","2026-07-10T14:00","2026-03-29T07:00","2026-12-31T15:30"];
+  ok(JSON.stringify(z)===JSON.stringify(soll), "Abfragezeit falsch: "+JSON.stringify(z));
+  const n = await rp(`["Europe/Paris","Asia/Tokyo"].map(function(tz, i){ var p = i ? {la:35.6762, lo:139.6503} : {la:48.8566, lo:2.3522}, a = ptNow(p), b = tzNow(tz); return a.key===b.key && Math.abs(a.secs - b.secs) < 3; })`);
+  ok(n[0] && n[1], "„Jetzt“ ist nicht die Ortszeit: "+JSON.stringify(n));
+  // Zeitraum: gleicher Monat, anderes Jahr · ein einzelner Tag
+  const rl = await rp(`[rangeLabel("2026-12-28","2027-01-03"), rangeLabel("2026-12-01","2027-12-20"), rangeLabel("2026-12-31","2026-12-31"), rangeLabel("2027-05-01","2027-05-04")]`);
+  ok(rl[0]==="28.12.–3.1." && rl[1]==="1.12.–20.12." && rl[2]==="31. Dez." && rl[3]==="1.–4. Mai", "Zeitraum falsch: "+JSON.stringify(rl));
+});
+
+await test("Rückgängig nimmt nur die eigene Aktion zurück, Änderungen anderer bleiben (31.12.)", async () => {
+  await seed();
+  await rp(`plan("p7", cur)`); await page.waitForTimeout(60);
+  ok(await rp(`ord(cur).indexOf("p7") > -1 && !!undoAfter`), "Einplanen oder Stand danach fehlt");
+  // inzwischen kommt eine Änderung einer anderen Person an: Notiz und ein neuer Ort am selben Tag
+  await rp(`(function(){ var t = T(); t.notes = t.notes || {}; t.notes.p1 = "von Tom"; t.places.px = {id:"px", n:"Toms Ort", c:"sight", la:40.73, lo:-73.99, list:"l_main", note:"", addr:""}; ord(cur).push("px"); renderAll(); })()`);
+  await page.locator("#toast [data-act=undo]").click(); await page.waitForTimeout(150);
+  const r = await rp(`({o:ord(cur).slice(), n:(T().notes||{}).p1, px:!!T().places.px, p7:!!T().places.p7})`);
+  ok(r.o.join()==="p1,p2,p3,px" && r.n==="von Tom" && r.px && r.p7, "Rückgängig falsch: "+JSON.stringify(r));
+  // Karte ohne Reise: Koffer nicht im 32-px-Kreis der Mitteilungen
+  const w = await rp(`(function(){ var d = document.createElement("div"); d.className = "notrip"; d.innerHTML = noTripHTML(); document.body.appendChild(d); var i = d.querySelector(".nt-ic"), r = {o:i.scrollWidth <= i.clientWidth + 1 && i.scrollHeight <= i.clientHeight + 1, b:getComputedStyle(i).borderRadius}; d.remove(); return r; })()`);
+  ok(w.o && w.b==="0px", "Koffer-Symbol angeschnitten: "+JSON.stringify(w));
+});
+
 await test("ÖPNV über NYC hinaus (Transitous): Etappe zum Flughafen Newark mit NJ Transit und AirTrain", async () => {
   await seed();
   // Polyline (Google-Kodierung, Genauigkeit 6) wie bei MOTIS
@@ -19886,6 +19934,11 @@ await test("Startbild für Beobachter (10.12.): beobachtete laufende Reise zeigt
   ok(await page.locator("#stsBox .obs-rb[data-sts=chat]").count()===1, "Nachricht fehlt bei Freunden");
   const txt2 = await rp(`document.querySelector("#stsBox .obs-card").textContent`);
   ok(!/aktiv/.test(txt2), "„zuletzt aktiv“ trotz Abschalten"); ok(/Nichts Neues/.test(txt2), "Ohne Neues kein Hinweis");
+  // Name kommt erst nach dem Öffnen an (neues Gerät): Bereich zieht nach statt bei „Jemand“ zu bleiben (31.12.)
+  await rp(`FR.friends = FR.friends.filter(function(x){ return x.uid!=="u_o"; }); OWNN.u_o = ""; stsShow(true)`);
+  ok(/Jemand ist in/.test(await rp(`document.querySelector("#stsBox .obs-card").textContent`)), "Ausgangslage ohne Namen falsch");
+  await rp(`OWNN.u_o = "lena"; FR.friends.push({uid:"u_o", name:"lena"}); stsRedo()`);
+  ok(/lena ist in New York/.test(await rp(`document.querySelector("#stsBox .obs-card").textContent`)) && await page.locator("#stsBox .obs-rb[data-sts=chat]").count()===1, "Name/Nachricht nicht nachgezogen");
   // F1: eigene Reise in 9 Tagen → Hannahs Reise bleibt vorn, eigene als Zeile; Tipp darauf → Countdown der eigenen Reise
   await rp(`(function(){ ${DK} var a = S.trips.t_own; a.start = dk(9); a.end = dk(12); dirty(); return stsShow(true); })()`); await page.waitForTimeout(300);
   ok(await rp(`STS.mode==="folge" && !!document.querySelector("#stsBox .obs-own")`) && /Noch 9 Tage bis Kopenhagen/.test(await page.locator("#stsBox .obs-own").innerText()), "Eigene Reise in 9 Tagen nicht als Zeile");

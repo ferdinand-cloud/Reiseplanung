@@ -385,23 +385,38 @@ function mergeOrder(b, l, r, preferLocal){
   oth.forEach(function(id){ if(b.indexOf(id)<0 && win.indexOf(id)<0) win.push(id); });            // dort neu hinzugefügt
   return win.filter(function(id){ return !(b.indexOf(id)>-1 && oth.indexOf(id)<0); });              // dort entfernt
 }
+/* Feld für Feld statt ganzer Eintrag (31.12.2026): Eine Person ändert die Adresse, die andere gleichzeitig die Art desselben Orts, oder
+   eine schreibt ins Tagebuch und die andere wählt das Highlight des Tages: Beides bleibt. Vorher gewann der spätere Eintrag ganz. */
+var FELDK = ["places","journal","dg","rateU","overU","stayB","flB"], MAPX = ["pubP","pubA","pubCm","overrated","obsV"], LISTK = ["hotels","flights","lists"];
+function plainO(o){ return !!o && typeof o==="object" && !Array.isArray(o); }
+function mergeFeld(b, l, r, pl){ if(!plainO(l) || !plainO(r)) return pl ? l : r; b = plainO(b) ? b : {};
+  var m = {}, sk = {}; [b, l, r].forEach(function(o){ Object.keys(o).forEach(function(x){ sk[x] = 1; }); });
+  Object.keys(sk).forEach(function(x){ var v = jeq(l[x], b[x]) ? r[x] : jeq(r[x], b[x]) ? l[x] : (pl ? l[x] : r[x]); if(v!==undefined) m[x] = v; }); return m; }
+// Listen mit Kennung (Unterkünfte, Flüge, Listen): zwei gleichzeitig angelegte Einträge bleiben beide; null = so nicht zusammenführbar
+function mergeListe(b, l, r, pl){ var ix = function(a){ var o = {}; return Array.isArray(a) && a.every(function(x){ return plainO(x) && x.id && !o[x.id] && (o[x.id] = x); }) ? o : null; };
+  var B0 = ix(b || []), L0 = ix(l), R0 = ix(r); if(!B0 || !L0 || !R0) return null;
+  var ids = (pl ? l : r).map(function(x){ return x.id; }); (pl ? r : l).forEach(function(x){ if(ids.indexOf(x.id) < 0) ids.push(x.id); });
+  return ids.map(function(id){ var bv = B0[id], lv = L0[id], rv = R0[id];
+    return jeq(lv, bv) ? rv : jeq(rv, bv) ? lv : lv && rv ? mergeFeld(bv, lv, rv, pl) : (pl ? lv : rv); }).filter(Boolean); }
+function pubItemM(b, l, r, pl){ var m = {}; ["n","ph"].concat(Object.keys(l), Object.keys(r)).forEach(function(x){ if(!(x in m) && (l[x] || r[x])) m[x] = mergeFeld((b||{})[x], l[x] || {}, r[x] || {}, pl); }); return m; }
 function merge3(B, L, R){
   var out = {}, preferLocal = (L.updatedAt||0) >= (R.updatedAt||0);
   var keys = {}; [B, L, R].forEach(function(o){ Object.keys(o||{}).forEach(function(k){ keys[k] = 1; }); });
   Object.keys(keys).forEach(function(k){
     if(k==="updatedAt") return;
     var b = B[k], l = L[k], r = R[k];
-    if(MAPK.indexOf(k) > -1){
+    if(MAPK.indexOf(k) > -1 || MAPX.indexOf(k) > -1){
+      if(b===undefined && l===undefined && r===undefined) return;
       var m = {}, sk = {}; [b, l, r].forEach(function(o){ Object.keys(o||{}).forEach(function(x){ sk[x] = 1; }); });
       Object.keys(sk).forEach(function(x){
         var bv = (b||{})[x], lv = (l||{})[x], rv = (r||{})[x], v;
         if(jeq(lv, bv)) v = rv; else if(jeq(rv, bv)) v = lv; else if(jeq(lv, rv)) v = lv;
-        else v = k==="order" ? mergeOrder(bv, lv, rv, preferLocal) : (preferLocal ? lv : rv);
+        else v = k==="order" ? mergeOrder(bv, lv, rv, preferLocal) : lv && rv && FELDK.indexOf(k) > -1 ? mergeFeld(bv, lv, rv, preferLocal) : (preferLocal ? lv : rv);
         if(v!==undefined) m[x] = v;
       });
       out[k] = m;
     } else {
-      var v2 = jeq(l, b) ? r : jeq(r, b) ? l : (preferLocal ? l : r);
+      var v2 = jeq(l, b) ? r : jeq(r, b) ? l : (LISTK.indexOf(k) > -1 && mergeListe(b, l, r, preferLocal)) || (k==="pubItem" && plainO(l) && plainO(r) ? pubItemM(b, l, r, preferLocal) : preferLocal ? l : r);
       if(v2!==undefined) out[k] = v2;
     }
   });
@@ -817,7 +832,7 @@ function frWatch(){
     FRREADY = gotI && gotO; folMail(); aboSync(); stSync(); if(DC.live) dcLoad(); if(FRREADY && typeof anSync==="function") setTimeout(anSync, 1500);
     setNavDot(INVITES.length > 0 || frUnread() > 0);
     var fb = $("frBadge"), un = frUnread(); if(fb){ fb.hidden = !un; fb.textContent = un; }
-    frNotify(); pfoMyCount(folOk!==false); if(typeof frlFriends==="function") frlFriends();
+    frNotify(); stsRedo(); pfoMyCount(folOk!==false); if(typeof frlFriends==="function") frlFriends();
     refreshSettings(); if(FRPOP==="req") frPopRender(); if(tab==="trip") renderSheet();
     var sig = [FR.friends.length, ABO.c.length, un].join(); if(profOpen && sig!==frSig) renderProfile(); frSig = sig;
   };
