@@ -10673,3 +10673,6 @@ body.pp-open .tabbar,body.pp-open .bnav{visibility:hidden}
 body:has(> #demo:not([hidden])) .tabbar,body:has(> #demo:not([hidden])) .bnav{visibility:hidden}
 /* Alle Tage: Kopf lag auf Höhe des Griffs, × verdeckte den Pfeil der ersten Zeile */
 body.k2e #body > .dh.dhx:first-child{margin-top:26px;padding-right:54px}
+/* Sehr lange Wörter (Donaudampfschifffahrts…, walisische Ortsnamen, eingefügte Links in Notizen) brechen um statt aus Karte und Tagesplan zu laufen (31.12.2026) */
+body{overflow-wrap:break-word}
+#sheet .plan .ht,#sheet .plan .st,#jPop .jp-ht,#jPop .jp-rt,#jPop .note,#card .cht,#profView .rsp,.rsp-l,.jp-isl,.ig-tx{overflow-wrap:anywhere}
