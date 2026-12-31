@@ -1,0 +1,265 @@
+## planer-planer 
+- Contrast failed | „1“ 7x18 @80,496
+- Contrast failed | „2“ 9x18 @79,556
+- Contrast failed | „3“ 9x18 @79,615
+- Text clipped | „3 Stopps · Castelo de São Jorge, Miradouro da Graça, Abendes“ 183x16 @112,626
+- Text clipped | „3 Stopps · Pastéis de Belém, Mosteiro dos Jerónimos, LX Fact“ 189x16 @112,567
+- Text clipped | „Time Out Market, Cervejaria Ramiro“ 186x16 @112,448
+## planer-tag 
+- Contrast failed | „3“ 7x13 @131,35
+- Contrast failed | ohne Element
+- Contrast failed | ohne Element
+- Contrast failed | „Ort hinzufügen“ 119x20 @141,617
+- Text clipped | „Ort hinzufügen“ 119x20 @141,617
+## planer-unterkuenfte 
+- Text clipped | „Check-in 15:00 · Check-out 11:00“ 165x13 @73,246
+## planer-einstellungen 
+- Contrast failed | „Ändern“ 112x30 @235,266
+- Text clipped | „Ändern“ 112x30 @235,266
+## planer-platzhalter-neu 
+- Text clipped | „Tag 3 · Do 31.12.“ 99x16 @137,82
+- Text clipped | „Platzhalter“ 86x20 @144,61
+## planer-ort 
+- Hit area is too small | „Sichtbarkeit: Reise“ 63x17 @203,423
+- Text clipped | „Foto hinzufügen“ 100x16 @30,618
+- Text clipped | „Öffentlich: bald“ 98x16 @193,636
+- Text clipped | „Castelo de São Jorge“ 113x52 @73,334
+- Text clipped | „Freunde: keine“ 93x16 @193,598
+- Text clipped | „Do 31.12. · 10:00“ 116x17 @53,423
+- Text clipped | „Rua Exemplo 1, Lisboa“ 145x17 @163,549
+- Contrast failed | „Freunde: keine“ 93x16 @193,598
+- Contrast failed | „3“ 7x12 @31,426
+- Contrast failed | „Bewerten“ 55x15 @118,496
+- Contrast failed | „Mehr“ 30x15 @295,488
+## planer-einplanen 
+- Contrast failed | „als Stopp 3“ 67x15 @80,480
+- Contrast failed | „Abendessen“ 86x17 @80,618
+- Contrast failed | „19:30 · schon Alternative“ 148x15 @80,638
+- Contrast failed | „Lissabon“ 45x12 @35,418
+- Contrast failed | „3“ 7x13 @140,410
+- Contrast failed | „Heute“ 31x12 @164,418
+- Contrast failed | „4“ 8x13 @270,410
+- Contrast failed | „Lissabon“ 45x12 @294,418
+- Text clipped | „Do 31. Dez.“ 72x16 @164,402
+- Text clipped | „zwischen zwei Punkte des Tages“ 195x15 @80,537
+- Text clipped | „Fr 1. Jan.“ 56x16 @294,402
+- Text clipped | „Zu welchem Tag – und wohin im Tagesplan?“ 270x16 @29,367
+- Text clipped | „Als Alternative für einen Platzhalter“ 214x15 @40,581
+- Text clipped | „Mi 30. Dez.“ 71x16 @35,402
+- Text clipped | „„Time Out Market“ einplanen“ 219x19 @77,335
+- Text clipped | „Lissabon“ 45x12 @35,418
+- Text clipped | „19:30 · schon Alternative“ 148x15 @80,638
+- Text clipped | „Ans Ende“ 65x17 @80,461
+- Text clipped | „als Stopp 3“ 67x15 @80,480
+- Text clipped | „Lissabon“ 45x12 @294,418
+## planer-alletage 
+- Contrast failed | „1“ 7x16 @41,122
+- Contrast failed | „2“ 9x16 @40,198
+- Contrast failed | „Rua Exemplo 1, Lisboa“ 139x16 @74,262
+- Contrast failed | „Rua Exemplo 1, Lisboa“ 139x16 @74,312
+- Contrast failed | „Rua Exemplo 1, Lisboa“ 139x16 @74,361
+- Contrast failed | „3“ 9x16 @40,422
+- Contrast failed | „4“ 9x16 @40,498
+- Contrast failed | „5“ 9x16 @40,574
+- Contrast failed | „6“ 9x16 @40,650
+- Contrast failed | „noch leer“ 58x16 @72,660
+## planer-rueckblick-tag 
+- Hit area is too small | „Tag 1, Di 29.12.“ 23x16 @28,46
+- Hit area is too small | „Tag 3, Do 31.12.“ 30x16 @131,46
+- Hit area is too small | „Tag 4, Fr 1.1., noch nicht verfügbar“ 26x16 @187,46
+- Hit area is too small | „Tag 5, Sa 2.1., noch nicht verfügbar“ 28x16 @239,46
+- Hit area is too small | „Tag 6, So 3.1., noch nicht verfügbar“ 29x16 @293,46
+- Text clipped | „Lissabon · Schlafenszeit Casa do Bairro“ 201x18 @22,402
+- Contrast failed | „RÜCKBLICK · LISSABON UND PORTO“ 284x14 @38,236
+- Contrast failed | „Tag 2“ 182x103 @22,264
+- Contrast failed | „Lissabon · Schlafenszeit Casa do Bairro“ 201x18 @22,402
+- Contrast failed | „Fotos“ 33x14 @261,501
+- Contrast failed | „1“ 6x16 @28,46
+- Contrast failed | „Di“ 13x16 @38,46
+- Contrast failed | „2“ 8x16 @76,45
+- Contrast failed | „Mi“ 15x16 @89,45
+- Contrast failed | „4“ 9x16 @187,46
+- Contrast failed | „Fr“ 13x16 @200,46
+- Contrast failed | „5“ 8x16 @239,46
+- Contrast failed | „Sa“ 16x16 @251,46
+- Contrast failed | „6“ 9x16 @293,46
+- Contrast failed | „So“ 16x16 @306,46
+## karte-ort 
+- Hit area is too small | „Sichtbarkeit: Reise“ 63x17 @203,423
+- Text clipped | „Castelo de São Jorge“ 113x52 @73,334
+- Text clipped | „Foto hinzufügen“ 100x16 @30,618
+- Text clipped | „Rua Exemplo 1, Lisboa“ 145x17 @163,549
+- Text clipped | „Freunde: keine“ 93x16 @193,598
+- Text clipped | „Öffentlich: bald“ 98x16 @193,636
+- Text clipped | „Do 31.12. · 10:00“ 116x17 @53,423
+- Contrast failed | „Freunde: keine“ 93x16 @193,598
+- Contrast failed | „3“ 7x12 @31,426
+- Contrast failed | „Bewerten“ 55x15 @118,496
+- Contrast failed | „Mehr“ 30x15 @295,488
+## karte-plan 
+- Hit area is too small | „Suche“ 13x14 @120,344
+- Hit area is too small | „Gemerkt“ 10x15 @158,343
+- Contrast nearly passed | „H“ 9x13 @49,486
+- Contrast failed | ohne Element
+- Text clipped | ohne Element
+- Text clipped | „2 Stopps · 2,3 km“ 127x19 @36,416
+- Text clipped | „Casa do Bairro  Start 11:00“ 166x19 @80,483
+- Text clipped | ohne Element
+- Text clipped | ohne Element
+- Text clipped | „Lissabon · 0 von 2 erledigt“ 163x16 @36,437
+## karte-unterwegs 
+- Contrast failed | „© OpenFreeMap · © OpenMapTiles · © OpenStreetMap-Mitwirkende“ 300x11 @12,592
+- Contrast failed | „3“ 7x13 @162,37
+- Contrast nearly passed | „Suchen“ 54x19 @111,627
+- Text clipped | „Lissabon und Porto“ 35x18 @62,34
+## karte-ebenen 
+- Contrast failed | „3D-Ansicht“ 64x14 @51,434
+- Contrast failed | „Tagesroute“ 62x14 @156,434
+- Contrast failed | „Alle Orte der Reise“ 54x84 @48,605
+- Contrast nearly passed | „Freunde“ 46x14 @268,426
+- Contrast failed | „ÖPNV“ 33x14 @58,561
+- Contrast failed | „Gemerkt“ 48x14 @163,561
+- Contrast failed | „Cafés, Lokale & Sehenswertes“ 90x28 @142,661
+- Contrast failed | „Bezirke“ 41x14 @278,661
+- Potentially inaccessible text | ohne Element
+- Text clipped | „Auf der Karte“ 83x15 @23,475
+- Text clipped | „Besucht & Fotospots“ 61x28 @268,561
+- Text clipped | „3D-Ansicht“ 64x14 @51,434
+- Text clipped | „Karte“ 41x19 @166,335
+- Text clipped | „Alle Orte der Reise“ 54x84 @48,605
+## start-tag 
+- Contrast failed | „Tag 3“ 33x15 @40,89
+- Contrast failed | „10:00“ 37x16 @300,88
+## reisepass-voll 
+- Contrast failed | „Länder“ 39x14 @98,465
+- Contrast failed | „Reisen“ 38x14 @174,465
+- Contrast failed | „Tage“ 27x14 @249,465
+- Contrast failed | „Okt 2026“ 49x13 @32,590
+- Contrast failed | „Sep 2026“ 51x13 @118,590
+- Contrast failed | „Apr 2025“ 49x13 @206,590
+- Contrast failed | „Feb 2024“ 50x13 @292,590
+- Text clipped | „Santo Domingo“ 78x14 @278,572
+## standort-freunde 
+- Contrast nearly passed | ohne Element
+- Contrast nearly passed | ohne Element
+- Contrast nearly passed | ohne Element
+- Contrast nearly passed | ohne Element
+- Contrast failed | ohne Element
+- Text clipped | ohne Element
+- Text clipped | „Wen du auf der Karte siehst“ 328x38 @23,444
+## teilen-tipps 
+- Contrast failed | „A“ 21x21 @38,510
+- Contrast failed | „1“ 5x12 @324,514
+- Contrast failed | ohne Element
+- Contrast failed | „2 Personen · endet am 3.1.“ 143x13 @73,456
+- Text clipped | „· vor 1 Min.“ 58x13 @121,514
+- Text clipped | „2 Personen · endet am 3.1.“ 143x13 @73,456
+- Text clipped | ohne Element
+- Text clipped | ohne Element
+- Text clipped | ohne Element
+- Text clipped | ohne Element
+- Text clipped | ohne Element
+- Text clipped | „@anna“ 46x17 @67,512
+- Text clipped | „Angekündigt · 29.12.–3.1.“ 182x19 @73,434
+- Text clipped | ohne Element
+- Text clipped | „Tipps · New York“ 127x19 @123,345
+## teilen-ankuendigen 
+- Contrast failed | „48 Std. in ihrer Story-Leiste“ 157x14 @60,560
+- Text clipped | „Reise ankündigen“ 140x20 @117,48
+- Element has no description | „“ 85x64 @17,109
+## konto-erstellen 
+- Hit area is too small | „“ 241x19 @66,236
+- Hit area is too small | „Passwörter zeigen“ 21x13 @320,239
+- Hit area is too small | „“ 277x19 @66,287
+- Hit area is too small | „Nutzungsbedingungen zustimmen“ 18x18 @28,385
+- Text clipped | „Benutzername: 3–20 Zeichen aus a–z, 0–9 und . _ -
+Passwort: “ 314x34 @26,335
+- Text clipped | „Konto erstellen“ 303x60 @36,568
+## ziele-seite 
+- Contrast failed | „NY“ 71x62 @62,209
+- Text clipped | „Google Maps, KML, GPX, CSV“ 122x34 @37,512
+- Text clipped | „Stadt, Region oder Land“ 146x16 @203,293
+- Text clipped | „“ 284x22 @58,104
+## karte 
+- Contrast failed | „© OpenFreeMap · © OpenMapTiles · © OpenStreetMap-Mitwirkende“ 300x11 @12,592
+- Contrast failed | „3“ 7x13 @162,37
+- Contrast nearly passed | „Suchen“ 54x19 @111,627
+- Text clipped | „Lissabon und Porto“ 35x18 @62,34
+## planer-reise 
+- Hit area is too small | „Nur du“ 74x17 @284,293
+- Contrast failed | „3“ 8x15 @41,558
+- Contrast nearly passed | „1“ 8x20 @32,470
+- Contrast failed | „Di 29.“ 33x14 @19,503
+- Contrast nearly passed | „2“ 10x20 @79,470
+- Contrast failed | „Mi 30.“ 35x14 @67,503
+- Contrast failed | „3“ 10x20 @129,470
+- Contrast failed | „4“ 11x20 @178,470
+- Contrast failed | „5“ 10x20 @227,470
+- Contrast failed | „6“ 11x20 @276,470
+## gemerkt-liste 
+- Hit area is too small | „Joe's Pizza“ 79x18 @28,344
+- Hit area is too small | „High Line“ 66x18 @186,344
+- Text clipped | „“ 182x22 @57,56
+- Text clipped | „2,0 km · +10 Min.“ 103x16 @186,366
+- Text clipped | „410 m · +7 Min.“ 93x16 @28,366
+- Contrast failed | „1“ 5x13 @111,168
+- Contrast failed | „1“ 5x13 @181,168
+## ziel-seite 
+- Hit area is too small | „Alle Kategorien“ 106x16 @249,508
+- Contrast failed | „NY“ 103x91 @135,99
+- Potentially inaccessible text | ohne Element
+- Text clipped | „“ 284x22 @58,456
+## suche 
+- Text clipped | „“ 287x22 @58,38
+- Text clipped | „Suche nach Personen, deinen Reisen, Zielen, Orten aus allen “ 311x58 @32,383
+## entdecken 
+- Hit area is too small | „„Bestes Pastrami““ 116x17 @24,517
+- Contrast failed | „ · “ 12x17 @107,493
+- Contrast nearly passed | „A“ 22x22 @24,545
+- Contrast failed | „1“ 8x15 @332,502
+- Element has no description | „“ 359x510 @8,156
+## profil 
+- Hit area is too small | „Profil bearbeiten“ 110x17 @44,182
+- Hit area is too small | „Profil teilen“ 75x17 @237,182
+## profil-fremd 
+- Hit area is too small | „Nachricht“ 86x17 @198,186
+- Hit area is too small | „Zu einer Reise einladen“ 19x16 @330,187
+## profil-freunde 
+- Text clipped | „Nur Freunde sehen Inhalte mit der Sichtbarkeit „Freunde“, kö“ 343x94 @16,418
+## profil-mitteilungen 
+- Contrast nearly passed | ohne Element
+- Contrast failed | ohne Element
+- Contrast nearly passed | „L“ 40x40 @32,405
+- Contrast failed | ohne Element
+- Contrast failed | „Freunde“ 51x16 @337,144
+## einst-priv 
+## einst-mitt 
+- Text clipped | „Push kommt aufs iPhone, wenn Yovamo geschlossen ist. Welche “ 343x62 @16,238
+## chat-liste 
+- Contrast nearly passed | „Suchen“ 343x44 @16,127
+- Contrast failed | ohne Element
+- Contrast failed | ohne Element
+- Contrast failed | ohne Element
+- Contrast failed | „Reisen“ 74x32 @284,194
+## chat-verlauf 
+- Contrast nearly passed | „A“ 36x36 @23,24
+- Contrast failed | „anna“ 99x44 @19,20
+- Contrast failed | „697 g 0→493 rest 0→0 übersprungen|733 g 493→545 rest 0→0 übe“ 2x1 @0,74
+- Text clipped | „697 g 0→493 rest 0→0 übersprungen|733 g 493→545 rest 0→0 übe“ 2x1 @0,74
+## chat-info-gruppe 
+- Contrast failed | ohne Element
+- Contrast failed | ohne Element
+- Text clipped | „Links“ 39x20 @72,488
+- Text clipped | „Markierte Nachrichten“ 169x20 @72,592
+## chat-neu 
+## teilen-story-neu 
+- Hit area is too small | „Vollbild“ 12x12 @285,133
+- Contrast failed | „Unterschrift“ 91x20 @76,648
+- Contrast failed | „Ort anheften“ 96x20 @76,578
+## nachgetragen-seite 
+- Hit area is too small | „2 Städte“ 74x16 @33,173
+- Hit area is too small | „2 Orte“ 60x16 @123,173
+- Hit area is too small | „Ort nachtragen“ 120x16 @225,512
+- Text clipped | „Wer war dabei? Sie bekommen die Frage „Warst du dabei?““ 225x16 @76,394
+## besucht 
+- Contrast failed | „2“ 8x16 @36,89

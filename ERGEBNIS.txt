@@ -1,0 +1,1 @@
+Test Case '-[YovamoUITests.AuditProbeTests test3Dunkel]' passed (761.423 seconds).
