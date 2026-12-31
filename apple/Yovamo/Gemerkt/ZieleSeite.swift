@@ -396,7 +396,8 @@ struct ZielDetail: View {
                 Button { tipps = true } label: { ZielRundKnopfInhalt(symbol: "lightbulb", text: "Tipps holen", haupt: false) }
                     .buttonStyle(.plain).frame(maxWidth: .infinity)
             }
-            if orte.contains(where: { Lage.aus($0.roh) != nil }), let url = GemerktTeilen.link(name: z.name, von: "", orte: orte) {
+            let offene = Sichtbarkeit.fuerLink(orte, z.roh)
+            if offene.contains(where: { Lage.aus($0.roh) != nil }), let url = GemerktTeilen.link(name: z.name, von: "", orte: offene) {
                 ShareLink(item: url) { ZielRundKnopfInhalt(symbol: "square.and.arrow.up", text: "Teilen", haupt: false) }
                     .buttonStyle(.plain).frame(maxWidth: .infinity)
             }

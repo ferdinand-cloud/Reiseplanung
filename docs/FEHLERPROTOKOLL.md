@@ -163,6 +163,8 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 42. **Abrechnung, Einstellungen:** gleichzeitige Änderungen überschrieben sich; nach Wechsel der Reisewährung galten die alten Kurse für die falsche Währung; getippter Gast ohne „Hinzufügen“ ging mit „Fertig“ verloren; eingefügte PayPal-Adresse ergab einen falschen Link. Lösung: `Konfig.aenderungen`, `waehrungWechseln`, `paypalName`. Tests Kern `einstellungenNurGeaendertes`, `waehrungWechselRechnetUm`, `paypalNameAusAdresse`.
 43. **Neues Foto anderer blieb als leere Fläche stehen**, wenn man vor dem Ende ihres Hochladens hinsah (Web v1267). Lösung: `FotoFlaeche` sieht bis zu sechsmal selbst nach.
 44. **VoiceOver las Meldungen unten nicht vor.** Lösung: Ansage in `UntenMeldung`.
+45. **Liste oder Ziel per Link teilen nahm auch private Orte mit** (Web v1277, dort nur die Liste). Lösung: `Sichtbarkeit.fuerLink`. Test `linkOhnePrivateOrte`.
+46. **Zurückgenommene Veröffentlichung konnte öffentlich bleiben**, wenn das Netz in dem Moment weg war (Web v1278). Lösung: Löschen sofort vormerken, Firestore holt es nach (`SichtbarkeitAbgleich.empfehlungWeg`).
 **Commit/Version:** Zweig `iphone/pruefung-1231`.
 
 ## 31.12.2026 · Web: Kommentare, Freunde und offener Chat bleiben nach einem Fehler stehen

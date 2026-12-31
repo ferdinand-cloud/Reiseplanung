@@ -395,12 +395,12 @@ enum SichtbarkeitAbgleich {
         guard !Beispielschutz.an else { return }
         let db = Firestore.firestore()
         let rec = db.collection("recs").document(ich).collection("items").document(schluessel)
-        if let d = try? await rec.getDocument(), d.exists {
-            let alt = d.data()?["photos"] as? [String] ?? []
-            try? await rec.delete()
-            await dateienWeg(alt, behalten: [])
-        }
-        try? await db.collection("pub").document(ich + "_" + schluessel).delete()
+        // Zurücknehmen darf nie am Netz scheitern: beide Löschungen sofort vormerken (Firestore holt sie nach), nicht darauf warten.
+        // Vorher blieb die Empfehlung öffentlich, wenn schon das Lesen scheiterte (Web v1278)
+        let alt = ((try? await rec.getDocument())?.data()?["photos"] as? [String]) ?? []
+        db.collection("pub").document(ich + "_" + schluessel).delete()
+        rec.delete()
+        if !alt.isEmpty { await dateienWeg(alt, behalten: []) }
     }
 
     nonisolated private static func empfehlungSchreiben(ich: String, schluessel: String, alle: Bool, bilder: [String],
