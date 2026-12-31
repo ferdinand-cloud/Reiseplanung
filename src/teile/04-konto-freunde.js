@@ -361,7 +361,7 @@ function pvWatch(id){
     var first = true, done = function(){ if(first){ first = false; res(); } else if(pvLastQs) pvApply(pvLastQs); };
     setTimeout(function(){ if(first){ PVD[id] = PVD[id] || {exists:false, ready:true, err:true}; first = false; res(); } }, 8000);
     try {
-      pvUnsub[id] = privRef(id).onSnapshot(function(sn){ if(sn.metadata && sn.metadata.hasPendingWrites) return; PVD[id] = pvRow(sn); done(); },
+      pvUnsub[id] = fbHorch("priv:"+id, privRef(id), function(sn){ if(sn.metadata && sn.metadata.hasPendingWrites) return; PVD[id] = pvRow(sn); done(); },
         function(){ PVD[id] = {exists:false, ready:true, err:true}; if(first){ first = false; res(); } });
     } catch(e){ PVD[id] = {exists:false, ready:true, err:true}; first = false; res(); }
   });
@@ -450,7 +450,7 @@ function acctPush(){
         else if(R.exists && !R.deleted && !B && (R.updatedAt||0) > (L.updatedAt||0)) M = merge3({}, L, R.data);
         M.updatedAt = Math.max(Date.now(), (R.updatedAt||0)+1);
         // Ortszeit der Reisenden für Mitteilungen an Beobachter (Tageszusammenfassung abends, functions/lib/beobachter-logik.js)
-        var tk0 = todayKey(), tz0 = -new Date().getTimezoneOffset(); if(M.start && M.end && M.start <= tk0 && tk0 <= M.end && M.tzo!==tz0) M.tzo = tz0;
+        var tk0 = todayKey(), tz0 = -new Date().getTimezoneOffset(); if(M.start && M.end && M.start <= tk0 && tk0 <= M.end && M.tzo!==tz0){ if(M===Lsnap[id]) M = Object.assign({}, M); M.tzo = tz0; } // Kopie: sonst sah der Stand vor dem Hochladen „geändert“ aus und alles lief ein zweites Mal
         var doc = {json:JSON.stringify(pubOf(M)), deleted:false, updatedAt:M.updatedAt, name:M.name||""};
         if(isNew){ doc.owner = acct.user.uid; doc.members = [acct.user.uid]; doc.memberEmails = {}; doc.memberEmails[acct.user.uid] = myMail(); doc.invites = (NEWINV[id]||[]).slice(); }
         tx.set(ref, doc, {merge:true});
@@ -487,17 +487,21 @@ function acctPush(){
     if(!m || m.owner===acct.user.uid){ privRef(id).delete().catch(function(){}); job = job.then(function(){ tripPurgeSubs(id); }); }
     return job.then(function(){ delete delPend[id]; delete KNOWN[id]; saveKnown(); setBase(id, null); }, function(e){ syncErr(e, "Löschen "+id); throw e; });
   }));
-  Promise.all(jobs).then(function(){
+  // Jede Reise für sich (31.12.2026): scheitert eine, werden die anderen trotzdem übernommen, gespeichert und gezeigt; erst wenn alle fertig sind,
+  // beginnt der nächste Durchgang (sonst liefen zwei Abgleiche derselben Reise nebeneinander)
+  var err = null;
+  Promise.all(jobs.map(function(j){ return j.then(null, function(e){ err = err || e || new Error("unbekannt"); }); })).then(function(){
     pushing = false; lsSet("rp-pend", JSON.stringify({p:pend, d:delPend})); lsSet(KEY, JSON.stringify(S));
     if(changedLocal){ dirty(); if(!dayByKey(cur)) pickDefaultDay(); renderAll(); }
-    acct.at = Date.now(); setAcct("ok");
+    if(err){ setAcct("error", navigator.onLine ? (err.message || err.code) : "offline"); acctRetry(); return; }
+    acctRetryN = 0; clearTimeout(acctRetryT); acct.at = Date.now(); setAcct("ok");
     if(Object.keys(pend).length || Object.keys(delPend).length) acctPushSoon();
-  }, function(e){
-    pushing = false; lsSet("rp-pend", JSON.stringify({p:pend, d:delPend}));
-    setAcct("error", navigator.onLine ? (e && e.message) : "offline");
-    setTimeout(acctPush, 15000);
   });
 }
+// Wiederholung nach Fehler: genau EIN Zeitgeber, Abstand 15 s, 30 s, 1 min … höchstens 5 min. Vorher startete jeder Fehlschlag eine eigene
+// 15-Sekunden-Kette, jede weitere Eingabe eine zusätzliche (Akku, Lesekosten, 31.12.2026)
+var acctRetryT = null, acctRetryN = 0;
+function acctRetry(){ clearTimeout(acctRetryT); acctRetryT = setTimeout(acctPush, Math.min(300000, 15000 * Math.pow(2, acctRetryN++))); }
 /* Reise endgültig gelöscht (Besitzer): Unter-Sammlungen mitlöschen – Firestore löscht sie nicht von selbst (Ferdinand 08.12.2026, Analyse Punkt 5).
    Fotos, Kommentare, private Kommentare und Live-Standorte; je 50 Dokumente, bis leer. Fremde Standorte nur mit Regel (13). Läuft im Hintergrund. */
 function tripPurgeSubs(id){
@@ -808,9 +812,9 @@ function frWatch(){
   var uid0 = acct.user.uid;
   // eigenes Profil live: Änderungen von einem anderen Gerät (Bild, Name, Einstellungen) erscheinen ohne Neuladen
   var meFirst = true, meSig = null;
-  frUnsub.push(fbDb.collection("profiles").doc(uid0).onSnapshot(function(d){ var v = d.exists ? d.data() : null, sg = JSON.stringify(v);
+  frUnsub.push(fbHorch("profil", fbDb.collection("profiles").doc(uid0), function(d){ var v = d.exists ? d.data() : null, sg = JSON.stringify(v);
     if(!meFirst && sg===meSig) return; meSig = sg; pfPh(v); PROF = v; refreshSettings(); navAv(); if(profOpen) renderProfile(); if(!meFirst) stRowRender();
-    if(meFirst){ meFirst = false; setTimeout(invCheck, 1200); setTimeout(vlCheck, 1500); setTimeout(tosCheck, 2600); } }, function(){}));
+    if(meFirst){ meFirst = false; setTimeout(invCheck, 1200); setTimeout(vlCheck, 1500); setTimeout(tosCheck, 2600); } }));
   var FI = [], FO = [], NAMES = FRNAMES, gotI = false, gotO = false, folOk = null, mailDone = {};
   var nameOf = function(u, alt){ if(u) pfWatch(u); return NAMES[u] || alt || ""; };   // Name/Creator kommen live über pfGot, danach FRUPD
   var upd = function(){
@@ -854,8 +858,8 @@ function frWatch(){
   };
   var rows = function(qs){ return qs.docs.map(function(d){ var v = d.data(); v.id = d.id; return v; }); };
   var bad = function(){ if(folOk!==true){ folOk = false; upd(); } };
-  frUnsub.push(fbDb.collection("follows").where("to", "==", uid0).onSnapshot(function(qs){ folOk = true; FI = rows(qs); gotI = true; upd(); }, bad));
-  frUnsub.push(fbDb.collection("follows").where("from", "==", uid0).onSnapshot(function(qs){ folOk = true; FO = rows(qs); gotO = true; upd(); }, bad));
+  frUnsub.push(fbHorch("folg-an", fbDb.collection("follows").where("to", "==", uid0), function(qs){ folOk = true; FI = rows(qs); gotI = true; upd(); }, bad));
+  frUnsub.push(fbHorch("folg-von", fbDb.collection("follows").where("from", "==", uid0), function(qs){ folOk = true; FO = rows(qs); gotO = true; upd(); }, bad));
   chWatch(); fgWatch(); aboWatch(); hlWatch(); stWatch(); anWatch(); tgWatch(); tgLinkGo();
 }
 function frStop(){ frUnsub.forEach(function(f){ f(); }); frUnsub = []; FRUPD = null; pfStop(); lqStopAll(); FRREADY = false; blkStop(); FRIN = {}; FROUT = {}; aboStop(); fgStop(); hlStop(); stStop(); anStop(); tgStop(); chStopAll(); if(chPage) closeChPage(); PROF = null; FR = {inc:[], out:[], followers:[], following:[], friends:[]}; navAv(); }

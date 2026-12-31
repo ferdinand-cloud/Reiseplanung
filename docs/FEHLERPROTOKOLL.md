@@ -45,6 +45,32 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 33. **Begleichen: „Als bezahlt markieren“ konnte die falsche Zahlung treffen.** Ursache: Die Auswahl merkte sich den Platz in der Liste; trug jemand anderes währenddessen etwas ein, stand dort eine andere Zahlung. Lösung: Auswahl nach Inhalt (`Ueberweisung.kennung`). Tests Kern `auswahlTrifftDieselbeZahlung`, App `begleichenWaehltNachInhalt`.
 34. **Leihrad: Nach schnellem Wechsel der Stadt blieb „sucht …“ stehen oder die Zahlen fehlten.** Ursache: Die Suche des vorigen Orts setzte den Zustand nicht zurück, und die Abfrage des neuen wurde abgewiesen, solange die alte lief. Lösung: Zustand beim Wechsel zurücksetzen, Abfrage nachholen. Durchsicht, am Gerät nicht nachgestellt.
 
+
+## 31.12.2026 · Web: Fehlerseite des Servers ersetzt die App, totes Netz lässt sie weiß
+**Meldung:** Gesamtanalyse Teil 5.
+**Ursache (nachgestellt mit echtem Service Worker):** `sw.js` speicherte jede Antwort auf die App-Seite, auch eine Fehlerseite (503). Sie erschien statt der App und blieb auch offline stehen. Antwortete der Server gar nicht (volles, aber totes Netz), wartete die Seite ohne Grenze weiß. Neue Versionen übernahmen bis zu 10 Minuten alte Dateien aus dem Browser-Speicher; `tz-lookup.js` und die PDF-Anzeige fehlten offline auch nach Benutzung.
+**Lösung:** Nur gute Antworten speichern, bei Serverfehler oder nach 4 s ohne Antwort die gespeicherte App zeigen, beim Einrichten einer Version beim Server nachfragen (`no-cache`, unverändert = 304), Zeitzonen und PDF-Anzeige nach dem ersten Laden behalten.
+**Commit/Version:** v1261. **Test:** „Offline 31.12.“ (erster Klicktest, in dem der Service Worker wirklich läuft).
+
+## 31.12.2026 · Web: Kommentare, Freunde und offener Chat bleiben nach einem Fehler stehen
+**Meldung:** Gesamtanalyse Teil 5.
+**Ursache:** Ein Firestore-Horcher ist nach einem Fehler tot. Seit 25.12. meldeten sich nur Chat-Liste, Lesestellen und Chat-Einstellungen neu an, alle anderen nicht.
+**Lösung:** Gemeinsame Funktion `fbHorch` (nutzt `fbNeu`: 15 s bis 5 min, höchstens fünfmal, Server-Stand setzt zurück) für Kommentare, eigenes Profil, Freunde, private Reiseteile und den offenen Chat.
+**Commit/Version:** v1261. **Test:** „Horcher 31.12.“.
+
+## 31.12.2026 · Web: gelöschte Mitteilungen kommen beim nächsten Start wieder
+
+**Meldung:** Gesamtanalyse Teil 5 (kein Hinweis von Ferdinand).
+**Ursache (nachgestellt):** Der Merker `rp-ntcm-…` („Kommentare neuer als“) wurde beim ersten Start gesetzt und nie weitergezogen. Jeder Start las alle Kommentare gemeinsamer Reisen seit damals neu; `ntAdd` erkannte Doppelte nur an den noch vorhandenen Einträgen. Gelöschte (und ab 100 Einträgen auch alte) Mitteilungen erschienen deshalb erneut als ungelesen. Dazu blieb nach einer Ablehnung der zweite Hörer (private Kommentare) offen.
+**Lösung:** Merker zieht mit (neuester Kommentar minus ein Tag), gelöschte Kennungen werden gemerkt (`NT.del`, höchstens 300), Älteres als die 100 behaltenen wird nicht wieder aufgenommen, beide Hörer enden gemeinsam.
+**Commit/Version:** v1261. **Test:** „Mitteilungen 31.12.“. Die iPhone-App zieht den Merker ebenfalls nicht mit (`Mitteilungen.swift`, `seit`), an den iPhone-Thread gemeldet.
+
+## 31.12.2026 · Web: Abgleich wiederholt sich nach einem Fehler immer öfter
+
+**Meldung:** Gesamtanalyse Teil 5.
+**Ursache (nachgestellt):** Jeder fehlgeschlagene Abgleich startete eine eigene 15-Sekunden-Wiederholung, jede weitere Eingabe eine zusätzliche. Scheiterte eine Reise, wurden außerdem die zusammengeführten Stände der anderen weder gespeichert noch gezeigt. Beim Setzen der Ortszeit (`tzo`) lief jeder erste Abgleich doppelt, weil der Vergleichsstand mit verändert wurde.
+**Lösung:** Ein einziger Zeitgeber mit wachsendem Abstand (15 s bis 5 min), jede Reise wird für sich abgeschlossen, `tzo` kommt in eine Kopie.
+**Commit/Version:** v1261. **Test:** „Abgleich 31.12.“.
 ## 31.12.2026 · Zwei Personen bearbeiten gleichzeitig denselben Ort oder Tag: eine Änderung ging verloren
 
 **Meldung:** Beim Durchtesten gefunden (zwei angemeldete Personen, Firebase-Emulator).

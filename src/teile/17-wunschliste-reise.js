@@ -427,7 +427,7 @@ function placePurge(t, id){
 function phPurge(ids){
   if(!ids || !ids.length) return;
   var q = phQueue(); q.up = q.up.filter(function(x){ return ids.indexOf(x) < 0; });
-  ids.forEach(function(id){ delete PHC[id]; idbDo("readwrite", function(st){ st.delete(id); }).catch(function(){}); if(q.del.indexOf(id) < 0) q.del.push(id); });
+  ids.forEach(function(id){ phWeg(id); idbDo("readwrite", function(st){ st.delete(id); }).catch(function(){}); if(q.del.indexOf(id) < 0) q.del.push(id); });
   phSaveQ(q); phFlush();
 }
 function deletePlace(id){

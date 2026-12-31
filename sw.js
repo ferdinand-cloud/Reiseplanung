@@ -1,5 +1,5 @@
 // Yovamo – Service Worker: App offline verfügbar, besuchte Kartenbereiche zwischengespeichert
-const VERSION = "reiseplan-v1260";
+const VERSION = "reiseplan-v1261";
 const SHELL = ["./", "./index.html", "./maplibre-gl.js", "./maplibre-gl.css", "./manifest.webmanifest", "./airports.json", "./laender.json", "./firebase.js", "./pmtiles.js",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png", "./icons/tavi.png", "./icons/tavi-main.png", "./icons/tavi-listen.png", "./icons/tavi-think.png", "./icons/tavi-happy.png", "./fonts/inter-latin.woff2", "./fonts/inter-latin-ext.woff2", "./fonts/figtree-latin.woff2", "./fonts/figtree-latin-ext.woff2"];
 const TILES = "reiseplan-tiles";
@@ -8,11 +8,12 @@ const CITY = "reiseplan-stadt"; // Stadtpakete (ÖPNV Berlin, Paris, London)
 const BADGE = "reiseplan-badge"; // ungelesene Chats für die Zahl am App-Symbol (schickt die App, siehe pushBadge)
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  // „no-cache“: beim Server nachfragen (unverändert = nur kurze Antwort) – sonst nimmt der Browser bis zu 10 Min. alte Dateien in die neue Version auf
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: "no-cache" })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION && k !== TILES && k !== CITY && k !== BADGE && !k.startsWith("reiseplan-offline-")).map((k) => caches.delete(k))))
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith("reiseplan-") && k !== VERSION && k !== TILES && k !== CITY && k !== BADGE && !k.startsWith("reiseplan-offline-")).map((k) => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
@@ -29,6 +30,21 @@ function trimSoon() { if (!trimT) trimT = setTimeout(() => { trimT = 0; trimTile
 // Transitland-Kacheln nach 14 Tagen auffrischen; Stil, Schriften, TileJSON wie bisher im Hintergrund aktualisieren
 const TILEAGE = 14 * 864e5;
 async function stamp(res) { const b = await res.blob(); const h = new Headers(); h.set("content-type", res.headers.get("content-type") || "application/x-protobuf"); h.set("x-sw-at", String(Date.now())); return new Response(b, { status: 200, headers: h }); }
+/* App-Seite: Netz zuerst, damit Updates sofort ankommen. Zwei Fälle führen zum Zwischenspeicher (31.12.2026):
+   Der Server meldet einen Fehler (z. B. 503) → die Fehlerseite wird weder gezeigt noch gespeichert (vorher ersetzte sie die App, auch offline).
+   Der Server antwortet nicht binnen SEITEMS (volles, aber totes Netz unterwegs) → gespeicherte App; die Antwort wird im Hintergrund noch gespeichert. */
+const SEITEMS = 4000;
+async function seite(e, url) {
+  // ohne Browser-Zwischenspeicher nachfragen: GitHub Pages lässt die Seite sonst bis zu 10 Min. veraltet ausliefern
+  const netz = fetch(new Request(url.href, { cache: "no-cache", credentials: "same-origin" })).then((res) => {
+    if (res.ok) { const copy = res.clone(); e.waitUntil(caches.open(VERSION).then((c) => c.put("./index.html", copy)).catch(() => {})); }
+    return res;
+  });
+  const erg = await Promise.race([netz.catch(() => null), new Promise((r) => setTimeout(() => r(null), SEITEMS))]);
+  if (erg && erg.ok) return erg;
+  e.waitUntil(netz.catch(() => {}));
+  return (await caches.match("./index.html")) || erg || netz;
+}
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET") return;
@@ -40,9 +56,7 @@ self.addEventListener("fetch", (e) => {
   if (req.mode === "navigate" && url.origin === location.origin && !url.pathname.endsWith("/") && !url.pathname.endsWith("/index.html")) return;
   // App-Seite: zuerst Netz (für Updates), sonst Zwischenspeicher
   if (req.mode === "navigate" || (url.origin === location.origin && url.pathname.endsWith("/index.html"))) {
-    // ohne Browser-Zwischenspeicher nachfragen: GitHub Pages lässt die Seite sonst bis zu 10 Min. veraltet ausliefern
-    e.respondWith(fetch(new Request(url.href, { cache: "no-cache", credentials: "same-origin" })).then((res) => { const copy = res.clone(); caches.open(VERSION).then((c) => c.put("./index.html", copy)); return res; })
-      .catch(() => caches.match("./index.html")));
+    e.respondWith(seite(e, url));
     return;
   }
   // NYC-Busse/Fähren (bus.json, 1,6 MB) und U-Bahn-Fahrplan (nyc-sched.json): nicht bei jedem Update vorab laden, sondern erst bei Bedarf;
@@ -59,7 +73,12 @@ self.addEventListener("fetch", (e) => {
   }
   // Eigene Dateien: Zwischenspeicher zuerst
   if (url.origin === location.origin) {
-    e.respondWith(caches.match(req).then((hit) => hit || fetch(req)));
+    // was erst bei Bedarf kommt (Zeitzonen, PDF-Anzeige), bleibt danach offline verfügbar; sw.js selbst nie speichern
+    const merken = /\/(tz-lookup\.js|pdfjs\/[^/]+)$/.test(url.pathname);
+    e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => {
+      if (merken && res.ok) { const copy = res.clone(); e.waitUntil(caches.open(VERSION).then((c) => c.put(req, copy)).catch(() => {})); }
+      return res;
+    })));
     return;
   }
   // Stadtpakete: sofort aus dem Speicher (auch offline), im Hintergrund aktualisieren
