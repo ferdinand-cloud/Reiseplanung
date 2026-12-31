@@ -129,7 +129,19 @@ export async function abraeumen(db, FV, me, mail, jetzt = Date.now()) {
   await jede(db.collection(`planIn/${me}/items`), (d) => d.ref.delete(), "ankuendigung");
   await jede(db.collection(`planTips/${me}/items`), (d) => d.ref.delete(), "tipps");
 
-  // 9) Benutzername frei (nur wenn er mir gehört), Profil = Platzhalter ohne Foto, nicht mehr suchbar
+  // 9) Rein persönliche Daten, die sonst niemand braucht (31.12.2026): Lesestände und Chat-Einstellungen, „Fotos mit mir“, eigene Blockierliste,
+  //    private Sammlung users/{ich}, Stories und Highlights, Verzeichnis der Weiterleitungen, offene Beobachter-Anfragen, Ratenbremse
+  await still(db.doc(`chread/${me}`).delete(), "chat");
+  await jede(db.collection(`chcfg/${me}/c`), (d) => d.ref.delete(), "chat");
+  await jede(db.collection(`tagIn/${me}/items`), (d) => d.ref.delete(), "markierungen");
+  await jede(db.collection("blocks").where("by", "==", me), (d) => d.ref.delete(), "blockiert");
+  await jede(db.collection("vreqs").where("from", "==", me), (d) => d.ref.delete(), "beobachter-anfragen");
+  await jede(db.collection(`planFw/${me}/items`), (d) => d.ref.delete(), "ankuendigung");
+  await still(db.doc(`stidx/${me}`).delete(), "stories");
+  for (const p of [`stories/${me}`, `hls/${me}`, `users/${me}`]) await still(db.recursiveDelete(db.doc(p)), p.split("/")[0]);
+  await still(db.doc(`srv/rl_${me}`).delete(), "ratenbremse");
+
+  // 10) Benutzername frei (nur wenn er mir gehört), Profil = Platzhalter ohne Foto, nicht mehr suchbar
   const prof = await db.doc(`profiles/${me}`).get().catch(() => null);
   const low = prof && prof.exists ? prof.data().nameLower : "";
   if (typeof low === "string" && low && !low.includes("/")) {

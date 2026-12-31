@@ -165,9 +165,15 @@ function polyDec(s, pr){
   }
   return out;
 }
+// Intl-Formatierer je Zeitzone nur einmal bauen: das Anlegen ist teuer und lief beim Verschieben der Karte je Etappe und Bild (halbe Zeit von drawOverlay, 31.12.2026)
+var TZF = {};
+function tzFmt(tz, tag){ var k = tz+(tag ? "|t" : ""); if(TZF[k]) return TZF[k];
+  var o = {timeZone:tz || undefined, hour:"2-digit", minute:"2-digit", second:"2-digit", hour12:false}; if(tag){ o.year = "numeric"; o.month = o.day = "2-digit"; }
+  var f = new Intl.DateTimeFormat(tag ? "en-CA" : "en-GB", o); if(tz) TZF[k] = f;   // ohne Zeitzone = Gerätezeit, kann sich auf Reisen ändern
+  return f; }
 // Ortszeit (Sekunden ab Mitternacht) eines Zeitpunkts in einer Zeitzone
 function tzSecs(ms, tz){
-  try { var o = {}; new Intl.DateTimeFormat("en-GB", {timeZone:tz || "America/New_York", hour:"2-digit", minute:"2-digit", second:"2-digit", hour12:false}).formatToParts(new Date(ms)).forEach(function(x){ o[x.type] = x.value; });
+  try { var o = {}; tzFmt(tz || "America/New_York").formatToParts(new Date(ms)).forEach(function(x){ o[x.type] = x.value; });
     return (+o.hour%24)*3600 + (+o.minute)*60 + (+o.second); } catch(e){ var d = new Date(ms); return d.getHours()*3600 + d.getMinutes()*60 + d.getSeconds(); }
 }
 /* Zeitzone am Ort (31.12.2026): New York in der Region, sonst aus Breite/Länge (tz-lookup.js, beim ersten Bedarf geladen).
@@ -491,7 +497,7 @@ function schInit(){
 function nyNow(){ return tzNow("America/New_York"); }
 function tzNow(tz){
   try {
-    var f = new Intl.DateTimeFormat("en-CA", {timeZone:tz || undefined, year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", second:"2-digit", hour12:false}).formatToParts(new Date()), o = {};
+    var f = tzFmt(tz || "", true).formatToParts(new Date()), o = {};
     f.forEach(function(x){ o[x.type] = x.value; });
     return {key:o.year+"-"+o.month+"-"+o.day, secs:(+o.hour%24)*3600 + (+o.minute)*60 + (+o.second)};
   } catch(e){ var n = new Date(); return {key:todayKey(), secs:n.getHours()*3600+n.getMinutes()*60+n.getSeconds()}; }

@@ -222,7 +222,7 @@ function pfwSel(k){ var m = PFOMAP; PFWSEL = k==null ? "" : String(k); var G = P
   var n = function(v, l1, l2){ return "<span><b>"+v+"</b><small>"+(v===1 ? l1 : l2)+"</small></span>"; };
   var when = G.at ? pfoMon(G.at)+" "+new Date(G.at).getFullYear() : "";
   var d = document.createElement("div"); d.className = "wm-gc"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Reise");
-  d.innerHTML = "<div class=\"wm-gch\"><span class=\"wm-gcth\" style=\"--cc:"+pfwColor(G.n)+"\">"+(G.cov ? "<img src=\""+G.cov+"\" alt=\"\">" : "<i>"+esc(G.n ? tripInitials(G.n) : "•")+"</i>")+"</span>"+
+  d.innerHTML = "<div class=\"wm-gch\"><span class=\"wm-gcth\" style=\"--cc:"+pfwColor(G.n)+"\">"+(G.cov ? "<img src=\""+imgQ(G.cov)+"\" alt=\"\">" : "<i>"+esc(G.n ? tripInitials(G.n) : "•")+"</i>")+"</span>"+
     "<span class=\"wm-gct\"><b>"+esc(G.n || "Weitere Orte")+"</b><small>"+esc([when, Object.keys(cs).map(wmCName).slice(0, 3).join(", ")].filter(Boolean).join(" · "))+"</small></span>"+
     "<button type=\"button\" class=\"wm-gcx\" data-act=\"pfwselx\" aria-label=\"Schließen\">"+SHX+"</button></div>"+
     "<div class=\"wm-gcn\">"+n(G.items.length, "Ort", "Orte")+n(G.ph, "Foto", "Fotos")+n(nc || "–", "Land", "Länder")+"</div>"+

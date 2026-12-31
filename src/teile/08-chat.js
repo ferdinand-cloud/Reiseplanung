@@ -57,7 +57,7 @@ function chName(u){ var f = FR.friends.filter(function(x){ return x.uid===u; })[
 function chProf(u){ if(!u || !fbDb) return; if(!CHPROF[u]) CHPROF[u] = {name:"", photo:""}; pfWatch(u); }
 function chAv(u, cls){ var p = CHPROF[u], nm = chName(u); chProf(u);
   var da = " data-avu=\""+esc(u)+"\" data-avc=\""+esc(cls)+"\"";
-  return p && p.photo ? "<img class=\""+cls+"\""+da+" src=\""+p.photo+"\" alt=\"\">" : "<span class=\""+cls+" init\""+da+" style=\"--avh:"+chHue(u)+"\">"+esc((nm[0]||"?").toUpperCase())+"</span>"; }
+  return p && p.photo ? "<img class=\""+cls+"\""+da+" src=\""+imgQ(p.photo)+"\" alt=\"\">" : "<span class=\""+cls+" init\""+da+" style=\"--avh:"+chHue(u)+"\">"+esc((nm[0]||"?").toUpperCase())+"</span>"; }
 // Buchstaben-Kreis ohne Profilbild: je Person ein fester, gedämpfter Farbton
 function chHue(u){ var h = 2166136261; String(u||"").split("").forEach(function(c){ h = Math.imul(h ^ c.charCodeAt(0), 16777619); }); return Math.round(((h >>> 0) % 997) * 137.508) % 360; }
 function chTime(at, long){ if(!at) return ""; var d = new Date(at), n = new Date();
@@ -202,7 +202,7 @@ function chWith(u){ var me = acct.user && acct.user.uid; if(!me || !u) return nu
 function chMatch(pl){ var out = null; Object.keys(S.trips).some(function(tid){ var t = S.trips[tid]; if(t.ziel) return false; return Object.keys(t.places||{}).some(function(pid){ var p = t.places[pid]; if(p && !p.of && hasLoc(p) && dist(p, pl) < 120 && (p.n||"").toLowerCase().slice(0, 6)===(pl.n||"").toLowerCase().slice(0, 6)){ out = {tid:tid, pid:pid}; return true; } return false; }); }); return out; }
 function chPhotoCard(ph, key, draft){
   var A = function(act){ return draft ? "" : " data-act=\""+act+"\" data-k=\""+key+"\" role=\"button\" tabindex=\"0\""; };
-  return "<div class=\"ch-phc"+(draft?" dr":"")+"\">"+(ph.th ? "<img src=\""+ph.th+"\" alt=\"Foto ansehen\""+A("chphfull")+">" : ph.ph && !draft ? "<img class=\"ch-phlz\" data-ph=\""+esc(ph.ph)+"\" alt=\"Foto ansehen\""+A("chphfull")+">" : "<div class=\"ch-phph\""+A("chphfull")+">"+ic("camera", "ii")+"</div>")+
+  return "<div class=\"ch-phc"+(draft?" dr":"")+"\">"+(ph.th ? "<img src=\""+imgQ(ph.th)+"\" alt=\"Foto ansehen\""+A("chphfull")+">" : ph.ph && !draft ? "<img class=\"ch-phlz\" data-ph=\""+esc(ph.ph)+"\" alt=\"Foto ansehen\""+A("chphfull")+">" : "<div class=\"ch-phph\""+A("chphfull")+">"+ic("camera", "ii")+"</div>")+
     "<div class=\"ch-phcap\""+A("chphopen")+"><span class=\"cic\" style=\"--cc:"+catCol(ph.c)+"\">"+icon(ph.c)+"</span><span><b>"+esc(ph.n||"Foto")+"</b><small>"+esc(ph.trip||"")+"</small></span>"+(draft ? "" : "<span class=\"ch-phgo\">"+MAPGO+"</span>")+"</div></div>";
 }
 function chPhotoFrom(ph){
@@ -409,7 +409,7 @@ function chGalPos(dx, anim, ms){ var r = document.querySelector("#chPhView .chpv
 function chGalSlide(ph, cur){
   if(!ph && !cur) return "<div class=\"chpv-sl\"></div>";
   var g = CHGAL, o = g.o, th = !ph || g.list.length < 2 || !o.thPh || ph===o.thPh ? o.th : "", src = (ph && (PHC[ph] || CHALF[ph] || CHALT[ph])) || th || "";
-  return "<div class=\"chpv-sl\""+(ph ? " data-ph=\""+esc(ph)+"\"" : "")+">"+(ph || th ? "<img alt=\"\""+(src ? " src=\""+src+"\"" : "")+">" : "")+"</div>";
+  return "<div class=\"chpv-sl\""+(ph ? " data-ph=\""+esc(ph)+"\"" : "")+">"+(ph || th ? "<img alt=\"\""+(src ? " src=\""+imgQ(src)+"\"" : "")+">" : "")+"</div>";
 }
 function chGalLoad(sl){
   var g = CHGAL, ph = sl && sl.getAttribute("data-ph"); if(!g || !ph || PHC[ph] || CHALF[ph]) return;
@@ -466,7 +466,7 @@ function chPlGal(key){
 }
 function chPlaceCard(pl, key, draft){
   var RR = RATES.filter(function(x){ return x[0]===pl.rating; })[0], inT = chMatch(pl);
-  return "<div class=\"ch-pl\">"+(pl.ph ? "<img class=\"ch-plimg\" src=\""+pl.ph+"\""+(draft ? " alt=\"\"" : " alt=\"Fotos ansehen\" data-act=\"chplph\" data-k=\""+key+"\" role=\"button\" tabindex=\"0\"")+">" : "")+
+  return "<div class=\"ch-pl\">"+(pl.ph ? "<img class=\"ch-plimg\" src=\""+imgQ(pl.ph)+"\""+(draft ? " alt=\"\"" : " alt=\"Fotos ansehen\" data-act=\"chplph\" data-k=\""+key+"\" role=\"button\" tabindex=\"0\"")+">" : "")+
     "<div class=\"ch-plb\"><div class=\"ch-pln\"><span class=\"cic\" style=\"--cc:"+catCol(pl.c)+"\">"+icon(pl.c)+"</span><b>"+esc(pl.n)+"</b></div>"+
     "<small>"+esc([CATNAME[pl.c], pl.addr].filter(Boolean).join(" · "))+(RR ? " · <i style=\"color:"+RR[2]+"\">"+RR[1]+"</i>" : "")+"</small>"+
     (draft ? "" : "<div class=\"ch-pla\">"+
@@ -810,7 +810,7 @@ function chAlPick(files){ if(!chOpen && !chNewOn) return; if(chNurText()){ chTxt
     chDraft = {al:(chDraft && chDraft.al ? chDraft.al : []).concat(L), ort:chDraft && chDraft.al ? !!chDraft.ort : CHFV_ORT}; renderChDraft(); var i = $("chIn"); if(i) try { i.focus({preventScroll:true}); } catch(e){} }); }
 // „Ort“ nur, wenn ein Foto GPS-Metadaten hat: an = Aufnahmeort geht als Info am Foto mit (al[i].la/lo), keine eigene Standort-Nachricht
 function chAlDraftHTML(o){ var ort = o.al.some(function(it){ return it.la!=null; });
-  return "<div class=\"ch-alds\">"+o.al.map(function(it, i){ return "<span class=\"ch-ald\"><img src=\""+it.th+"\" alt=\"\"><button type=\"button\" class=\"ch-drx\" data-act=\"chalx\" data-i=\""+i+"\" aria-label=\"Foto entfernen\">✕</button></span>"; }).join("")+
+  return "<div class=\"ch-alds\">"+o.al.map(function(it, i){ return "<span class=\"ch-ald\"><img src=\""+imgQ(it.th)+"\" alt=\"\"><button type=\"button\" class=\"ch-drx\" data-act=\"chalx\" data-i=\""+i+"\" aria-label=\"Foto entfernen\">✕</button></span>"; }).join("")+
     (ort ? "<button type=\"button\" class=\"ch-alort"+(o.ort ? " on" : "")+"\" id=\"chAlOrt\" data-act=\"chalort\" aria-pressed=\""+!!o.ort+"\" aria-label=\"Aufnahmeort mitsenden\">"+ic("pin", "ii")+" Ort</button>" : "")+"</div>"; }
 // Fotos sofort wie WhatsApp (Ferdinand 17.12.2026): die Blase steht gleich im Verlauf (eigene Bilder, Ladekreis), die Dateien laden
 // im Hintergrund hoch, dann wird die Nachricht mit vorher vergebener Kennung geschrieben und löst die wartende Blase ab
@@ -841,7 +841,7 @@ function chAlHTML(m, extra){ if(chNurText() && !m.pend) return chAlTxtHTML(m, ex
   var show = al.slice(0, 4), cls = n===1 ? "n1" : n===2 ? "n2" : n===3 ? "n3" : "n4";
   al.forEach(function(it){ if(it.st) CHALST["ca:"+cid+":"+it.id] = 1; });
   return "<div class=\"ch-al "+cls+"\">"+show.map(function(it, i){ var key = "ca:"+cid+":"+it.id; CHALT[key] = it.th; var src = CHALF[key] || it.th;
-    return "<button type=\"button\" class=\"ch-alc\" data-act=\"chalv\" data-k=\""+k+"\" data-i=\""+i+"\" aria-label=\"Foto "+(i+1)+" von "+n+" ansehen\""+(n===1 && it.w && it.h ? " style=\"aspect-ratio:"+Math.max(0.6, Math.min(1.8, it.w/it.h)).toFixed(3)+"\"" : "")+"><img src=\""+src+"\" alt=\"\">"+(i===3 && n > 4 ? "<b>+"+(n-4)+"</b>" : "")+"</button>"; }).join("")+(extra || "")+
+    return "<button type=\"button\" class=\"ch-alc\" data-act=\"chalv\" data-k=\""+k+"\" data-i=\""+i+"\" aria-label=\"Foto "+(i+1)+" von "+n+" ansehen\""+(n===1 && it.w && it.h ? " style=\"aspect-ratio:"+Math.max(0.6, Math.min(1.8, it.w/it.h)).toFixed(3)+"\"" : "")+"><img src=\""+imgQ(src)+"\" alt=\"\">"+(i===3 && n > 4 ? "<b>+"+(n-4)+"</b>" : "")+"</button>"; }).join("")+(extra || "")+
     (m.pend ? "<span class=\"ch-up\" aria-label=\"Wird gesendet\"><i></i></span>" : "")+"</div>"; }
 function chAlView(mid, i){ var m = chMsgById(mid); if(!m || !m.al) return; chFvOpen(mid, i); }   // Fotoansicht wie WhatsApp (08l, 18.12.2026)
 /* Foto als data:-Adresse zum Weiterleiten, Teilen, Sichern … Aus Storage geladene Fotos liegen als blob:-Adresse vor, damit scheiterte das alles
@@ -976,7 +976,7 @@ function chPollEnd(id){ var m = chMsgById(id); if(!m || !m.poll || !chOpen || !f
    Systemzeilen als Nachricht mit sys = {k:"new"|"add"|"rm"|"leave"|"ren", u:[…], n}. Braucht die neuen Firestore-Regeln (Gruppen). */
 var CHGMAX = 32, CHGN = null;
 function chGrpName(c){ if(c.name) return c.name; if(c.trip) return rcTripName(c); var me = acct.user && acct.user.uid; return (c.members||[]).filter(function(u){ return u!==me; }).slice(0, 3).map(function(u){ return chName(u); }).join(", ") || "Gruppe"; }
-function chGrpAv(c, cls){ if(!c.pic || !c.id) return chGrpAv0(c, cls); var d = chGpBild(c); return d ? "<img class=\""+cls+"\" data-gpic src=\""+d+"\" alt=\"\">" :
+function chGrpAv(c, cls){ if(!c.pic || !c.id) return chGrpAv0(c, cls); var d = chGpBild(c); return d ? "<img class=\""+cls+"\" data-gpic src=\""+imgQ(d)+"\" alt=\"\">" :
   chGrpAv0(c, cls).replace("<span ", "<span data-gp=\""+esc(c.id+"|"+c.pic+"|"+cls)+"\" "); }   // eigenes Gruppenbild (08v), bis es geladen ist wie ohne
 function chGrpAv0(c, cls){ var me = acct.user && acct.user.uid, us = (c.members||[]).filter(function(u){ return u!==me; }).slice(0, 2);
   if(c.trip) return "<span class=\""+cls+" init gi rc\">"+ic("trip")+"</span>";
@@ -1213,7 +1213,7 @@ function renderChRe(){ var b = $("chReBox"); if(!b) return; b.hidden = !chRe; if
 function chReQuote(m, solo){ var r = m.re; if(!r || !r.id) return ""; var me = acct.user && acct.user.uid, mine = m.from===me;
   var nm = r.from===me ? "Du" : chName(r.from), om = chMsgById(r.id), weg = !!(om && om.del) || chGel(CH.byId[chOpen], r.id), th = !weg && om && om.al && om.al[0] ? (CHALF["ca:"+chOpen+":"+om.al[0].id] || om.al[0].th) : "";
   var lb = mine ? "Du hast "+chReWho(r.from, true)+" geantwortet" : chName(m.from)+" hat "+(r.from===m.from ? "sich selbst" : chReWho(r.from))+" geantwortet";
-  return "<div class=\"ch-rq"+(solo ? " solo" : "")+"\" data-act=\"chrejump\" data-v=\""+esc(r.id)+"\" role=\"button\" tabindex=\"0\" aria-label=\""+esc(lb)+"\"><span class=\"ch-rqt\"><b>"+esc(nm)+"</b><span class=\"ch-rqs\">"+(th && /^(Foto|\d+ Fotos)$/.test(r.t||"") ? ic("camera", "ii")+" " : "")+esc(weg ? "Nachricht gelöscht" : r.t||"")+"</span></span>"+(th ? "<img class=\"ch-rqi\" src=\""+th+"\" alt=\"\">" : "")+"</div>"; }
+  return "<div class=\"ch-rq"+(solo ? " solo" : "")+"\" data-act=\"chrejump\" data-v=\""+esc(r.id)+"\" role=\"button\" tabindex=\"0\" aria-label=\""+esc(lb)+"\"><span class=\"ch-rqt\"><b>"+esc(nm)+"</b><span class=\"ch-rqs\">"+(th && /^(Foto|\d+ Fotos)$/.test(r.t||"") ? ic("camera", "ii")+" " : "")+esc(weg ? "Nachricht gelöscht" : r.t||"")+"</span></span>"+(th ? "<img class=\"ch-rqi\" src=\""+imgQ(th)+"\" alt=\"\">" : "")+"</div>"; }
 // Uhrzeit in der Blase (unten rechts am Textende)
 // Fixierte Nachricht im Verlauf erkennbar (Ferdinand 19.12.2026, wie WhatsApp): feine Stecknadel vor der Uhrzeit
 function chPinMk(m){ var c = chOpen && CH.byId[chOpen]; return c && c.pin && c.pin.id===m.id ? "<i class=\"ch-btpin\" aria-label=\"Fixiert\">"+ic("fix")+"</i>" : ""; }
@@ -1258,7 +1258,7 @@ function chMsgById(id){ return chMsgs.filter(function(x){ return x.id===id; })[0
 function chRxHTML(m){ var rx = m.rx || {}, me = acct.user && acct.user.uid, cnt = {}, n = 0, order = [];
   Object.keys(rx).forEach(function(u){ var e = rx[u]; if(!e) return; n++; if(!cnt[e]){ cnt[e] = 0; order.push(e); } cnt[e]++; });
   if(!n) return ""; order.sort(function(a, b){ return cnt[b] - cnt[a]; });
-  return "<button type=\"button\" class=\"ch-rxs"+(rx[me] ? " mine" : "")+"\" data-act=\"chrxtap\" data-v=\""+esc(m.id)+"\" aria-label=\"Reaktionen: "+esc(order.join(" "))+(rx[me] ? " – antippen entfernt deine" : "")+"\">"+order.slice(0, 3).join("")+(n > 1 ? "<i>"+n+"</i>" : "")+"</button>"; }
+  return "<button type=\"button\" class=\"ch-rxs"+(rx[me] ? " mine" : "")+"\" data-act=\"chrxtap\" data-v=\""+esc(m.id)+"\" aria-label=\"Reaktionen: "+esc(order.join(" "))+(rx[me] ? " – antippen entfernt deine" : "")+"\">"+esc(order.slice(0, 3).join(""))+(n > 1 ? "<i>"+n+"</i>" : "")+"</button>"; }
 // Reaktion setzen/ändern; gleiche Reaktion erneut = entfernen. Sofort sichtbar, Server bestätigt per Verlauf
 function chReact(id, e){ var me = acct.user && acct.user.uid, m = chMsgById(id); if(!me || !m || !chOpen || !fbDb) return;
   var cur = (m.rx || {})[me] || "", nv = cur===e ? "" : e, old = Object.assign({}, m.rx || {}); m.rx = Object.assign({}, m.rx || {}); if(nv) m.rx[me] = nv; else delete m.rx[me];

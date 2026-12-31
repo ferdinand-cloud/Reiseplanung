@@ -32,7 +32,7 @@ function chAlTxtHTML(m, extra){ var al = m.al || [], n = al.length; if(!n) retur
   var show = al.slice(0, 4), cls = n===1 ? "n1" : n===2 ? "n2" : n===3 ? "n3" : "n4";
   return "<div class=\"ch-al ch-alb "+cls+"\">"+show.map(function(it, i){ var r = it.w && it.h ? it.w/it.h : 1, bw = r >= 1 ? 32 : Math.max(8, Math.round(32*r)), bhh = r >= 1 ? Math.max(8, Math.round(32/r)) : 32, src = it.bh ? bhBild(it.bh, bw, bhh) : "";
     return "<button type=\"button\" class=\"ch-alc\" data-act=\"chaltxt\" aria-label=\"Foto – in der App öffnen\""+(n===1 && it.w && it.h ? " style=\"aspect-ratio:"+Math.max(0.6, Math.min(1.8, it.w/it.h)).toFixed(3)+"\"" : "")+">"+
-      (src ? "<img src=\""+src+"\" alt=\"\">" : it.th ? "<img class=\"ch-blur\" src=\""+esc(it.th)+"\" alt=\"\">" : "")+(i===3 && n > 4 ? "<b>+"+(n-4)+"</b>" : "")+"</button>"; }).join("")+
+      (src ? "<img src=\""+imgQ(src)+"\" alt=\"\">" : it.th ? "<img class=\"ch-blur\" src=\""+esc(it.th)+"\" alt=\"\">" : "")+(i===3 && n > 4 ? "<b>+"+(n-4)+"</b>" : "")+"</button>"; }).join("")+
     "<span class=\"ch-alhint\">"+ic("phone", "ii")+"In der App öffnen · 30 Tage verfügbar</span>"+(extra || "")+"</div>"; }
 /* Sprachnachricht im Nur-Text-Modus */
 function chVoTxtHTML(m, tm){ return "<div class=\"ch-bub ch-votxt\"><button type=\"button\" class=\"ch-votb\" data-act=\"chaltxt\">"+ic("mic", "ii")+"Sprachnachricht · in der App anhören</button>"+(tm || "")+"</div>"; }

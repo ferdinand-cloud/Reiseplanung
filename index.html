@@ -11326,7 +11326,17 @@ function fmtDist(m){ if(miles()){ var mi = m/1609.344; return mi<0.1 ? Math.roun
 // gelöschte Konten: Profil bleibt als „Gelöschter Nutzer“ stehen, Inhalte zeigen diesen Namen ohne „@“
 var DELN = "Gelöschter Nutzer";
 function atn(n){ return n===DELN ? n : "@"+n; }
-function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c];}); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];}); }
+// Bildadresse in src/href: Bilder stammen auch von anderen Personen (Profil, Chat, Entdecken, Stories). Fremde Internet-Adressen nie laden
+// (sonst erfährt ein fremder Server, wer das Bild ansieht), Rest immer mit esc
+function imgQ(u){ u = String(u==null ? "" : u); return /^\s*([a-z]+:)?[\/\\]{2}/i.test(u) || /^\s*https?:/i.test(u) ? SP_PX : esc(u); }
+// Reise aus dem Netz oder einer Datei: Kennungen und Farben landen in HTML-Attributen – Anführungszeichen und spitze Klammern haben dort nichts zu suchen
+var TRK = {id:1, of:1, zo:1, zid:1, col:1, hl:1, ph:1, slot:1, list:1};
+function tripRein(o){ var bad = /["<>]/, weg = function(x){ return x.replace(/["<>]/g, ""); };
+  if(Array.isArray(o)){ o.forEach(function(v, i){ if(typeof v==="string"){ if(bad.test(v)) o[i] = weg(v); } else if(v && typeof v==="object") tripRein(v); }); return o; }
+  Object.keys(o).forEach(function(k){ var v = o[k], n = k; if(bad.test(k)){ delete o[k]; n = weg(k); if(!n || o[n]!==undefined) return; o[n] = v; }
+    if(typeof v==="string"){ if(TRK[k] && bad.test(v)) o[n] = weg(v); } else if(v && typeof v==="object") tripRein(v); });
+  return o; }
 function $(id){ return document.getElementById(id); }
 function lsGet(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
 function lsSet(k,v){ try { localStorage.setItem(k,v); return true; } catch(e){ return false; } }
@@ -11409,6 +11419,7 @@ function migrateJournal(t){
 }
 function normTrip(t){
   if(!t || typeof t!=="object" || typeof t.id!=="string" || typeof t.name!=="string") return null;
+  tripRein(t);
   var obj = function(o){ return o && typeof o==="object" && !Array.isArray(o) ? o : {}; };
   t.places = obj(t.places); t.order = obj(t.order); t.done = obj(t.done); t.times = obj(t.times); t.journal = obj(t.journal);
   Object.keys(t.places).forEach(function(id){ var p = t.places[id]; if(!p || typeof p.n!=="string") delete t.places[id]; else { p.id = id; if(!CATNAME[p.c]) p.c = "sight"; if(typeof p.la!=="number" || typeof p.lo!=="number"){ delete p.la; delete p.lo; } } });
@@ -12124,6 +12135,13 @@ function acHdr(h){
   h = h || {}; if(!AC) return Promise.resolve(h);
   return window.rpAppCheck.getToken(AC, false).then(function(r){ if(r && r.token) h["X-Firebase-AppCheck"] = r.token; return h; }, function(){ return h; });
 }
+// Nach dem Abmelden (Merker rp-raus): Zwischenspeicher der Datenbank einmal leeren, geht nur vor dem ersten Zugriff. Höchstens 3 s, sonst normal weiter
+function fsNachRaus(){
+  var jetzt = {then:function(f){ f(); return jetzt; }};   // ohne Merker sofort und ohne Verzögerung weiter wie bisher
+  if(!lsGet("rp-raus")) return jetzt; try { localStorage.removeItem("rp-raus"); } catch(e){}
+  if(typeof fbDb.clearPersistence!=="function") return jetzt;
+  return Promise.race([fbDb.clearPersistence().catch(function(e){ blog("Speicher nicht geleert: "+(e && e.code)); }), new Promise(function(r){ setTimeout(r, 3000); })]);
+}
 function acctStart(){
   if(!FB_CFG){ acct.state = "unconf"; renderGate(); return; }
   renderGate();
@@ -12141,8 +12159,10 @@ function acctStart(){
     // Ein Fenster genügt (Home-Bildschirm-App hat nur eines): ohne Tab-Abgleich. Mit synchronizeTabs holt nur das „führende“ Fenster
     // Daten; bleibt ein altes, eingefrorenes Fenster führend (Neustart über eine Mitteilung, 12.12.2026), bekommt das neue nichts
     // (firebase-js-sdk 2555). Zweites Fenster am Rechner: Firestore läuft dort ohne Gerätespeicher weiter.
+    fsNachRaus().then(function(){
     try { FSK.pers = "?"; fbDb.enablePersistence({synchronizeTabs:false}).then(function(){ FSK.pers = "ok"; }, function(e){ FSK.pers = (e && e.code) || "fehler"; }); } catch(e){ FSK.pers = "wirft"; }
     window.firebase.auth().onAuthStateChanged(authApply);
+    });
   });
 }
 /* Gestaltete E-Mails von noreply@yovamo.com (Ferdinand 09.12.2026, Entwurf A, Versand über Brevo): die Server-Funktion
@@ -12150,9 +12170,9 @@ function acctStart(){
    und verschickt die Mail. Ist sie noch nicht eingerichtet oder nicht erreichbar, nimmt die App wie bisher die Firebase-Mail.
    Nur „zu viele“ (Ratenbremse) wird nicht umgangen. */
 var MAILFN = "https://europe-west1-reiseplan-849ef.cloudfunctions.net/";
-function mailFn(name, data, tok){
+function mailFn(name, data, tok, warte){
   var h = {"Content-Type":"application/json"}; if(tok) h.Authorization = "Bearer "+tok;
-  var ctl = window.AbortController ? new AbortController() : null, tm = ctl ? setTimeout(function(){ ctl.abort(); }, 15000) : 0;
+  var ctl = window.AbortController ? new AbortController() : null, tm = ctl ? setTimeout(function(){ ctl.abort(); }, warte || 15000) : 0;
   return acHdr(h).then(function(h2){ return fetch(MAILFN+name, {method:"POST", headers:h2, body:JSON.stringify({data:data||{}}), signal: ctl ? ctl.signal : undefined}); }).then(function(r){
     clearTimeout(tm);
     return r.json().catch(function(){ return {}; }).then(function(j){
@@ -14149,7 +14169,7 @@ function dcTxtHTML(r){
 // „mehr anzeigen“ auch dann, wenn der Text auf dem Gerät über 2 Zeilen hinausgeht
 function dcClampChk(el){ var n = el && el.querySelector(".dc-info:not(.open) .dc-note"), b = el && el.querySelector(".dc-more"); if(n && b && b.hidden && n.scrollHeight > n.clientHeight + 2) b.hidden = false; }
 function dcToggleX(key){ DCX[key] = !DCX[key]; var el = dcReelEl(key); if(el) el.querySelector(".dc-info").classList.toggle("open", !!DCX[key]); dcReelRefresh(key); }
-function dcPhHTML(r){ return (r.video ? dcVidHTML(r) : "")+(r.photos||[]).slice(r.video ? -5 : -6).map(function(u, i, a){ return "<img src=\""+u+"\" alt=\"\" decoding=\"async\" draggable=\"false\">"; }).join(""); }
+function dcPhHTML(r){ return (r.video ? dcVidHTML(r) : "")+(r.photos||[]).slice(r.video ? -5 : -6).map(function(u, i, a){ return "<img src=\""+imgQ(u)+"\" alt=\"\" decoding=\"async\" draggable=\"false\">"; }).join(""); }
 /* Videos im Entdecken (Punkt 8, Ferdinand 09.12.2026): Tippen pausiert/startet, in der Mitte kurz ein dezentes Play-/Pause-Symbol,
    darunter der Ton-Knopf. iOS: nur stumm + playsinline startet von selbst; Ton erst nach Tippen auf den Knopf (Nutzergeste), gilt dann für alle Videos.
    Nur das Video des sichtbaren Beitrags läuft (dcVidSync), alle anderen stehen; weit entfernte Beiträge tragen gar kein Video (dcFill). */
@@ -14730,7 +14750,7 @@ function zielsHTML(){
 function zRow(zid, p, st){
   return "<div class=\"ls-row zrow\"><button type=\"button\" class=\"zrow-main\" data-act=\"zshow\" data-z=\""+esc(zid)+"\" data-pid=\""+esc(p.id)+"\"><span class=\"ls-th ico\" style=\"--cc:"+catCol(p.c)+"\">"+icon(p.c)+"</span><span class=\"ls-t\"><b>"+esc(p.n)+"</b><small>"+
     [zStatusText(st) || esc(CATNAME[p.c]||""), p.rec && p.rec.name ? "von "+esc(atn(p.rec.name)) : (p.by && acct.user && p.by!==acct.user.uid && p.byn ? "Tipp von "+esc(atn(p.byn)) : (p.imp ? "aus "+esc(p.imp.split(" · ")[0]) : ""))].filter(Boolean).join(" · ")+"</small></span></button>"+
-    (p.src ? "<a class=\"zrow-x zsrc\" href=\""+esc(p.src)+"\" target=\"_blank\" rel=\"noopener\" aria-label=\"Quelle öffnen\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8.5 11.5l3-3M7 9.5l-1.5 1.5a2.5 2.5 0 0 0 3.5 3.5L10.5 13M13 10.5l1.5-1.5a2.5 2.5 0 0 0-3.5-3.5L9.5 7\"/></svg></a>" : "")+
+    (/^https?:\/\//i.test(p.src || "") ? "<a class=\"zrow-x zsrc\" href=\""+esc(p.src)+"\" target=\"_blank\" rel=\"noopener\" aria-label=\"Quelle öffnen\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8.5 11.5l3-3M7 9.5l-1.5 1.5a2.5 2.5 0 0 0 3.5 3.5L10.5 13M13 10.5l1.5-1.5a2.5 2.5 0 0 0-3.5-3.5L9.5 7\"/></svg></a>" : "")+
     "<button type=\"button\" class=\"zrow-x\" data-act=\"zpldel\" data-z=\""+esc(zid)+"\" data-pid=\""+esc(p.id)+"\" aria-label=\"„"+esc(p.n)+"“ entfernen\">×</button></div>";
 }
 /* Kategorie-Filter der Ziel-Ansicht (wie in der Wunschliste, mehrere möglich): wirkt auf „Gemerkt“ und „Besucht auf Reisen“ */
@@ -15113,7 +15133,7 @@ function dcFull(key, i){
   i = Math.max(0, Math.min(r.photos.length-1, +i || 0)); DCV = {key:key, i:i, cm:false};
   var n = r.photos.length, L = pvLayer();
   L.innerHTML = "<img class=\"pv-amb\" alt=\"\" aria-hidden=\"true\"><div class=\"pv-wrap full\" id=\"pvWrap\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Foto\"><div class=\"pv-track\" id=\"pvTrack\">"+
-    r.photos.map(function(u){ return "<div class=\"pv-slide\"><img src=\""+u+"\" alt=\"Foto\" draggable=\"false\"></div>"; }).join("")+"</div>"+
+    r.photos.map(function(u){ return "<div class=\"pv-slide\"><img src=\""+imgQ(u)+"\" alt=\"Foto\" draggable=\"false\"></div>"; }).join("")+"</div>"+
     (n > 1 ? "<button type=\"button\" class=\"pv-arr l\" data-act=\"phstep\" data-v=\"-1\" aria-label=\"Vorheriges Foto\">‹</button><button type=\"button\" class=\"pv-arr r\" data-act=\"phstep\" data-v=\"1\" aria-label=\"Nächstes Foto\">›</button>" : "")+
     "<div class=\"pv-head\"><span class=\"pv-ttl\">"+esc(r.n)+"<small class=\"dcv-by\""+pfoA(r.by)+">"+esc(atn(r.fname||"Freund"))+"</small></span><button type=\"button\" class=\"pv-fs\" data-act=\"dcvclose\" aria-label=\"Vollbild schließen\">"+PVX+"</button></div>"+
     pvBarsHTML(i, n)+"<div id=\"dcvMeta\">"+dcvMeta()+"</div></div>";
@@ -15173,7 +15193,7 @@ function renderGs(full){
     var recs = DC.items.filter(function(r){ return hit([r.n, r.addr, r.note, r.fname, r.trip, CATNAME[r.c]].join(" ")); });
     var sec = function(title, n, body){ return n ? "<div class=\"nt-sec\">"+title+" · "+n+"</div><div class=\"ag-grp ls-list\">"+body+"</div>" : ""; };
     res += sec("Personen", ppl.length, ppl.map(function(x){ var st = frState(x.uid);
-      return "<div class=\"ls-row\" data-act=\"pfoopen\" data-uid=\""+esc(x.uid)+"\"><span class=\"ls-th gsav\">"+(x.photo ? "<img src=\""+x.photo+"\" alt=\"\">" : esc((x.name[0]||"?").toUpperCase()))+"</span><span class=\"ls-t\"><b>"+esc(atn(x.name))+"</b><small>"+esc([frStLbl(st, x.uid), CREATOR[x.uid] && SUBN[x.uid] ? fmtCount(SUBN[x.uid].n)+(SUBN[x.uid].n===1 ? " Abonnent" : " Abonnenten") : ""].filter(Boolean).join(" · "))+"</small></span>"+folBtn(st, x.uid, x.name)+"</div>"; }).join(""));
+      return "<div class=\"ls-row\" data-act=\"pfoopen\" data-uid=\""+esc(x.uid)+"\"><span class=\"ls-th gsav\">"+(x.photo ? "<img src=\""+imgQ(x.photo)+"\" alt=\"\">" : esc((x.name[0]||"?").toUpperCase()))+"</span><span class=\"ls-t\"><b>"+esc(atn(x.name))+"</b><small>"+esc([frStLbl(st, x.uid), CREATOR[x.uid] && SUBN[x.uid] ? fmtCount(SUBN[x.uid].n)+(SUBN[x.uid].n===1 ? " Abonnent" : " Abonnenten") : ""].filter(Boolean).join(" · "))+"</small></span>"+folBtn(st, x.uid, x.name)+"</div>"; }).join(""));
     res += sec("Reisen", trips.length, trips.map(function(id){ var t = S.trips[id], cov = tripCover(id);
       return "<button type=\"button\" class=\"ls-row\" data-act=\"gstrip\" data-trip=\""+esc(id)+"\">"+(cov ? "<img class=\"ls-th\" data-ph=\""+cov+"\" alt=\"\">" : "<span class=\"ls-th gsav\">"+esc(((t.name||"?")[0]).toUpperCase())+"</span>")+"<span class=\"ls-t\"><b>"+esc(t.name)+"</b><small>"+esc([rangeLabel(t.start, t.end), isViewerOf(id) ? "beobachtet" : ""].filter(Boolean).join(" · "))+"</small></span></button>"; }).join(""));
     res += sec("Ziele", zls.length, zls.map(function(id){ var z = S.trips[id]; return "<button type=\"button\" class=\"ls-row\" data-act=\"zopen\" data-z=\""+esc(id)+"\"><span class=\"ls-th ico zic\" style=\"--cc:"+tripColor(id)+"\">"+ZBM+"</span><span class=\"ls-t\"><b>"+esc(z.name)+"</b><small>"+zOpenPl(id).length+" gemerkt</small></span></button>"; }).join(""));
@@ -15182,7 +15202,7 @@ function renderGs(full){
       return "<button type=\"button\" class=\"ls-row\" data-act=\"gsplace\" data-trip=\""+esc(x.tid)+"\" data-pid=\""+esc(p.id)+"\">"+(ph.length ? "<img class=\"ls-th\" data-ph=\""+ph[ph.length-1]+"\" alt=\"\">" : "<span class=\"ls-th ico\" style=\"--cc:"+catCol(p.c)+"\">"+icon(p.c)+"</span>")+
         "<span class=\"ls-t\"><b>"+esc(p.n)+"</b><small>"+esc([S.trips[x.tid].name, CATNAME[p.c], x.done ? "besucht" : ""].filter(Boolean).join(" · "))+"</small></span><span class=\"ls-go\">"+MAPGO+"</span></button>"; }).join(""));
     res += sec("Empfehlungen von Freunden", recs.length, recs.slice(0, 30).map(function(r){ var RR = RATES.filter(function(x){ return x[0]===r.rating; })[0];
-      return "<button type=\"button\" class=\"ls-row\" data-act=\"gsrec\">"+(r.photos && r.photos.length ? "<img class=\"ls-th\" src=\""+r.photos[0]+"\" alt=\"\">" : "<span class=\"ls-th ico\" style=\"--cc:"+catCol(r.c)+"\">"+icon(r.c)+"</span>")+
+      return "<button type=\"button\" class=\"ls-row\" data-act=\"gsrec\">"+(r.photos && r.photos.length ? "<img class=\"ls-th\" src=\""+imgQ(r.photos[0])+"\" alt=\"\">" : "<span class=\"ls-th ico\" style=\"--cc:"+catCol(r.c)+"\">"+icon(r.c)+"</span>")+
         "<span class=\"ls-t\"><b>"+esc(r.n)+"</b><small>"+esc(atn(r.fname||""))+(RR ? " · <i style=\"color:"+RR[2]+"\">"+RR[1]+"</i>" : "")+(r.trip ? " · "+esc(r.trip) : "")+"</small></span></button>"; }).join(""));
     if(!res) res = "<p class=\"note nt-empty\">"+(gsBusy ? "Suche …" : "Nichts gefunden.")+"</p>";
   }
@@ -15274,7 +15294,7 @@ function drawLocs(){
     var v = c.m[0].v, nm = c.m[0].nm, z = [c.x, c.y], ph = CHPROF[v.uid] && CHPROF[v.uid].photo, old = now - v.at > 10*60000, cid = "lc"+v.uid.replace(/[^A-Za-z0-9]/g, ""), n = c.m.length;
     s += "<g class=\"locmk\" opacity=\""+(old ? .6 : 1)+"\"><circle cx=\""+f1(z[0])+"\" cy=\""+f1(z[1])+"\" r=\"17\" fill=\"#AF52DE\" opacity=\".18\"/>"+
       "<circle cx=\""+f1(z[0])+"\" cy=\""+f1(z[1])+"\" r=\"13\" fill=\"#AF52DE\" stroke=\"#fff\" stroke-width=\"2.5\"/>"+
-      (ph ? "<clipPath id=\""+cid+"\"><circle cx=\""+f1(z[0])+"\" cy=\""+f1(z[1])+"\" r=\"10.5\"/></clipPath><image href=\""+ph+"\" x=\""+f1(z[0]-10.5)+"\" y=\""+f1(z[1]-10.5)+"\" width=\"21\" height=\"21\" clip-path=\"url(#"+cid+")\" preserveAspectRatio=\"xMidYMid slice\"/>"
+      (ph ? "<clipPath id=\""+cid+"\"><circle cx=\""+f1(z[0])+"\" cy=\""+f1(z[1])+"\" r=\"10.5\"/></clipPath><image href=\""+imgQ(ph)+"\" x=\""+f1(z[0]-10.5)+"\" y=\""+f1(z[1]-10.5)+"\" width=\"21\" height=\"21\" clip-path=\"url(#"+cid+")\" preserveAspectRatio=\"xMidYMid slice\"/>"
           : "<text x=\""+f1(z[0])+"\" y=\""+f1(z[1]+4.5)+"\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"700\" fill=\"#fff\" font-family=\"-apple-system,system-ui,sans-serif\">"+esc((nm[0]||"?").toUpperCase())+"</text>")+
       (n > 1 ? "<circle cx=\""+f1(z[0]+13)+"\" cy=\""+f1(z[1]-13)+"\" r=\"9\" fill=\"var(--accent,#467B95)\" stroke=\"#fff\" stroke-width=\"2\"/><text x=\""+f1(z[0]+13)+"\" y=\""+f1(z[1]-9.3)+"\" text-anchor=\"middle\" font-size=\"11\" font-weight=\"600\" fill=\"#fff\" font-family=\"Inter,-apple-system,system-ui,sans-serif\">"+n+"</text>" : "")+"</g>";
     mkLabel(z[0] + 19, z[1], atn(nm)+(n > 1 ? " +"+(n - 1) : ""), true, 3);
@@ -15580,7 +15600,7 @@ function chName(u){ var f = FR.friends.filter(function(x){ return x.uid===u; })[
 function chProf(u){ if(!u || !fbDb) return; if(!CHPROF[u]) CHPROF[u] = {name:"", photo:""}; pfWatch(u); }
 function chAv(u, cls){ var p = CHPROF[u], nm = chName(u); chProf(u);
   var da = " data-avu=\""+esc(u)+"\" data-avc=\""+esc(cls)+"\"";
-  return p && p.photo ? "<img class=\""+cls+"\""+da+" src=\""+p.photo+"\" alt=\"\">" : "<span class=\""+cls+" init\""+da+" style=\"--avh:"+chHue(u)+"\">"+esc((nm[0]||"?").toUpperCase())+"</span>"; }
+  return p && p.photo ? "<img class=\""+cls+"\""+da+" src=\""+imgQ(p.photo)+"\" alt=\"\">" : "<span class=\""+cls+" init\""+da+" style=\"--avh:"+chHue(u)+"\">"+esc((nm[0]||"?").toUpperCase())+"</span>"; }
 // Buchstaben-Kreis ohne Profilbild: je Person ein fester, gedämpfter Farbton
 function chHue(u){ var h = 2166136261; String(u||"").split("").forEach(function(c){ h = Math.imul(h ^ c.charCodeAt(0), 16777619); }); return Math.round(((h >>> 0) % 997) * 137.508) % 360; }
 function chTime(at, long){ if(!at) return ""; var d = new Date(at), n = new Date();
@@ -15725,7 +15745,7 @@ function chWith(u){ var me = acct.user && acct.user.uid; if(!me || !u) return nu
 function chMatch(pl){ var out = null; Object.keys(S.trips).some(function(tid){ var t = S.trips[tid]; if(t.ziel) return false; return Object.keys(t.places||{}).some(function(pid){ var p = t.places[pid]; if(p && !p.of && hasLoc(p) && dist(p, pl) < 120 && (p.n||"").toLowerCase().slice(0, 6)===(pl.n||"").toLowerCase().slice(0, 6)){ out = {tid:tid, pid:pid}; return true; } return false; }); }); return out; }
 function chPhotoCard(ph, key, draft){
   var A = function(act){ return draft ? "" : " data-act=\""+act+"\" data-k=\""+key+"\" role=\"button\" tabindex=\"0\""; };
-  return "<div class=\"ch-phc"+(draft?" dr":"")+"\">"+(ph.th ? "<img src=\""+ph.th+"\" alt=\"Foto ansehen\""+A("chphfull")+">" : ph.ph && !draft ? "<img class=\"ch-phlz\" data-ph=\""+esc(ph.ph)+"\" alt=\"Foto ansehen\""+A("chphfull")+">" : "<div class=\"ch-phph\""+A("chphfull")+">"+ic("camera", "ii")+"</div>")+
+  return "<div class=\"ch-phc"+(draft?" dr":"")+"\">"+(ph.th ? "<img src=\""+imgQ(ph.th)+"\" alt=\"Foto ansehen\""+A("chphfull")+">" : ph.ph && !draft ? "<img class=\"ch-phlz\" data-ph=\""+esc(ph.ph)+"\" alt=\"Foto ansehen\""+A("chphfull")+">" : "<div class=\"ch-phph\""+A("chphfull")+">"+ic("camera", "ii")+"</div>")+
     "<div class=\"ch-phcap\""+A("chphopen")+"><span class=\"cic\" style=\"--cc:"+catCol(ph.c)+"\">"+icon(ph.c)+"</span><span><b>"+esc(ph.n||"Foto")+"</b><small>"+esc(ph.trip||"")+"</small></span>"+(draft ? "" : "<span class=\"ch-phgo\">"+MAPGO+"</span>")+"</div></div>";
 }
 function chPhotoFrom(ph){
@@ -15932,7 +15952,7 @@ function chGalPos(dx, anim, ms){ var r = document.querySelector("#chPhView .chpv
 function chGalSlide(ph, cur){
   if(!ph && !cur) return "<div class=\"chpv-sl\"></div>";
   var g = CHGAL, o = g.o, th = !ph || g.list.length < 2 || !o.thPh || ph===o.thPh ? o.th : "", src = (ph && (PHC[ph] || CHALF[ph] || CHALT[ph])) || th || "";
-  return "<div class=\"chpv-sl\""+(ph ? " data-ph=\""+esc(ph)+"\"" : "")+">"+(ph || th ? "<img alt=\"\""+(src ? " src=\""+src+"\"" : "")+">" : "")+"</div>";
+  return "<div class=\"chpv-sl\""+(ph ? " data-ph=\""+esc(ph)+"\"" : "")+">"+(ph || th ? "<img alt=\"\""+(src ? " src=\""+imgQ(src)+"\"" : "")+">" : "")+"</div>";
 }
 function chGalLoad(sl){
   var g = CHGAL, ph = sl && sl.getAttribute("data-ph"); if(!g || !ph || PHC[ph] || CHALF[ph]) return;
@@ -15989,7 +16009,7 @@ function chPlGal(key){
 }
 function chPlaceCard(pl, key, draft){
   var RR = RATES.filter(function(x){ return x[0]===pl.rating; })[0], inT = chMatch(pl);
-  return "<div class=\"ch-pl\">"+(pl.ph ? "<img class=\"ch-plimg\" src=\""+pl.ph+"\""+(draft ? " alt=\"\"" : " alt=\"Fotos ansehen\" data-act=\"chplph\" data-k=\""+key+"\" role=\"button\" tabindex=\"0\"")+">" : "")+
+  return "<div class=\"ch-pl\">"+(pl.ph ? "<img class=\"ch-plimg\" src=\""+imgQ(pl.ph)+"\""+(draft ? " alt=\"\"" : " alt=\"Fotos ansehen\" data-act=\"chplph\" data-k=\""+key+"\" role=\"button\" tabindex=\"0\"")+">" : "")+
     "<div class=\"ch-plb\"><div class=\"ch-pln\"><span class=\"cic\" style=\"--cc:"+catCol(pl.c)+"\">"+icon(pl.c)+"</span><b>"+esc(pl.n)+"</b></div>"+
     "<small>"+esc([CATNAME[pl.c], pl.addr].filter(Boolean).join(" · "))+(RR ? " · <i style=\"color:"+RR[2]+"\">"+RR[1]+"</i>" : "")+"</small>"+
     (draft ? "" : "<div class=\"ch-pla\">"+
@@ -16333,7 +16353,7 @@ function chAlPick(files){ if(!chOpen && !chNewOn) return; if(chNurText()){ chTxt
     chDraft = {al:(chDraft && chDraft.al ? chDraft.al : []).concat(L), ort:chDraft && chDraft.al ? !!chDraft.ort : CHFV_ORT}; renderChDraft(); var i = $("chIn"); if(i) try { i.focus({preventScroll:true}); } catch(e){} }); }
 // „Ort“ nur, wenn ein Foto GPS-Metadaten hat: an = Aufnahmeort geht als Info am Foto mit (al[i].la/lo), keine eigene Standort-Nachricht
 function chAlDraftHTML(o){ var ort = o.al.some(function(it){ return it.la!=null; });
-  return "<div class=\"ch-alds\">"+o.al.map(function(it, i){ return "<span class=\"ch-ald\"><img src=\""+it.th+"\" alt=\"\"><button type=\"button\" class=\"ch-drx\" data-act=\"chalx\" data-i=\""+i+"\" aria-label=\"Foto entfernen\">✕</button></span>"; }).join("")+
+  return "<div class=\"ch-alds\">"+o.al.map(function(it, i){ return "<span class=\"ch-ald\"><img src=\""+imgQ(it.th)+"\" alt=\"\"><button type=\"button\" class=\"ch-drx\" data-act=\"chalx\" data-i=\""+i+"\" aria-label=\"Foto entfernen\">✕</button></span>"; }).join("")+
     (ort ? "<button type=\"button\" class=\"ch-alort"+(o.ort ? " on" : "")+"\" id=\"chAlOrt\" data-act=\"chalort\" aria-pressed=\""+!!o.ort+"\" aria-label=\"Aufnahmeort mitsenden\">"+ic("pin", "ii")+" Ort</button>" : "")+"</div>"; }
 // Fotos sofort wie WhatsApp (Ferdinand 17.12.2026): die Blase steht gleich im Verlauf (eigene Bilder, Ladekreis), die Dateien laden
 // im Hintergrund hoch, dann wird die Nachricht mit vorher vergebener Kennung geschrieben und löst die wartende Blase ab
@@ -16364,7 +16384,7 @@ function chAlHTML(m, extra){ if(chNurText() && !m.pend) return chAlTxtHTML(m, ex
   var show = al.slice(0, 4), cls = n===1 ? "n1" : n===2 ? "n2" : n===3 ? "n3" : "n4";
   al.forEach(function(it){ if(it.st) CHALST["ca:"+cid+":"+it.id] = 1; });
   return "<div class=\"ch-al "+cls+"\">"+show.map(function(it, i){ var key = "ca:"+cid+":"+it.id; CHALT[key] = it.th; var src = CHALF[key] || it.th;
-    return "<button type=\"button\" class=\"ch-alc\" data-act=\"chalv\" data-k=\""+k+"\" data-i=\""+i+"\" aria-label=\"Foto "+(i+1)+" von "+n+" ansehen\""+(n===1 && it.w && it.h ? " style=\"aspect-ratio:"+Math.max(0.6, Math.min(1.8, it.w/it.h)).toFixed(3)+"\"" : "")+"><img src=\""+src+"\" alt=\"\">"+(i===3 && n > 4 ? "<b>+"+(n-4)+"</b>" : "")+"</button>"; }).join("")+(extra || "")+
+    return "<button type=\"button\" class=\"ch-alc\" data-act=\"chalv\" data-k=\""+k+"\" data-i=\""+i+"\" aria-label=\"Foto "+(i+1)+" von "+n+" ansehen\""+(n===1 && it.w && it.h ? " style=\"aspect-ratio:"+Math.max(0.6, Math.min(1.8, it.w/it.h)).toFixed(3)+"\"" : "")+"><img src=\""+imgQ(src)+"\" alt=\"\">"+(i===3 && n > 4 ? "<b>+"+(n-4)+"</b>" : "")+"</button>"; }).join("")+(extra || "")+
     (m.pend ? "<span class=\"ch-up\" aria-label=\"Wird gesendet\"><i></i></span>" : "")+"</div>"; }
 function chAlView(mid, i){ var m = chMsgById(mid); if(!m || !m.al) return; chFvOpen(mid, i); }   // Fotoansicht wie WhatsApp (08l, 18.12.2026)
 /* Foto als data:-Adresse zum Weiterleiten, Teilen, Sichern … Aus Storage geladene Fotos liegen als blob:-Adresse vor, damit scheiterte das alles
@@ -16499,7 +16519,7 @@ function chPollEnd(id){ var m = chMsgById(id); if(!m || !m.poll || !chOpen || !f
    Systemzeilen als Nachricht mit sys = {k:"new"|"add"|"rm"|"leave"|"ren", u:[…], n}. Braucht die neuen Firestore-Regeln (Gruppen). */
 var CHGMAX = 32, CHGN = null;
 function chGrpName(c){ if(c.name) return c.name; if(c.trip) return rcTripName(c); var me = acct.user && acct.user.uid; return (c.members||[]).filter(function(u){ return u!==me; }).slice(0, 3).map(function(u){ return chName(u); }).join(", ") || "Gruppe"; }
-function chGrpAv(c, cls){ if(!c.pic || !c.id) return chGrpAv0(c, cls); var d = chGpBild(c); return d ? "<img class=\""+cls+"\" data-gpic src=\""+d+"\" alt=\"\">" :
+function chGrpAv(c, cls){ if(!c.pic || !c.id) return chGrpAv0(c, cls); var d = chGpBild(c); return d ? "<img class=\""+cls+"\" data-gpic src=\""+imgQ(d)+"\" alt=\"\">" :
   chGrpAv0(c, cls).replace("<span ", "<span data-gp=\""+esc(c.id+"|"+c.pic+"|"+cls)+"\" "); }   // eigenes Gruppenbild (08v), bis es geladen ist wie ohne
 function chGrpAv0(c, cls){ var me = acct.user && acct.user.uid, us = (c.members||[]).filter(function(u){ return u!==me; }).slice(0, 2);
   if(c.trip) return "<span class=\""+cls+" init gi rc\">"+ic("trip")+"</span>";
@@ -16736,7 +16756,7 @@ function renderChRe(){ var b = $("chReBox"); if(!b) return; b.hidden = !chRe; if
 function chReQuote(m, solo){ var r = m.re; if(!r || !r.id) return ""; var me = acct.user && acct.user.uid, mine = m.from===me;
   var nm = r.from===me ? "Du" : chName(r.from), om = chMsgById(r.id), weg = !!(om && om.del) || chGel(CH.byId[chOpen], r.id), th = !weg && om && om.al && om.al[0] ? (CHALF["ca:"+chOpen+":"+om.al[0].id] || om.al[0].th) : "";
   var lb = mine ? "Du hast "+chReWho(r.from, true)+" geantwortet" : chName(m.from)+" hat "+(r.from===m.from ? "sich selbst" : chReWho(r.from))+" geantwortet";
-  return "<div class=\"ch-rq"+(solo ? " solo" : "")+"\" data-act=\"chrejump\" data-v=\""+esc(r.id)+"\" role=\"button\" tabindex=\"0\" aria-label=\""+esc(lb)+"\"><span class=\"ch-rqt\"><b>"+esc(nm)+"</b><span class=\"ch-rqs\">"+(th && /^(Foto|\d+ Fotos)$/.test(r.t||"") ? ic("camera", "ii")+" " : "")+esc(weg ? "Nachricht gelöscht" : r.t||"")+"</span></span>"+(th ? "<img class=\"ch-rqi\" src=\""+th+"\" alt=\"\">" : "")+"</div>"; }
+  return "<div class=\"ch-rq"+(solo ? " solo" : "")+"\" data-act=\"chrejump\" data-v=\""+esc(r.id)+"\" role=\"button\" tabindex=\"0\" aria-label=\""+esc(lb)+"\"><span class=\"ch-rqt\"><b>"+esc(nm)+"</b><span class=\"ch-rqs\">"+(th && /^(Foto|\d+ Fotos)$/.test(r.t||"") ? ic("camera", "ii")+" " : "")+esc(weg ? "Nachricht gelöscht" : r.t||"")+"</span></span>"+(th ? "<img class=\"ch-rqi\" src=\""+imgQ(th)+"\" alt=\"\">" : "")+"</div>"; }
 // Uhrzeit in der Blase (unten rechts am Textende)
 // Fixierte Nachricht im Verlauf erkennbar (Ferdinand 19.12.2026, wie WhatsApp): feine Stecknadel vor der Uhrzeit
 function chPinMk(m){ var c = chOpen && CH.byId[chOpen]; return c && c.pin && c.pin.id===m.id ? "<i class=\"ch-btpin\" aria-label=\"Fixiert\">"+ic("fix")+"</i>" : ""; }
@@ -16781,7 +16801,7 @@ function chMsgById(id){ return chMsgs.filter(function(x){ return x.id===id; })[0
 function chRxHTML(m){ var rx = m.rx || {}, me = acct.user && acct.user.uid, cnt = {}, n = 0, order = [];
   Object.keys(rx).forEach(function(u){ var e = rx[u]; if(!e) return; n++; if(!cnt[e]){ cnt[e] = 0; order.push(e); } cnt[e]++; });
   if(!n) return ""; order.sort(function(a, b){ return cnt[b] - cnt[a]; });
-  return "<button type=\"button\" class=\"ch-rxs"+(rx[me] ? " mine" : "")+"\" data-act=\"chrxtap\" data-v=\""+esc(m.id)+"\" aria-label=\"Reaktionen: "+esc(order.join(" "))+(rx[me] ? " – antippen entfernt deine" : "")+"\">"+order.slice(0, 3).join("")+(n > 1 ? "<i>"+n+"</i>" : "")+"</button>"; }
+  return "<button type=\"button\" class=\"ch-rxs"+(rx[me] ? " mine" : "")+"\" data-act=\"chrxtap\" data-v=\""+esc(m.id)+"\" aria-label=\"Reaktionen: "+esc(order.join(" "))+(rx[me] ? " – antippen entfernt deine" : "")+"\">"+esc(order.slice(0, 3).join(""))+(n > 1 ? "<i>"+n+"</i>" : "")+"</button>"; }
 // Reaktion setzen/ändern; gleiche Reaktion erneut = entfernen. Sofort sichtbar, Server bestätigt per Verlauf
 function chReact(id, e){ var me = acct.user && acct.user.uid, m = chMsgById(id); if(!me || !m || !chOpen || !fbDb) return;
   var cur = (m.rx || {})[me] || "", nv = cur===e ? "" : e, old = Object.assign({}, m.rx || {}); m.rx = Object.assign({}, m.rx || {}); if(nv) m.rx[me] = nv; else delete m.rx[me];
@@ -17590,7 +17610,7 @@ function chiInfoHTML(){ var c = CH.byId[CHI.cid] || {id:CHI.cid, members:[]}, gr
   var rt = c.trip ? rcLocal(c.trip) : "", rtt = rt && S.trips[rt], rnow = rtt && tripStatus(rtt)==="now", nm0 = (c.members||[]).length;
   var sub = c.trip ? ["Reisechat", rtt ? rangeLabel(rtt.start, rtt.end) : "", nm0===1 ? "1 Mitreisender" : nm0+" Mitreisende"].filter(Boolean).join(" · ") : grp ? nm0+" Mitglieder" : (trips.length ? trips.length+(trips.length===1 ? " gemeinsame Reise" : " gemeinsame Reisen") : frStLbl(frState(u)));
   var cir = function(icn, label, act, on){ return "<button type=\"button\" class=\"chi-c"+(on ? " on" : "")+"\" data-act=\""+act+"\"><span>"+ic(icn)+"</span>"+esc(label)+"</button>"; };
-  return "<div class=\"chi-bg"+(bg ? "" : " none")+"\""+(bg ? " style=\"--chibg:url('"+bg.replace(/'/g, "%27")+"')\"" : " style=\"--avh:"+chHue(u || CHI.cid)+"\"")+" aria-hidden=\"true\"></div>"+
+  return "<div class=\"chi-bg"+(bg ? "" : " none")+"\""+(bg ? " style=\"--chibg:url('"+imgQ(bg.replace(/'/g, "%27"))+"')\"" : " style=\"--avh:"+chHue(u || CHI.cid)+"\"")+" aria-hidden=\"true\"></div>"+
     "<div class=\"chi-top\"><button type=\"button\" class=\"chi-x\" data-act=\"chiback\" aria-label=\"Zurück zum Chat\">"+ic("back")+"</button></div>"+
     "<div class=\"chi-hd\">"+(grp ? "<span class=\"chi-gp\">"+chGrpAv(c, "chi-av")+"<button type=\"button\" class=\"chi-gpb\" data-act=\"chgrppic\" aria-label=\"Gruppenbild ändern\">"+ic("camera")+"</button></span>" : "<span class=\"pfo-lk\""+pfoA(u)+">"+chAv(u, "chi-av")+"</span>")+"<b class=\"chi-nm\">"+esc(nm)+"</b><small>"+esc(sub)+"</small></div>"+
     "<div class=\"chi-cs\">"+(rtt ? cir("map", "Karte", "chitripmap")+cir("cal", "Planer", "chitripplan") : "")+cir("search", "Suchen", "chisearch")+(grp ? "" : cir("user", "Profil", "chiprof"))+(c.trip ? "" : cir("star", "Favorit", "chifav", chFav(c)))+cir(mu ? "mute" : "bell", mu ? "Stumm" : "Stumm", "chimute", mu)+"</div>"+
@@ -17617,8 +17637,8 @@ function chiSharedHTML(){ var c = CH.byId[CHI.cid] || {id:CHI.cid}, grp = chIsGr
   var P0 = chiPhotos(), L = chPlsList(), K = chiLinks(), D = chiDays(), tab = CHI.tab || "ph", body = "";
   var seg = function(k, label, n){ return "<button type=\"button\" class=\"chi-sg"+(tab===k ? " on" : "")+"\" data-act=\"chitab\" data-tab=\""+k+"\" aria-pressed=\""+(tab===k)+"\">"+label+" "+n+"</button>"; };
   if(tab==="ph") body = P0.length ? "<div class=\"chi-grid\">"+P0.map(function(x){ var k = esc(x.m.id);
-      if(x.th) return "<button type=\"button\" class=\"chi-gc\" data-act=\"chalv\" data-k=\""+k+"\" data-i=\""+x.i+"\" aria-label=\"Foto ansehen\"><img src=\""+x.th+"\" alt=\"\"></button>";
-      return "<button type=\"button\" class=\"chi-gc\" data-act=\"chphfull\" data-k=\""+k+"\" aria-label=\"Foto ansehen\">"+(x.ph.th ? "<img src=\""+x.ph.th+"\" alt=\"\">" : x.ph.ph ? "<img data-ph=\""+esc(x.ph.ph)+"\" alt=\"\">" : ic("camera"))+"</button>"; }).join("")+"</div>" : chiEmpty("Noch keine Fotos geteilt.");
+      if(x.th) return "<button type=\"button\" class=\"chi-gc\" data-act=\"chalv\" data-k=\""+k+"\" data-i=\""+x.i+"\" aria-label=\"Foto ansehen\"><img src=\""+imgQ(x.th)+"\" alt=\"\"></button>";
+      return "<button type=\"button\" class=\"chi-gc\" data-act=\"chphfull\" data-k=\""+k+"\" aria-label=\"Foto ansehen\">"+(x.ph.th ? "<img src=\""+imgQ(x.ph.th)+"\" alt=\"\">" : x.ph.ph ? "<img data-ph=\""+esc(x.ph.ph)+"\" alt=\"\">" : ic("camera"))+"</button>"; }).join("")+"</div>" : chiEmpty("Noch keine Fotos geteilt.");
   else if(tab==="pl") body = L.length ? "<div class=\"chi-isl\">"+L.map(function(x, i){ var inT = chMatch(x.pl);
       return "<button type=\"button\" class=\"chi-row\" data-act=\"chplsgo\" data-k=\""+esc(x.key)+"\"><span class=\"chi-ri n\">"+(i+1)+"</span><span class=\"chi-rt\">"+esc(x.pl.n)+"<small>"+esc(chiWho({from:x.from})+" · "+chTime(x.at))+(inT ? " · in deiner Reise" : "")+"</small></span><span class=\"chi-rv\">"+ic("chev")+"</span></button>"; }).join("")+"</div>" : chiEmpty("Noch keine Orte geteilt.");
   else if(tab==="ln") body = K.length ? "<div class=\"chi-isl\">"+K.map(function(x){ return "<a class=\"chi-row\" href=\""+esc(x.u)+"\" target=\"_blank\" rel=\"noopener noreferrer\"><span class=\"chi-ri\">"+ic("link")+"</span><span class=\"chi-rt\">"+esc(chiDomain(x.u))+"<small>"+esc(chiWho(x.m)+" · "+chTime(x.m.at))+"</small></span><span class=\"chi-rv\">"+ic("ext")+"</span></a>"; }).join("")+"</div>" : chiEmpty("Noch keine Links geteilt.");
@@ -17791,7 +17811,7 @@ function chLkPhUp(cid, d){ if(!cid || !d || !acct.user || !fbDb || CHLKUP[cid]==
 function chLkPhSync(cid){ if(!CFG_OK || !cid || CHLKUP[cid]) return; var p = CFG[cid] || {}, d = lsGet("rp-chbg-"+cid);
   if(d && !p.bgph && chLook(cid).bg==="foto") chLkPhUp(cid, d).catch(function(){}); }
 function chLkVars(lk, cid){ var b = chLkFind(CHLBG, lk.bg), m = chLkFind(CHLME, lk.me), ph = lk.bg==="foto" ? chLkPhoto(cid) : "", st = "";
-  if(b.c) st += "--chlbg:"+b.c+";"; if(ph) st += "--chlph:url('"+ph.replace(/'/g, "%27")+"');"; if(m.c) st += "--chlme:"+m.c+";"; return st; }
+  if(b.c) st += "--chlbg:"+b.c+";"; if(ph) st += "--chlph:url('"+imgQ(ph.replace(/'/g, "%27"))+"');"; if(m.c) st += "--chlme:"+m.c+";"; return st; }
 function chLkCls(lk, cid){ var ph = lk.bg==="foto" && chLkPhoto(cid);
   return [lk.bg && (lk.bg!=="foto" || ph) ? "chlk-bg" : "", chLkFind(CHLBG, lk.bg).dk ? "chlk-dk" : "", ph ? "chlk-ph" : "", lk.me ? "chlk-me" : "", lk.pat ? "chlk-pat" : "", lk.big ? "chlk-big" : ""].filter(Boolean); }
 /* Eigenes Foto vorab dekodieren (beim Zeichnen der Übersicht), damit es beim Öffnen des Chats sofort im ersten Bild steht */
@@ -17804,7 +17824,7 @@ var CHLKC = ["chlk-bg", "chlk-dk", "chlk-ph", "chlk-me", "chlk-pat", "chlk-big"]
 function chLookApply(){ var el = $("chView"); if(!el) return; CHLKC.forEach(function(k){ el.classList.remove(k); }); ["--chlbg", "--chlph", "--chlme"].forEach(function(k){ el.style.removeProperty(k); });
   if(!chOpen || chNewOn || !el.classList.contains("conv")) return; var lk = chLook(chOpen); if(lk.bg==="foto") chLkPhSync(chOpen);
   chLkCls(lk, chOpen).forEach(function(k){ el.classList.add(k); }); var b = chLkFind(CHLBG, lk.bg), m = chLkFind(CHLME, lk.me), ph = lk.bg==="foto" ? chLkPhoto(chOpen) : "";
-  if(b.c) el.style.setProperty("--chlbg", b.c); if(ph) el.style.setProperty("--chlph", "url('"+ph.replace(/'/g, "%27")+"')"); if(m.c) el.style.setProperty("--chlme", m.c); }
+  if(b.c) el.style.setProperty("--chlbg", b.c); if(ph) el.style.setProperty("--chlph", "url('"+imgQ(ph.replace(/'/g, "%27"))+"')"); if(m.c) el.style.setProperty("--chlme", m.c); }
 function chLookSet(patch){ var me = chMe(), cid = CHI && CHI.cid; if(!cid) return; var lk = Object.assign(chLook(cid), patch), def = !lk.bg && !lk.me && !lk.pat && !lk.big;
   var L = chLkLoc(); if(def) delete L[cid]; else L[cid] = lk; lsSet("rp-chlook", JSON.stringify(L));
   var c = CH.byId[cid]; if(c && me && c.look && c.look[me]!==undefined){ c.look = Object.assign({}, c.look); if(def) delete c.look[me]; else c.look[me] = lk; }
@@ -17815,7 +17835,7 @@ function chLookName(lk){ var b = chLkFind(CHLBG, lk.bg); return lk.bg || lk.me |
 function chiLookHTML(){ var cid = CHI.cid, lk = chLook(cid), ph = chLkPhoto(cid);
   var sw = function(L, key){ return "<div class=\"chl-sw\" role=\"radiogroup\">"+L.map(function(x){ var on = lk[key]===x.k, isPh = key==="bg" && x.k==="foto";
     return "<button type=\"button\" class=\"chl-s"+(on ? " on" : "")+(isPh ? " ph" : "")+(x.k ? "" : " std")+"\" data-act=\""+(isPh ? "chlookph" : "chlook")+"\" data-f=\""+key+"\" data-k=\""+x.k+"\" role=\"radio\" aria-checked=\""+on+"\" aria-label=\""+esc(x.n)+"\" title=\""+esc(x.n)+"\""+
-      " style=\""+(isPh && ph ? "background-image:url('"+ph.replace(/'/g, "%27")+"')" : x.c ? "background:"+x.c : key==="me" ? "background:var(--accent)" : "")+"\">"+(isPh && !ph ? ic("camera") : "")+"</button>"; }).join("")+"</div>"; };
+      " style=\""+(isPh && ph ? "background-image:url('"+imgQ(ph.replace(/'/g, "%27"))+"')" : x.c ? "background:"+x.c : key==="me" ? "background:var(--accent)" : "")+"\">"+(isPh && !ph ? ic("camera") : "")+"</button>"; }).join("")+"</div>"; };
   var tg = function(key, label){ return "<button type=\"button\" class=\"chi-row\" data-act=\"chlooktg\" data-f=\""+key+"\" role=\"switch\" aria-checked=\""+lk[key]+"\"><span class=\"chi-rt\">"+label+"</span><em class=\"sw-mini"+(lk[key] ? " on" : "")+"\" aria-hidden=\"true\"></em></button>"; };
   var cls = chLkCls(lk, cid).join(" "), st = chLkVars(lk, cid);
   return chiSubHead("Chat-Design")+
@@ -19270,7 +19290,7 @@ function chAlTxtHTML(m, extra){ var al = m.al || [], n = al.length; if(!n) retur
   var show = al.slice(0, 4), cls = n===1 ? "n1" : n===2 ? "n2" : n===3 ? "n3" : "n4";
   return "<div class=\"ch-al ch-alb "+cls+"\">"+show.map(function(it, i){ var r = it.w && it.h ? it.w/it.h : 1, bw = r >= 1 ? 32 : Math.max(8, Math.round(32*r)), bhh = r >= 1 ? Math.max(8, Math.round(32/r)) : 32, src = it.bh ? bhBild(it.bh, bw, bhh) : "";
     return "<button type=\"button\" class=\"ch-alc\" data-act=\"chaltxt\" aria-label=\"Foto – in der App öffnen\""+(n===1 && it.w && it.h ? " style=\"aspect-ratio:"+Math.max(0.6, Math.min(1.8, it.w/it.h)).toFixed(3)+"\"" : "")+">"+
-      (src ? "<img src=\""+src+"\" alt=\"\">" : it.th ? "<img class=\"ch-blur\" src=\""+esc(it.th)+"\" alt=\"\">" : "")+(i===3 && n > 4 ? "<b>+"+(n-4)+"</b>" : "")+"</button>"; }).join("")+
+      (src ? "<img src=\""+imgQ(src)+"\" alt=\"\">" : it.th ? "<img class=\"ch-blur\" src=\""+esc(it.th)+"\" alt=\"\">" : "")+(i===3 && n > 4 ? "<b>+"+(n-4)+"</b>" : "")+"</button>"; }).join("")+
     "<span class=\"ch-alhint\">"+ic("phone", "ii")+"In der App öffnen · 30 Tage verfügbar</span>"+(extra || "")+"</div>"; }
 /* Sprachnachricht im Nur-Text-Modus */
 function chVoTxtHTML(m, tm){ return "<div class=\"ch-bub ch-votxt\"><button type=\"button\" class=\"ch-votb\" data-act=\"chaltxt\">"+ic("mic", "ii")+"Sprachnachricht · in der App anhören</button>"+(tm || "")+"</div>"; }
@@ -19317,7 +19337,7 @@ function chFvChrome(){ var g = CHGAL, L = g.o.fv;
     "<div class=\"chfv-bar chfv-unten\"><div class=\"chfv-antw\"><button type=\"button\" class=\"chfv-aw\" data-fv=\"antw\">Antworten …</button>"+
       CHFV_RX.map(function(e){ return "<button type=\"button\" class=\"chfv-rx\" data-fv=\"rx\" data-e=\""+e+"\" aria-label=\"Mit "+e+" reagieren\">"+e+"</button>"; }).join("")+
       "<button type=\"button\" class=\"chfv-rx\" data-fv=\"rxmehr\" aria-label=\"Weitere Reaktionen\">"+ic("plus")+"</button></div>"+
-    "<div class=\"chfv-leiste\" id=\"chFvLeiste\">"+L.map(function(x, j){ return "<button type=\"button\" class=\"chfv-th\" data-fv=\"th\" data-k=\""+esc(x.key)+"\" aria-label=\"Foto "+(j+1)+" von "+L.length+"\"><img src=\""+(CHALF[x.key] || x.it.th)+"\" alt=\"\"></button>"; }).join("")+"</div>"+
+    "<div class=\"chfv-leiste\" id=\"chFvLeiste\">"+L.map(function(x, j){ return "<button type=\"button\" class=\"chfv-th\" data-fv=\"th\" data-k=\""+esc(x.key)+"\" aria-label=\"Foto "+(j+1)+" von "+L.length+"\"><img src=\""+imgQ((CHALF[x.key] || x.it.th))+"\" alt=\"\"></button>"; }).join("")+"</div>"+
     "<div class=\"chfv-kn\">"+b("teilen", ic("share"), "Teilen", "chfv-k", "chFvTeilen")+
       "<div class=\"chfv-kap\">"+b("fwd", ic("send"), "Weiterleiten", "chfv-i")+b("karte", ic("map"), "Auf der Karte zeigen", "chfv-i", "chFvKarte")+b("stern", ic("star"), "Mit Stern markieren", "chfv-i", "chFvStern")+"</div>"+
       b("weg", ic("del"), "Löschen", "chfv-k del")+"</div></div>"; }
@@ -19385,7 +19405,7 @@ function chFvTRender(){ var T0 = CHFVT; if(!T0) return; var x = T0.x, cp = $("ca
   } else { var ids = hlMine().sort(function(a, b){ return String((S.trips[b] || {}).start || "").localeCompare(String((S.trips[a] || {}).start || "")); });
     body = "<div class=\"chfv-tk\">"+zur+"<b>"+({reise:"Zur Reise hinzufügen", ort:"Zu Ort hinzufügen", titel:"Als Titelbild der Reise"})[T0.schritt]+"</b></div><div class=\"chi-isl\">"+(ids.length ? ids.map(function(id){ var t = S.trips[id];
       return "<button type=\"button\" class=\"chi-row\" data-act=\"chfvtreise\" data-v=\""+esc(id)+"\"><span class=\"chi-ri\">"+ic("trip")+"</span><span class=\"chi-rt\">"+esc(t.name || "Reise")+"<small>"+esc(rangeLabel(t.start, t.end) || "")+"</small></span></button>"; }).join("") : "<p class=\"note\">Du hast noch keine eigene Reise.</p>")+"</div>"; }
-  cp.innerHTML = "<div class=\"pop-card chfv-tl\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Foto teilen\"><div class=\"pop-head chfv-th0\"><img src=\""+(CHALF[x.key] || x.it.th)+"\" alt=\"\"><span><b>"+esc(chFvWer(x.m))+"</b><small>"+esc(chFvZeit(x.m.at))+"</small></span>"+
+  cp.innerHTML = "<div class=\"pop-card chfv-tl\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Foto teilen\"><div class=\"pop-head chfv-th0\"><img src=\""+imgQ((CHALF[x.key] || x.it.th))+"\" alt=\"\"><span><b>"+esc(chFvWer(x.m))+"</b><small>"+esc(chFvZeit(x.m.at))+"</small></span>"+
     "<button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>"+body+"</div>"; }
 function chFvTAkt(v){ var T0 = CHFVT; if(!T0) return; var x = T0.x;
   if(v==="zurueck"){ T0.schritt = T0.schritt==="ort" && T0.tid ? "ort" : ""; if(T0.schritt==="ort") T0.tid = ""; chFvTRender(); return; }
@@ -19418,7 +19438,7 @@ function chFvInReise(tid, pid, titel){ var T0 = CHFVT, x = T0 && T0.x; if(!x) re
 function chiStarList(){ var s = chFvStars(CHI && CHI.cid); return chiMsgs().filter(function(m){ return s[m.id]; }).reverse(); }
 function chiStarHTML(){ var L = chiStarList();
   return "<div class=\"chi-stick\">"+chiSubHead("Markierte Nachrichten")+"</div>"+(L.length ? "<div class=\"chi-isl\">"+L.map(function(m){ var th = m.al && m.al[0] ? (CHALF["ca:"+CHI.cid+":"+m.al[0].id] || m.al[0].th) : "";
-    return "<div class=\"chi-row chi-star\"><button type=\"button\" class=\"chi-stg\" data-act=\"chijump\" data-k=\""+esc(m.id)+"\">"+(th ? "<img class=\"chi-stth\" src=\""+th+"\" alt=\"\">" : "<span class=\"chi-ri\">"+ic("comment")+"</span>")+
+    return "<div class=\"chi-row chi-star\"><button type=\"button\" class=\"chi-stg\" data-act=\"chijump\" data-k=\""+esc(m.id)+"\">"+(th ? "<img class=\"chi-stth\" src=\""+imgQ(th)+"\" alt=\"\">" : "<span class=\"chi-ri\">"+ic("comment")+"</span>")+
       "<span class=\"chi-rt\">"+esc(chFvWer(m))+"<small>"+esc(chReText(m)+" · "+chTime(m.at))+"</small></span></button>"+
       "<button type=\"button\" class=\"chi-stx\" data-act=\"chistarx\" data-k=\""+esc(m.id)+"\" aria-label=\"Stern entfernen\">"+ic("star", "", "currentColor")+"</button></div>"; }).join("")+"</div>"
     : chiEmpty("Noch keine markierten Nachrichten. Tippe in einem Foto auf den Stern, um es hier wiederzufinden.")); }
@@ -20138,7 +20158,7 @@ function rvSub(r){ return [r.mit ? "Mitreisend" : "", r.trip, r.at ? new Date(r.
 function rvRow(r){ var l = rvLbl(r.rating), sub = rvSub(r);
   return "<div class=\"rv-row\">"+chAv(rvUid(r), "rv-av")+"<div class=\"rv-rt\"><div class=\"rv-r1\"><b>"+esc(atn(r.fname||"Freund"))+"</b><span>"+(r.hl ? RVSTAR : "")+esc(l)+(r.ov ? (l ? " · " : "")+"Overrated" : "")+"</span></div>"+
     (sub ? "<small>"+esc(sub)+"</small>" : "")+(r.note ? "<p>"+esc(r.note)+"</p>" : "")+recCmHTML(r, "rv-cm")+
-    (r.photos && r.photos.length ? "<div class=\"rvph\">"+r.photos.map(function(u, i){ return "<button type=\"button\" class=\"rvph-b\" data-act=\"dcfull\" data-k=\""+esc(r.key)+"\" data-i=\""+i+"\" aria-label=\"Foto "+(i+1)+" ansehen\"><img src=\""+u+"\" alt=\"\" loading=\"lazy\"></button>"; }).join("")+"</div>" : "")+"</div></div>"; }
+    (r.photos && r.photos.length ? "<div class=\"rvph\">"+r.photos.map(function(u, i){ return "<button type=\"button\" class=\"rvph-b\" data-act=\"dcfull\" data-k=\""+esc(r.key)+"\" data-i=\""+i+"\" aria-label=\"Foto "+(i+1)+" ansehen\"><img src=\""+imgQ(u)+"\" alt=\"\" loading=\"lazy\"></button>"; }).join("")+"</div>" : "")+"</div></div>"; }
 /* Ortskarte: ab 3 Bewertungen Mittelwert + Säulen (A1), darunter eine ruhige Zeile mit Namen */
 function frLine(p){
   var fr = rvSorted(p); if(!fr.length) return "";
@@ -20457,7 +20477,7 @@ function accMainHTML(){
   // Konto = eigene Seite von rechts (wie Chat-Info): Kopf mit Zurück-Pfeil und Titel
   var h = "<div class=\"ag-card ag-pg\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Mein Konto\">";
   h += "<div class=\"chi-top ag-pgtop\"><button type=\"button\" class=\"chi-x\" data-act=\"acctclose\" aria-label=\"Zurück\">"+ic("back")+"</button><b class=\"chi-tt\">Konto</b><span class=\"chi-sp\"></span></div>";
-  h += "<div class=\"ag-head\"><span class=\"ag-av\">"+(PROF && PROF.photo ? "<img src=\""+PROF.photo+"\" alt=\"\">" : esc(PROF ? PROF.name[0].toUpperCase() : ini))+"</span><div><b class=\"ag-name\">"+(PROF ? esc(atn(PROF.name)) : esc(mail || "Mein Konto"))+"</b>"+(PROF ? "<span class=\"ag-sub\">"+esc(mail)+"</span>" : "")+"<span class=\"ag-st "+st[0]+"\" id=\"acctNote\"><i></i>"+esc(st[1])+(u ? "<button type=\"button\" class=\"ag-sync\" data-act=\"acsync\" aria-label=\"Jetzt abgleichen\" title=\"Jetzt abgleichen\">"+ic("sync", "ii")+"</button>" : "")+"</span></div></div>";
+  h += "<div class=\"ag-head\"><span class=\"ag-av\">"+(PROF && PROF.photo ? "<img src=\""+imgQ(PROF.photo)+"\" alt=\"\">" : esc(PROF ? PROF.name[0].toUpperCase() : ini))+"</span><div><b class=\"ag-name\">"+(PROF ? esc(atn(PROF.name)) : esc(mail || "Mein Konto"))+"</b>"+(PROF ? "<span class=\"ag-sub\">"+esc(mail)+"</span>" : "")+"<span class=\"ag-st "+st[0]+"\" id=\"acctNote\"><i></i>"+esc(st[1])+(u ? "<button type=\"button\" class=\"ag-sync\" data-act=\"acsync\" aria-label=\"Jetzt abgleichen\" title=\"Jetzt abgleichen\">"+ic("sync", "ii")+"</button>" : "")+"</span></div></div>";
 
   if(u && !PROF) h += "<p class=\"note\">Tipp: Unter „Konto“ legst du einen Benutzernamen fest, damit dich andere finden.</p>";
 
@@ -20758,6 +20778,14 @@ function acctWipe(me){
     });
   });
 }
+// Wie die iPhone-App: Der Server räumt ab (Function kontoLoeschen, auch Lesestände, Stories, Highlights, Blockierliste) und löscht die Anmeldung –
+// läuft weiter, wenn die Seite zugeht. true = erledigt; Server nicht erreichbar oder abgelehnt → false, dann räumt die App wie bisher selbst ab
+function acctServerWeg(u, me){
+  if(typeof u.getIdToken!=="function") return Promise.resolve(false);
+  var bild = avStPath() ? spDel(avStPath()).catch(function(){}) : Promise.resolve();   // Profilbild-Datei: der Server hat kein Recht auf Storage
+  return Promise.all([bild, presWipe(me).catch(function(){})]).then(function(){ return u.getIdToken(true); }).then(function(tok){ authAbsicht(); return mailFn("kontoLoeschen", {bestaetigt:true}, tok, 125000); })
+    .then(function(r){ return !!(r && r.ok); }, function(){ return false; });
+}
 function acctDelete(pw){
   var u = window.firebase.auth().currentUser;
   if(!u || !acct.user){ acdelOpen("Nicht angemeldet."); return; }
@@ -20766,8 +20794,10 @@ function acctDelete(pw){
   acdelOpen("", true);
   var me = u.uid, step = "auth";
   u.reauthenticateWithCredential(window.firebase.auth.EmailAuthProvider.credential(u.email, pw)).then(function(){
-    step = "data"; return pushAllesWeg(me).then(function(){ return acctWipe(me); });
-  }).then(function(){ step = "user"; authAbsicht(); return u.delete(); }).then(function(){
+    step = "data"; return pushAllesWeg(me);
+  }).then(function(){ return acctServerWeg(u, me); }).then(function(weg){
+    if(weg) return; return acctWipe(me).then(function(){ step = "user"; authAbsicht(); return u.delete(); });
+  }).then(function(){
     acdelClose(); closeSettings(); acctLocalClear("Dein Konto wurde gelöscht.");
   }, function(e){
     PRS.weg = false; var c = e && e.code || "";
@@ -20887,7 +20917,21 @@ function fgClose(back){ clearInterval(fgTick); var m = PWF && PWF.mail; PWF = nu
   if(back && m){ var a = $("acMail"); if(a && !a.value.trim()) a.value = m; } }
 document.addEventListener("keydown", function(ev){ var el = $("fgPop"); if(ev.key==="Escape" && el && !el.hidden && !(PWF && PWF.busy)){ ev.stopPropagation(); fgClose(); } }, true);
 // lokale Kopie entfernen (Abmelden und Konto löschen)
-function acctLocalClear(msg){ chVsLeeren();   // gemerkter Text für die Chat-Suche
+/* Abmelden = Gerät freigeben (31.12.2026): Was vom Konto auf dem Gerät liegt, geht mit – Suchverlauf, Chat-Entwürfe, Reiseliste, Ordner, Highlights,
+   Chat-Hintergründe, Fotos und (beim nächsten Start) der Zwischenspeicher der Datenbank. Geräte-Einstellungen (Hell/Dunkel, Einheiten …) bleiben.
+   Noch nicht hochgeladene Fotos bleiben liegen, damit nichts verloren geht. */
+var ACWEG = /^rp-(sr-hist|sr-loc|chdr|meta|likes|zsel|last|vlink|vlinf|obsseen)$|^rp-(fg|hl|chbg)-/;
+function acctGeraetLeeren(){
+  try { Object.keys(localStorage).forEach(function(k){ if(ACWEG.test(k)) localStorage.removeItem(k); }); } catch(e){}
+  MYLK = null; SPOT = {};
+  if(!phQueue().up.length) idbDo("readwrite", function(st){ return st.clear(); }).catch(function(){});
+}
+// vor dem Abmelden: Ist alles übertragen (höchstens 2,5 s warten), wird der Datenbank-Speicher beim nächsten Start geleert (acctStart)
+function acctVorRaus(){
+  if(!fbDb || typeof fbDb.waitForPendingWrites!=="function") return Promise.resolve();
+  return Promise.race([fbDb.waitForPendingWrites().then(function(){ lsSet("rp-raus", "1"); }).catch(function(){}), new Promise(function(r){ setTimeout(r, 2500); })]);
+}
+function acctLocalClear(msg){ chVsLeeren(); acctGeraetLeeren();   // gemerkter Text für die Chat-Suche
  
   try { Object.keys(localStorage).forEach(function(k){ if(k===KEY || /^rp-(linked|pend)/.test(k)) localStorage.removeItem(k); }); } catch(e){}
   pend = {}; delPend = {}; S = fresh(); acctInitSigs(); pickDefaultDay(); renderAll(); acct.user = null; acct.msg = msg; renderGate();
@@ -20927,7 +20971,7 @@ function navActive(){ if(typeof kvWart!=="undefined" && kvWart && !kvZu()) kvLoo
   document.body.classList.toggle("profopen", pm || np || lp || dp || gp || PL.open);
   if(pm){ $("tbProf").setAttribute("aria-current", "page"); $("tbMap").removeAttribute("aria-current"); } else { $("tbMap").setAttribute("aria-current", "page"); $("tbProf").removeAttribute("aria-current"); }  tbPillSync(); swpSoon(); }
 function avHTML(cls){ var ph = PROF && PROF.photo, nm = (PROF && PROF.name) || myMail() || "?";
-  return ph ? "<img class=\""+cls+"\" src=\""+ph+"\" alt=\"\">" : "<span class=\""+cls+" init\">"+esc((nm[0]||"?").toUpperCase())+"</span>"; }
+  return ph ? "<img class=\""+cls+"\" src=\""+imgQ(ph)+"\" alt=\"\">" : "<span class=\""+cls+" init\">"+esc((nm[0]||"?").toUpperCase())+"</span>"; }
 function navAv(){ var e = $("tbAv"); if(!e) return; e.innerHTML = acct.user ? avHTML("tbimg") : "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/><path d=\"M6.2 18.4a7 7 0 0 1 11.6 0\"/></svg>"; }
 // Erneutes Antippen eines Leisten-Knopfs: in der Seite bleiben, Seite und innere Listen (z. B. Entdecken) nach oben scrollen
 function pageTop(id){ var v = $(id); if(!v) return; var l = [v].concat([].slice.call(v.querySelectorAll("*")));
@@ -20940,7 +20984,7 @@ function closeProfile(){ pfCardOff(); closePl(); rspClose(true); if(!profOpen) r
    auf den Pastellton an derselben Stelle abgebildet (cvPastel) – die gespeicherten Daten bleiben unverändert. */
 var CV_OLD = ["#0A84FF","#5E5CE6","#BF5AF2","#FF375F","#FF9F0A","#30B0C7","#34C759","#8E8E93"];
 var CV_COLS = ["#8DA4D0","#9D9BCB","#AC98D0","#D69189","#D8A06C","#7FB0B4","#86B496","#A3A3A8"];
-function cvPastel(c){ if(!c) return c; var i = CV_OLD.indexOf(String(c).toUpperCase()); return i > -1 ? CV_COLS[i] : c; }
+function cvPastel(c){ if(!c) return c; var i = CV_OLD.indexOf(String(c).toUpperCase()); return i > -1 ? CV_COLS[i] : /^(#[0-9a-f]{3,8}|var\(--[\w-]+\)|(rgb|hsl)a?\([\d\s.,%\/deg-]+\))$/i.test(c) ? c : ""; }
 // Beobachter: eigene Wahl auf dem Gerät hat Vorrang, sonst gilt das Titelbild der Reisenden
 function coverOwn(id){ if(!isViewerOf(id)) return null; try { return JSON.parse(lsGet("rp-cover-"+id)||"null"); } catch(e){ return null; } }
 function coverSet(id){ var t = S.trips[id]; if(!t) return null; return coverOwn(id) || t.cover || null; }
@@ -20952,7 +20996,7 @@ function coverSrc(id, c){ var all = tripPhotos(id); if(c && c.txt) return null; 
   if(c && typeof c.img==="string" && c.img.slice(0, 5)==="data:") return c.img; if(c && c.ph && all.indexOf(c.ph) > -1) return c.ph; if(all.length) return all[all.length-1]; var m = tmoAuto(id); return m ? "mo:"+m : null; }
 function tripCover(id){ return coverSrc(id, coverSet(id)); }
 function tripInitials(n){ var w = String(n||"?").trim().split(/[\s\-–]+/).filter(Boolean); return (w.length > 1 ? w[0][0]+w[1][0] : (w[0]||"?")[0]).toUpperCase(); }
-function tripColor(id){ var c = coverSet(id); if(c && c.col) return cvPastel(c.col); var h = 0; String(id).split("").forEach(function(ch){ h = (h*31 + ch.charCodeAt(0)) >>> 0; }); return CV_COLS[h % CV_COLS.length]; }
+function tripColor(id){ var c = coverSet(id); var fc = c && c.col ? cvPastel(c.col) : ""; if(fc) return fc; var h = 0; String(id).split("").forEach(function(ch){ h = (h*31 + ch.charCodeAt(0)) >>> 0; }); return CV_COLS[h % CV_COLS.length]; }
 function coverSave(id, v){
   if(isViewerOf(id)){ if(v) lsSet("rp-cover-"+id, JSON.stringify(v)); else try { localStorage.removeItem("rp-cover-"+id); } catch(e){} }
   else { var t = S.trips[id]; if(!t) return; if(v) t.cover = v; else delete t.cover; save(); }
@@ -22316,7 +22360,7 @@ function pfoTabs(){ var fr = pfoIsFriend(PFO.uid);
   return "<div class=\"pfo-tabs\" role=\"tablist\">"+PFOTABS.filter(function(x){ return (x[0]!=="gem" && x[0]!=="mit") || fr; }).map(function(x){ var on = PFO.tab===x[0];
     return "<button type=\"button\" role=\"tab\" class=\"pfo-tb"+(on ? " on" : "")+"\" data-act=\"pfotab\" data-v=\""+x[0]+"\" aria-selected=\""+on+"\" aria-label=\""+x[2]+"\">"+ic(x[1])+"</button>"; }).join("")+"</div>"; }
 function pfoStrip(g){ var P = pfoPhotos(g.items); if(!P.length) return "";
-  return "<span class=\"pfo-strip\">"+P.slice(0, 3).map(function(x){ return "<span><img src=\""+x.u+"\" alt=\"\"></span>"; }).join("")+(P.length > 3 ? "<span class=\"pl\">+"+(P.length-3)+"</span>" : "")+"</span>"; }
+  return "<span class=\"pfo-strip\">"+P.slice(0, 3).map(function(x){ return "<span><img src=\""+imgQ(x.u)+"\" alt=\"\"></span>"; }).join("")+(P.length > 3 ? "<span class=\"pl\">+"+(P.length-3)+"</span>" : "")+"</span>"; }
 function pfoTripsHTML(){ var C = pfoCountries(), G = pfoTrips(), h = "";
   if(C.length) h += pfPassBox(C, "", "pfotab", "map", "o");
   var yr = "";
@@ -22325,7 +22369,7 @@ function pfoTripsHTML(){ var C = pfoCountries(), G = pfoTrips(), h = "";
     return out+"<button type=\"button\" class=\"pfo-ti\" data-act=\"pfotrip\" data-v=\""+esc(g.n)+"\"><b>"+esc(g.n || "Weitere Orte")+"</b><small>"+esc([pfoMon(g.at), g.items.length+(g.items.length===1 ? " Ort" : " Orte"), g.mit ? "mit dir" : ""].filter(Boolean).join(" · "))+"</small>"+pfoStrip(g)+"</button>"; }).join("")+"</div>";
   return h; }
 function pfoCard(r){ var th = (r.photos||[])[r.photos.length-1];
-  return "<button type=\"button\" class=\"pfo-tc\" data-act=\"pfoitem\" data-k=\""+esc(r.key)+"\"><span class=\"pfo-tcv\">"+(th ? "<img src=\""+th+"\" alt=\"\">" : icon(r.c||"sight"))+pfoRate(r)+"</span>"+
+  return "<button type=\"button\" class=\"pfo-tc\" data-act=\"pfoitem\" data-k=\""+esc(r.key)+"\"><span class=\"pfo-tcv\">"+(th ? "<img src=\""+imgQ(th)+"\" alt=\"\">" : icon(r.c||"sight"))+pfoRate(r)+"</span>"+
     "<span class=\"pfo-tct\"><b>"+esc(r.n||"Ort")+"</b><small>"+esc([r.trip||"", r.note ? "„"+r.note.slice(0, 60)+"“" : CATNAME[r.c]||""].filter(Boolean).join(" · "))+"</small></span></button>"; }
 function pfoTipsHTML(){ var L = PFO.items, cs = {}; L.forEach(function(r){ if(r.c) cs[r.c] = (cs[r.c]||0) + 1; });
   var cats = CATS.map(function(c){ return c[0]; }).filter(function(k){ return cs[k]; }), cat = cs[PFO.cat] ? PFO.cat : "";
@@ -22333,14 +22377,14 @@ function pfoTipsHTML(){ var L = PFO.items, cs = {}; L.forEach(function(r){ if(r.
   return (cats.length > 1 ? "<div class=\"pfo-chips\">"+chip("", "Alle")+cats.map(function(k){ return chip(k, CATNAME[k]); }).join("")+"</div>" : "")+
     "<div class=\"pfo-tgrid\">"+L.filter(function(r){ return !cat || r.c===cat; }).map(pfoCard).join("")+"</div>"; }
 function pfoPhHTML(){ var P = pfoPhotos(PFO.items);
-  return P.length ? "<div class=\"pfo-g3\">"+P.map(function(x){ return "<button type=\"button\" class=\"pfo-g\" data-act=\"pfoph\" data-k=\""+esc(x.r.key)+"\" data-i=\""+x.i+"\" aria-label=\""+esc(x.r.n||"Foto")+"\"><img src=\""+x.u+"\" alt=\"\"></button>"; }).join("")+"</div>"
+  return P.length ? "<div class=\"pfo-g3\">"+P.map(function(x){ return "<button type=\"button\" class=\"pfo-g\" data-act=\"pfoph\" data-k=\""+esc(x.r.key)+"\" data-i=\""+x.i+"\" aria-label=\""+esc(x.r.n||"Foto")+"\"><img src=\""+imgQ(x.u)+"\" alt=\"\"></button>"; }).join("")+"</div>"
     : chiEmpty("Noch keine Fotos veröffentlicht."); }
 function pfoGemHTML(){ var u = PFO.uid, T0 = pfoShared(u), B = PFO.items.filter(function(r){ return isFinite(r.la) && chMatch({n:r.n, la:r.la, lo:r.lo}); }), h = "";
   h += "<div class=\"chi-lb\">Gemeinsame Reisen</div>"+(T0.length ? "<div class=\"chi-isl\">"+T0.map(function(id){ var t = S.trips[id];
       return "<button type=\"button\" class=\"chi-row\" data-act=\"pfomytrip\" data-trip=\""+esc(id)+"\"><span class=\"chi-ri\">"+ic("trip")+"</span><span class=\"chi-rt\">"+esc(t.name||"Reise")+"<small>"+esc(rangeLabel(t.start, t.end) || "")+"</small></span><span class=\"chi-rv\">"+ic("chev")+"</span></button>"; }).join("")+"</div>"
     : "<p class=\"note pfo-none\">Ihr wart noch auf keiner gemeinsamen Reise.</p>");
   h += "<div class=\"chi-lb\">Ihr beide wart hier</div>"+(B.length ? "<div class=\"chi-isl\">"+B.map(function(r){ var th = (r.photos||[])[r.photos.length-1];
-      return "<button type=\"button\" class=\"chi-row\" data-act=\"pfoitem\" data-k=\""+esc(r.key)+"\"><span class=\"pfo-th\">"+(th ? "<img src=\""+th+"\" alt=\"\">" : icon(r.c||"sight"))+"</span><span class=\"chi-rt\">"+esc(r.n||"Ort")+"<small>"+esc(r.trip||CATNAME[r.c]||"")+"</small></span>"+pfoRate(r)+"</button>"; }).join("")+"</div>"
+      return "<button type=\"button\" class=\"chi-row\" data-act=\"pfoitem\" data-k=\""+esc(r.key)+"\"><span class=\"pfo-th\">"+(th ? "<img src=\""+imgQ(th)+"\" alt=\"\">" : icon(r.c||"sight"))+"</span><span class=\"chi-rt\">"+esc(r.n||"Ort")+"<small>"+esc(r.trip||CATNAME[r.c]||"")+"</small></span>"+pfoRate(r)+"</button>"; }).join("")+"</div>"
     : "<p class=\"note pfo-none\">Noch kein Ort, an dem ihr beide wart.</p>");
   return h; }
 function pfoBody(){ var u = PFO.uid, L = PFO.items || [], tab = PFO.tab, h = "";
@@ -22584,7 +22628,7 @@ function hlFLoad(u){ var K = hlFKey(u); if(!fbDb || !acct.user || !u) return; if
 function hlFUnwatch(){ if(HLFW.un) try { HLFW.un(); } catch(x){} HLFW = {k:"", un:null}; }
 // Kreis-Reihe der fremden Profilseite: nur selbst erstellte Highlights der Person, neueste links (Ferdinand 07.12.: keine automatischen aus Reisen)
 function pfoHlRow(P){ var u = P && P.uid; if(!u) return ""; hlFLoad(u); var F = (HLF[hlFKey(u)] && HLF[hlFKey(u)].list) || [];
-  var L = F.map(function(x){ var c = x.ph.filter(function(p){ return p.cov; })[0] || x.ph[0]; return {k:"h", ts:x.upd, h:"<button type=\"button\" class=\"pfo-hc\" data-act=\"hlfopen\" data-u=\""+esc(u)+"\" data-v=\""+esc(x.id)+"\"><span><img src=\""+c.u+"\" alt=\"\"></span><i>"+esc(x.n)+"</i></button>"}; });
+  var L = F.map(function(x){ var c = x.ph.filter(function(p){ return p.cov; })[0] || x.ph[0]; return {k:"h", ts:x.upd, h:"<button type=\"button\" class=\"pfo-hc\" data-act=\"hlfopen\" data-u=\""+esc(u)+"\" data-v=\""+esc(x.id)+"\"><span><img src=\""+imgQ(c.u)+"\" alt=\"\"></span><i>"+esc(x.n)+"</i></button>"}; });
   var an = typeof anFriendCircles==="function" ? anFriendCircles(u) : "";
   if(!L.length && !an) return ""; L.sort(function(a, b){ return b.ts - a.ts; });
   return "<div class=\"pfo-hls\">"+an+L.map(function(x){ return x.h; }).join("")+"</div>"; }
@@ -22627,7 +22671,7 @@ function hlStGo(i){ var S1 = HLST, el = $("hlSt"); if(!S1 || !el) return; var n 
   var put = function(u, isTh){ if(stale() || done) return; var im = new Image();
     im.onload = function(){ if(stale() || done) return; var w = im.naturalWidth, h = im.naturalHeight; if(!w || !h){ fail("Bild leer"); return; } done = true; var src = u;
       if(Math.max(w, h) > 2400){ try { var k = 2048/Math.max(w, h), c = document.createElement("canvas"); c.width = Math.round(w*k); c.height = Math.round(h*k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); src = c.toDataURL("image/jpeg", .86); c.width = c.height = 0; } catch(e){} }
-      box.innerHTML = "<img src=\""+src+"\" alt=\""+esc(x.n||"Foto")+"\""+(isTh ? " class=\"th\"" : "")+">"; };
+      box.innerHTML = "<img src=\""+imgQ(src)+"\" alt=\""+esc(x.n||"Foto")+"\""+(isTh ? " class=\"th\"" : "")+">"; };
     im.onerror = function(){ fail("Bild lässt sich nicht anzeigen"); }; im.src = u; };
   var show = function(u){ if(stale()) return; if(!u){ fail(x.ph && PHERR[x.ph] || "Foto nicht gefunden"); return; } put(u); };
   setTimeout(function(){ if(!done && !stale() && !box.querySelector("img")) fail("Zeitüberschreitung beim Laden"); }, 9000);
@@ -22780,7 +22824,7 @@ function stShow(){
   var canRp = fr && stCanRepost(P.u, x);
   STV.el = 0; STV.t0 = performance.now(); STV.pause = false; STVW = null;
   el.setAttribute("aria-label", mine ? "Deine Story" : "Story von "+chName(P.u));
-  el.innerHTML = "<div class=\"stv-img\">"+(x.th ? "<img class=\"stv-th\" src=\""+x.th+"\" alt=\"\">" : "")+"</div><div class=\"stv-bars\">"+P.L.map(function(){ return "<i><b></b></i>"; }).join("")+"</div>"+
+  el.innerHTML = "<div class=\"stv-img\">"+(x.th ? "<img class=\"stv-th\" src=\""+imgQ(x.th)+"\" alt=\"\">" : "")+"</div><div class=\"stv-bars\">"+P.L.map(function(){ return "<i><b></b></i>"; }).join("")+"</div>"+
     "<div class=\"stv-top\"><span class=\"stv-av\">"+(mine ? avHTML("st-av") : chAv(P.u, "st-av"))+"</span><span class=\"stv-n\"><b>"+esc(mine ? "Deine Story" : chName(P.u))+"</b><small>"+esc(mine ? stLeft(x.exp) : stAgo(x.at))+(x.lv==="g" ? (x.cf ? " · Enge Freunde" : " · Gruppe") : "")+(x.rp ? " · geteilt von "+(x.rp.o===me ? "dir" : atn(x.rp.n || chName(x.rp.o))) : "")+"</small></span>"+
     (mine ? "" : "<button type=\"button\" class=\"stv-b stv-rep\" data-sv=\"report\" aria-label=\"Story melden\">"+ic("flag")+"</button>")+
     "<button type=\"button\" class=\"stv-b\" data-sv=\"close\" aria-label=\"Story schließen\">"+ic("close")+"</button></div>"+
@@ -22793,7 +22837,7 @@ function stShow(){
         "<button type=\"button\" class=\"stv-b stv-lk"+(STV.lk && STV.lk[x.id] ? " on" : "")+"\" data-sv=\"like\" aria-pressed=\""+!!(STV.lk && STV.lk[x.id])+"\" aria-label=\"Gefällt mir\">"+(STV.lk && STV.lk[x.id] ? icf("like") : ic("like"))+"</button>"+(canRp ? "<button type=\"button\" class=\"stv-b\" data-sv=\"repost\" aria-label=\"In meiner Story teilen\">"+ic("again")+"</button>" : "")+(fr ? "<button type=\"button\" class=\"stv-b\" data-sv=\"send\" aria-label=\"Antwort senden\">"+ic("send")+"</button>" : "")+"</div>");
   el.querySelectorAll(".stv-bars b").forEach(function(b, k){ b.style.width = k < STV.i ? "100%" : "0%"; });
   var box = el.querySelector(".stv-img");
-  stImg(P.u, x.id).then(function(u){ if(!STV || STV.seq!==seq || !u) return; box.innerHTML = "<img src=\""+u+"\" alt=\""+esc((x.pl && x.pl.n) || "Story")+"\">"; });
+  stImg(P.u, x.id).then(function(u){ if(!STV || STV.seq!==seq || !u) return; box.innerHTML = "<img src=\""+imgQ(u)+"\" alt=\""+esc((x.pl && x.pl.n) || "Story")+"\">"; });
   var nx = P.L[STV.i+1]; if(nx) stImg(P.u, nx.id);
   var inp = $("stRe"); if(inp){ inp.addEventListener("focus", function(){ if(STV) STV.pause = true; }); inp.addEventListener("blur", function(){ if(STV && !STVW) STV.pause = false; });
     inp.addEventListener("keydown", function(e){ if(e.key==="Enter"){ e.preventDefault(); stReply(); } }); }
@@ -22895,7 +22939,7 @@ function stHlRender(){ var box = document.querySelector("#stV .stv-vw"), x = stC
   box.innerHTML = "<div class=\"stv-gr\"></div><div class=\"stv-vh\"><button type=\"button\" class=\"stv-x\" data-sv=\"vwclose\" aria-label=\"Schließen\">"+ic("close")+"</button><b>Zu Highlight hinzufügen</b><span class=\"stv-x0\"></span></div>"+
     "<div class=\"ag-grp hl-isl st-vl\"><button type=\"button\" class=\"hl-row1\" data-sv=\"hlnew\"><span class=\"hl-ri\">"+ic("plus")+"</span><span class=\"hl-rt\">Neues Highlight</span></button>"+
     HL.map(function(h){ var has = h.it.some(function(y){ return y.t==="st" && y.p===x.id; }), c = h.it.filter(hlOk), cv = c.filter(function(y){ return y.ph===h.cov; })[0] || c[0], u = cv && CVTH[cv.ph];
-      return "<button type=\"button\" class=\"hl-row1\" data-sv=\"hladd\" data-v=\""+esc(h.id)+"\" aria-pressed=\""+has+"\"><span class=\"hl-ri\">"+(u ? "<img src=\""+u+"\" alt=\"\">" : ic("star"))+"</span><span class=\"hl-rt\">"+esc(h.n)+"<small>"+c.length+(c.length===1 ? " Foto" : " Fotos")+"</small></span>"+(has ? "<em class=\"st-ck\">"+ic("ok")+"</em>" : "")+"</button>"; }).join("")+"</div>"; }
+      return "<button type=\"button\" class=\"hl-row1\" data-sv=\"hladd\" data-v=\""+esc(h.id)+"\" aria-pressed=\""+has+"\"><span class=\"hl-ri\">"+(u ? "<img src=\""+imgQ(u)+"\" alt=\"\">" : ic("star"))+"</span><span class=\"hl-rt\">"+esc(h.n)+"<small>"+c.length+(c.length===1 ? " Foto" : " Fotos")+"</small></span>"+(has ? "<em class=\"st-ck\">"+ic("ok")+"</em>" : "")+"</button>"; }).join("")+"</div>"; }
 function stHlAdd(sid, hid){ var h = hlGet(hid), x = stOwnGet(sid); if(!h || !x) return;
   if(!h.it.some(function(y){ return y.t==="st" && y.p===sid; })){ h.it.push({t:"st", p:sid, ph:sid}); h.upd = Date.now();
     lsSet("rp-hl-"+acct.user.uid, JSON.stringify(HL)); hlCol().doc(h.id).set({n:h.n, it:h.it, cov:h.cov, vis:h.vis, at:h.at, upd:h.upd}).catch(function(){}); hlPub(h); }
@@ -23010,7 +23054,7 @@ function stArRender(){ var el = $("stArPop"); if(!el){ el = document.createEleme
   var L = ST.own.slice().sort(function(a, b){ return b.at - a.at; });
   var h = shHead(shBtn("starclose"), "Story-Archiv", "Nur für dich sichtbar", "")+
     (!L.length ? "<p class=\"note hl-empty\">"+emIc("camera")+"Noch keine Stories. Neue Stories erstellst du im Entdecken über „Deine Story“.</p>" :
-      "<div class=\"hl-g3 st-ar\">"+L.map(function(x){ return "<button type=\"button\" class=\"hl-ph\" data-act=\"starshow\" data-v=\""+esc(x.id)+"\" aria-label=\"Story vom "+esc(new Date(x.at).toLocaleDateString("de-DE"))+"\">"+(x.th ? "<img src=\""+x.th+"\" alt=\"\">" : "")+"<small>"+esc(new Date(x.at).toLocaleDateString("de-DE", {day:"numeric", month:"short"}))+(stLive(x) ? " · läuft" : "")+"</small></button>"; }).join("")+"</div>");
+      "<div class=\"hl-g3 st-ar\">"+L.map(function(x){ return "<button type=\"button\" class=\"hl-ph\" data-act=\"starshow\" data-v=\""+esc(x.id)+"\" aria-label=\"Story vom "+esc(new Date(x.at).toLocaleDateString("de-DE"))+"\">"+(x.th ? "<img src=\""+imgQ(x.th)+"\" alt=\"\">" : "")+"<small>"+esc(new Date(x.at).toLocaleDateString("de-DE", {day:"numeric", month:"short"}))+(stLive(x) ? " · läuft" : "")+"</small></button>"; }).join("")+"</div>");
   el.innerHTML = "<div class=\"ag-card sh-card hl-card st-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Story-Archiv\">"+h+"</div>";
   el.classList.add("sh-on"); el.hidden = false; document.body.classList.add("glass"); }
 function stAct(a, t){
@@ -23130,7 +23174,7 @@ function snMetaPlace(f){ if(typeof photoMeta!=="function") return; photoMeta(f).
 // Schritt 2: Vorschau + Einstellungen
 function snPrevHTML(U){
   var nm = (PROF && PROF.name) || "Du", src = U.out || U.img;
-  return "<div class=\"st-prev sn-prev\" data-act=\"stfs\" role=\"button\" tabindex=\"0\" aria-label=\"Vollbild öffnen\"><img src=\""+src+"\" alt=\"Vorschau\">"+
+  return "<div class=\"st-prev sn-prev\" data-act=\"stfs\" role=\"button\" tabindex=\"0\" aria-label=\"Vollbild öffnen\"><img src=\""+imgQ(src)+"\" alt=\"Vorschau\">"+
     "<div class=\"sn-pv-top\"><span class=\"sn-pv-av\">"+avHTML("st-av")+"</span><b>"+esc(nm)+"</b><small>jetzt</small></div>"+
     "<span class=\"sn-fsb\" aria-hidden=\"true\">"+ic("expand")+"</span>"+
     "<div class=\"sn-pc\">"+(U.pl ? "<span class=\"sn-pl\">"+ic("pin")+"<b>"+esc(U.pl.n)+"</b></span>" : "")+(U.tx ? "<span class=\"st-ptx\">"+esc(U.tx)+"</span>" : "")+"</div></div>"+
@@ -24183,7 +24227,7 @@ function aktRowHTML(id, e){ var t = S.trips[id], p = (t.places||{})[e.p] || {}, 
   var lead = du ? avHTML("akt-av") : e.by ? chAv(e.by, "akt-av") : "<span class=\"akt-av ico\">"+ic(ico)+"</span>";
   var th = e.t==="ph" ? "<span class=\"akt-th\"><img data-ph=\""+esc(e.ph)+"\" alt=\"\"></span>" : "";
   var go = e.t==="jn" ? "" : " data-act=\"aktgo\" data-trip=\""+esc(id)+"\" data-pid=\""+esc(e.p||"")+"\" data-ph=\""+esc(e.ph||"")+"\"";
-  return "<"+(go ? "button type=\"button\"" : "div")+" class=\"akt-row akt-"+e.t+"\""+go+">"+lead+"<span class=\"akt-tx\"><span>"+txt+"</span><small>"+esc(cmAgo(e.at))+"</small></span>"+th+(go ? "</button>" : "</div>"); }
+  return "<"+(go ? "button type=\"button\"" : "div")+" class=\"akt-row akt-"+esc(e.t)+"\""+go+">"+lead+"<span class=\"akt-tx\"><span>"+txt+"</span><small>"+esc(cmAgo(e.at))+"</small></span>"+th+(go ? "</button>" : "</div>"); }
 // Abschnitt unten auf Reise- und Zielseite
 function aktHTML(id){ aktWatch(id); var L = aktList(id); if(!L.length) return "";
   var n = AKALL[id] ? 30 : 5;
@@ -24716,7 +24760,7 @@ function pfwSel(k){ var m = PFOMAP; PFWSEL = k==null ? "" : String(k); var G = P
   var n = function(v, l1, l2){ return "<span><b>"+v+"</b><small>"+(v===1 ? l1 : l2)+"</small></span>"; };
   var when = G.at ? pfoMon(G.at)+" "+new Date(G.at).getFullYear() : "";
   var d = document.createElement("div"); d.className = "wm-gc"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Reise");
-  d.innerHTML = "<div class=\"wm-gch\"><span class=\"wm-gcth\" style=\"--cc:"+pfwColor(G.n)+"\">"+(G.cov ? "<img src=\""+G.cov+"\" alt=\"\">" : "<i>"+esc(G.n ? tripInitials(G.n) : "•")+"</i>")+"</span>"+
+  d.innerHTML = "<div class=\"wm-gch\"><span class=\"wm-gcth\" style=\"--cc:"+pfwColor(G.n)+"\">"+(G.cov ? "<img src=\""+imgQ(G.cov)+"\" alt=\"\">" : "<i>"+esc(G.n ? tripInitials(G.n) : "•")+"</i>")+"</span>"+
     "<span class=\"wm-gct\"><b>"+esc(G.n || "Weitere Orte")+"</b><small>"+esc([when, Object.keys(cs).map(wmCName).slice(0, 3).join(", ")].filter(Boolean).join(" · "))+"</small></span>"+
     "<button type=\"button\" class=\"wm-gcx\" data-act=\"pfwselx\" aria-label=\"Schließen\">"+SHX+"</button></div>"+
     "<div class=\"wm-gcn\">"+n(G.items.length, "Ort", "Orte")+n(G.ph, "Foto", "Fotos")+n(nc || "–", "Land", "Länder")+"</div>"+
@@ -25030,7 +25074,7 @@ function rnPhHTML(){ var P = RN.ph, t = S.trips[RN.newId];
     h += rnLb(esc(g.n), g.l.length+(g.l.length===1 ? " Foto" : " Fotos"))+(g.sub ? "<p class=\"rn-phsub\">"+esc(g.sub)+"</p>" : "");
     h += "<div class=\"rn-phg"+(g.k==="x" ? " rn-phx" : "")+"\">"+g.l.map(function(x){ var k = P.items.indexOf(x);
       return "<button type=\"button\" class=\"rn-ph"+(x.on ? " on" : "")+"\" data-act=\"rnphtg\" data-i=\""+k+"\" aria-pressed=\""+x.on+"\" aria-label=\"Foto"+(x.when ? " vom "+x.when.toLocaleDateString("de-DE") : "")+(x.on ? ", ausgewählt" : "")+"\">"+
-        (x.th ? "<img src=\""+x.th+"\" alt=\"\" decoding=\"async\" loading=\"lazy\">" : "<span class=\"rn-ph0\">"+ic("camera")+"</span>")+"<i class=\"rn-phck\" aria-hidden=\"true\">"+ic("ok")+"</i></button>"; }).join("")+"</div>"; });
+        (x.th ? "<img src=\""+imgQ(x.th)+"\" alt=\"\" decoding=\"async\" loading=\"lazy\">" : "<span class=\"rn-ph0\">"+ic("camera")+"</span>")+"<i class=\"rn-phck\" aria-hidden=\"true\">"+ic("ok")+"</i></button>"; }).join("")+"</div>"; });
   h += "<p class=\"rn-note\">"+(gps ? gps+" von "+P.items.length+" mit Aufnahmeort. " : "")+"Zugeordnet wird nach Aufnahmezeit"+(gps < P.items.length ? " – Safari gibt den Aufnahmeort beim Auswählen oft nicht weiter" : "")+". Antippen wählt ein Foto ab oder an."+(P.cut ? " Höchstens "+RNPH_MAX+" Fotos auf einmal." : "")+"</p>";
   h += "<button type=\"button\" class=\"an-main rn-main\" data-act=\"rnphok\""+(on ? "" : " disabled")+">"+(on===1 ? "1 Foto übernehmen" : on+" Fotos übernehmen")+"</button></div>";
   return h; }
@@ -25425,9 +25469,11 @@ function kstMissingRates(){ var m = {}; kstEntries().forEach(function(e){ if(!ks
 
 /* ---------- Daten ---------- */
 function kstCol(){ return fbDb && acct.user ? fbDb.collection("trips").doc(KST.g).collection("kosten") : null; }
+// Einträge anderer: Währung nur als drei Großbuchstaben, Reisetag nur als ganze Zahl (beides steht ungeprüft in der Anzeige)
+function kstRein(e){ e = e || {}; ["w", "kw"].forEach(function(k){ if(e[k]!==undefined && !/^[A-Z]{3}$/.test(e[k])) e[k] = "EUR"; }); if(e.tag!==undefined && !(e.tag > 0 && e.tag===Math.floor(e.tag))) delete e.tag; return e; }
 function kstWatch(){ var col = kstCol();
   if(!col){ var M = KSTMEM[KST.g] || (KSTMEM[KST.g] = {}); KST.L = M; KST.cfg = M._cfg || {kw:"EUR"}; KST.ok = true; return; }
-  KST.un = col.onSnapshot(function(q){ if(!KST) return; var L = {}; q.forEach(function(d){ L[d.id] = d.data(); }); KST.L = L; KST.cfg = L._cfg || {kw:"EUR"}; KST.ok = true; kstRenderAll(); },
+  KST.un = col.onSnapshot(function(q){ if(!KST) return; var L = {}; q.forEach(function(d){ L[d.id] = kstRein(d.data()); }); KST.L = L; KST.cfg = L._cfg || {kw:"EUR"}; KST.ok = true; kstRenderAll(); },
     function(e){ if(KST){ KST.err = (e && e.message) || "Fehler"; KST.ok = true; kstRenderAll(); } }); }
 function kstSet(id, d){ var col = kstCol(); if(!col){ KST.L[id] = d; if(id==="_cfg") KST.cfg = d; kstRenderAll(); return Promise.resolve(); }
   return col.doc(id).set(d).catch(function(e){ toast("Nicht gespeichert: "+((e && e.message) || "Fehler"), false); throw e; }); }
@@ -25519,7 +25565,7 @@ function kstEdRender(){ if(!KST || !KSTED) return; var E = KSTED, el = buPop("ks
         "<label class=\"kst-bel\"><span class=\"kst-ci\">"+ic("camera")+"</span><span>Beleg<small>"+(E.bel.length + E.neu.length ? (E.bel.length + E.neu.length)+" Foto"+(E.bel.length + E.neu.length===1 ? "" : "s") : "optional")+"</small></span><input id=\"kstB\" type=\"file\" accept=\"image/*\" hidden></label></div>"+
     "</div>"+
     (E.bel.length || E.neu.length ? "<div class=\"kst-bels\">"+E.bel.map(function(f, i){ return "<span><img src=\"st:trips/"+esc(KST.g)+"/belege/"+esc(f)+"\" alt=\"Beleg\">"+(ro ? "" : "<button type=\"button\" data-act=\"kstbelx\" data-i=\""+i+"\" aria-label=\"Beleg entfernen\">×</button>")+"</span>"; }).join("")+
-      E.neu.map(function(d, i){ return "<span><img src=\""+d+"\" alt=\"Neuer Beleg\"><button type=\"button\" data-act=\"kstbelx\" data-n=\""+i+"\" aria-label=\"Beleg entfernen\">×</button></span>"; }).join("")+"</div>" : "")+
+      E.neu.map(function(d, i){ return "<span><img src=\""+imgQ(d)+"\" alt=\"Neuer Beleg\"><button type=\"button\" data-act=\"kstbelx\" data-n=\""+i+"\" aria-label=\"Beleg entfernen\">×</button></span>"; }).join("")+"</div>" : "")+
     "<div class=\"kst-lbl\"><span>Aufteilung</span><em id=\"kstNP\">"+kstEdParts().length+" von "+kstPeople().length+(kstPeople().length===1 ? " Person" : " Personen")+"</em></div>"+
     "<div class=\"seg kst-seg\" role=\"tablist\">"+KSTMODE.map(function(m){ return "<button type=\"button\" role=\"tab\" data-act=\"kstmode\" data-v=\""+m[0]+"\" aria-pressed=\""+(E.m===m[0])+"\">"+m[1]+"</button>"; }).join("")+"</div>"+
     "<div class=\"kst-isl kst-pp\" id=\"kstPP\">"+kstPeople().map(function(p){ return kstPRow(p); }).join("")+"</div>"+
@@ -27461,9 +27507,15 @@ function polyDec(s, pr){
   }
   return out;
 }
+// Intl-Formatierer je Zeitzone nur einmal bauen: das Anlegen ist teuer und lief beim Verschieben der Karte je Etappe und Bild (halbe Zeit von drawOverlay, 31.12.2026)
+var TZF = {};
+function tzFmt(tz, tag){ var k = tz+(tag ? "|t" : ""); if(TZF[k]) return TZF[k];
+  var o = {timeZone:tz || undefined, hour:"2-digit", minute:"2-digit", second:"2-digit", hour12:false}; if(tag){ o.year = "numeric"; o.month = o.day = "2-digit"; }
+  var f = new Intl.DateTimeFormat(tag ? "en-CA" : "en-GB", o); if(tz) TZF[k] = f;   // ohne Zeitzone = Gerätezeit, kann sich auf Reisen ändern
+  return f; }
 // Ortszeit (Sekunden ab Mitternacht) eines Zeitpunkts in einer Zeitzone
 function tzSecs(ms, tz){
-  try { var o = {}; new Intl.DateTimeFormat("en-GB", {timeZone:tz || "America/New_York", hour:"2-digit", minute:"2-digit", second:"2-digit", hour12:false}).formatToParts(new Date(ms)).forEach(function(x){ o[x.type] = x.value; });
+  try { var o = {}; tzFmt(tz || "America/New_York").formatToParts(new Date(ms)).forEach(function(x){ o[x.type] = x.value; });
     return (+o.hour%24)*3600 + (+o.minute)*60 + (+o.second); } catch(e){ var d = new Date(ms); return d.getHours()*3600 + d.getMinutes()*60 + d.getSeconds(); }
 }
 /* Zeitzone am Ort (31.12.2026): New York in der Region, sonst aus Breite/Länge (tz-lookup.js, beim ersten Bedarf geladen).
@@ -27787,7 +27839,7 @@ function schInit(){
 function nyNow(){ return tzNow("America/New_York"); }
 function tzNow(tz){
   try {
-    var f = new Intl.DateTimeFormat("en-CA", {timeZone:tz || undefined, year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", second:"2-digit", hour12:false}).formatToParts(new Date()), o = {};
+    var f = tzFmt(tz || "", true).formatToParts(new Date()), o = {};
     f.forEach(function(x){ o[x.type] = x.value; });
     return {key:o.year+"-"+o.month+"-"+o.day, secs:(+o.hour%24)*3600 + (+o.minute)*60 + (+o.second)};
   } catch(e){ var n = new Date(); return {key:todayKey(), secs:n.getHours()*3600+n.getMinutes()*60+n.getSeconds()}; }
@@ -29983,10 +30035,11 @@ function drawOverlay(){
   if(dl){ var pq = pt(dl); s += "<circle cx=\""+f1(pq[0])+"\" cy=\""+f1(pq[1])+"\" r=\"7\" fill=\"var(--land)\" stroke=\"var(--ink)\" stroke-width=\"2.5\" stroke-dasharray=\"3 3\"/>"; }
   s += lineVSvg() + drawMeRoute() + navSvg() + drawMe();
   if(sel==="poi" && poiSel){ var pq2 = pt(poiSel); s += "<circle cx=\""+f1(pq2[0])+"\" cy=\""+f1(pq2[1])+"\" r=\"11\" fill=\"none\" stroke=\"var(--ink)\" stroke-width=\"2.5\"/>"; }
+  var ew = mapEl.clientWidth, eh = mapEl.clientHeight;   // vor dem Schreiben messen – danach müsste der Browser die ganze Seite sofort neu berechnen (31.12.2026)
   ov.setAttribute("viewBox","0 0 "+W+" "+H);
   ov.innerHTML = s;
   // Kartenfläche hat sich ohne resize-Ereignis geändert (iOS-Leiste, Tastatur …): MapLibre folgt selbst, das Overlay würde gestreckt → nachführen und neu zeichnen
-  if(mapEl.clientWidth && (mapEl.clientWidth!==W || mapEl.clientHeight!==H)) requestAnimationFrame(resize);
+  if(ew && (ew!==W || eh!==H)) requestAnimationFrame(resize);
 }
 
 /* ---------- Ausschnitt ---------- */
@@ -34678,12 +34731,12 @@ function cmIgOne(c, re){
   var me = acct.user && acct.user.uid, mine = c.by===me, nm = personName(c.by) || (CHPROF[c.by] && CHPROF[c.by].name) || "", who = nm || c.email || "Jemand";
   var L = cmLikes(c.id), on = L.some(function(x){ return x.by===me; });
   var HP = "<path d=\"M10 17s-6.5-4-6.5-8.6A3.6 3.6 0 0 1 10 6.3a3.6 3.6 0 0 1 6.5 2.1C16.5 13 10 17 10 17z\"/>";
-  return "<div class=\"cm ig"+(re ? " re" : "")+(mine ? " mine" : "")+"\" data-cid=\""+c.id+"\"><span class=\"pfo-lk\""+pfoA(c.by)+">"+cmAv(c.by, re ? "cmav s" : "cmav")+"</span>"+
+  return "<div class=\"cm ig"+(re ? " re" : "")+(mine ? " mine" : "")+"\" data-cid=\""+esc(c.id)+"\"><span class=\"pfo-lk\""+pfoA(c.by)+">"+cmAv(c.by, re ? "cmav s" : "cmav")+"</span>"+
     "<div class=\"cm-b\"><p><b"+pfoA(c.by)+">"+esc(who)+"</b> "+cmText(c.text)+"</p><div class=\"cm-m\"><span>"+cmAgo(c.at)+"</span>"+(L.length ? "<span>"+L.length+" „Gefällt mir“</span>" : "")+
-    (me ? "<button type=\"button\" data-act=\"cmreply\" data-cid=\""+c.id+"\" data-by=\""+esc(c.by||"")+"\" data-name=\""+esc(nm)+"\">Antworten</button>" : "")+
-    (mine ? "<button type=\"button\" class=\"cm-del\" data-act=\"cmdel\" data-cid=\""+c.id+"\">Löschen</button>" : me && c.by ? "<button type=\"button\" class=\"cm-rep\" data-act=\"cmrep\" data-cid=\""+c.id+"\">Melden</button>" : "")+
-    (cmShareable(c) ? (mine && !isROc() ? "<button type=\"button\" class=\"cmsh"+(c.share===true?" on":"")+"\" data-act=\"cmsharetog\" data-cid=\""+c.id+"\" aria-pressed=\""+(c.share===true)+"\">"+(c.share===true ? "Auch für Freunde" : "Nur Reise")+"</button>" : (c.share===true ? "<span class=\"cmsh on\">Auch für Freunde</span>" : "")) : "")+"</div></div>"+
-    (me ? "<button type=\"button\" class=\"cm-hrt"+(on ? " on" : "")+"\" data-act=\"cmlike\" data-cid=\""+c.id+"\" aria-pressed=\""+on+"\" aria-label=\""+(on ? "Gefällt mir nicht mehr" : "Gefällt mir")+"\"><svg viewBox=\"0 0 20 20\" fill=\""+(on ? "currentColor" : "none")+"\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\">"+HP+"</svg><span>"+(L.length || "")+"</span></button>" : "")+"</div>";
+    (me ? "<button type=\"button\" data-act=\"cmreply\" data-cid=\""+esc(c.id)+"\" data-by=\""+esc(c.by||"")+"\" data-name=\""+esc(nm)+"\">Antworten</button>" : "")+
+    (mine ? "<button type=\"button\" class=\"cm-del\" data-act=\"cmdel\" data-cid=\""+esc(c.id)+"\">Löschen</button>" : me && c.by ? "<button type=\"button\" class=\"cm-rep\" data-act=\"cmrep\" data-cid=\""+esc(c.id)+"\">Melden</button>" : "")+
+    (cmShareable(c) ? (mine && !isROc() ? "<button type=\"button\" class=\"cmsh"+(c.share===true?" on":"")+"\" data-act=\"cmsharetog\" data-cid=\""+esc(c.id)+"\" aria-pressed=\""+(c.share===true)+"\">"+(c.share===true ? "Auch für Freunde" : "Nur Reise")+"</button>" : (c.share===true ? "<span class=\"cmsh on\">Auch für Freunde</span>" : "")) : "")+"</div></div>"+
+    (me ? "<button type=\"button\" class=\"cm-hrt"+(on ? " on" : "")+"\" data-act=\"cmlike\" data-cid=\""+esc(c.id)+"\" aria-pressed=\""+on+"\" aria-label=\""+(on ? "Gefällt mir nicht mehr" : "Gefällt mir")+"\"><svg viewBox=\"0 0 20 20\" fill=\""+(on ? "currentColor" : "none")+"\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\">"+HP+"</svg><span>"+(L.length || "")+"</span></button>" : "")+"</div>";
 }
 function cmIgHTML(pid){
   var list = (CMTS[pid] || []).filter(function(c){ return !isBlocked(c.by); }), tops = [], kids = {};   // Blockierte: Kommentare ausgeblendet (Apple 1.2)
@@ -34695,7 +34748,7 @@ function cmIgHTML(pid){
   return tops.map(function(c){ var k = (kids[c.id] || []).slice().sort(function(a, b){ return (a.at || 0) - (b.at || 0); }), open = !!CMOPEN[c.id] && k.length > 0;
     var keep = own && k.length && k[0].by===own ? 1 : 0, shown = open ? k : k.slice(0, keep), rest = k.length - keep;
     return "<div class=\"cm-th\">"+cmIgOne(c, false)+shown.map(function(x){ return cmIgOne(x, true); }).join("")+
-      (rest > 0 ? "<button type=\"button\" class=\"cm-more\" data-act=\"cmmore\" data-cid=\""+c.id+"\" aria-expanded=\""+open+"\">"+(open ? "Antworten ausblenden" : keep ? (rest===1 ? "1 weitere Antwort ansehen" : rest+" weitere Antworten ansehen") : rest===1 ? "1 Antwort ansehen" : rest+" Antworten ansehen")+"</button>" : "")+"</div>"; }).join("");
+      (rest > 0 ? "<button type=\"button\" class=\"cm-more\" data-act=\"cmmore\" data-cid=\""+esc(c.id)+"\" aria-expanded=\""+open+"\">"+(open ? "Antworten ausblenden" : keep ? (rest===1 ? "1 weitere Antwort ansehen" : rest+" weitere Antworten ansehen") : rest===1 ? "1 Antwort ansehen" : rest+" Antworten ansehen")+"</button>" : "")+"</div>"; }).join("");
 }
 /* Wer hat das Foto gepostet (photos/{id}.by)? Steht nur im Foto-Dokument: beim Laden merken, sonst einmal nachlesen und die Kommentare neu zeichnen. */
 var PHBY = {};
@@ -34711,7 +34764,7 @@ function cmLike(cid){
   var me = acct.user.uid, key = "lc:"+cid, mine = cmLikes(cid).some(function(x){ return x.by===me; }), ref = tripRef(S.cur).collection(c.col || cmCol(c.pid)).doc("lc_"+cid+"_"+me);
   var L = CMTS[key] = (CMTS[key] || []).filter(function(x){ return x.by!==me; });
   if(!mine) L.push({id:"lc_"+cid+"_"+me, pid:key, by:me, at:Date.now(), text:"❤", col:c.col});
-  phMetaRefresh(); cmListRefresh(); if(!mine && !FX.off()){ var hb = document.querySelector("#pvCm .cm[data-cid=\""+cid+"\"] .cm-hrt svg, #cmList .cm[data-cid=\""+cid+"\"] .cm-hrt svg"); if(hb && hb.animate) hb.animate([{transform:"scale(1)"}, {transform:"scale(1.35)"}, {transform:"scale(1)"}], {duration:320, easing:"cubic-bezier(.2,.9,.3,1.3)"}); }
+  phMetaRefresh(); cmListRefresh(); if(!mine && !FX.off()){ var hb = document.querySelector("#pvCm .cm[data-cid=\""+esc(cid)+"\"] .cm-hrt svg, #cmList .cm[data-cid=\""+esc(cid)+"\"] .cm-hrt svg"); if(hb && hb.animate) hb.animate([{transform:"scale(1)"}, {transform:"scale(1.35)"}, {transform:"scale(1)"}], {duration:320, easing:"cubic-bezier(.2,.9,.3,1.3)"}); }
   (mine ? ref.delete() : ref.set({pid:key, text:"❤", by:me, email:myMail(), at:Date.now(), cby:c.by||"", on:c.pid||""})).catch(function(e){ toast("Gefällt mir nicht gespeichert: "+(e && e.message), false); });
 }
 // Griff/Kopf des Kommentarbereichs ziehen: runter = schließen. Nur EINE Höhe, darin scrollen (Ferdinand 21.12.2026: „keine zwei Größen“)
@@ -38693,11 +38746,11 @@ document.addEventListener("click", function(e){
     case "tovia": var tvid = t.getAttribute("data-pid") || (jp && jp.pid) || sel; closeCatPop(); closeJpMore(); if(jp) closeJPop(); stopToVia(tvid); break;
     case "vcheck": acct.vmsg = "Prüfe …"; renderGate(true); verifyCheck(true); break;
     case "vresend": sendVerify().then(function(){ acct.vmsg = "Neue E-Mail ist unterwegs."; renderGate(true); }, function(e){ acct.vmsg = /too-many/.test(e && e.code || "") ? "Gerade erst gesendet – bitte ein paar Minuten warten." : acctErr(e); renderGate(true); }); break;
-    case "vout": pushAusDann(function(){ chVsLeeren(); window.firebase.auth().signOut(); }); break;
+    case "vout": pushAusDann(function(){ acctVorRaus().then(function(){ chVsLeeren(); acctGeraetLeeren(); window.firebase.auth().signOut(); }); }); break;
     case "akzu": akDone(); break;
     case "akeye": var akp = $("akPw"); if(akp){ var akz = akp.type==="password"; akp.type = akz ? "text" : "password"; if($("akPw2")) $("akPw2").type = akp.type; t.setAttribute("aria-pressed", akz ? "true" : "false"); t.setAttribute("aria-label", akz ? "Passwort verbergen" : "Passwort zeigen"); } break;
     case "acforgot": fgOpen(); break;   // eigener Bereich von unten (Entwurf A, 10.12.2026) statt kleinem Text
-    case "acout": closeSettings(); pushAusDann(function(){ window.firebase.auth().signOut().then(function(){
+    case "acout": closeSettings(); pushAusDann(function(){ acctVorRaus().then(function(){ return window.firebase.auth().signOut(); }).then(function(){
         // Gerät freigeben: lokale Kopie entfernen, sie liegt im Konto
         acctLocalClear("Abgemeldet.");
       }); }); break;
@@ -40694,8 +40747,9 @@ function sbSync(){
 (function(){
   var q = 0;
   // sofort (vor dem Zeichnen) nachziehen, sonst blitzt ein neuer Bereich einen Moment am unteren Rand auf
+  // #ov (Zeichnung über der Karte) und #gl (MapLibre) ändern sich beim Verschieben mit jedem Bild und enthalten nie einen Bereich: überspringen (31.12.2026)
   try { new MutationObserver(function(ms){
-    for(var i = 0; i < ms.length; i++){ var t = ms[i].target; if(t.nodeType===1 && (t.id==="tabbar" || t.id==="tbPill" || (t.closest && t.closest("#tabbar")))) continue; nbSync(); return; }
+    for(var i = 0; i < ms.length; i++){ var t = ms[i].target; if(t.nodeType===1 && (t.id==="ov" || t.id==="gl" || t.id==="tabbar" || t.id==="tbPill" || (t.closest && t.closest("#tabbar")))) continue; nbSync(); return; }
   }).observe(document.body, {subtree:true, attributes:true, attributeFilter:["hidden", "class"], childList:true}); } catch(e){}
   window.addEventListener("resize", function(){ if(!q) q = requestAnimationFrame(function(){ q = 0; nbSync(); }); });
   var bar = $("tabbar");
@@ -40931,7 +40985,7 @@ var FRLMK = [];
 function frlAvSvg(x, y, r, u, op){
   var p = CHPROF[u] || {}, nm = chName(u), id = "fq"+u.replace(/[^A-Za-z0-9]/g, "")+Math.round(x)+"_"+Math.round(y);
   var s = "<g opacity=\""+op+"\"><circle cx=\""+f1(x)+"\" cy=\""+f1(y+1.5)+"\" r=\""+(r+2.5)+"\" fill=\"#000\" opacity=\".16\"/><circle cx=\""+f1(x)+"\" cy=\""+f1(y)+"\" r=\""+(r+2.5)+"\" fill=\"#fff\"/>";
-  if(p.photo) s += "<clipPath id=\""+id+"\"><circle cx=\""+f1(x)+"\" cy=\""+f1(y)+"\" r=\""+r+"\"/></clipPath><image href=\""+p.photo+"\" x=\""+f1(x-r)+"\" y=\""+f1(y-r)+"\" width=\""+2*r+"\" height=\""+2*r+"\" clip-path=\"url(#"+id+")\" preserveAspectRatio=\"xMidYMid slice\"/>";
+  if(p.photo) s += "<clipPath id=\""+id+"\"><circle cx=\""+f1(x)+"\" cy=\""+f1(y)+"\" r=\""+r+"\"/></clipPath><image href=\""+imgQ(p.photo)+"\" x=\""+f1(x-r)+"\" y=\""+f1(y-r)+"\" width=\""+2*r+"\" height=\""+2*r+"\" clip-path=\"url(#"+id+")\" preserveAspectRatio=\"xMidYMid slice\"/>";
   else s += "<circle cx=\""+f1(x)+"\" cy=\""+f1(y)+"\" r=\""+r+"\" fill=\"hsl("+chHue(u)+" 28% 62%)\"/><text x=\""+f1(x)+"\" y=\""+f1(y+r*.36)+"\" text-anchor=\"middle\" font-size=\""+Math.round(r*1.05)+"\" font-weight=\"600\" fill=\"#fff\" font-family=\"Inter,-apple-system,system-ui,sans-serif\">"+esc((nm[0]||"?").toUpperCase())+"</text>";
   return s+"</g>";
 }
