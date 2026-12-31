@@ -40,7 +40,7 @@ function chFvChrome(){ var g = CHGAL, L = g.o.fv;
     "<div class=\"chfv-bar chfv-unten\"><div class=\"chfv-antw\"><button type=\"button\" class=\"chfv-aw\" data-fv=\"antw\">Antworten …</button>"+
       CHFV_RX.map(function(e){ return "<button type=\"button\" class=\"chfv-rx\" data-fv=\"rx\" data-e=\""+e+"\" aria-label=\"Mit "+e+" reagieren\">"+e+"</button>"; }).join("")+
       "<button type=\"button\" class=\"chfv-rx\" data-fv=\"rxmehr\" aria-label=\"Weitere Reaktionen\">"+ic("plus")+"</button></div>"+
-    "<div class=\"chfv-leiste\" id=\"chFvLeiste\">"+L.map(function(x, j){ return "<button type=\"button\" class=\"chfv-th\" data-fv=\"th\" data-k=\""+esc(x.key)+"\" aria-label=\"Foto "+(j+1)+" von "+L.length+"\"><img src=\""+(CHALF[x.key] || x.it.th)+"\" alt=\"\"></button>"; }).join("")+"</div>"+
+    "<div class=\"chfv-leiste\" id=\"chFvLeiste\">"+L.map(function(x, j){ return "<button type=\"button\" class=\"chfv-th\" data-fv=\"th\" data-k=\""+esc(x.key)+"\" aria-label=\"Foto "+(j+1)+" von "+L.length+"\"><img src=\""+imgQ((CHALF[x.key] || x.it.th))+"\" alt=\"\"></button>"; }).join("")+"</div>"+
     "<div class=\"chfv-kn\">"+b("teilen", ic("share"), "Teilen", "chfv-k", "chFvTeilen")+
       "<div class=\"chfv-kap\">"+b("fwd", ic("send"), "Weiterleiten", "chfv-i")+b("karte", ic("map"), "Auf der Karte zeigen", "chfv-i", "chFvKarte")+b("stern", ic("star"), "Mit Stern markieren", "chfv-i", "chFvStern")+"</div>"+
       b("weg", ic("del"), "Löschen", "chfv-k del")+"</div></div>"; }
@@ -108,7 +108,7 @@ function chFvTRender(){ var T0 = CHFVT; if(!T0) return; var x = T0.x, cp = $("ca
   } else { var ids = hlMine().sort(function(a, b){ return String((S.trips[b] || {}).start || "").localeCompare(String((S.trips[a] || {}).start || "")); });
     body = "<div class=\"chfv-tk\">"+zur+"<b>"+({reise:"Zur Reise hinzufügen", ort:"Zu Ort hinzufügen", titel:"Als Titelbild der Reise"})[T0.schritt]+"</b></div><div class=\"chi-isl\">"+(ids.length ? ids.map(function(id){ var t = S.trips[id];
       return "<button type=\"button\" class=\"chi-row\" data-act=\"chfvtreise\" data-v=\""+esc(id)+"\"><span class=\"chi-ri\">"+ic("trip")+"</span><span class=\"chi-rt\">"+esc(t.name || "Reise")+"<small>"+esc(rangeLabel(t.start, t.end) || "")+"</small></span></button>"; }).join("") : "<p class=\"note\">Du hast noch keine eigene Reise.</p>")+"</div>"; }
-  cp.innerHTML = "<div class=\"pop-card chfv-tl\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Foto teilen\"><div class=\"pop-head chfv-th0\"><img src=\""+(CHALF[x.key] || x.it.th)+"\" alt=\"\"><span><b>"+esc(chFvWer(x.m))+"</b><small>"+esc(chFvZeit(x.m.at))+"</small></span>"+
+  cp.innerHTML = "<div class=\"pop-card chfv-tl\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Foto teilen\"><div class=\"pop-head chfv-th0\"><img src=\""+imgQ((CHALF[x.key] || x.it.th))+"\" alt=\"\"><span><b>"+esc(chFvWer(x.m))+"</b><small>"+esc(chFvZeit(x.m.at))+"</small></span>"+
     "<button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>"+body+"</div>"; }
 function chFvTAkt(v){ var T0 = CHFVT; if(!T0) return; var x = T0.x;
   if(v==="zurueck"){ T0.schritt = T0.schritt==="ort" && T0.tid ? "ort" : ""; if(T0.schritt==="ort") T0.tid = ""; chFvTRender(); return; }
@@ -141,7 +141,7 @@ function chFvInReise(tid, pid, titel){ var T0 = CHFVT, x = T0 && T0.x; if(!x) re
 function chiStarList(){ var s = chFvStars(CHI && CHI.cid); return chiMsgs().filter(function(m){ return s[m.id]; }).reverse(); }
 function chiStarHTML(){ var L = chiStarList();
   return "<div class=\"chi-stick\">"+chiSubHead("Markierte Nachrichten")+"</div>"+(L.length ? "<div class=\"chi-isl\">"+L.map(function(m){ var th = m.al && m.al[0] ? (CHALF["ca:"+CHI.cid+":"+m.al[0].id] || m.al[0].th) : "";
-    return "<div class=\"chi-row chi-star\"><button type=\"button\" class=\"chi-stg\" data-act=\"chijump\" data-k=\""+esc(m.id)+"\">"+(th ? "<img class=\"chi-stth\" src=\""+th+"\" alt=\"\">" : "<span class=\"chi-ri\">"+ic("comment")+"</span>")+
+    return "<div class=\"chi-row chi-star\"><button type=\"button\" class=\"chi-stg\" data-act=\"chijump\" data-k=\""+esc(m.id)+"\">"+(th ? "<img class=\"chi-stth\" src=\""+imgQ(th)+"\" alt=\"\">" : "<span class=\"chi-ri\">"+ic("comment")+"</span>")+
       "<span class=\"chi-rt\">"+esc(chFvWer(m))+"<small>"+esc(chReText(m)+" · "+chTime(m.at))+"</small></span></button>"+
       "<button type=\"button\" class=\"chi-stx\" data-act=\"chistarx\" data-k=\""+esc(m.id)+"\" aria-label=\"Stern entfernen\">"+ic("star", "", "currentColor")+"</button></div>"; }).join("")+"</div>"
     : chiEmpty("Noch keine markierten Nachrichten. Tippe in einem Foto auf den Stern, um es hier wiederzufinden.")); }

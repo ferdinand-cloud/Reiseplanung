@@ -6,6 +6,20 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 31.12.2026 · Konto löschen ließ persönliche Daten stehen; Abend-Mitteilungen übersprangen die neuesten Reisen
+
+**Meldung:** Gesamtanalyse 31.12. (Teil Sicherheit und Daten), keine Meldung von Nutzern.
+**Ursache:** 1. `abraeumen()` und `acctWipe()` kannten nur die Sammlungen vom Oktober. Lesestände, Chat-Einstellungen, „Fotos mit mir“, Blockierliste, Stories, Highlights und die private Sammlung `users/{ich}` kamen später dazu und blieben stehen. 2. `beobachterAbend` fragte mit `limit(500)` ohne Sortierung, Firestore liefert dann die ältesten zuerst. 3. Push bei Ankündigung und Tipp nahm den Namen aus dem Eintrag statt aus dem Profil.
+**Lösung:** 1. Der Server räumt alles ab, die Web-App ruft jetzt dieselbe Function wie die iPhone-App auf und räumt nur noch selbst ab, wenn der Server nicht erreichbar ist. Fremde Einladungen zieht der Server nur bei bestätigter Adresse zurück. 2. Seitenweise, neueste zuerst. 3. Name aus dem Profil; Push nur an echte Push-Dienste und höchstens 8 s Wartezeit. Dazu `pubVergleich` nur noch bei etwa jeder 20. Speicherung (Ferdinand 19.12., D2).
+**Commit/Version:** v1265, Server nach der nächsten Freigabe. **Test:** Servertests „Abräumen …“, „Stichprobe …“, Push-Dienste; Klicktest „Konto löschen: Web-App nutzt den Server“; Abräumen zusätzlich im Firestore-Emulator gelaufen.
+
+## 31.12.2026 · Web: Bildadressen und Kennungen anderer Personen ungeprüft in der Darstellung
+
+**Meldung:** Gesamtanalyse 31.12. (Teil Sicherheit), keine Meldung von Nutzern.
+**Ursache:** Texte liefen überall durch `esc()`, Bildadressen, Reaktionen, Kennungen, Farben und die Währung dagegen nicht: Sie galten als „von der App erzeugt“, kommen aber aus Dokumenten, die andere Personen schreiben.
+**Lösung:** Neue Funktion `imgQ()` für jede Bildadresse (`src`, `href`, `url(…)`): Sonderzeichen entschärft, fremde Internet-Adressen werden nicht geladen. `tripRein()` bereinigt Kennungen und Farben einer Reise beim Einlesen (`normTrip`), Freitext bleibt unverändert. `cvPastel()` nimmt nur Farbwerte, `kstRein()` prüft Währung und Tag, `esc()` entschärft auch `'`.
+**Commit/Version:** v1263. **Test:** „Fremde Inhalte: Bildadressen, Reaktionen, Kennungen und Farben brechen nie aus der Darstellung aus“; dazu ein Suchlauf mit präparierten Daten über alle Anzeigefunktionen.
+
 ## 31.12.2026 · Beobachter-Hinweis unter Griff und ×, Reisepass zählt zu wenige Länder, „@“ als Anfangsbuchstabe
 
 **Meldung:** Beim Durchtesten gefunden.

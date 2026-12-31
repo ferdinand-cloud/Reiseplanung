@@ -70,7 +70,7 @@ function aktRowHTML(id, e){ var t = S.trips[id], p = (t.places||{})[e.p] || {}, 
   var lead = du ? avHTML("akt-av") : e.by ? chAv(e.by, "akt-av") : "<span class=\"akt-av ico\">"+ic(ico)+"</span>";
   var th = e.t==="ph" ? "<span class=\"akt-th\"><img data-ph=\""+esc(e.ph)+"\" alt=\"\"></span>" : "";
   var go = e.t==="jn" ? "" : " data-act=\"aktgo\" data-trip=\""+esc(id)+"\" data-pid=\""+esc(e.p||"")+"\" data-ph=\""+esc(e.ph||"")+"\"";
-  return "<"+(go ? "button type=\"button\"" : "div")+" class=\"akt-row akt-"+e.t+"\""+go+">"+lead+"<span class=\"akt-tx\"><span>"+txt+"</span><small>"+esc(cmAgo(e.at))+"</small></span>"+th+(go ? "</button>" : "</div>"); }
+  return "<"+(go ? "button type=\"button\"" : "div")+" class=\"akt-row akt-"+esc(e.t)+"\""+go+">"+lead+"<span class=\"akt-tx\"><span>"+txt+"</span><small>"+esc(cmAgo(e.at))+"</small></span>"+th+(go ? "</button>" : "</div>"); }
 // Abschnitt unten auf Reise- und Zielseite
 function aktHTML(id){ aktWatch(id); var L = aktList(id); if(!L.length) return "";
   var n = AKALL[id] ? 30 : 5;

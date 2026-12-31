@@ -147,7 +147,7 @@ function hlFLoad(u){ var K = hlFKey(u); if(!fbDb || !acct.user || !u) return; if
 function hlFUnwatch(){ if(HLFW.un) try { HLFW.un(); } catch(x){} HLFW = {k:"", un:null}; }
 // Kreis-Reihe der fremden Profilseite: nur selbst erstellte Highlights der Person, neueste links (Ferdinand 07.12.: keine automatischen aus Reisen)
 function pfoHlRow(P){ var u = P && P.uid; if(!u) return ""; hlFLoad(u); var F = (HLF[hlFKey(u)] && HLF[hlFKey(u)].list) || [];
-  var L = F.map(function(x){ var c = x.ph.filter(function(p){ return p.cov; })[0] || x.ph[0]; return {k:"h", ts:x.upd, h:"<button type=\"button\" class=\"pfo-hc\" data-act=\"hlfopen\" data-u=\""+esc(u)+"\" data-v=\""+esc(x.id)+"\"><span><img src=\""+c.u+"\" alt=\"\"></span><i>"+esc(x.n)+"</i></button>"}; });
+  var L = F.map(function(x){ var c = x.ph.filter(function(p){ return p.cov; })[0] || x.ph[0]; return {k:"h", ts:x.upd, h:"<button type=\"button\" class=\"pfo-hc\" data-act=\"hlfopen\" data-u=\""+esc(u)+"\" data-v=\""+esc(x.id)+"\"><span><img src=\""+imgQ(c.u)+"\" alt=\"\"></span><i>"+esc(x.n)+"</i></button>"}; });
   var an = typeof anFriendCircles==="function" ? anFriendCircles(u) : "";
   if(!L.length && !an) return ""; L.sort(function(a, b){ return b.ts - a.ts; });
   return "<div class=\"pfo-hls\">"+an+L.map(function(x){ return x.h; }).join("")+"</div>"; }
@@ -190,7 +190,7 @@ function hlStGo(i){ var S1 = HLST, el = $("hlSt"); if(!S1 || !el) return; var n 
   var put = function(u, isTh){ if(stale() || done) return; var im = new Image();
     im.onload = function(){ if(stale() || done) return; var w = im.naturalWidth, h = im.naturalHeight; if(!w || !h){ fail("Bild leer"); return; } done = true; var src = u;
       if(Math.max(w, h) > 2400){ try { var k = 2048/Math.max(w, h), c = document.createElement("canvas"); c.width = Math.round(w*k); c.height = Math.round(h*k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); src = c.toDataURL("image/jpeg", .86); c.width = c.height = 0; } catch(e){} }
-      box.innerHTML = "<img src=\""+src+"\" alt=\""+esc(x.n||"Foto")+"\""+(isTh ? " class=\"th\"" : "")+">"; };
+      box.innerHTML = "<img src=\""+imgQ(src)+"\" alt=\""+esc(x.n||"Foto")+"\""+(isTh ? " class=\"th\"" : "")+">"; };
     im.onerror = function(){ fail("Bild lässt sich nicht anzeigen"); }; im.src = u; };
   var show = function(u){ if(stale()) return; if(!u){ fail(x.ph && PHERR[x.ph] || "Foto nicht gefunden"); return; } put(u); };
   setTimeout(function(){ if(!done && !stale() && !box.querySelector("img")) fail("Zeitüberschreitung beim Laden"); }, 9000);

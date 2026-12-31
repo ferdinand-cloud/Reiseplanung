@@ -32,7 +32,17 @@ function fmtDist(m){ if(miles()){ var mi = m/1609.344; return mi<0.1 ? Math.roun
 // gelöschte Konten: Profil bleibt als „Gelöschter Nutzer“ stehen, Inhalte zeigen diesen Namen ohne „@“
 var DELN = "Gelöschter Nutzer";
 function atn(n){ return n===DELN ? n : "@"+n; }
-function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c];}); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];}); }
+// Bildadresse in src/href: Bilder stammen auch von anderen Personen (Profil, Chat, Entdecken, Stories). Fremde Internet-Adressen nie laden
+// (sonst erfährt ein fremder Server, wer das Bild ansieht), Rest immer mit esc
+function imgQ(u){ u = String(u==null ? "" : u); return /^\s*([a-z]+:)?[\/\\]{2}/i.test(u) || /^\s*https?:/i.test(u) ? SP_PX : esc(u); }
+// Reise aus dem Netz oder einer Datei: Kennungen und Farben landen in HTML-Attributen – Anführungszeichen und spitze Klammern haben dort nichts zu suchen
+var TRK = {id:1, of:1, zo:1, zid:1, col:1, hl:1, ph:1, slot:1, list:1};
+function tripRein(o){ var bad = /["<>]/, weg = function(x){ return x.replace(/["<>]/g, ""); };
+  if(Array.isArray(o)){ o.forEach(function(v, i){ if(typeof v==="string"){ if(bad.test(v)) o[i] = weg(v); } else if(v && typeof v==="object") tripRein(v); }); return o; }
+  Object.keys(o).forEach(function(k){ var v = o[k], n = k; if(bad.test(k)){ delete o[k]; n = weg(k); if(!n || o[n]!==undefined) return; o[n] = v; }
+    if(typeof v==="string"){ if(TRK[k] && bad.test(v)) o[n] = weg(v); } else if(v && typeof v==="object") tripRein(v); });
+  return o; }
 function $(id){ return document.getElementById(id); }
 function lsGet(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
 function lsSet(k,v){ try { localStorage.setItem(k,v); return true; } catch(e){ return false; } }
@@ -115,6 +125,7 @@ function migrateJournal(t){
 }
 function normTrip(t){
   if(!t || typeof t!=="object" || typeof t.id!=="string" || typeof t.name!=="string") return null;
+  tripRein(t);
   var obj = function(o){ return o && typeof o==="object" && !Array.isArray(o) ? o : {}; };
   t.places = obj(t.places); t.order = obj(t.order); t.done = obj(t.done); t.times = obj(t.times); t.journal = obj(t.journal);
   Object.keys(t.places).forEach(function(id){ var p = t.places[id]; if(!p || typeof p.n!=="string") delete t.places[id]; else { p.id = id; if(!CATNAME[p.c]) p.c = "sight"; if(typeof p.la!=="number" || typeof p.lo!=="number"){ delete p.la; delete p.lo; } } });

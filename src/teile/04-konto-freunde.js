@@ -674,9 +674,9 @@ function acctStart(){
    und verschickt die Mail. Ist sie noch nicht eingerichtet oder nicht erreichbar, nimmt die App wie bisher die Firebase-Mail.
    Nur „zu viele“ (Ratenbremse) wird nicht umgangen. */
 var MAILFN = "https://europe-west1-reiseplan-849ef.cloudfunctions.net/";
-function mailFn(name, data, tok){
+function mailFn(name, data, tok, warte){
   var h = {"Content-Type":"application/json"}; if(tok) h.Authorization = "Bearer "+tok;
-  var ctl = window.AbortController ? new AbortController() : null, tm = ctl ? setTimeout(function(){ ctl.abort(); }, 15000) : 0;
+  var ctl = window.AbortController ? new AbortController() : null, tm = ctl ? setTimeout(function(){ ctl.abort(); }, warte || 15000) : 0;
   return acHdr(h).then(function(h2){ return fetch(MAILFN+name, {method:"POST", headers:h2, body:JSON.stringify({data:data||{}}), signal: ctl ? ctl.signal : undefined}); }).then(function(r){
     clearTimeout(tm);
     return r.json().catch(function(){ return {}; }).then(function(j){
