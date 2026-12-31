@@ -16,8 +16,8 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 ## 31.12.2026 · Abläufe: Stadtpaket Lissabon seit Wochen rot, Linienkarte einzelner Länder veraltet
 
 **Meldung:** Gesamtanalyse 31.12. (Teil Tempo), keine Meldung von Nutzern.
-**Ursache:** 1. Der Sammel-Fahrplan für Lissabon ist beim Anbieter gelöscht (404), der wöchentliche Lauf brach jedes Mal ab. 2. Der Karten-Server lehnt Verbindungen zeitweise mehrere Minuten ab, der Lauf gab sofort auf. Niemand bekam eine Meldung, weil rote geplante Läufe nirgends auffallen.
-**Lösung:** 1. Metro, Fertagus und MTS einzeln laden. 2. Download bis zu fünfmal im Abstand von einer Minute wiederholen. Eine Meldung bei roten Läufen ist als Verbesserung Q2 vorgeschlagen (`docs/analyse-2026-12-31/5-tempo-code.md`).
+**Ursache:** 1. Der Sammel-Fahrplan für Lissabon ist beim Anbieter gelöscht (404), der wöchentliche Lauf brach jedes Mal ab. Nach dem Wechsel auf einzelne Quellen (7d09de32) wurden am 31.12. zwischen 18:42 und dem Folgelauf **0 Buslinien und keine Carris-Straßenbahnen** veröffentlicht: Carris liefert `stop_times.txt` unsortiert, das Programm las jede Zeile als eigene Fahrt und verwarf sie. 2. Der Karten-Server lehnt Verbindungen zeitweise mehrere Minuten ab, der Lauf gab sofort auf. Niemand bekam eine Meldung, weil rote geplante Läufe nirgends auffallen.
+**Lösung:** 1. Metro, Fertagus und MTS einzeln laden; verstreute Fahrten vollständig sammeln (Gegenprobe Barcelona: sortiert Byte für Byte gleich, gemischt vorher 0, jetzt alle 113 Linien); `schutz()` lässt eine Stadt scheitern, wenn weniger als halb so viele Linien wie bisher herauskommen. 2. Download bis zu fünfmal im Abstand von einer Minute wiederholen. Eine Meldung bei roten Läufen ist als Verbesserung Q2 vorgeschlagen (`docs/analyse-2026-12-31/5-tempo-code.md`).
 **Commit:** 7d09de32 und Folge-Commit · **Test:** Lauf der Action.
 
 ## 31.12.2026 · Web: zurückgenommene Veröffentlichung blieb öffentlich (ohne Netz oder während des Hochladens)
