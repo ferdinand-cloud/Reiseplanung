@@ -21324,6 +21324,15 @@ await test("Tempo 31.12.: Karte verschieben rechnet die Seite nicht je Bild neu 
       delete mapEl.clientWidth; delete ov.innerHTML; nbSync = ns; Intl.DateTimeFormat = IF; return {folge:folge, nb:nb, fz:fz}; }); })()`);
   ok(/^m+s$/.test(r.folge), "Kartenfläche wird nach dem Zeichnen gemessen: "+r.folge); ok(r.nb===0, "Leisten-Prüfung läuft beim Verschieben mit: "+r.nb); ok(r.fz <= 1, "Zeitzonen-Formatierer mehrfach gebaut: "+r.fz);
 });
+await test("Gerätespeicher voll (31.12.): Zwischengespeichertes (ÖPNV-Routen, Öffnungszeiten) weicht dem Plan, erst danach die Meldung", async () => {
+  await seed();
+  const r = await rp(`(function(){ var voll = function(){ var i = 0; try { for(;; i++) localStorage.setItem("fuell"+i, "x".repeat(262144)); } catch(e){} try { for(;; i++) localStorage.setItem("fuell"+i, "x".repeat(500)); } catch(e){} };
+    localStorage.setItem("rp-ext", "y".repeat(60000)); voll(); var id = Object.keys(T().places)[0], da = function(w){ return (localStorage.getItem(KEY)||"").indexOf(w) > -1; };
+    T().notes = T().notes || {}; T().notes[id] = "WICHTIG1 ".repeat(3000); save(); var a = [da("WICHTIG1"), localStorage.getItem("rp-ext")===null, saveWarned];
+    voll(); T().notes[id] = "WICHTIG2 ".repeat(60000); save(); var b = [da("WICHTIG2"), saveWarned];
+    Object.keys(localStorage).forEach(function(k){ if(/^fuell/.test(k)) localStorage.removeItem(k); }); return {a:a, b:b}; })()`);
+  ok(JSON.stringify(r)===JSON.stringify({a:[true, true, false], b:[false, true]}), "Speicher voll falsch: "+JSON.stringify(r));
+});
 await test("Gestaltung 31.12.: Einladen-Umschalter gestaltet, Abrechnung nicht abgeschnitten, Demo ohne Leiste, Alle Tage unter dem Griff, nichts über 600, Felder mit Namen", async () => {
   await seed();
   // Einladen: Umschalter ist eine graue Kapsel, gewählt hell – keine ungestalteten Systemknöpfe

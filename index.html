@@ -11489,9 +11489,9 @@ function save(){
   aktScan(); // Letzte Aktivitäten (09h-aktivitaeten.js)
   var js = JSON.stringify(S);
   if(!lsSet(KEY, js)){
-    // Speicher voll: zwischengespeicherte Fußwege opfern, der Plan hat Vorrang
-    try { localStorage.removeItem("nyc-walk-cache"); } catch(e){}
-    if(!lsSet(KEY, js) && !saveWarned){ saveWarned = true; toast("Speichern fehlgeschlagen: Gerätespeicher voll. Sichere den Plan unter „Reise“ als Datei.", false); }
+    // Speicher voll: Zwischengespeichertes opfern, das sich wieder laden lässt (Fußwege, ÖPNV-Routen, Öffnungszeiten, Fährwege – die letzten drei seit 31.12.2026), der Plan hat Vorrang
+    var frei = ["nyc-walk-cache", "rp-ext", "rp-oh", "rp-ferry-paths"].some(function(k){ try { localStorage.removeItem(k); } catch(e){} return lsSet(KEY, js); });
+    if(!frei && !saveWarned){ saveWarned = true; toast("Speichern fehlgeschlagen: Gerätespeicher voll. Sichere den Plan unter „Reise“ als Datei.", false); }
   }
   pushSoon();
   acctTrack();
