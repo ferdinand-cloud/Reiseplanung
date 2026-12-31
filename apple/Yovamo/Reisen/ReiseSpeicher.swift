@@ -44,7 +44,7 @@ enum ReiseSpeicher {
                     let zeit = ReiseAbgleich.zeitstempel(jetzt: jetzt, reise: reiseZeit, privat: privZeit)
                     if case .objekt(var o) = m { o["updatedAt"] = .zahl(zeit); m = .objekt(o) }
                     let json = try m.jsonText()
-                    tx.setData(["json": json, "updatedAt": Int64(zeit)], forDocument: privRef)
+                    tx.setData(["json": json, "updatedAt": Int64(sicher: zeit)], forDocument: privRef)
                     return json
                 } catch {
                     fehler?.pointee = error as NSError
