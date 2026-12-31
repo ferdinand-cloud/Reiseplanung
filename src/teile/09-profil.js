@@ -407,6 +407,18 @@ function dlAllData(){
     (typeof CH!=="undefined" ? CH.list : []).forEach(function(c){
       jobs.push(fbDb.collection("chats").doc(c.id).collection("msgs").orderBy("at").get().then(function(qs){
         out.chats.push({id:c.id, name:c.grp ? chGrpName(c) : atn(chName(chOther(c))), gruppe:!!c.grp, nachrichten:qs.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); })}); }, function(){ miss.push("Chat"); })); });
+    // Rest, der zu dir gehört (31.12.2026, Auskunft und Mitnahme nach DSGVO Art. 15/20): gleiche Schlüssel wie in der iPhone-App (DatenExport.swift)
+    out.kommentare = {}; out.ausgaben = {}; out.weitere = {};
+    var alle = function(q, was, fn){ jobs.push(q.get().then(function(qs){ if(qs.docs.length) fn(qs.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); })); }, function(){ miss.push(was); })); };
+    Object.keys(S.trips||{}).forEach(function(id){ var ref = tripRef(id), vw = isViewerOf(id); if(!META[gidFor(id)] && !META[id]) return;
+      (vw ? ["comments"] : ["comments", "pcomments"]).forEach(function(c){ alle(ref.collection(c).where("by", "==", me), "Kommentare „"+tripName(id)+"“", function(l){ out.kommentare[id] = (out.kommentare[id] || []).concat(l); }); });
+      if(!vw) alle(ref.collection("kosten").where("cr", "==", me), "Ausgaben „"+tripName(id)+"“", function(l){ out.ausgaben[id] = l; }); });
+    var W = out.weitere, sub = function(p, n, was){ alle(fbDb.collection(p[0]).doc(me).collection(p[1]), was, function(l){ W[n] = l; }); }, eins = function(c, n, was){ jobs.push(fbDb.collection(c).doc(me).get().then(function(d){ if(d.exists) W[n] = d.data(); }, function(){ miss.push(was); })); };
+    sub(["recs", "items"], "empfehlungen", "Empfehlungen"); sub(["stories", "items"], "stories", "Stories"); sub(["users", "hls"], "highlights", "Highlights"); sub(["users", "fgroups"], "freundesgruppen", "Freundesgruppen");
+    sub(["users", "plans"], "ankuendigungen", "Ankündigungen"); sub(["planTips", "items"], "tipps", "Tipps"); sub(["tagIn", "items"], "fotosMitMir", "Fotos mit mir"); sub(["chcfg", "c"], "chatEinstellungen", "Chat-Einstellungen");
+    alle(pubCol().where("by", "==", me), "Öffentliche Orte", function(l){ W.oeffentlich = l; }); alle(fbDb.collection("blocks").where("by", "==", me), "Blockierte", function(l){ W.blockiert = l; });
+    ["from", "to"].forEach(function(k){ alle(fbDb.collection("follows").where(k, "==", me), "Freundschaften", function(l){ W[k==="from" ? "folgeIch" : "folgenMir"] = l; }); });
+    eins("abos", "abos", "Abos"); eins("flcfg", "standortFreunde", "Standort-Einstellungen"); eins("push", "mitteilungsEinstellungen", "Mitteilungs-Einstellungen");
   }
   Promise.all(jobs).then(function(){
     if(miss.length) out.fehlt = miss;
@@ -435,8 +447,8 @@ function accDevHTML(){
 function accDschHTML(){
   var it = function(i, t, x){ return "<div class=\"ag-row ag-txt\"><span class=\"ag-ic\">"+ic(i)+"</span><span><b>"+esc(t)+"</b><small>"+esc(x)+"</small></span></div>"; };
   var h = "<div class=\"ag-lbl\">Was andere sehen</div><div class=\"ag-grp\">"+
-    it("lock", "Privat ist privat", "Was du auf „Privat“ stellst, sieht nur du – das prüft der Server, nicht nur die App.")+
-    it("eye", "Du wählst die Sichtbarkeit", "Privat, Reise (nur Mitreisende), Freunde oder Alle. „Alle“ nur nach Rückfrage. Ein Inhalt ist nie sichtbarer als sein Ort.")+
+    it("lock", "Privat ist privat", "Was du auf „Privat“ stellst, sehen nur du und deine Mitreisenden dieser Reise – keine Beobachter, keine Freunde. Das prüft der Server, nicht nur die App.")+
+    it("eye", "Du wählst die Sichtbarkeit", "Privat (nur Mitreisende), Reise (auch Beobachter), Freunde oder Alle. „Alle“ nur nach Rückfrage. Ein Inhalt ist nie sichtbarer als sein Ort.")+
     it("share", "Veröffentlichen nur bewusst", "Orte erscheinen bei Freunden erst, wenn du sie selbst veröffentlichst. Private Notizen und Fotos nie.")+
     it("friends", "Beobachter sehen weniger", "Keine Routen, nichts Gemerktes, kein Bearbeiten, kein Herunterladen von Fotos.")+"</div>";
   h += "<div class=\"ag-lbl\">Was die App verwendet</div><div class=\"ag-grp\">"+
@@ -666,6 +678,14 @@ function acctWipe(me){
     });
   });
 }
+// Wie die iPhone-App: Der Server räumt ab (Function kontoLoeschen, auch Lesestände, Stories, Highlights, Blockierliste) und löscht die Anmeldung –
+// läuft weiter, wenn die Seite zugeht. true = erledigt; Server nicht erreichbar oder abgelehnt → false, dann räumt die App wie bisher selbst ab
+function acctServerWeg(u, me){
+  if(typeof u.getIdToken!=="function") return Promise.resolve(false);
+  var bild = avStPath() ? spDel(avStPath()).catch(function(){}) : Promise.resolve();   // Profilbild-Datei: der Server hat kein Recht auf Storage
+  return Promise.all([bild, presWipe(me).catch(function(){})]).then(function(){ return u.getIdToken(true); }).then(function(tok){ authAbsicht(); return mailFn("kontoLoeschen", {bestaetigt:true}, tok, 125000); })
+    .then(function(r){ return !!(r && r.ok); }, function(){ return false; });
+}
 function acctDelete(pw){
   var u = window.firebase.auth().currentUser;
   if(!u || !acct.user){ acdelOpen("Nicht angemeldet."); return; }
@@ -674,8 +694,10 @@ function acctDelete(pw){
   acdelOpen("", true);
   var me = u.uid, step = "auth";
   u.reauthenticateWithCredential(window.firebase.auth.EmailAuthProvider.credential(u.email, pw)).then(function(){
-    step = "data"; return pushAllesWeg(me).then(function(){ return acctWipe(me); });
-  }).then(function(){ step = "user"; authAbsicht(); return u.delete(); }).then(function(){
+    step = "data"; return pushAllesWeg(me);
+  }).then(function(){ return acctServerWeg(u, me); }).then(function(weg){
+    if(weg) return; return acctWipe(me).then(function(){ step = "user"; authAbsicht(); return u.delete(); });
+  }).then(function(){
     acdelClose(); closeSettings(); acctLocalClear("Dein Konto wurde gelöscht.");
   }, function(e){
     PRS.weg = false; var c = e && e.code || "";
@@ -795,7 +817,21 @@ function fgClose(back){ clearInterval(fgTick); var m = PWF && PWF.mail; PWF = nu
   if(back && m){ var a = $("acMail"); if(a && !a.value.trim()) a.value = m; } }
 document.addEventListener("keydown", function(ev){ var el = $("fgPop"); if(ev.key==="Escape" && el && !el.hidden && !(PWF && PWF.busy)){ ev.stopPropagation(); fgClose(); } }, true);
 // lokale Kopie entfernen (Abmelden und Konto löschen)
-function acctLocalClear(msg){ chVsLeeren();   // gemerkter Text für die Chat-Suche
+/* Abmelden = Gerät freigeben (31.12.2026): Was vom Konto auf dem Gerät liegt, geht mit – Suchverlauf, Chat-Entwürfe, Reiseliste, Ordner, Highlights,
+   Chat-Hintergründe, Fotos und (beim nächsten Start) der Zwischenspeicher der Datenbank. Geräte-Einstellungen (Hell/Dunkel, Einheiten …) bleiben.
+   Noch nicht hochgeladene Fotos bleiben liegen, damit nichts verloren geht. */
+var ACWEG = /^rp-(sr-hist|sr-loc|chdr|meta|likes|zsel|last|vlink|vlinf|obsseen)$|^rp-(fg|hl|chbg)-/;
+function acctGeraetLeeren(){
+  try { Object.keys(localStorage).forEach(function(k){ if(ACWEG.test(k)) localStorage.removeItem(k); }); } catch(e){}
+  MYLK = null; SPOT = {};
+  if(!phQueue().up.length) idbDo("readwrite", function(st){ return st.clear(); }).catch(function(){});
+}
+// vor dem Abmelden: Ist alles übertragen (höchstens 2,5 s warten), wird der Datenbank-Speicher beim nächsten Start geleert (acctStart)
+function acctVorRaus(){
+  if(!fbDb || typeof fbDb.waitForPendingWrites!=="function") return Promise.resolve();
+  return Promise.race([fbDb.waitForPendingWrites().then(function(){ lsSet("rp-raus", "1"); }).catch(function(){}), new Promise(function(r){ setTimeout(r, 2500); })]);
+}
+function acctLocalClear(msg){ chVsLeeren(); acctGeraetLeeren();   // gemerkter Text für die Chat-Suche
  
   try { Object.keys(localStorage).forEach(function(k){ if(k===KEY || /^rp-(linked|pend)/.test(k)) localStorage.removeItem(k); }); } catch(e){}
   pend = {}; delPend = {}; S = fresh(); acctInitSigs(); pickDefaultDay(); renderAll(); acct.user = null; acct.msg = msg; renderGate();

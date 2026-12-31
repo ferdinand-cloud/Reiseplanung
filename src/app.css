@@ -2288,7 +2288,7 @@ body.chkb .top{transform:translateY(var(--chtop,0px))}
 @media (hover:hover){.ch-erwr.on{background:var(--fill)}}
 .ch-bub .ch-mn{font-weight:650;color:var(--accent)}
 .ch-msg.me .ch-bub .ch-mn{color:inherit}
-.ch-erwm{font:700 14px/1 var(--f-body);font-style:normal;color:var(--accent);flex:none}
+.ch-erwm{font:600 14px/1 var(--f-body);font-style:normal;color:var(--accent);flex:none}
 .ch-sugx{all:unset;width:30px;height:30px;flex:0 0 30px;display:grid;place-items:center;border-radius:50%;color:var(--muted);cursor:pointer}
 .ch-draft[hidden]{display:none}
 .ch-dr{position:relative;display:inline-block;max-width:100%}
@@ -6881,7 +6881,7 @@ form.gnew:has(.gkind){flex-wrap:wrap}
 /* Tagesplan: Gruppe klar übergeordnet, Orte eingerückt darunter mit Linie */
 li.dgh{margin:12px 0 0}
 .dgh-b{font-size:14px;color:var(--ink);padding:4px 4px 2px}
-.dgh-b b{font-size:15px;font-weight:700}
+.dgh-b b{font-size:15px;font-weight:600}
 .dgh-b small{color:var(--muted)}
 .dgh-b svg{width:17px;height:17px;flex:0 0 17px}
 li.st.dgm{margin-left:16px;position:relative}
@@ -6954,7 +6954,7 @@ body.kb #aiPop,#aiPop.kbpin{padding:0 !important;align-items:flex-end !important
 /* Zusammenfassen beim Rauszoomen (Kreise mit Zahl) und Gruppen-Vorschläge (gestrichelte Kapsel) */
 .gs-h{margin:12px 4px 4px;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 .gs-no{width:100%;margin-top:8px}
-#toast [data-act=grpaskyes]{font-weight:700}
+#toast [data-act=grpaskyes]{font-weight:600}
 /* REGEL Umschalter (Ferdinand 08.12.2026): Segmente immer gleich breit, unabhängig von der Textlänge (Plan | Gemerkt hälftig) */
 body.k2e #body .k2seg .dkb, .pf-seg > button{flex:1 1 0 !important;min-width:0}
 /* Eigenes Profil wie fremde Profilseite (Ferdinand 08.12.2026): Kapseln Alle/Beobachtet/Ziele/Status, Reisepass, Zeitleiste der eigenen Reisen */
@@ -7471,7 +7471,7 @@ body.k2e .kvtop>*{pointer-events:auto}
 .kv-trip .kv-glob svg{width:17px;height:17px;color:inherit}
 .kv-trip .tb-obs svg{width:13px;height:13px;margin-right:3px;vertical-align:-1px}
 .kv-day{flex:none;padding-left:6px}
-.kv-day .k2b{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 12.5px/1 var(--f-body);flex:none}
+.kv-day .k2b{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;font:600 12.5px/1 var(--f-body);flex:none}
 .kv-day .k2b.ab{background:conic-gradient(var(--c1) 0 25%,var(--c2) 25% 50%,var(--c3) 50% 75%,var(--c4) 75%)}
 .kv-mode{display:inline-flex;gap:2px;padding:3px;border-radius:21px;flex:none;position:relative;isolation:isolate;background:var(--lg-bg);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);border:.5px solid var(--lg-bd);box-shadow:var(--lg-sh)}
 .kv-mode button{width:34px;height:34px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;background:none;color:var(--muted);cursor:pointer;transition:background .2s,color .2s}
@@ -7494,7 +7494,7 @@ body.k2e .kvline.mini:not([hidden]){width:18px;padding:0;border-radius:9px;left:
 .kv-mini i.slot{background:none;box-shadow:inset 0 0 0 1.2px color-mix(in srgb,var(--dc) 70%,transparent)}
 .kv-mini i.nx{width:8px;height:8px;margin:3px 0;box-shadow:0 0 0 1.5px var(--sheet,#fff),0 0 0 3px var(--dc)}
 .kv-mini svg{width:11px;height:11px;flex:none;margin-top:1px}
-.kv-st{position:relative;width:32px;height:32px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;background:var(--dc);color:#fff;font:700 13.5px/1 var(--f-body);cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.18);-webkit-tap-highlight-color:transparent}
+.kv-st{position:relative;width:32px;height:32px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;background:var(--dc);color:#fff;font:600 13.5px/1 var(--f-body);cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.18);-webkit-tap-highlight-color:transparent}
 .kv-st i{font-style:normal}
 .kv-st.slot{background:var(--sheet,#fff);color:var(--muted);box-shadow:inset 0 0 0 1.6px color-mix(in srgb,var(--dc) 70%,transparent)}
 .kv-st.dn{background:var(--sheet,#fff);color:var(--dc);box-shadow:inset 0 0 0 1.8px var(--dc)}
@@ -7510,7 +7510,7 @@ body.ro .kv-st.nx{box-shadow:0 0 0 3px var(--sheet,#fff),0 0 0 5px var(--dc)}
 .kv-nxl b{font:600 13.5px/1.2 var(--f-body)}
 .kv-nxl small{display:inline-flex;align-items:center;gap:3px;font:500 12px/1 var(--f-body);color:var(--muted)}
 .kv-nxl small svg{width:13px;height:13px}
-.kv-more{width:28px;height:28px;border-radius:50%;border:0;padding:0;background:var(--sheet,#fff);color:var(--muted);font:700 11.5px/1 var(--f-body);box-shadow:inset 0 0 0 1.4px color-mix(in srgb,var(--ink) 22%,transparent);cursor:pointer}
+.kv-more{width:28px;height:28px;border-radius:50%;border:0;padding:0;background:var(--sheet,#fff);color:var(--muted);font:600 11.5px/1 var(--f-body);box-shadow:inset 0 0 0 1.4px color-mix(in srgb,var(--ink) 22%,transparent);cursor:pointer}
 .kv-add{width:30px;height:30px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--muted);cursor:pointer}
 .kv-add svg{width:16px;height:16px}
 body.profopen .kvline,body.navon .kvline,body.sheetfull .kvline,body.srch-open .kvline,body.k2tm .kvline,body.mapspace .kvline,body.kvp-on .kvline{visibility:hidden;opacity:0}
@@ -7523,7 +7523,7 @@ body.k2e .kvplan:not([hidden]){display:flex;flex-direction:column;position:fixed
 .kvp{list-style:none;margin:0;padding:0 2px;overflow-y:auto;overscroll-behavior:contain;min-height:0;flex:1}
 .kvp-r{position:relative}
 .kvp-st{display:flex;align-items:center;gap:10px;width:100%;padding:5px 30px 5px 2px;border:0;background:none;text-align:left;color:var(--ink);cursor:pointer;border-radius:12px}
-.kvp-n{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--dc);color:#fff;font:700 13px/1 var(--f-body)}
+.kvp-n{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--dc);color:#fff;font:600 13px/1 var(--f-body)}
 .kvp-n.slot{background:none;color:var(--muted);box-shadow:inset 0 0 0 1.6px var(--dc)}
 .kvp-r.dn .kvp-n{background:var(--sheet,#fff);color:var(--dc);box-shadow:inset 0 0 0 1.8px var(--dc)}
 .kvp-n svg{width:14px;height:14px}
@@ -7553,7 +7553,7 @@ body.k2e .k2dock .kvbar{display:flex;align-items:center;flex:1;min-width:0;heigh
 .kv-w,body.k2e .k2dock .kvbar #sheetOpen{flex:none;width:40px;height:40px;border-radius:50%;padding:0;display:grid;place-items:center;border:0 !important;background:none !important;box-shadow:none !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;color:var(--ink);cursor:pointer;transform:none}
 body.k2e .k2dock .kvbar #sheetOpen::before{display:none}
 .kv-w svg,.kvbar #sheetOpen svg{width:21px;height:21px}
-.kv-w b{position:absolute;top:3px;right:2px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--acglas),var(--accent);color:var(--onac,#fff);font:700 10px/16px var(--f-body);text-align:center}
+.kv-w b{position:absolute;top:3px;right:2px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--acglas),var(--accent);color:var(--onac,#fff);font:600 10px/16px var(--f-body);text-align:center}
 .kv-s:active,.kv-w:active,.kvbar #sheetOpen:active{background:color-mix(in srgb,var(--ink) 7%,transparent) !important}
 body.k2e .ctrl .cg-k2s{display:none !important}
 /* Bereich offen: Auswahl-Kapsel schwebt darüber */
@@ -7846,7 +7846,7 @@ symbol [stroke="currentColor"]{stroke-width:var(--sw,2)}
 .ch-pollb::before{transition:width .55s cubic-bezier(.32,.72,0,1)}
 .ch-msg.fail{position:relative;padding-right:32px}
 .ch-msg.fail>:not(.ch-fail):not(.ch-tm){opacity:.55}
-.ch-fail{all:unset;box-sizing:border-box;position:absolute;right:0;bottom:20px;width:22px;height:22px;border-radius:50%;background:#C4584F;color:#fff;font:700 14px/22px var(--f-body);text-align:center;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.ch-fail{all:unset;box-sizing:border-box;position:absolute;right:0;bottom:20px;width:22px;height:22px;border-radius:50%;background:#C4584F;color:#fff;font:600 14px/22px var(--f-body);text-align:center;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.18)}
 .ch-fail::after{content:"";position:absolute;inset:-11px}
 .ch-tm.ch-failt{color:#C4584F}
 .ch-msg:not(.me) .ch-vw i.on{background:var(--acglas),var(--accent)}
@@ -8553,7 +8553,7 @@ body.chfdrag,body.chfdrag *{-webkit-user-select:none !important;user-select:none
 .ch-doc{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:0;text-align:left;color:var(--ink);background:var(--pg-isl,#fff)}
 .ch-doci{position:relative;flex:0 0 40px;width:40px;height:48px;display:grid;place-items:center;color:#c0453b}
 .ch-doci svg{width:40px;height:48px;stroke-width:1.1}
-.ch-doci em{position:absolute;bottom:9px;font:700 8.5px/1 var(--f-body);font-style:normal;letter-spacing:.3px}
+.ch-doci em{position:absolute;bottom:9px;font:600 8.5px/1 var(--f-body);font-style:normal;letter-spacing:.3px}
 .ch-msg.pend .ch-doci svg,.ch-msg.pend .ch-doci em{opacity:0}   /* solange es lädt: Ladekreis an der Stelle des Zeichens */
 .ch-doci .ch-up{background:none}.ch-doci .ch-up i{width:30px;height:30px;border-width:2.5px;border-color:var(--hair);border-top-color:var(--ink)}
 .ch-doc .ch-plb{padding:0;display:grid;gap:2px;min-width:0}
@@ -9933,6 +9933,7 @@ body.chfv-on .toast{z-index:100}
 
 /* ---------- Abrechnung je Reise (19.12.2026, Entwurf A „Ruhige Inseln“, 09p-abrechnung.js): #kstPop Übersicht, #kstEd Ausgabe, #kstBg Begleichen, #kstSet Einstellungen ---------- */
 .kst-card{display:flex;flex-direction:column;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 56px);overflow-y:auto;overflow-x:hidden;padding-bottom:0 !important}
+.kst-card > *{flex:none}   /* sonst quetscht der Flex-Behälter die Inseln (overflow:hidden = Mindesthöhe 0) statt zu scrollen: ab etwa fünf Ausgaben waren Summen und Zeilen abgeschnitten (31.12.2026) */
 #kstPop > .kst-card,#kstEd > .kst-card{height:calc(100dvh - env(safe-area-inset-top,0px) - 56px)}
 .kst-card .pop-head h4 small{display:block;margin-top:3px;font:400 13.5px/1.25 var(--f-body);color:var(--muted)}
 .kst-card .kst-fs{border:0;margin:0;padding:0;min-width:0}
@@ -9978,6 +9979,7 @@ button.kst-row,a.kst-row,label.kst-row{cursor:pointer}
 .kst-zu button{flex:none;height:32px;padding:0 12px;border:0;border-radius:16px;background:var(--fill,rgba(118,118,128,.12));color:var(--ink);font:500 14px/1 var(--f-body);cursor:pointer}
 .kst-warn{display:block;width:100%;margin:0 0 14px;padding:11px 14px;border:0;border-radius:16px;background:color-mix(in srgb,#C4584F 10%,transparent);color:#C4584F;font:500 14px/1.3 var(--f-body);text-align:left;cursor:pointer}
 .kst-foot{position:sticky;bottom:0;margin:auto -16px 0;padding:22px 16px calc(12px + env(safe-area-inset-bottom,0px));background:linear-gradient(to bottom,transparent,var(--sheet) 20px);z-index:2}
+.kst-foot::after{content:"";position:absolute;left:0;right:0;top:100%;height:calc(18px + var(--shsab,var(--sab)));background:var(--sheet)}   /* Innenabstand der Karte unter dem Knopf: sonst laufen dort Zeilen durch (31.12.2026) */
 .kst-go{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:50px;border:0;border-radius:14px;background:var(--acglas),var(--accent);color:var(--onac,#fff);font:600 16.5px/1 var(--f-body);cursor:pointer}
 .kst-go svg{width:18px;height:18px;stroke-width:1.5}
 .kst-go:disabled{background:var(--fill,rgba(118,118,128,.12));color:var(--muted);cursor:default}
@@ -10643,7 +10645,7 @@ body.k2e #tripMenu:has(.tm-top + .tm-body > .tm-acts) .tm-grip{margin-bottom:12p
 .pp-zahlen{display:flex;justify-content:center;margin:14px auto 18px;width:max-content;border-radius:14px;background:rgba(255,255,255,.08)}
 .pp-zahlen span{display:flex;flex-direction:column;align-items:center;padding:8px 18px}
 .pp-zahlen span+span{border-left:1px solid rgba(255,255,255,.12)}
-.pp-zahlen b{font-size:19px;font-weight:700}
+.pp-zahlen b{font-size:19px;font-weight:600}
 .pp-zahlen small{font-size:12px;color:rgba(242,246,250,.65)}
 .pp-raster{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:14px 8px}
 .pp-sg{display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:none;color:inherit;font:inherit;padding:0;cursor:pointer;min-width:0}
@@ -10658,3 +10660,19 @@ body.k2e #tripMenu:has(.tm-top + .tm-body > .tm-acts) .tm-grip{margin-bottom:12p
 .pp-welt{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:22px 0 0;padding:13px;border:1px solid rgba(255,255,255,.16);border-radius:16px;background:rgba(255,255,255,.06);color:#fff;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
 .pp-welt svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6}
 body.pp-open .tabbar,body.pp-open .bnav{visibility:hidden}
+/* ===== Analyse 31.12.2026 (Gestaltung): eindeutige Fehler ===== */
+/* Einladen: Umschalter Mitreisende | Beobachter war ungestaltet (zwei eckige Systemknöpfe) – graue Kapsel, gewählt weiß, wie die übrigen Umschalter */
+.pl-stseg{display:flex;height:36px;border-radius:18px;background:var(--fill,rgba(118,118,128,.12));padding:2px;box-sizing:border-box}
+.pl-stseg .pl-stb{flex:1;min-width:0;height:100%;border:0;margin:0;padding:0 8px;background:none;border-radius:16px;font:500 14px/1 var(--f-body);color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pl-stseg .pl-stb b{font-weight:inherit;justify-content:center}
+.pl-stseg .pl-stb[aria-pressed="true"]{background:var(--pg-isl,#fff);color:var(--ink);font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.10),0 0 0 .5px rgba(0,0,0,.04)}
+.pl-stseg .pl-stb[disabled]{opacity:.55;cursor:default}
+/* Abrechnung: Inseln wurden in der Spalte zusammengedrückt, zweite Zeilen („dein Anteil“, „ausgeglichen“) abgeschnitten */
+.kst-card > *{flex-shrink:0}
+/* App-Demo: Leiste unten lag über der Demo und verdeckte die Pfeile */
+body:has(> #demo:not([hidden])) .tabbar,body:has(> #demo:not([hidden])) .bnav{visibility:hidden}
+/* Alle Tage: Kopf lag auf Höhe des Griffs, × verdeckte den Pfeil der ersten Zeile */
+body.k2e #body > .dh.dhx:first-child{margin-top:26px;padding-right:54px}
+/* Sehr lange Wörter (Donaudampfschifffahrts…, walisische Ortsnamen, eingefügte Links in Notizen) brechen um statt aus Karte und Tagesplan zu laufen (31.12.2026) */
+body{overflow-wrap:break-word}
+#sheet .plan .ht,#sheet .plan .st,#jPop .jp-ht,#jPop .jp-rt,#jPop .note,#card .cht,#profView .rsp,.rsp-l,.jp-isl,.ig-tx{overflow-wrap:anywhere}

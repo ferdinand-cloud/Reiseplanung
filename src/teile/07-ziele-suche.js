@@ -914,7 +914,7 @@ function renderGs(full){
     if(!res) res = "<p class=\"note nt-empty\">"+(gsBusy ? "Suche …" : "Nichts gefunden.")+"</p>";
   }
   if(full || !$("gsRes")){
-    el.innerHTML = "<div class=\"pf gs-page\"><div class=\"ls-head\"><div class=\"gs-box\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"8.5\" cy=\"8.5\" r=\"5.5\"/><path d=\"M13 13l4.5 4.5\"/></svg><input type=\"search\" id=\"gsIn\" placeholder=\"Personen, Reisen, Orte, Empfehlungen\" autocomplete=\"off\" autocapitalize=\"off\" value=\""+esc(gsQ)+"\"></div></div><div id=\"gsRes\"></div></div>";
+    el.innerHTML = "<div class=\"pf gs-page\"><div class=\"ls-head\"><div class=\"gs-box\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"8.5\" cy=\"8.5\" r=\"5.5\"/><path d=\"M13 13l4.5 4.5\"/></svg><input type=\"search\" id=\"gsIn\" aria-label=\"Suche\" placeholder=\"Personen, Reisen, Orte, Empfehlungen\" autocomplete=\"off\" autocapitalize=\"off\" value=\""+esc(gsQ)+"\"></div></div><div id=\"gsRes\"></div></div>";
   }
   $("gsRes").innerHTML = res; fillPhotos($("gsRes"));
 }
@@ -955,7 +955,13 @@ function locShare(force){
   var d = {la:+me.la.toFixed(5), lo:+me.lo.toFixed(5), acc:Math.round(me.acc||0), at:now, name:(PROF && PROF.name) || ""};
   ts.forEach(function(g){ locCol(g).doc(acct.user.uid).set(d).catch(function(){}); });
 }
-function locWipe(){ if(!acct.user || !fbDb) return; var me0 = acct.user.uid; locTargets().forEach(function(g){ locCol(g).doc(me0).delete().catch(function(){}); }); locLastW = 0; }
+// Abschalten löscht den letzten Punkt in ALLEN geteilten Reisen, auch in beendeten und beobachteten – locTargets() kennt nur die laufenden (31.12.2026)
+function locWipe(){ if(!acct.user || !fbDb) return; var me0 = acct.user.uid, gs = {};
+  locTargets().forEach(function(g){ gs[g] = 1; });
+  Object.keys(META).forEach(function(id){ var m = META[id] || {}; if((m.members||[]).length > 1 || (m.viewers||[]).length) gs[id==="t_nyc" ? gidFor(id) : id] = 1; });
+  Object.keys(gs).forEach(function(g){ locWeg(g, me0); }); locLastW = 0; }
+// eigener (oder als Besitzer: fremder) Standort-Eintrag einer Reise weg; muss vor dem Austragen laufen, danach fehlt das Recht
+function locWeg(g, u){ try { return Promise.resolve(locCol(g).doc(u).delete()).catch(function(){}); } catch(e){ return Promise.resolve(); } }
 function setGhost(on){
   lsSet(ghostKey(), on ? "1" : "0"); ghostBtn();
   if(on){ locWipe(); toast("Privatsphäre-Modus an – dein Standort wird nicht geteilt", false); }

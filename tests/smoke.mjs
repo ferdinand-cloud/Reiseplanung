@@ -3285,7 +3285,7 @@ await test("Platzhalter-Karte (Entwurf F, 11.12.2026): eigene Karte statt Ortska
   // neue Alternative kommt in die laufende Abstimmung (auch im Chat)
   await rp(`slotToggleAlt(__sid, "p9"); slotRender(); true`);
   ok(await rp(`chPollNorm(SLOTPV.mx).o.map(function(o){ return o.key; }).join()==="p6,p8,p9" && !!document.querySelector("#plhPop [data-act=slotvote][data-pid=p9]")`), "Neue Alternative fehlt in der laufenden Abstimmung");
-  ok(await rp(`var h = chPollHTML(SLOTPV.mx); h.includes("Xi'an") && h.includes('data-i="p9"')`), "Chat-Abstimmung zeigt die neue Alternative nicht");
+  ok(await rp(`var h = chPollHTML(SLOTPV.mx); /Xi(&#39;|')an/.test(h) && h.includes('data-i="p9"')`), "Chat-Abstimmung zeigt die neue Alternative nicht");
   await rp(`scheduleOverlay(); drawOverlay(); true`); await page.waitForTimeout(300);
   ok(await rp(`MKF.some(function(f){ return /^slp[|][hd][|]1[|]2[|]1[|]/.test(f.properties.i); })`), "Führende Alternative ohne blaues Schild mit Stimmenzahl: "+await rp(`MKF.map(function(f){ return f.properties.i; }).filter(function(x){ return /^slp/.test(x); }).join(" ; ")`));
   await shot("platzhalter-karte-f");
@@ -5621,6 +5621,27 @@ await test("Gleichzeitig bearbeitet: Änderungen zweier Personen am selben Ort, 
   ok(r.h.sort().join()==="Hotel A,Hotel B,Hotel Neu", "Unterkunft verloren: "+JSON.stringify(r.h));
   ok(r.pub.join()==="p4,p5" && r.it.n.p2===1 && !r.it.n.p1 && r.it.ph.ph_a===1, "Veröffentlicht: "+JSON.stringify([r.pub, r.it]));
   ok(r.gleich, "Ergebnis hängt davon ab, wer zuerst abgleicht: "+JSON.stringify(r));
+});
+
+await test("Fotos anderer laden von selbst, offener Ort zeigt Änderungen anderer, @-Liste wartet auf Namen (31.12.)", async () => {
+  await seed();
+  const r = await rp(`(function(){ var id = uid("ph"), da = false, keep = {fb:fbDb, u:acct.user, c:phCol, w:PHSPW, k:KNOWN[S.cur], m:META[S.cur]};
+    var px = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+    acct.user = {uid:"u_me", email:"me@example.com"}; KNOWN[S.cur] = 1; META[S.cur] = {owner:"u_me", members:["u_me","u_neu"], viewers:[], invites:[], viewInvites:[], admins:[], memberEmails:{}};
+    var prof = null; var leer = new Proxy({}, {get:function(o, k){ return k==="then" ? undefined : k==="onSnapshot" ? function(){ return function(){}; } : /^(get|set|update|delete|commit)$/.test(k) ? function(){ return new Promise(function(){}); } : function(){ return leer; }; }});
+    fbDb = {batch:function(){ return leer; }, runTransaction:function(){ return new Promise(function(){}); }, collection:function(n){ return n!=="profiles" ? leer : {where:function(){ return leer; }, doc:function(u){ return u!=="u_neu" ? leer : {get:function(){ return new Promise(function(res){ prof = function(){ res({exists:true, data:function(){ return {name:"neuling"}; }}); }; }); }}; }}; }};
+    phCol = function(){ return {doc:function(){ return {get:function(){ return Promise.resolve({exists:da, data:function(){ return da ? {data:px} : null; }}); }}; }}; };
+    PHSPW = [0.3, 0.3, 0.3, 0.3];
+    openJPop("p1", cur); var out = {vor:document.querySelectorAll("#jPop img[data-ph]").length};
+    T().photos = T().photos || {}; T().photos.p1 = [id]; jpFremd();
+    var q = function(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }, im = function(){ return document.querySelector('#jPop img[data-ph="'+id+'"]'); };
+    var bis = function(f){ var n = 0; return new Promise(function(r){ (function w(){ if(f() || ++n > 80) return r(); setTimeout(w, 50); })(); }); };
+    return bis(function(){ return !$("jpPhErr").hidden; }).then(function(){ out.da = !!im(); out.hin = $("jpPhErr").hidden ? "" : $("jpPhErr").textContent; da = true; return bis(function(){ return im() && im().getAttribute("src"); }); }).then(function(){ out.src = im() && im().getAttribute("src")===px; out.weg = $("jpPhErr").hidden;
+      var inp = document.createElement("input"), fo = document.createElement("form"); inp.type = "text"; inp.id = "phcIn"; fo.appendChild(inp); document.body.appendChild(fo); inp.value = "@neu"; inp.focus(); mnUpdate(inp); out.l1 = fo.querySelector(".mnlist").textContent; prof && prof(); return q(100).then(function(){ out.l2 = fo.querySelector(".mnlist").textContent; fo.remove(); }); })
+      .then(function(){ closeJPop(); fbDb = keep.fb; acct.user = keep.u; phCol = keep.c; PHSPW = keep.w; if(!keep.k) delete KNOWN[S.cur]; if(keep.m) META[S.cur] = keep.m; else delete META[S.cur]; delete INVN.u_neu; delete T().photos.p1; delete PHC[id]; return out; }); })()`);
+  ok(r.vor===0 && r.da, "Neues Foto erscheint nicht im offenen Ort: "+JSON.stringify(r));
+  ok(/gerade hochgeladen/.test(r.hin) && r.src && r.weg, "Foto lädt nicht von selbst nach: "+JSON.stringify(r));
+  ok(/geladen/.test(r.l1) && /@neuling/.test(r.l2), "@-Liste: "+JSON.stringify(r));
 });
 
 await test("Beobachter-Hinweis liegt neben dem ×, Reisepass zählt alle Länder einer Rundreise, Anfangsbuchstabe ohne @ (31.12.)", async () => {
@@ -15221,6 +15242,23 @@ await test("Einstellungen › App und Karte › Karte: 3D beim Hineinzoomen, Nav
   await rp(`lsSet("rp-3dv", "1"); v3d = true; lsSet("rp-nav-3d", "1"); nav3d = true; lsSet("rp-nav-rot", "0"); navRotOn = false; closeSettings(); true`);
 });
 
+await test("Reise zu groß (D1): ab 700 KB einmal Hinweis, ab 950 KB nicht hochladen, klare Meldung, Reise bleibt auf dem Gerät", async () => {
+  await seed();
+  const r = JSON.parse(await rp(`(function(){
+    clearTimeout(pushT); clearTimeout(acctRetryT); acctRetryN = 0; TRGSAG = {};
+    var oT = tripRef, oDb = fbDb, sss = shareSync, oPO = privOf, oTo = toast, meld = [], gesetzt = 0; privOf = function(){ return false; }; toast = function(m, u, s){ meld.push(m+"|"+(s||"")); };
+    var any = function(){ var P = new Proxy(function(){ return P; }, {get:function(o, k){ return k==="then" ? undefined : /^(get|set|update|delete|add)$/.test(k) ? function(){ return Promise.resolve({exists:false, size:0, docs:[], data:function(){ return {}; }}); } : k==="onSnapshot" ? function(){ return function(){}; } : P; }}); return P; };
+    tripRef = function(id){ return {id:id, collection:function(){ return any(); }}; }; shareSync = function(){};
+    fbDb = {collection:function(){ return any(); }, runTransaction:function(fn){ return fn({get:function(){ return Promise.resolve({exists:false}); }, set:function(){ gesetzt++; }}); }};
+    var warte = function(){ return new Promise(function(ok){ (function w(){ pushing ? setTimeout(w, 10) : ok(); })(); }); }, notes0 = S.trips.t_test.notes;
+    var lauf = function(kb){ S.trips.t_test.notes = {x:"ü".repeat(kb*500)}; Object.keys(pend).forEach(function(k){ delete pend[k]; }); pend.t_test = 1; gesetzt = 0; meld = []; acctPush(); return warte().then(function(){ clearTimeout(acctRetryT); clearTimeout(pushT); return {set:gesetzt, m:meld.slice(), pend:!!pend.t_test, st:acct.state, msg:acct.msg, da:S.trips.t_test.notes.x.length}; }); };
+    var o = {}; return lauf(100).then(function(x){ o.klein = x; return lauf(800); }).then(function(x){ o.warn = x; return lauf(810); }).then(function(x){ o.warn2 = x; return lauf(1000); }).then(function(x){ o.zu = x; return lauf(1001); }).then(function(x){ o.zu2 = x; return lauf(100); }).then(function(x){ o.ok = x;
+      S.trips.t_test.notes = notes0; TRGSAG = {}; acctRetryN = 0; tripRef = oT; fbDb = oDb; shareSync = sss; privOf = oPO; toast = oTo; delete pend.t_test; setAcct("ok", ""); return JSON.stringify(o); });
+  })()`));
+  ok(r.klein.set===1 && !r.klein.m.length && r.ok.set===1 && !r.ok.pend, "kleine Reise betroffen: "+JSON.stringify([r.klein, r.ok]));
+  ok(r.warn.set===1 && r.warn.m.length===1 && /sehr groß/.test(r.warn.m[0]) && r.warn2.set===1 && !r.warn2.m.length, "Hinweis fehlt oder kommt mehrfach: "+JSON.stringify([r.warn, r.warn2]));
+  ok(r.zu.set===0 && r.zu.pend && r.zu.st==="error" && /zu groß/.test(r.zu.msg) && r.zu.m.length===1 && r.zu.da===500000 && r.zu2.set===0 && !r.zu2.m.length, "zu große Reise: "+JSON.stringify([r.zu, r.zu2]));
+});
 await test("Einstellungen › Daten: Alle Daten herunterladen als eine Datei (Reisen, Fotos, Chats, ohne Schlüssel)", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; lsSet("rp-tlkey", "GEHEIM123"); ACCDL = "";
@@ -15228,14 +15266,19 @@ await test("Einstellungen › Daten: Alle Daten herunterladen als eine Datei (Re
   ok(!(await rp(`[].some.call(document.querySelectorAll("#acctPop .ag-soon"), function(e){ return /Alle Daten/.test(e.textContent); })`)), "Noch grau");
   const dl = page.waitForEvent("download", {timeout:8000});
   await rp(`var db0 = fbDb, qs = function(docs){ return Promise.resolve({size:docs.length, docs:docs.map(function(d){ return {id:d.id, data:function(){ return d; }}; })}); };
-    fbDb = {collection:function(n){ return {doc:function(id){ return {collection:function(sub){ var q = {where:function(){ return q; }, orderBy:function(){ return q; },
-      get:function(){ return sub==="msgs" ? qs([{id:"m1", from:"u_x", t:"Hallo Test", at:1}]) : qs([{id:"p1", by:"u_me", th:"data:x"}]); }}; return q; }}; }}; }};
-    document.querySelector('#acctPop [data-act=dlall]').click(); fbDb = db0; true`);
+    var meta0 = META; META = {}; Object.keys(S.trips).forEach(function(k){ META[k] = {members:["u_me"], viewers:[]}; });
+    var frage = function(n){ return {where:function(f, op, v){ return frage(n+"?"+f+"="+v); }, orderBy:function(){ return frage(n); }, get:function(){ return n.indexOf("abos/")===0 ? Promise.reject(new Error("zu")) : n.indexOf("/msgs") > 0 ? qs([{id:"m1", from:"u_x", t:"Hallo Test", at:1}]) : qs([{id:"p1", by:"u_me", th:"data:x", q:n}]); }}; };
+    fbDb = {collection:function(n){ var c = frage(n); c.doc = function(id){ return {get:function(){ return n==="abos" ? Promise.reject(new Error("zu")) : Promise.resolve({exists:true, data:function(){ return {q:n+"/"+id}; }}); }, collection:function(sub){ return frage(n+"/"+id+"/"+sub); }}; }; return c; }};
+    document.querySelector('#acctPop [data-act=dlall]').click(); fbDb = db0; META = meta0; true`);
   const d = await dl; const path = await d.path(); const fs = await import("fs"); const j = JSON.parse(fs.readFileSync(path, "utf8"));
   ok(/yovamo-alle-daten-/.test(d.suggestedFilename()), "Dateiname: "+d.suggestedFilename());
   ok(j.reisen && j.reisen.trips && Object.keys(j.reisen.trips).length > 0, "Reisen fehlen");
   ok(j.chats.length===1 && j.chats[0].nachrichten[0].t==="Hallo Test" && /Mia Muster/.test(j.chats[0].name), "Chat fehlt: "+JSON.stringify(j.chats));
   ok(Object.keys(j.fotos).length > 0, "Fotos fehlen");
+  const t0 = Object.keys(j.kommentare)[0], w = j.weitere;
+  ok(t0 && j.kommentare[t0].map(x => x.q.split("/")[2]).sort().join()==="comments?by=u_me,pcomments?by=u_me" && /kosten\?cr=u_me/.test(j.ausgaben[t0][0].q), "Eigene Kommentare oder Ausgaben fehlen: "+JSON.stringify([j.kommentare, j.ausgaben]).slice(0, 400));
+  ok(["empfehlungen", "stories", "highlights", "freundesgruppen", "ankuendigungen", "tipps", "fotosMitMir", "chatEinstellungen", "oeffentlich", "blockiert", "folgeIch", "folgenMir", "standortFreunde", "mitteilungsEinstellungen"].every(k => w[k]), "Teile fehlen: "+Object.keys(w));
+  ok(w.oeffentlich[0].q==="pub?by=u_me" && w.blockiert[0].q==="blocks?by=u_me" && j.fehlt.join()==="Abos", "Fremdes in der Datei oder Fehlendes nicht genannt: "+JSON.stringify([w.oeffentlich, w.blockiert, j.fehlt]));
   ok(!JSON.stringify(j).includes("GEHEIM123"), "Schlüssel in der Datei");
   await page.waitForTimeout(300);
   ok(/Heruntergeladen/.test(await rp(`document.querySelector("#acctPop > .ag-pg").textContent`)), "Kein Hinweis nach dem Herunterladen");
@@ -15268,6 +15311,28 @@ await test("Einstellungen › App und Karte › Gerätezugriff: Standort, Kamera
   await click('#acctPop [data-act=acctclose]'); await page.waitForTimeout(900);
   ok(await rp(`accView==="s-app"`), "Zurück führt nicht zu App und Karte: "+await rp(`accView`));
   await rp(`closeSettings(); true`);
+});
+
+await test("Privatsphäre-Modus löscht den letzten Standort auch in beendeten Reisen; Herz behält beim Verschieben den Bezug; Text zu „Privat“ stimmt", async () => {
+  await seed();
+  const r = await rp(`(async function(){
+    var user = acct.user, db = fbDb, m0 = META, lc = locCol, weg = [];
+    acct.user = {uid:"u_me", email:"me@test.de"}; fbDb = fbDb || {};
+    META = {alt:{owner:"u_a", members:["u_a", "u_me"]}, beob:{owner:"u_b", members:["u_b"], viewers:["u_me"]}, solo:{owner:"u_me", members:["u_me"]}};
+    locCol = function(g){ return {doc:function(u){ return {delete:function(){ weg.push(g+"/"+u); return Promise.resolve(); }}; }}; };
+    try { locWipe(); await locWeg("alt", "u_me"); } finally { acct.user = user; fbDb = db; META = m0; locCol = lc; }
+    return weg; })()`);
+  ok(r.indexOf("alt/u_me") > -1 && r.indexOf("beob/u_me") > -1, "Punkt bleibt stehen: "+r);
+  ok(!r.some(x => /^solo/.test(x)), "Reise ohne andere angefasst: "+r);
+  const h = await rp(`(async function(){
+    var user = acct.user, db = fbDb, tr = tripRef, c0 = CMTS, ct = cmTrip, k = KNOWN[S.cur], cc = cmCol, vw = isViewer, neu = null;
+    acct.user = {uid:"u_me"}; fbDb = fbDb || {}; cmTrip = S.cur; KNOWN[S.cur] = 1; isViewer = function(){ return false; }; cmCol = function(){ return "pcomments"; };
+    CMTS = {"lc:x":[{id:"x_u", col:"comments", pid:"lc:x", text:"❤", by:"u_b", cby:"u_a", on:"p1"}]};
+    tripRef = function(){ return {collection:function(){ return {doc:function(){ return {set:function(v){ neu = v; return Promise.resolve(); }, delete:function(){ return Promise.resolve(); }}; }}; }}; };
+    try { cmResync(); await Promise.resolve(); } finally { acct.user = user; fbDb = db; tripRef = tr; CMTS = c0; cmTrip = ct; KNOWN[S.cur] = k; cmCol = cc; isViewer = vw; }
+    return neu; })()`);
+  ok(h && h.cby==="u_a" && h.on==="p1", "Herz ohne Bezug: "+JSON.stringify(h));
+  ok(await rp(`/deine Mitreisenden dieser Reise/.test(accDschHTML()) && !/sieht nur du/.test(accDschHTML())`), "Erklärung zu Privat falsch");
 });
 
 await test("Einstellungen › Privatsphäre: Standort teilen an/aus; Hilfe und Info › Datenschutz erklärt kurz", async () => {
@@ -15939,6 +16004,51 @@ await test("Konto-Seite: von rechts herein, Zurück nach rechts weg, Profil bear
   await page.waitForTimeout(800);
   ok(await rp(`!document.querySelector(".acpg-gh")`), "Kopie bleibt liegen");
   await rp(`PROF = window.__p0; true`);
+});
+await test("Konto löschen: Web-App nutzt den Server (kontoLoeschen); nicht erreichbar → räumt selbst ab", async () => {
+  await seed();
+  let anfragen = [], antwort = {status:200, body:JSON.stringify({result:{ok:true}})};
+  await page.route(/cloudfunctions\.net\/kontoLoeschen/, r => { if(r.request().method()==="OPTIONS") return r.fulfill({status:204, headers:{"access-control-allow-origin":"*", "access-control-allow-headers":"*"}});
+    anfragen.push([r.request().headers().authorization, r.request().postData()]); return r.fulfill({...antwort, headers:{"access-control-allow-origin":"*", "content-type":"application/json"}}); });
+  const lauf = () => rp(`window.__w = 0; window.__d = 0; window.__a0 = window.__a0 || [acctWipe, pushAllesWeg, presWipe, window.firebase.auth]; acctWipe = function(){ __w++; return Promise.resolve(); }; pushAllesWeg = presWipe = function(){ return Promise.resolve(); };
+    var fu = {uid:"u_me", email:"me@test.de", getIdToken:function(f){ return Promise.resolve(f ? "frisch" : "alt"); }, reauthenticateWithCredential:function(){ return Promise.resolve(); }, delete:function(){ __d++; return Promise.resolve(); }};
+    window.firebase.auth = Object.assign(function(){ return {currentUser:fu, signOut:function(){ return Promise.resolve(); }}; }, {EmailAuthProvider:{credential:function(e, p){ return {pw:p}; }}});
+    acct.user = {uid:"u_me", email:"me@test.de"}; acct.msg = ""; acctDelete("geheim"); true`);
+  await lauf(); await page.waitForFunction(() => window.__rp(`/gelöscht/.test(acct.msg)`), null, {timeout:5000});
+  ok(anfragen.length===1 && anfragen[0][0]==="Bearer frisch" && /"bestaetigt":true/.test(anfragen[0][1]), "Aufruf falsch: "+JSON.stringify(anfragen));
+  ok(await rp(`__w===0 && __d===0`), "App räumt zusätzlich selbst ab, obwohl der Server fertig ist");
+  antwort = {status:503, body:JSON.stringify({error:{status:"UNAVAILABLE", message:"x"}})};
+  await lauf(); await page.waitForFunction(() => window.__rp(`__d===1`), null, {timeout:5000});
+  ok(await rp(`__w===1`), "Ersatzweg räumt nicht ab");
+  await rp(`acctWipe = __a0[0]; pushAllesWeg = __a0[1]; presWipe = __a0[2]; window.firebase.auth = __a0[3]; true`);
+  await page.unroute(/cloudfunctions\.net\/kontoLoeschen/);
+});
+await test("Abmelden gibt das Gerät frei: Suchverlauf, Entwürfe, Reiseliste, Fotos weg; Einstellungen und wartende Fotos bleiben; Datenbank-Speicher beim nächsten Start geleert", async () => {
+  await seed();
+  await rp(`window.__m = [window.firebase.auth, pushAusDann, fbDb]; pushAusDann = function(f){ f(); };
+    window.firebase.auth = function(){ return {currentUser:null, signOut:function(){ window.__so = 1; return Promise.resolve(); }}; };
+    var nie = function(){ return new Promise(function(){}); }, q = {}; ["where", "orderBy", "limit", "collection", "doc", "startAfter"].forEach(function(k){ q[k] = function(){ return q; }; }); ["get", "set", "update", "delete"].forEach(function(k){ q[k] = nie; }); q.onSnapshot = function(){ return function(){}; };
+    window.__q = q; fbDb = {collection:q.collection, doc:q.doc, runTransaction:nie, waitForPendingWrites:function(){ return Promise.resolve(); }}; acct.user = {uid:"u_me", email:"me@test.de"};
+    ["rp-sr-hist", "rp-chdr", "rp-meta", "rp-likes", "rp-fg-u_me", "rp-hl-u_me", "rp-chbg-c1"].forEach(function(k){ lsSet(k, "{}"); }); lsSet("rp-theme", "dark"); lsSet("rp-unit", "mi"); true`);
+  await rp(`(function(){ window.__put = 0; idbDo("readwrite", function(st){ return st.put({id:"fx1", data:"x"}); }).then(function(){ window.__put = 1; }); return true; })()`);
+  await page.waitForFunction(() => window.__put===1, null, {timeout:4000});
+  await rp(`accView = "main"; openSettings(); true`); await click("#acctPop [data-act=acout]");
+  await page.waitForFunction(() => window.__rp(`acct.msg==="Abgemeldet."`), null, {timeout:4000});
+  const r = JSON.parse(await rp(`JSON.stringify({weg:Object.keys(localStorage).filter(function(k){ return ACWEG.test(k); }), th:lsGet("rp-theme"), un:lsGet("rp-unit"), raus:lsGet("rp-raus"), so:window.__so})`));
+  ok(!r.weg.length && r.th==="dark" && r.un==="mi" && r.so===1, "Gerät nicht freigegeben: "+JSON.stringify(r));
+  ok(r.raus==="1", "Merker für den Datenbank-Speicher fehlt");
+  const zahl = () => page.evaluate(() => new Promise(res => window.__rp(`idbDo("readonly", function(st){ return st.count(); }).then(function(n){ window.__cnt = n && n.result!==undefined ? n.result : n; }); true`) && setTimeout(() => res(window.__cnt), 300)));
+  ok((await zahl())===0, "Fotos bleiben auf dem Gerät: "+(await zahl()));
+  // nächster Start: erst leeren, dann Speicher einschalten; ohne Merker nichts
+  ok(await rp(`window.__f = []; fbDb.clearPersistence = function(){ __f.push("leer"); return Promise.resolve(); }; fsNachRaus().then(function(){ __f.push("weiter"); }); true`));
+  await page.waitForTimeout(50);
+  ok(await rp(`__f.join()==="leer,weiter" && lsGet("rp-raus")===null`), "Speicher nicht vor dem Einschalten geleert");
+  ok(await rp(`__f = []; fsNachRaus().then(function(){ __f.push("weiter"); }); __f.join()==="weiter"`), "ohne Merker nicht sofort weiter");
+  // wartendes Foto bleibt
+  await rp(`phSaveQ({up:["fx2"], del:[]}); window.__put = 0; idbDo("readwrite", function(st){ return st.put({id:"fx2", data:"x"}); }).then(function(){ acctGeraetLeeren(); window.__put = 1; }); true`);
+  await page.waitForFunction(() => window.__put===1, null, {timeout:4000}); await page.waitForTimeout(100);
+  ok((await zahl())===1, "wartendes Foto gelöscht");
+  await rp(`phSaveQ({up:[], del:[]}); acctGeraetLeeren(); window.firebase.auth = __m[0]; pushAusDann = __m[1]; fbDb = __m[2]; lsSet("rp-theme", ""); lsSet("rp-unit", ""); true`);
 });
 await test("Konto löschen: Bestätigung mit Passwort, Reisen übergeben/löschen/verlassen, Inhalte bleiben als „Gelöschter Nutzer“", async () => {
   await seed();
@@ -17463,8 +17573,10 @@ await test("Globus: weit rausgezoomt ist die Karte eine Kugel, Punkte auf der R�
 /* Ferdinand 10.12.2026 (IMG_3414, „Beides“): In der Weltansicht (Globus) oben links die Kapsel „Welt“ – öffnet das Reise-Menü; Tag und Umschalter erst nach der Wahl, Umschalter nie als Beobachter */
 await test("Weltansicht: Kapsel „Welt“ oben links, Tag und Planen/Unterwegs erst nach der Wahl, Beobachter ohne Umschalter", async () => {
   await seed(); await rp(`setSheet("min"); GLOBE = true; globeSet(); map.jumpTo({center:[-40, 45], zoom:0, pitch:0, bearing:0}); true`);
-  await page.waitForFunction(() => window.__rp(`document.body.classList.contains("mapspace")`), null, {timeout:4000}).catch(() => {}); await page.waitForTimeout(300);
+  // Ausfahrt des Startausschnitts kann unter Last den Sprung überholen → erneut springen; dann auf die Kapsel warten statt fester Zeit
+  await page.waitForFunction(() => window.__rp(`(function(){ if(document.body.classList.contains("mapspace")) return true; map.stop(); map.jumpTo({center:[-40, 45], zoom:0, pitch:0, bearing:0}); return false; })()`), null, {timeout:8000, polling:200}).catch(() => {});
   ok(await rp(`document.body.classList.contains("mapspace")`), "Voraussetzung: Globus (mapspace) nicht aktiv");
+  await page.waitForFunction(() => { const e = document.getElementById("kvTrip"); return e && /^Welt/.test(e.innerText.trim()); }, null, {timeout:4000}).catch(() => {});
   ok(await visible("#kvTrip") && /^Welt/.test((await page.locator("#kvTrip").innerText()).trim()), "Weltansicht: Kapsel „Welt“ fehlt: "+await rp(`$("kvTop").innerHTML.slice(0, 200)`));
   ok(!(await visible("#kvTop .kv-day")) && !(await visible("#kvTop .kv-mode")), "Weltansicht: Tag oder Umschalter schon sichtbar");
   const r = await page.evaluate(() => { const e = document.getElementById("kvTrip").getBoundingClientRect(); return {l:e.left, t:e.top}; });
@@ -19623,6 +19735,9 @@ await test("Abgleich: neue Reise mit privaten Teilen wird angelegt (erst Reise, 
     return wait().then(function(){ if(!a){ a = {st:acct.state, log:log.slice(), pend:!!pend[id]}; acctPush(); } return wait().then(function(){
       var pv = srv["t/"+id+"/priv"], pub = srv["t/"+id];
       var out = {a:a, st:acct.state, log:log, pend:!!pend[id], pubPriv:pub && pub.json.indexOf('"privP"') > -1, pvPriv:!!(pv && JSON.parse(pv.json).privP && JSON.parse(pv.json).privP[pid]), owner:pub && pub.owner};
+      // Server-Stand nach dem 1. Durchgang (31.12.2026): sieht hier vollständig aus, priv/data fehlt aber noch → Vormerkung bleibt; mit priv/data nicht
+      var zeile = function(pv){ PVD[id] = pv; delete pend[id]; acctMerge([{id:id, data:pvCombine(JSON.parse(pub.json), 5, pv, S.trips[id]), deleted:false, updated_at:new Date(5).toISOString()}]); return !!pend[id]; };
+      out.offen = zeile({exists:false, ready:true}); out.fertig = zeile({exists:true, ready:true, data:jclone(S.trips[id]), updatedAt:9}); out.fehler = zeile({exists:false, ready:true, err:true}); delete PVD[id]; delete BASE[id];
       tripRef = oT; privRef = oP; fbDb = oDb; acct.user = oU; shareSync = oSS; acctPushSoon = oSoon; delete S.trips[id]; delete pend[id];
       return JSON.stringify(out); }); });
   })()`);
@@ -19630,6 +19745,7 @@ await test("Abgleich: neue Reise mit privaten Teilen wird angelegt (erst Reise, 
   ok(o.a.st==="ok" && o.a.log.join()==="t/t_abgl" && o.a.pend, "1. Durchgang soll nur die Reise anlegen und priv/data vormerken: "+r);
   ok(o.st==="ok" && o.log.join()==="t/t_abgl,t/t_abgl,t/t_abgl/priv" && !o.pend, "2. Durchgang soll priv/data schreiben: "+r);
   ok(o.pvPriv && !o.pubPriv && o.owner==="u_me", "Privates gehört nur nach priv/data: "+r);
+  ok(o.offen && !o.fertig && !o.fehler, "Geplante Orte bleiben nur auf diesem Gerät (priv/data nicht nachgeholt): "+r);
 });
 
 await test("Altlasten: Datenmüll prüfen (Konto › Daten) zählt Reste gelöschter Reisen und Orte – nur lesend", async () => {
@@ -20972,7 +21088,7 @@ await test("Abrechnung (Entwurf A, 19.12.2026): Ausgabe in USD mit festem Betrag
   // Begleichen: zwei Zahlungen, alle abhaken → ausgeglichen → abschließen
   await click("#kstPop [data-act=kstbg]"); await page.waitForTimeout(600);
   ok(await page.locator("#kstBg .kst-z").count() === 2, "Begleichen zeigt nicht zwei Zahlungen");
-  for(const i of [0, 1]){ if(!(await rp(`!!KSTBG.sel[${i}]`))){ await click(`#kstBg .kst-z[data-i="${i}"]`); await page.waitForTimeout(120); } }
+  for(const i of [0, 1]){ if(!(await rp(`!!KSTBG.sel[kstZk(KSTBG.L[${i}])]`))){ await click(`#kstBg .kst-z[data-i="${i}"]`); await page.waitForTimeout(120); } }
   await shot("abrechnung-begleichen");
   await click("#kstBg [data-act=kstpaid]"); await page.waitForTimeout(400);
   ok(/Alles ausgeglichen/.test(await page.locator("#kstBg").innerText()), "Nach dem Abhaken nicht ausgeglichen");
@@ -20986,6 +21102,34 @@ await test("Abrechnung (Entwurf A, 19.12.2026): Ausgabe in USD mit festem Betrag
   // Beobachter: kein Zugang
   ok(await rp(`(function(){ META.t_test.viewers = ["u_me"]; var r = kstOkTrip("t_test"); META.t_test.viewers = ["u_clara"]; return r; })()`) === false, "Beobachter kommt in die Abrechnung");
 });
+await test("Lange Wörter brechen um: Tagesplan, Ortskarte und Reiseseite laufen nicht aus der Karte (31.12.)", async () => {
+  await seed();
+  const w = "Donaudampfschifffahrtsgesellschaftskapitänsmützenabzeichen";
+  await rp(`(function(){ var id = ord(cur).filter(function(x){ return P(x); })[0]; P(id).n = "${w}"; P(id).note = "${w} ${w}"; tab = "day"; window.__lw = id; dirty(); renderAll(); setSheet("full"); openJPop(id, cur); })()`); await page.waitForTimeout(600);
+  const m = () => page.evaluate(w => [...document.querySelectorAll("#body *,#jPop *,#profView *")].filter(e => e.offsetParent && [...e.childNodes].some(n => n.nodeType===3 && n.data.includes(w.slice(0, 20)))).filter(e => { const s = getComputedStyle(e); if(s.textOverflow==="ellipsis" || s.webkitLineClamp!=="none") return false; const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect().right > innerWidth - 8; }).map(e => e.className+" "+e.textContent.slice(0, 20)), w);
+  let r = await m(); ok(!r.length, "Text läuft hinaus: "+JSON.stringify(r));
+  await rp(`closeJPop(); openProfile(); rspOpen(S.cur)`); await page.waitForTimeout(700); r = await m(); ok(!r.length, "Reiseseite: "+JSON.stringify(r));
+  await rp(`closeProfile()`);
+});
+
+await test("Abrechnung mit vielen Ausgaben: nichts abgeschnitten, Knopf unten deckt; ohne Netz schließt Speichern, Begleichen wählt nichts Neues vor; Kurse beim Währungswechsel (31.12.)", async () => {
+  await seed();
+  await rp(`(function(){ KSTMEM = {}; kstOpen(S.cur); KST.cfg.g = {g_a:{n:"Anna"}, g_b:{n:"Ben"}, g_c:{n:"Cem"}}; KST.L._cfg = KST.cfg; for(var i = 0; i < 12; i++) KST.L["k"+i] = {art:"a", t:"Ausgabe "+i, b:1000 + i*137, w:"EUR", p:i%2 ? "g_a" : kstMe(), s:{g_a:300, g_b:300, g_c:400 + i*137}, m:"b", d:Date.now(), cr:kstMe(), at:i}; kstRenderAll(); })()`);
+  await page.waitForFunction(() => { const c = document.querySelector("#kstPop .kst-card"), b = c.getBoundingClientRect().bottom, g = window.__kb===b; window.__kb = b; return g && !c.getAnimations().some(a => a.playState==="running"); }, null, {polling:250, timeout:8000});
+  const r = await page.evaluate(() => { const c = document.querySelector("#kstPop .kst-card"), k = c.getBoundingClientRect(), f = c.querySelector(".kst-foot"); c.scrollTop = 60;
+    const x = document.elementFromPoint(k.left + k.width/2, k.bottom - 6);
+    return {eng:[...c.querySelectorAll(".kst-isl")].filter(e => e.scrollHeight > e.clientHeight + 1).length, rollt:c.scrollHeight > c.clientHeight + 200, unten:!!x && (x===f || f.contains(x))}; });
+  ok(r.eng===0 && r.rollt, "Inseln gequetscht: "+JSON.stringify(r)); ok(r.unten, "Zeilen laufen unter dem Knopf durch: "+JSON.stringify(r));
+  const z = await rp(`(function(){ kstBgOpen(); var n = KSTBG.L.length; KSTBG.sel = {}; KSTBG.sel[kstZk(KSTBG.L[0])] = true; kstPaid(); kstPaid(); var o = {vor:n, nach:kstSettle(kstBal().B).length, sel:Object.keys(KSTBG.sel).length, z:kstEntries().filter(function(e){ return e.art==="z"; }).length}; kstBgClose(); return o; })()`);
+  ok(z.vor > 1 && z.z===1 && z.nach===z.vor-1 && z.sel===0, "Zweiter Tipp hakt die nächste Zahlung ab: "+JSON.stringify(z));
+  const o = await rp(`(function(){ var alt = kstCol, w = [], nie = function(){ return new Promise(function(){}); }; kstCol = function(){ return {doc:function(id){ return {set:function(d, m){ w.push([id, d, !!m]); return nie(); }, delete:nie}; }}; };
+    Object.defineProperty(navigator, "onLine", {get:function(){ return false; }, configurable:true}); kstEdOpen(""); KSTED.b = 500; $("kstT").value = "Kaffee"; kstEdSave();
+    return new Promise(function(r){ setTimeout(r, 400); }).then(function(){ delete navigator.onLine; var zu = !KSTED; kstCfgPatch({pp:{x_me:"anna"}}); kstCol = alt; return {zu:zu, t:w[0] && w[0][1].t, cfg:w[1] && w[1][1], merge:w[1] && w[1][2]}; }); })()`);
+  ok(o.zu && o.t==="Kaffee", "Ohne Netz bleibt „Speichert …“ stehen: "+JSON.stringify(o)); ok(o.merge && o.cfg.pp && !o.cfg.g, "Einstellungen anderer werden überschrieben: "+JSON.stringify(o));
+  const k = await rp(`(function(){ KSTMEM = {}; KST.L = {}; KST.cfg = {kw:"EUR", ku:{USD:0.8, CHF:1.6}}; kstSetOpen(); var s = $("kstKW"); s.value = "USD"; s.dispatchEvent(new Event("change", {bubbles:true})); var c = KST.cfg; kstSetClose(); kstClose(); return [c.kw, c.ku]; })()`);
+  ok(k[0]==="USD" && k[1].EUR===1.25 && k[1].CHF===2 && !k[1].USD, "Kurse nach Währungswechsel: "+JSON.stringify(k));
+});
+
 await test("Abrechnung: Plus auf der Karte › „Ausgabe hinzufügen“ öffnet die neue Ausgabe über der Abrechnung; Beobachter ohne Eintrag (20.12.2026)", async () => {
   await seed(); await rp(`(function(){ KSTMEM = {}; META.t_test = {owner:"u_me", members:["u_me","u_anna"], viewers:[], admins:[]}; setSheet("min"); return true; })()`);
   await page.waitForTimeout(400);
@@ -21221,6 +21365,65 @@ await test("Horcher 31.12.: Kommentare, Freunde und offener Chat melden sich nac
   ok(JSON.stringify(r)===JSON.stringify({nachFehler:[1, 1, 1, 15000, 1], wieder:[2, 2, 0], beendet:2}), "Neu anmelden falsch: "+JSON.stringify(r));
   const q = await page.evaluate(() => fetch("index.html").then(x => x.text()));
   ok(["cm:", "pcm:", "priv:", "profil", "folg-an", "folg-von", "msgs:"].every(k => q.includes('fbHorch("'+k)), "Horcher ohne Wiederanmeldung");
+});
+await test("Tempo 31.12.: Karte verschieben rechnet die Seite nicht je Bild neu (erst messen, dann zeichnen; Leisten-Prüfung ruht; Zeitzonen-Formatierer nur einmal)", async () => {
+  await seed(); await rp(`tab = "day"; setSheet("mid"); renderAll(); true`); await page.waitForTimeout(600);
+  const r = await rp(`(function(){ var log = [], ns = nbSync, nb = 0, IF = Intl.DateTimeFormat, fz = 0, d = Object.getOwnPropertyDescriptor(Element.prototype, "innerHTML"), C = map.getCenter();
+    Object.defineProperty(mapEl, "clientWidth", {configurable:true, get:function(){ log.push("m"); return Object.getOwnPropertyDescriptor(Element.prototype, "clientWidth").get.call(this); }});
+    Object.defineProperty(ov, "innerHTML", {configurable:true, get:function(){ return d.get.call(this); }, set:function(v){ log.push("s"); d.set.call(this, v); }});
+    nbSync = function(){ nb++; return ns(); }; tzNow("Asia/Tokyo"); Intl.DateTimeFormat = function(a, b){ fz++; return new IF(a, b); };
+    var z = 0; for(var i = 0; i < 5; i++){ tzNow("Asia/Tokyo"); tzSecs(Date.now(), "America/New_York"); }
+    drawOverlay(); var folge = log.join("");
+    return Promise.resolve().then(function(){ nb = 0; map.jumpTo({center:[C.lng + .002, C.lat]}); drawOverlay(); return new Promise(function(res){ setTimeout(res, 0); }); }).then(function(){
+      delete mapEl.clientWidth; delete ov.innerHTML; nbSync = ns; Intl.DateTimeFormat = IF; return {folge:folge, nb:nb, fz:fz}; }); })()`);
+  ok(/^m+s$/.test(r.folge), "Kartenfläche wird nach dem Zeichnen gemessen: "+r.folge); ok(r.nb===0, "Leisten-Prüfung läuft beim Verschieben mit: "+r.nb); ok(r.fz <= 1, "Zeitzonen-Formatierer mehrfach gebaut: "+r.fz);
+});
+await test("Gerätespeicher voll (31.12.): Zwischengespeichertes (ÖPNV-Routen, Öffnungszeiten) weicht dem Plan, erst danach die Meldung", async () => {
+  await seed();
+  const r = await rp(`(function(){ var voll = function(){ var i = 0; try { for(;; i++) localStorage.setItem("fuell"+i, "x".repeat(262144)); } catch(e){} try { for(;; i++) localStorage.setItem("fuell"+i, "x".repeat(500)); } catch(e){} };
+    localStorage.setItem("rp-ext", "y".repeat(60000)); voll(); var id = Object.keys(T().places)[0], da = function(w){ return (localStorage.getItem(KEY)||"").indexOf(w) > -1; };
+    T().notes = T().notes || {}; T().notes[id] = "WICHTIG1 ".repeat(3000); save(); var a = [da("WICHTIG1"), localStorage.getItem("rp-ext")===null, saveWarned];
+    voll(); T().notes[id] = "WICHTIG2 ".repeat(60000); save(); var b = [da("WICHTIG2"), saveWarned];
+    Object.keys(localStorage).forEach(function(k){ if(/^fuell/.test(k)) localStorage.removeItem(k); }); return {a:a, b:b}; })()`);
+  ok(JSON.stringify(r)===JSON.stringify({a:[true, true, false], b:[false, true]}), "Speicher voll falsch: "+JSON.stringify(r));
+});
+await test("Gestaltung 31.12.: Einladen-Umschalter gestaltet, Abrechnung nicht abgeschnitten, Demo ohne Leiste, Alle Tage unter dem Griff, nichts über 600, Felder mit Namen", async () => {
+  await seed();
+  // Einladen: Umschalter ist eine graue Kapsel, gewählt hell – keine ungestalteten Systemknöpfe
+  await rp(`META[S.cur] = {owner:"u_me", members:["u_me","u_anna"], admins:[], invites:[], viewInvites:[]}; invpOpen("member"); true`); await page.waitForTimeout(500);
+  const seg = await page.evaluate(() => { const g = document.querySelector("#invPop .pl-stseg"), b = [...g.querySelectorAll(".pl-stb")], c = e => getComputedStyle(e); return {r:parseFloat(c(g).borderRadius), bg:c(g).backgroundColor, an:c(b[0]).backgroundColor, aus:c(b[1]).backgroundColor, rand:c(b[1]).borderTopWidth, h:Math.round(g.getBoundingClientRect().height), gleich:Math.abs(b[0].getBoundingClientRect().width - b[1].getBoundingClientRect().width) < 2}; });
+  ok(seg.r >= 16 && seg.h===36 && seg.rand==="0px" && seg.gleich && seg.an!==seg.aus && /rgba?\(0, 0, 0, 0\)|transparent/.test(seg.aus) && !/rgba?\(0, 0, 0, 0\)/.test(seg.bg), "Einladen-Umschalter ungestaltet: "+JSON.stringify(seg));
+  await rp(`invpClose(); true`); await page.waitForTimeout(300);
+  // Abrechnung: keine Insel wird zusammengedrückt (zweite Zeilen sichtbar)
+  await rp(`kstOpen(S.cur); true`); await page.waitForTimeout(1200);
+  const kst = await page.evaluate(() => [...document.querySelectorAll("#kstPop .kst-card > .kst-isl")].filter(e => e.scrollHeight > e.clientHeight + 1).length);
+  ok(kst===0, "Abrechnung: "+kst+" Inseln abgeschnitten");
+  await rp(`closeCatPop && closeCatPop(); var k = $("kstPop"); if(k) k.hidden = true; true`);
+  // Alle Tage: Kopf liegt unter dem Griff, × verdeckt nichts
+  await rp(`allD = S.cur; tab = "day"; renderAll(); true`); await page.waitForTimeout(500);
+  const at = await page.evaluate(() => { const h = document.querySelector("#body > .dh.dhx"), g = document.getElementById("grab"), x = document.querySelector("#k2h .k2x"); if(!h || !g) return null; const a = h.getBoundingClientRect(), b = g.getBoundingClientRect(), c = x && x.getBoundingClientRect(), t = h.querySelector("h2").getBoundingClientRect(); return {unterGriff:a.top >= b.bottom - 1, frei:!c || !c.width || t.right <= c.left}; });
+  ok(at && at.unterGriff && at.frei, "Alle Tage: Kopf auf Griffhöhe oder unter dem ×: "+JSON.stringify(at));
+  await rp(`allD = null; renderAll(); true`);
+  // App-Demo: Leiste unten ist weg, solange die Demo offen ist; beim Zeigen in der App wieder da
+  await rp(`openDemo("trav"); true`); await page.waitForTimeout(400);
+  const dm = await page.evaluate(() => { const v = () => [...document.querySelectorAll(".tabbar,.bnav")].filter(e => e.getBoundingClientRect().width > 0 && getComputedStyle(e).visibility!=="hidden").length; const a = v(); document.getElementById("demo").hidden = true; const b = v(); return [a, b]; });
+  ok(dm[0]===0 && dm[1] > 0, "Demo: Leiste unten falsch: "+dm);
+  await rp(`closeDemo(); true`);
+  // Regel „nichts über 600“ (außer Story-Schriftstile und Karten-Overlay) und Felder mit Namen, Meldungen für Screenreader
+  const css = await page.evaluate(() => fetch("index.html").then(x => x.text()));
+  const stil = (css.match(/<style[^>]*>([\s\S]*?)<\/style>/g) || []).join("\n");
+  const fett = (stil.match(/[^{}]*\{[^{}]*(?:font-weight:\s*[789]00|font:\s*(?:italic\s+)?[789]00\s)[^{}]*\}/g) || []).map(x => x.split("{")[0].trim()).filter(x => !/\.sf-|sfs\d|@font-face/.test(x));
+  ok(!fett.length, "Schrift über 600: "+fett.slice(0, 5).join(" | "));
+  const a11y = await page.evaluate(() => { const to = document.getElementById("toast"); return {toast:to.getAttribute("aria-live"), datei:["impFileG", "ziFile"].map(i => document.getElementById(i).tabIndex)}; });
+  ok(a11y.toast==="polite" && a11y.datei.every(x => x===-1), "Toast ohne aria-live oder Dateifeld in der Tab-Reihenfolge: "+JSON.stringify(a11y));
+  for(const [id, n] of [["chIn", "Nachricht"], ["nText", "Notiz zum Ort"], ["grpNewIn", "Neue Gruppe"], ["gsIn", "Suche"]]) ok(css.includes('id=\\"'+id+'\\" aria-label=\\"'+n+'\\"'), "Feld #"+id+" ohne Namen");
+  ok(!/Weg konnte nicht berechnet werden"\+\(e/.test(css), "Navigation zeigt wieder die technische Fehlermeldung");
+});
+await test("Fehler nicht verschlucken (31.12.): Einladung ablehnen meldet, wenn es nicht geklappt hat", async () => {
+  await seed();
+  await rp(`(function(){ var tr = tripRef, fb = window.firebase; window.firebase = {firestore:{FieldValue:{arrayRemove:function(x){ return x; }}}}; tripRef = function(){ return {update:function(){ return Promise.reject({code:"permission-denied"}); }}; };
+    INVITES = [{id:"t_x"}]; invDecline("t_x"); tripRef = tr; window.firebase = fb; return true; })()`);
+  await page.waitForFunction(() => /Ablehnen fehlgeschlagen/.test(document.body.innerText), null, {timeout:3000});
 });
 srv.close();
 if(SHARD){ console.log("@@"+JSON.stringify(results)); process.exit(0); }

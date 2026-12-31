@@ -77,7 +77,7 @@ function ncPick(u){ if(!NC || !u) return; if(NC.sel[u]) delete NC.sel[u]; else {
 /* Seite 3: Neue Gruppe (Name + Mitglieder) */
 function ncWeiter(){ if(!NC) return; var us = Object.keys(NC.sel); if(us.length < 2) return; var el = buPop("ncPop3", ncCloseAll); el.classList.add("nc-over");
   el.innerHTML = "<div class=\"pop-card nc-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Neue Gruppe\"><div class=\"pop-head nc-h2\"><button type=\"button\" class=\"x nc-l\" data-nc=\"back3\" aria-label=\"Zurück\">"+NCBK+"</button><h4>Neue Gruppe</h4><button type=\"button\" class=\"nc-go\" data-nc=\"mk\">Erstellen</button></div>"+
-    "<div class=\"nc-isl nc-name\"><input type=\"text\" id=\"grpN\" maxlength=\"60\" placeholder=\"Gruppenname (optional)\" value=\""+esc(NC.n)+"\" autocomplete=\"off\" enterkeyhint=\"done\"></div>"+
+    "<div class=\"nc-isl nc-name\"><input type=\"text\" id=\"grpN\" aria-label=\"Gruppenname\" maxlength=\"60\" placeholder=\"Gruppenname (optional)\" value=\""+esc(NC.n)+"\" autocomplete=\"off\" enterkeyhint=\"done\"></div>"+
     ncLbl("Mitglieder: "+us.length)+"<div class=\"nc-grid\">"+us.map(function(u){ return "<span class=\"nc-gm\">"+chAv(u, "nc-gav")+"<em>"+esc(chName(u))+"</em></span>"; }).join("")+"</div></div>";
   ncPush(el, $("ncPop2")); }
 function ncMake(){ var i = $("grpN"); if(i) NC.n = i.value; var us = Object.keys(NC.sel); if(us.length < 2) return;

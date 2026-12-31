@@ -155,7 +155,7 @@ function searchHTML(){
   h += "<button type=\"button\" class=\"back\" data-act=\"accview\" data-v=\"friends\">‹ Freunde</button><h3 class=\"ag-title\">Leute suchen</h3>";
   if(!PROF){
     h += "<div class=\"ag-lbl\">Schritt 1: Dein eigener Name</div><p class=\"note\">Bevor du suchen kannst, brauchst du selbst einen Benutzernamen. Unter ihm finden und sehen dich andere – trag hier also <b>deinen</b> Namen ein, nicht den der gesuchten Person.</p>";
-    h += "<form class=\"gnew\" id=\"unForm\"><input type=\"text\" id=\"unIn\" maxlength=\"20\" placeholder=\"z. B. ferdinand\" autocomplete=\"off\" autocapitalize=\"off\" autocorrect=\"off\" spellcheck=\"false\"><button type=\"submit\" class=\"btn s\">Festlegen</button></form>";
+    h += "<form class=\"gnew\" id=\"unForm\"><input type=\"text\" id=\"unIn\" aria-label=\"Benutzername\" maxlength=\"20\" placeholder=\"z. B. ferdinand\" autocomplete=\"off\" autocapitalize=\"off\" autocorrect=\"off\" spellcheck=\"false\"><button type=\"submit\" class=\"btn s\">Festlegen</button></form>";
     h += "<p class=\"note\" id=\"unMsg\">"+esc(unameMsg || "3–20 Zeichen: Buchstaben, Zahlen, Punkt, Minus oder Unterstrich.")+"</p>";
     return h+"</div>";
   }
@@ -378,7 +378,7 @@ function invAccept(id){
   if(!(iv && iv.viewer)) akJoinMark(id); // Beitritt als Aktivität festhalten, sobald die Reise da ist
   tripRef(id).update(u).then(function(){ toast("Einladung angenommen", false); if(iv && iv.viewer) setTimeout(function(){ obsAsk(id); }, 1500); if(!(iv && iv.ziel)){ S.cur = id; lsSet(KEY, JSON.stringify(S)); } acctPull(); closeSettings(); if(iv && iv.ziel) setTimeout(function(){ openZiele(S.trips[id] ? id : ""); }, 600); }, function(e){ toast("Annehmen fehlgeschlagen: "+(e && e.message), false); });
 }
-function invDecline(id){ var FV = window.firebase.firestore.FieldValue, iv = INVITES.filter(function(x){ return x.id===id; })[0], u = {invites:FV.arrayRemove(myMail())}; if(iv && iv.viewer) u.viewInvites = FV.arrayRemove(myMail()); tripRef(id).update(u).then(function(){ toast("Einladung abgelehnt", false); }, function(){}); }
+function invDecline(id){ var FV = window.firebase.firestore.FieldValue, iv = INVITES.filter(function(x){ return x.id===id; })[0], u = {invites:FV.arrayRemove(myMail())}; if(iv && iv.viewer) u.viewInvites = FV.arrayRemove(myMail()); tripRef(id).update(u).then(function(){ toast("Einladung abgelehnt", false); }, function(){ toast("Ablehnen fehlgeschlagen", false); }); }
 var invRole = "member";
 function invLocal(mail){ var m = META[S.cur]; if(!m) return; if(m.invites.indexOf(mail)<0) m.invites.push(mail); m.viewInvites = (m.viewInvites||[]).filter(function(x){ return x!==mail; }); if(invRole==="viewer") m.viewInvites.push(mail); }
 function invUpd(mail){ var FV = window.firebase.firestore.FieldValue, u = {invites:FV.arrayUnion(mail)}; u.viewInvites = invRole==="viewer" ? FV.arrayUnion(mail) : FV.arrayRemove(mail); return u; }
@@ -593,7 +593,7 @@ function shareBlock(){
   var invM = (m.invites||[]).filter(function(em){ return vi.indexOf(em) < 0; }), invV = (m.invites||[]).filter(function(em){ return vi.indexOf(em) > -1; });
   if(viewer) h += "<p class=\"note rolenote\">Du bist <b>Beobachter</b>: Du siehst Plan, Tagebuch und Fotos und kannst kommentieren, aber nichts ändern.</p>";
   var invUi = function(role, label){ return (FR.friends.length ? "<div class=\"ag-grp ls-list frs-wrap\">"+frsPopBtn(label, "invtrippop", " data-role=\""+role+"\"")+"</div>" : "")+
-    "<form class=\"gnew inv-"+role+"\" id=\""+(role==="viewer" ? "invFormV" : "invForm")+"\"><input type=\"email\" id=\""+(role==="viewer" ? "invMailV" : "invMail")+"\" inputmode=\"email\" placeholder=\""+(FR.friends.length ? "oder E-Mail der Person" : "E-Mail der Person")+"\" autocomplete=\"off\"><button type=\"submit\" class=\"btn s\">Einladen</button></form>"; };
+    "<form class=\"gnew inv-"+role+"\" id=\""+(role==="viewer" ? "invFormV" : "invForm")+"\"><input type=\"email\" aria-label=\"E-Mail-Adresse\" id=\""+(role==="viewer" ? "invMailV" : "invMail")+"\" inputmode=\"email\" placeholder=\""+(FR.friends.length ? "oder E-Mail der Person" : "E-Mail der Person")+"\" autocomplete=\"off\"><button type=\"submit\" class=\"btn s\">Einladen</button></form>"; };
   // Mitreisende
   h += "<div class=\"sh-sec sh-mates\"><h4>Mitreisende</h4><ul class=\"mlist\">"+mates.map(row).join("")+invM.map(function(em){ return invRow(em, false); }).join("")+"</ul>";
   if(man) h += invUi("member", "Mitreisende einladen")+"<p class=\"note\">Mitreisende planen mit: Stopps, Gemerkt, Tagebuch, Fotos und Kommentare. Admins verwalten zusätzlich Personen, Name und Status.</p>";
@@ -621,6 +621,7 @@ function memberRemove(id, u){
   askConfirm(atn(nm)+" entfernen?", "Die Person verliert den Zugang zur Reise. Ihre Fotos und Kommentare bleiben in der Reise.", "Entfernen", function(){
     var FV = window.firebase.firestore.FieldValue, up = {members:FV.arrayRemove(u), viewers:FV.arrayRemove(u)}; up["memberEmails."+u] = FV.delete();
     if((m.admins||[]).indexOf(u) > -1) up.admins = FV.arrayRemove(u);
+    if(m.owner===(acct.user && acct.user.uid)) locWeg(id, u); // letzter Standort der Person geht mit
     tripRef(id).update(up).then(function(){ var x = function(a){ return (a||[]).filter(function(v){ return v!==u; }); };
       m.members = x(m.members); m.viewers = x(m.viewers); m.admins = x(m.admins); toast(atn(nm)+" entfernt", false); shRefresh(); }, shErr("Entfernen"));
   });

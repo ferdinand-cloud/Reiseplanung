@@ -51,11 +51,13 @@ test("Beobachter-Anfrage an Besitzer laut Reise", () => {
   assert.equal(beobAnfrage({ from: "a", trip: "t1" }, "t1_a", { owner: "a" }), null);
 });
 test("Ankündigung und Tipp", () => {
-  assert.equal(ankuendigung({ by: "b", byn: "Hannah", z: "Lissabon", at: T }, "a", T).title, "Hannah fährt nach Lissabon");
+  assert.equal(ankuendigung({ by: "b", byn: "Gefälscht", z: "Lissabon", at: T }, "a", T).titel("Hannah"), "Hannah fährt nach Lissabon", "Name kommt aus dem Profil");
   assert.equal(ankuendigung({ by: "b", z: "L", at: T, nt: false }, "a", T), null);
   assert.equal(ankuendigung({ by: "b", z: "L", at: T, until: "2020-01-01" }, "a", T), null);
   assert.equal(ankuendigung({ by: "a", z: "L", at: T }, "a", T), null);
-  assert.deepEqual(tipp({ from: "b", fromN: "Hannah", kind: "p", n: "Café X", at: T }, "a", T), { an: "a", von: "b", title: "Hannah hat dir einen Tipp geschickt", body: "Café X", zu: null });
+  const tp = tipp({ from: "b", fromN: "Gefälscht", kind: "p", n: "Café X", at: T }, "a", T);
+  assert.equal(tp.titel("Hannah"), "Hannah hat dir einen Tipp geschickt"); assert.equal(tp.titel(""), "Jemand hat dir einen Tipp geschickt");
+  delete tp.titel; assert.deepEqual(tp, { an: "a", von: "b", body: "Café X", zu: null });
   assert.deepEqual(tipp({ from: "b", fromN: "H", kind: "p", n: "Café X", pid: "an1", at: T }, "a", T).zu, ["tipp", "an1"]);
 });
 test("Nachricht: Declarative Web Push, Ziel Reise oder Mitteilungen", () => {
