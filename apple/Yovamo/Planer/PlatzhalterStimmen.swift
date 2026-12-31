@@ -14,6 +14,7 @@ final class PlatzhalterStimmen {
         let k = chat + "/" + m
         guard k != schluessel else { return }
         stoppen()
+        guard FirebaseStart.an, Kennung.gueltig(chat), Kennung.gueltig(m) else { return }
         schluessel = k
         horcher = Firestore.firestore().collection("chats").document(chat).collection("msgs").document(m)
             .addSnapshotListener { [weak self] d, _ in

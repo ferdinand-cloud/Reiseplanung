@@ -55,7 +55,7 @@ public enum Abrechnung {
     public static func eingabeText(_ art: Art, _ v: Double) -> String {
         switch art {
         case .betraege, .gleich:
-            return zahl(Int(v.rounded()), "EUR").replacingOccurrences(of: ".", with: "")
+            return zahl(Int(sicher: v.rounded()), "EUR").replacingOccurrences(of: ".", with: "")
         case .prozent:
             return kurz(v / 100)
         case .anteile:
@@ -98,7 +98,7 @@ public enum Abrechnung {
             else { return nil }
             summe += vz * x
         }
-        return Int((summe * 100).rounded(.toNearestOrAwayFromZero))
+        return Int(sicher: (summe * 100).rounded(.toNearestOrAwayFromZero))
     }
 
     /// Zahl mit Komma oder Punkt („0,92“) – wie `kstNum`
@@ -138,7 +138,7 @@ public enum Abrechnung {
     private static func gleichVerteilen(_ rest: Int, _ ps: [String], _ s: inout [String: Int]) {
         guard !ps.isEmpty else { return }
         let n = ps.count
-        let basis = Int((Double(rest) / Double(n)).rounded(.down))
+        let basis = Int(sicher: (Double(rest) / Double(n)).rounded(.down))
         let r = rest - basis * n
         for (i, p) in ps.enumerated() { s[p, default: 0] += basis + (i < r ? 1 : 0) }
     }
@@ -159,7 +159,7 @@ public enum Abrechnung {
             for p in ps { let x = v[p].flatMap { $0 >= 0 ? $0 : nil } ?? 1; w[p] = x; tot += x }
             guard tot > 0 else { return Ergebnis(anteile: s, offen: b) }
             var used = 0
-            for p in ps { let c = Int((Double(b) * w[p]! / tot).rounded(.down)); s[p] = c; used += c }
+            for p in ps { let c = Int(sicher: (Double(b) * w[p]! / tot).rounded(.down)); s[p] = c; used += c }
             var r = b - used
             let wp = ps.filter { w[$0]! > 0 }
             var i = 0
@@ -171,8 +171,8 @@ public enum Abrechnung {
             for p in ps { if let x = v[p], x.isFinite { fx.append(p) } else { fr.append(p) } }
             var summe = 0
             for p in fx {
-                let c = art == .prozent ? Int((Double(b) * v[p]! / 10000).rounded(.toNearestOrAwayFromZero))
-                                        : Int(v[p]!.rounded(.toNearestOrAwayFromZero))
+                let c = art == .prozent ? Int(sicher: (Double(b) * v[p]! / 10000).rounded(.toNearestOrAwayFromZero))
+                                        : Int(sicher: v[p]!.rounded(.toNearestOrAwayFromZero))
                 s[p] = c; summe += c
             }
             var rest = b - summe
@@ -347,13 +347,13 @@ public enum Abrechnung {
             let r = konfig.kurs(e.waehrung)
             guard r > 0 else { continue }
             if e.zahlung {
-                let c = Int((Double(e.betrag) * r).rounded(.toNearestOrAwayFromZero))
+                let c = Int(sicher: (Double(e.betrag) * r).rounded(.toNearestOrAwayFromZero))
                 add(e.zahler, c); add(e.an, -c)
                 continue
             }
             var summe = 0
             for p in e.anteile.keys.sorted() {
-                let c = Int((Double(e.anteile[p]!) * r).rounded(.toNearestOrAwayFromZero))
+                let c = Int(sicher: (Double(e.anteile[p]!) * r).rounded(.toNearestOrAwayFromZero))
                 add(p, -c); summe += c
                 if p == ich { meins += c }
             }
@@ -418,7 +418,7 @@ public enum Abrechnung {
             return utc.date(from: DateComponents(year: p[0], month: p[1], day: p[2]))
         }
         guard let a = f(start), let b = f(key) else { return 0 }
-        return Int((b.timeIntervalSince(a) / 86400).rounded()) + 1
+        return Int(sicher: (b.timeIntervalSince(a) / 86400).rounded()) + 1
     }
 
     /// jetzt in ms als Ganzzahl (Firestore-Regeln: `d`/`at` sind int)

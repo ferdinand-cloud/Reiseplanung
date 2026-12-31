@@ -1572,7 +1572,7 @@ extension KarteSeite {
             for g in z.roh["orte"]?.liste ?? [] {
                 if let bb = g["bb"]?.liste?.compactMap(\.zahl), bb.count == 4 {
                     p += [CLLocationCoordinate2D(latitude: bb[1], longitude: bb[0]), CLLocationCoordinate2D(latitude: bb[3], longitude: bb[2])]
-                } else if let la = g["la"]?.zahl, let lo = g["lo"]?.zahl {
+                } else if let la = g["la"]?.alsBreite, let lo = g["lo"]?.alsLaenge {
                     let d = (g["r"]?.zahl ?? 30_000) / 111_000
                     p += [CLLocationCoordinate2D(latitude: la - d, longitude: lo - d), CLLocationCoordinate2D(latitude: la + d, longitude: lo + d)]
                 }

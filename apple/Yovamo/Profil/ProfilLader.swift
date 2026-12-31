@@ -1,6 +1,7 @@
 import SwiftUI
 import Observation
 import FirebaseFirestore
+import YovamoKern
 
 // Zuständig: Thread „Fotos und Profil in der iPhone-App bauen“. Gemeinsam benutzt (auch Chat):
 // ProfilLader.shared.profil(uid) / .name(uid), ProfilBild(uid:groesse:), ProfilName(uid:).
@@ -76,7 +77,7 @@ final class ProfilLader {
     }
 
     func beobachten(_ uid: String) {
-        guard !uid.isEmpty, uid != "_", FirebaseStart.an else { return }
+        guard Kennung.gueltig(uid), uid != "_", FirebaseStart.an else { return }
         zaehler += 1
         zuletzt[uid] = zaehler
         guard horcher[uid] == nil, Date() >= gesperrtBis[uid] ?? .distantPast else { return }

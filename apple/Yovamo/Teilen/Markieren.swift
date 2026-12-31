@@ -95,7 +95,8 @@ final class MarkierenModell {
         let key = Self.k(reise, foto)
         guard neu || aufFoto[key] == nil else { return }
         aufFoto[key] = aufFoto[key] ?? []
-        guard FirebaseStart.an, let d = try? await Firestore.firestore().collection("trips").document(reise).collection("photos").document(foto).getDocument() else { return }
+        guard FirebaseStart.an, Kennung.gueltig(reise), Kennung.gueltig(foto),
+              let d = try? await Firestore.firestore().collection("trips").document(reise).collection("photos").document(foto).getDocument() else { return }
         let v = d.data() ?? [:]
         aufFoto[key] = v["tg"] as? [String] ?? []
         if v["priv"] as? Bool == true { privat.insert(key) } else { privat.remove(key) }
@@ -164,7 +165,7 @@ final class MarkierenModell {
 
     /// Mich entfernen (Foto oder Story): nur mich aus tg, Verzeichnis-Eintrag weg
     func michEntfernen(istStory: Bool, reise: String, foto: String) async {
-        guard !Beispielschutz.an else { return }
+        guard !Beispielschutz.an, Kennung.gueltig(reise), Kennung.gueltig(foto) else { return }
         let me = ich
         let db = Firestore.firestore()
         let ref = istStory ? db.collection("stories").document(reise).collection("items").document(foto)

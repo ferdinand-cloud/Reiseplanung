@@ -63,7 +63,7 @@ struct PlatzhalterBlatt: View {
     private var alternativenListe: [Ort] {
         let alt = reise.alternativen(platzhalter.id)
         guard let a = abstimmung, a.laeuft else { return alt }
-        let nachId = Dictionary(uniqueKeysWithValues: alt.map { ($0.id, $0) })
+        let nachId = Dictionary(alt.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         return a.sortiert(alt.map(\.id)).compactMap { nachId[$0] }
     }
 

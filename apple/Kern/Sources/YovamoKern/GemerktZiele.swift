@@ -129,7 +129,7 @@ public enum GemerktZiele {
                 break
             }
         }
-        return n > Int(p.roh["vb"]?.zahl ?? 0)
+        return n > Int(sicher: p.roh["vb"]?.zahl ?? 0)
     }
 
     /// Gemerkte Orte aus passenden Zielen, die die Reise noch nicht hat (`zOfferItems`)

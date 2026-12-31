@@ -14,6 +14,10 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 3. **Reisen des alten Kontos konnten nach dem Abmelden wieder ins Widget geschrieben werden** (abgebrochene Aufgabe schrieb trotzdem). Lösung: vor dem Schreiben auf Abbruch prüfen (`UnterwegsModell.widgetAblegen`).
 4. **Profil einer Person lud nach einem Lesefehler nie wieder; Stories, Highlights, Empfehlungen und Abos verschwanden bei einem Lesefehler.** Lösung: Horcher freigeben und nach 1 Minute neu versuchen (`ProfilLader`), sonst letzten Stand behalten.
 5. **Speichern gescheitert: Änderung von Mitreisenden, die währenddessen ankam, verschwand wieder.** Lösung: zurück auf den Server-Stand (`ReiseModell.zuruecknehmen`).
+6. **Eine unsinnige Zahl, Lage oder Kennung in fremden Daten beendete die App** (Chat-Nachricht mit riesiger Zahl oder „nan“, Breite über 90°, Kennung mit „/“ oder leer; mit einer präparierten Nachricht bei jedem Öffnen des Chats). Ursache: `Int(Double)`, `document("a/b")` und MapLibre brechen dabei ab. Lösung: `Int(sicher:)`, `Kennung.gueltig`, `Lage.gueltig` (Kern `SichereZahlen.swift`); doppelte Kennungen mit `uniquingKeysWith`. Test `SichereZahlenTests`.
+7. **Navigation: Nach der ersten Ansage blieb Musik leise und ein Podcast angehalten, bis die Navigation endete.** Ursache: Ton-Sitzung blieb aktiv. Lösung: nach jeder Ansage freigeben (`NavigationModell.ansageFertig`).
+8. **Navigation mit dem Auto: Neu berechneter Weg führte über Maut/Autobahn, obwohl an der Etappe „meiden“ steht.** Ursache: Unterwegs ist die Vorschau zu, die Option wurde nur dort gelesen. Lösung: Ziel der Führung nehmen. Dazu: Weg eines schon beendeten Ziels wird nicht mehr übernommen, zwei Weg-Anfragen gehen nie gleichzeitig hinaus.
+9. **Live-Anzeige: Eine von iOS nach 8 Stunden beendete Anzeige konnte mit altem Stand neben der neuen stehen.** Lösung: beim nächsten Öffnen wegräumen (`LiveAnzeigen.abgelaufeneWegraeumen`).
 **Commit/Version:** Zweig `iphone/pruefung-1231`.
 
 ## 25.12.2026 · iPhone: Story nach „Teilen“ nicht zu sehen, dadurch doppelt hochgeladen

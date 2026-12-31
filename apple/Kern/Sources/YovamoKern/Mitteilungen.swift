@@ -142,9 +142,9 @@ public enum MitteilungText {
     public static func freunde(rein: [Folgen], raus: [Folgen], gesehen: inout Set<String>, erstesMal: Bool, jetzt: Double) -> [Mitteilung] {
         var r: [Mitteilung] = []
         for f in rein where f.stand == "req" {
-            let k = "r:\(f.von):\(Int64(f.um))"
+            let k = "r:\(f.von):\(Int64(sicher: f.um))"
             if gesehen.insert(k).inserted {
-                r.append(Mitteilung(id: "fol:\(f.von):\(Int64(f.um)):29", art: .friend, von: f.von, rest: " möchte mit dir befreundet sein", at: f.um))
+                r.append(Mitteilung(id: "fol:\(f.von):\(Int64(sicher: f.um)):29", art: .friend, von: f.von, rest: " möchte mit dir befreundet sein", at: f.um))
             }
         }
         for f in raus {
@@ -208,7 +208,7 @@ public enum MitteilungText {
 
     /// Zeit wie `ntAgo`
     public static func vor(_ at: Double, jetzt: Double) -> String {
-        let d = Int(((jetzt - at) / 60000).rounded())
+        let d = Int(sicher: ((jetzt - at) / 60000).rounded())
         if d < 1 { return "gerade eben" }
         if d < 60 { return "vor \(d) Min." }
         if d < 1440 { return "vor \(Int((Double(d) / 60).rounded())) Std." }

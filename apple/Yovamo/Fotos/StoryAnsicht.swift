@@ -43,7 +43,7 @@ nonisolated struct StoryOrtLage: Hashable, Sendable {
     let breite: Double, laenge: Double, kategorie: String, adresse: String
     init?(_ v: Any?) {
         guard let d = v as? [String: Any], let la = (d["la"] as? NSNumber)?.doubleValue, let lo = (d["lo"] as? NSNumber)?.doubleValue,
-              la.isFinite, lo.isFinite else { return nil }
+              la.isFinite, lo.isFinite, abs(la) <= 90, abs(lo) <= 180 else { return nil }
         breite = la; laenge = lo
         kategorie = d["c"] as? String ?? "sight"
         adresse = d["addr"] as? String ?? ""
@@ -408,7 +408,7 @@ private struct StoryPerson: View {
 
     /// „noch 18 Std.“ / „noch 25 Min.“ / „abgelaufen“ wie stLeft
     static func rest(_ ablauf: Double) -> String {
-        let m = Int(((ablauf - Date().timeIntervalSince1970 * 1000) / 60000).rounded())
+        let m = Int(sicher: ((ablauf - Date().timeIntervalSince1970 * 1000) / 60000).rounded())
         if m <= 0 { return "abgelaufen" }
         return m < 60 ? "noch \(m) Min." : "noch \(Int((Double(m) / 60).rounded())) Std."
     }
@@ -501,7 +501,7 @@ private struct StoryPerson: View {
     }
 
     static func vor(_ ms: Double) -> String {
-        let m = max(1, Int((Date().timeIntervalSince1970 * 1000 - ms) / 60000))
+        let m = max(1, Int(sicher: (Date().timeIntervalSince1970 * 1000 - ms) / 60000))
         return m < 60 ? "vor \(m) Min." : m < 1440 ? "vor \(m / 60) Std." : Date(timeIntervalSince1970: ms / 1000).formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "de_DE")))
     }
 }

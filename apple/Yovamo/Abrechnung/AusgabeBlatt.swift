@@ -157,7 +157,7 @@ struct AusgabeBlatt: View {
         let kw = modell.konfig.waehrung
         if waehrung != kw, let b = betrag, b > 0 {
             let r = modell.konfig.kurs(waehrung)
-            t.append(r > 0 ? "≈ \(Abrechnung.geld(Int((Double(b) * r).rounded()), kw)) · Kurs \(Abrechnung.kurzText(r))"
+            t.append(r > 0 ? "≈ \(Abrechnung.geld(Int(sicher: (Double(b) * r).rounded()), kw)) · Kurs \(Abrechnung.kurzText(r))"
                            : "Kurs für \(waehrung) fehlt – beim Speichern eintragen")
         }
         return t.isEmpty ? nil : t.joined(separator: " · ")

@@ -71,13 +71,14 @@ public enum MitreisendeLogik {
     public static func position(uid: String, daten: [String: Any], jetzt: Double) -> Position? {
         func zahl(_ k: String) -> Double? { (daten[k] as? NSNumber)?.doubleValue }
         guard let la = zahl("la"), let lo = zahl("lo"), let at = zahl("at"), la != 0 || lo != 0,
+              Lage.gueltig(la, bis: 90) != nil, Lage.gueltig(lo, bis: 180) != nil,
               jetzt - at <= 45 * 60_000 else { return nil }
         return Position(uid: uid, breite: la, laenge: lo, um: at, name: daten["name"] as? String ?? "")
     }
 
     /// „gerade eben“ · „vor 5 Min.“ · „vor 2 Std.“ (Web locAgo)
     public static func vor(_ um: Double, jetzt: Double) -> String {
-        let m = Int(((jetzt - um) / 60_000).rounded())
+        let m = Int(sicher: ((jetzt - um) / 60_000).rounded())
         if m < 1 { return "gerade eben" }
         if m < 60 { return "vor \(m) Min." }
         return "vor \(Int((Double(m) / 60).rounded())) Std."

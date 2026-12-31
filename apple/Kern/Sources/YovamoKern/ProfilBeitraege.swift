@@ -18,12 +18,12 @@ public struct Beitrag: Sendable, Equatable, Identifiable, Hashable {
     public var name: String { roh["n"]?.text ?? "" }
     public var kategorie: String { roh["c"]?.text ?? "" }
     public var reise: String { roh["trip"]?.text ?? "" }
-    public var breite: Double? { roh["la"]?.zahl }
-    public var laenge: Double? { roh["lo"]?.zahl }
+    public var breite: Double? { roh["la"]?.alsBreite }
+    public var laenge: Double? { roh["lo"]?.alsLaenge }
     public var adresse: String? { roh["addr"]?.text.flatMap { $0.isEmpty ? nil : $0 } }
     public var notiz: String? { roh["note"]?.text.flatMap { $0.isEmpty ? nil : $0 } }
     /// Bewertung als Code (`rating`, siehe `Bewertung`)
-    public var bewertung: Int? { roh["rating"]?.zahl.map { Int($0) } }
+    public var bewertung: Int? { roh["rating"]?.zahl.map { Int(sicher: $0) } }
     public var highlight: Bool { roh["hl"]?.istWahr ?? false }
     /// Fotos als Base64-Bilder (höchstens 4)
     public var fotos: [String] { roh["photos"]?.textListe ?? [] }
@@ -104,7 +104,7 @@ public enum Bewertung {
         let r = codes.map(rang).filter { $0 < 99 }
         guard !r.isEmpty else { return nil }
         let a = Double(r.reduce(0) { $0 + 7 - $1 }) / Double(r.count)
-        let i = max(0, min(6, 7 - Int(a.rounded())))
+        let i = max(0, min(6, 7 - Int(sicher: a.rounded())))
         return (stufen[i].code, r.count)
     }
 }

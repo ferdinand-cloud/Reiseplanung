@@ -49,6 +49,7 @@ final class UnterwegsModell {
         let an = UserDefaults.standard.object(forKey: Self.anSchluessel) as? Bool ?? true
         let laufend = LiveAnzeigen.laufend()
         if an && laedt && r == nil { return }   // Reise noch nicht gelesen: nichts beenden
+        await LiveAnzeigen.abgelaufeneWegraeumen()
         guard an, let r, let t = r.tage.first(where: { $0.schluessel == heute }), let s = UnterwegsAnzeige.von(r, tag: heute) else {
             guard !laufend.isEmpty else { return }   // nichts zu beenden: ActivityKit gar nicht erst anfassen
             await LiveAnzeigen.beenden(laufend.map(\.id))
@@ -102,7 +103,7 @@ final class UnterwegsModell {
 
     /// Abmelden: keine Reisedaten auf Sperr- und Home-Bildschirm lassen
     static func leeren() {
-        Task { await LiveAnzeigen.beenden(LiveAnzeigen.laufend().map(\.id)) }
+        Task { await LiveAnzeigen.abgelaufeneWegraeumen(); await LiveAnzeigen.beenden(LiveAnzeigen.laufend().map(\.id)) }
         WidgetAblage.schreiben([]); WidgetAblage.aufraeumen(behalten: [])
         WidgetCenter.shared.reloadTimelines(ofKind: WidgetAblage.art)
     }
@@ -118,6 +119,11 @@ nonisolated enum LiveAnzeigen {
     }
     @concurrent static func beenden(_ ids: [String]) async {
         for a in Activity<UnterwegsAttribute>.activities where ids.contains(a.id) { await a.end(nil, dismissalPolicy: .immediate) }
+    }
+    /// Von iOS nach 8 Stunden beendete Anzeigen stehen noch bis zu 4 Stunden mit altem Stand auf dem Sperrbildschirm (ActivityKit), neben
+    /// der neuen. Ist keine da, bleibt es beim Lesen der Liste
+    @concurrent static func abgelaufeneWegraeumen() async {
+        for a in Activity<UnterwegsAttribute>.activities where a.activityState == .ended { await a.end(nil, dismissalPolicy: .immediate) }
     }
     @concurrent static func aendern(_ id: String, _ s: UnterwegsAnzeige, bis: Date?) async {
         for a in Activity<UnterwegsAttribute>.activities where a.id == id { await a.update(ActivityContent(state: s, staleDate: bis)) }

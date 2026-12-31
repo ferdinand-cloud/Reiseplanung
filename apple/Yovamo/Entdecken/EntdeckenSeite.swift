@@ -215,7 +215,7 @@ struct EntdeckenSeite: View {
             // gewählte Reise: nur Vorschläge im Umkreis von 40 km (dcList)
             .filter { v in
                 guard let m = mitte else { return true }
-                guard let la = v.beitrag.roh["la"]?.zahl, let lo = v.beitrag.roh["lo"]?.zahl else { return false }
+                guard let la = v.beitrag.roh["la"]?.alsBreite, let lo = v.beitrag.roh["lo"]?.alsLaenge else { return false }
                 return EntdeckenListe.abstand(m, (la, lo)) < 40_000
             }
     }

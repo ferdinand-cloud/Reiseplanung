@@ -124,8 +124,8 @@ public struct Tipp: Sendable, Equatable, Identifiable {
     public var istText: Bool { roh["kind"]?.text == "t" }
     public var ortName: String { roh["n"]?.text ?? "" }
     public var kategorie: String { roh["c"]?.text ?? "sight" }
-    public var breite: Double? { roh["la"]?.zahl }
-    public var laenge: Double? { roh["lo"]?.zahl }
+    public var breite: Double? { roh["la"]?.alsBreite }
+    public var laenge: Double? { roh["lo"]?.alsLaenge }
     public var adresse: String { roh["addr"]?.text ?? "" }
     public var bewertung: String { roh["rate"]?.text ?? "" }
     public var notiz: String { roh["note"]?.text ?? "" }

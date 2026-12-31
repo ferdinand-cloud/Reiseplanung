@@ -624,6 +624,7 @@ struct MitteilungenSeite: View {
 
     /// Herz an eigener Story: die Story öffnen, solange es sie gibt (auch abgelaufen, wie das Story-Archiv)
     private func eigeneStory(_ sid: String) async {
+        guard Kennung.gueltig(sid) else { return }
         let d = try? await Firestore.firestore().collection("stories").document(uid).collection("items").document(sid).getDocument()
         guard let v = d?.data() else {
             meldung = UntenMeldung("Diese Story ist nicht mehr da", symbol: "circle.dashed")

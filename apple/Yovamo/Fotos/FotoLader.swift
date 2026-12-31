@@ -2,6 +2,7 @@ import SwiftUI
 import UIKit
 import ImageIO
 import FirebaseFirestore
+import YovamoKern
 import FirebaseStorage
 
 // Zuständig: Thread „Fotos und Profil in der iPhone-App bauen“ (apple/ZUSTAENDIGKEIT.md).
@@ -178,6 +179,7 @@ final class FotoLader {
 
     /// Story: Dokument lesen; `st: 1` → Storage, sonst alt img/0. Unbekannt → erst img/0, dann Storage.
     nonisolated private static func story(von: String, story: String, ordner: URL) async -> Data? {
+        guard Kennung.gueltig(von), Kennung.gueltig(story) else { return nil }
         let item = Firestore.firestore().collection("stories").document(von).collection("items").document(story)
         let v = (try? await item.getDocument())?.data()
         if v?["st"] != nil {
@@ -191,7 +193,7 @@ final class FotoLader {
     nonisolated private static func daten(reise: String, foto: String, ordner: URL, netz: Bool) async -> Data? {
         let datei = ordner.appendingPathComponent(foto.replacingOccurrences(of: "/", with: "_") + ".jpg")
         if let d = try? Data(contentsOf: datei) { return d }
-        guard netz else { return nil }
+        guard netz, Kennung.gueltig(reise), Kennung.gueltig(foto) else { return nil }
         do {
             let dok = try await Firestore.firestore().collection("trips").document(reise)
                 .collection("photos").document(foto).getDocument()

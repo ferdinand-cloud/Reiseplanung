@@ -1062,7 +1062,7 @@ struct SprachBlase: View {
     }
 
     private func dauer(_ s: Double) -> String {
-        let t = Int(s.rounded())
+        let t = Int(sicher: s.rounded())
         return "\(t / 60):" + String(format: "%02d", t % 60)
     }
 }

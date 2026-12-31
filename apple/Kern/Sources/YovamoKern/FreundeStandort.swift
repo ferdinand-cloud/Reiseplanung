@@ -302,7 +302,7 @@ public enum StandortLogik {
 
     /// „gerade eben“, „vor 5 Min.“, „vor 2 Std.“, „gestern“
     public static func vorZeit(_ um: Double, jetzt: Double) -> String {
-        let m = Int(((jetzt - um) / 60_000).rounded())
+        let m = Int(sicher: ((jetzt - um) / 60_000).rounded())
         if m < 1 { return "gerade eben" }
         if m < 60 { return "vor \(m) Min." }
         if m < 24 * 60 { return "vor \(Int((Double(m) / 60).rounded())) Std." }
@@ -315,7 +315,7 @@ public enum StandortLogik {
         let d = meter / 1000
         if d < 1 { return "< 1 km" }
         if d < 10 { return String(format: "%.1f km", d).replacingOccurrences(of: ".", with: ",") }
-        return "\(Int(d.rounded())) km"
+        return "\(Int(sicher: d.rounded())) km"
     }
 
     /// Text zum eigenen Teilen: „Aus“, „Pausiert bis 14:05“, „An · 3 Freunde · bis 18:00“

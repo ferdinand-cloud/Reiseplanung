@@ -79,7 +79,7 @@ public enum Aktivitaeten {
             if a == .foto, let p, !(fotos[p]?.textListe ?? []).contains(e["ph"]?.text ?? "") { continue }
             gesehen.insert(k)
             var x = Eintrag(id: k, art: a, ort: p, foto: e["ph"]?.text, von: e["by"]?.text ?? "", zeit: zeit)
-            x.stufe = e["v"]?.zahl.map { Int($0) }
+            x.stufe = e["v"]?.zahl.map { Int(sicher: $0) }
             out.append(x)
         }
         for (pid, p) in P0 where p["k"]?.text != "hotel" && !gesehen.contains("pl_\(pid)") {

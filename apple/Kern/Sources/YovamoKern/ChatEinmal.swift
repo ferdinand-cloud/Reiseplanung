@@ -19,7 +19,7 @@ public struct EinmalFoto: Sendable, Hashable {
     public static let kurztext = "Foto · Einmalansicht"
 
     public init?(_ v: Any?, geoeffnet ev: Any? = nil) {
-        guard let d = v as? [String: Any], let id = d["id"] as? String, !id.isEmpty else { return nil }
+        guard let d = v as? [String: Any], let id = Kennung.aus(d["id"]) else { return nil }
         self.id = id
         breite = ChatFeld.zahl(d["w"]) ?? 0
         hoehe = ChatFeld.zahl(d["h"]) ?? 0
