@@ -116,7 +116,7 @@ extension ReiseModell {
             zeigen(a.anwenden(auf: r.roh))
             return nil
         }
-        guard ReiseSpeicher.freigegeben, darfSchreiben, let r = reise else { return "Ändern geht vorerst in der Web-App." }
+        guard ReiseSpeicher.freigegeben, darfSchreiben, let r = reise else { return "Ändern geht nur für Mitreisende." }
         let basis = r.roh
         if let f = ReiseBearbeiten.fehler(a, in: basis) { return f }
         let lokal = Nachtragen.freigabeBehalten(Aktivitaeten.erfassen(basis: basis, neu: a.anwenden(auf: basis), ich: ich, jetzt: Date().timeIntervalSince1970 * 1000), uid: ich)

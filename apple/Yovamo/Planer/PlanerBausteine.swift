@@ -250,7 +250,7 @@ enum KategorieName {
 
 /// Hinweis für Bearbeiten-Funktionen, solange die App nur liest
 struct NurLesenHinweis: View {
-    var text = "Ändern geht vorerst in der Web-App. Die iPhone-App liest Reisen, bis der Privatsphäre-Filter auf dem Server läuft."
+    var text = "Ändern geht nur für Mitreisende."
     var body: some View {
         Label {
             Text(text).font(.system(size: 12.5)).foregroundStyle(Farbe.leise)

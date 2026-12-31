@@ -41,7 +41,7 @@ struct PlanerSeite: View {
                 knoepfe
                 ohneZiel
                 if !kannAendern && !beobachter {
-                    NurLesenHinweis(text: "Nächte, Reihenfolge und Verkehrsmittel ändern geht vorerst in der Web-App.")
+                    NurLesenHinweis(text: "Nächte, Reihenfolge und Verkehrsmittel ändern geht nur für Mitreisende.")
                 }
             }
             .padding(.horizontal, 16)

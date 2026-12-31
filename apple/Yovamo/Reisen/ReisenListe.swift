@@ -16,7 +16,7 @@ struct ReisenListe: View {
                     ContentUnavailableView("Fehler", systemImage: "exclamationmark.triangle", description: Text(f))
                 } else if modell.reisen.isEmpty {
                     ContentUnavailableView("Noch keine Reise", systemImage: "suitcase",
-                                           description: Text("Lege deine erste Reise vorerst in der Web-App an."))
+                                           description: Text("Lege deine erste Reise an."))
                 } else {
                     List(modell.reisen) { reise in
                         NavigationLink(value: reise) {

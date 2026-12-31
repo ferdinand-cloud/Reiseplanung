@@ -20,6 +20,7 @@ extension View {
             .navigationDestination(for: BeitragsReiseZiel.self) { z in
                 BeitragsReiseSeite(ziel: z, ich: ich)
             }
+            .navigationDestination(for: GemeinsameReiseZiel.self) { z in ReiseAnsicht(kopf: z.kopf, uid: ich) }
             .navigationDestination(for: ZweierChatZiel.self) { z in
                 GespraechAnsicht(cid: ChatKennung.zweier(z.ich, z.uid), modell: .shared, reisen: [])
                     .task { ChatModell.shared.starten(uid: z.ich) }

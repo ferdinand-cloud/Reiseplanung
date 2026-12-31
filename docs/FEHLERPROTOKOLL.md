@@ -29,6 +29,18 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 17. **Einstellung „Meilen“ galt nicht in Kartensuche, Orts-Karte, Leihrad, ÖPNV-Fußweg und Chat.** Lösung: dort ebenfalls `Einheiten.meilenText`.
 18. **Tavi: Antwort doppelt, wenn gleich nach dem Senden der Verlauf geöffnet wurde; halbe Antwort gespeichert bei „Neuer Chat“.** Lösung: laufende Antwort fertigstellen und nicht erneut anhängen.
 19. **Einstellungen: Text „Push kommt mit dem Apple-Entwicklerkonto“ war überholt.** Push läuft seit 16.12.; Text angepasst.
+20. **Story: „Gesichter unscharf“ und sofort „Fertig“ gab das Foto mit erkennbaren Gesichtern aus.** Ursache: Die Ausgabe wartete nicht auf die Neuberechnung. Lösung: vor der Ausgabe mit dem letzten Stand rechnen (`StoryBearbeiten.abschliessen`).
+21. **Abrechnung: Ausgabe mit ungleicher Aufteilung geöffnet und gespeichert = Aufteilung verloren.** Ursache: `onChange` auf Art und Zahler feuerte auch beim Laden. Lösung: nur bei Bedienung (`Binding`). Test `Pruefung1231Tests.ausgabeBehaeltAufteilung`.
+22. **Flug, Unterkunft, Ankündigung: „Bis“ konnte vor „Von“ liegen.** Ursache: `DatePicker(in: von...)` passt den Wert nicht selbst an. Lösung: nachziehen.
+23. **Chat, nicht gesendete Nachricht: weiße Schrift im hellen Modus.** Lösung: `Farbe.text`.
+24. **Fotogalerie auf der Beobachter-Karte öffnete als Blatt statt als Vollbild.** Test `galerieImmerVollbild`.
+25. **Highlight bearbeiten, wenn Original oder Reise gerade nicht lädt: Speichern nahm die Fotos heraus.** Lösung: Hinweis, kein Speichern.
+26. **Reisen nachtragen (Liste): nach einem Teilfehler legte der zweite Versuch schon angelegte Reisen doppelt an.** Lösung: angelegte Zeilen abhaken.
+27. **Reise-Story auf der Beobachter-Karte: „Tag ansehen“ tat nichts.** Lösung: nur zeigen, wenn es ein Ziel gibt.
+28. **Reise-PDF: lange Tagebücher abgeschnitten; Name eines privaten Orts als „Highlight“ sichtbar, obwohl Privates ausgeschlossen war.** Lösung: Text auf Seiten verteilen, Privates auch dort ausblenden. Test `pdfTextGehtNichtVerloren`.
+29. **Feedback: „Danke!“ war nie zu sehen** (das Leeren des Felds löschte die Meldung). **Freundesgruppe: zweiter Tipp auf „Fertig“ legte sie doppelt an; vor dem Laden der Freunde geöffnet, speicherte „Fertig“ sie leer.** Lösung: feste Kennung, Sperre, Mitglieder erst filtern, wenn die Freunde da sind.
+30. **Profil einer anderen Person aus Chat oder Entdecken: Tipp auf eine gemeinsame Reise ohne Wirkung.** Ursache: kein Ziel für `ReiseKopf` in diesen Stapeln. Lösung: eigenes Ziel in `profilZiele`. Test `gemeinsameReiseHatEinZiel`.
+31. **Reise-Einstellungen zeigten E-Mail-Adressen statt Benutzernamen; Hinweise „Ändern geht vorerst in der Web-App“ waren überholt.** Lösung: Name, sonst E-Mail (wie Web); „Ändern geht nur für Mitreisende“.
 
 ## 25.12.2026 · iPhone: Story nach „Teilen“ nicht zu sehen, dadurch doppelt hochgeladen
 

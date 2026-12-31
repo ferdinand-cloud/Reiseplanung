@@ -1320,7 +1320,7 @@ struct GespraechAnsicht: View {
                     }
                 }
                     .font(.system(size: 16))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Farbe.text)
                     .padding(.horizontal, 13)
                     .padding(.vertical, 8)
                     .background(Farbe.akzent.opacity(0.45), in: .rect(cornerRadius: 18))

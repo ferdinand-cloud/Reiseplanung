@@ -1059,10 +1059,21 @@ struct StoryBearbeiten: View {
 
     /// Bild 1080 × 1920 rechnen (gleiche Leinwand wie am Bildschirm), Entwurf zurückgeben, schließen
     private func abschliessen() async {
-        entwurf = arbeit
-        guard arbeit.geaendert else { fertig(nil); schliessen(); return }
+        guard arbeit.geaendert else { entwurf = arbeit; fertig(nil); schliessen(); return }
         rechnet = true
         defer { rechnet = false }
+        // Das gezeigte Foto kann der letzten Änderung noch hinterherhinken: „Gesichter unscharf“ und gleich „Fertig“ gab das
+        // Bild mit erkennbaren Gesichtern heraus (Analyse 31.12.2026). Darum hier mit dem letzten Stand rechnen.
+        if !arbeit.werte.istOriginal || foto == nil {
+            if basis == nil { basis = StoryBildRechnung.vorbereiten(original).map { StoryBildKiste(bild: $0) } }
+            guard let basis, let e = await Self.werteRechnen(basis, arbeit.werte) else {
+                zeigeHinweis("Das Bild konnte nicht gerechnet werden. Bitte noch einmal.")
+                return
+            }
+            foto = UIImage(cgImage: e.0.bild)
+            rand = (e.1, e.2)
+        }
+        entwurf = arbeit
         fertig(Self.leinwandBild(foto: foto, rand: rand, entwurf: arbeit))
         schliessen()
     }

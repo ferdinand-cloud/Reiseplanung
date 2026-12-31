@@ -327,10 +327,20 @@ struct HighlightErstellen: View {
         for id in ids {
             if let w = await Self.reiseLesen(id) { daten[id] = w }
         }
-        if let b = bearbeiten, let alt = await Self.originalLesen(ich: ich, id: b) {
+        if let b = bearbeiten {
+            stufe = 2
+            // Ohne vollständigen Stand nichts zum Speichern anbieten: Fotos nicht ladbarer Reisen fielen still weg und waren
+            // nach „Fertig“ aus dem Highlight verschwunden (Analyse 31.12.2026).
+            guard let alt = await Self.originalLesen(ich: ich, id: b),
+                  !alt.it.contains(where: { e in
+                      !e.istStory && daten[e.reise] == nil && (reisen.isEmpty || ids.contains(e.reise))
+                  }) else {
+                fehler = "Das Highlight ist gerade nicht vollständig ladbar. Schließe es und versuche es mit Verbindung noch einmal."
+                laedt = false
+                return
+            }
             name = alt.n; titelbild = alt.cov; sicht = alt.vis; erstellt = alt.at
             gewaehlt = alt.it.filter { e in e.istStory || (daten[e.reise].map { Sichtbarkeit.fotosAlle($0, ort: e.ort).contains(e.foto) } ?? false) }
-            stufe = 2
         } else if !vorauswahl.isEmpty {
             gewaehlt = vorauswahl
             titelbild = vorauswahl[0].foto

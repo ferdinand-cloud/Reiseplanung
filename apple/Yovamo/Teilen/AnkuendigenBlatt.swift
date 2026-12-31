@@ -63,6 +63,8 @@ struct AnkuendigenBlatt: View {
                         }
                         .labelsHidden()
                         .environment(\.locale, Locale(identifier: "de_DE"))
+                        // Der Wähler zieht ein zu frühes „Bis“ nicht nach: gespeichert würde ein Ende vor dem Anfang
+                        .onChange(of: von) { _, v in if bis < v { bis = v } }
                     }
                     ueberschrift("Nachricht")
                     TextField("Wo soll ich unbedingt hin? Hast du Tipps?", text: $nachricht, axis: .vertical)

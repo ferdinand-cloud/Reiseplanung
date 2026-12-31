@@ -166,6 +166,7 @@ struct NachtragenListeSeite: View {
         Task {
             defer { laeuft = false }
             var fehler = 0
+            var angelegt: Set<Int> = []
             for r in z {
                 var lage: OrtTreffer?
                 if let o = r.ort { lage = await Self.finden(o) }
@@ -174,9 +175,15 @@ struct NachtragenListeSeite: View {
                 do {
                     _ = try await ReiseSpeicher.anlegen(roh, uid: uid, mail: mail, heute: heuteSchluessel(),
                                                         minutenOst: TimeZone.current.secondsFromGMT() / 60)
+                    angelegt.insert(r.id)
                 } catch {
                     fehler += 1
                 }
+            }
+            // Angelegte Zeilen abhaken: ein zweiter Versuch legte sonst auch sie noch einmal an (doppelte Reisen, 31.12.2026)
+            if fehler > 0, var rest = zeilen {
+                for i in rest.indices where angelegt.contains(rest[i].id) { rest[i].an = false }
+                zeilen = rest
             }
             if fehler > 0 {
                 meldung = fehler == z.count ? "Nachtragen hat nicht geklappt. Nichts gespeichert."

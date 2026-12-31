@@ -200,7 +200,7 @@ extension ReiseModell {
     }
 
     private func aendernMitJetzt(_ aenderung: (JSONWert) -> JSONWert) async -> String? {
-        guard ReiseSpeicher.freigegeben, darfSchreiben, let r = reise else { return "Ändern geht vorerst in der Web-App." }
+        guard ReiseSpeicher.freigegeben, darfSchreiben, let r = reise else { return "Ändern geht nur für Mitreisende." }
         let basis = r.roh
         let lokal = Nachtragen.freigabeBehalten(Aktivitaeten.erfassen(basis: basis, neu: aenderung(basis), ich: ich, jetzt: Date().timeIntervalSince1970 * 1000), uid: ich)
         guard lokal != basis else { return nil }
