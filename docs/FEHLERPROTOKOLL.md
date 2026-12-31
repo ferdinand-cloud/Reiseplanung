@@ -11,7 +11,7 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 **Meldung:** Gesamtanalyse 31.12. (Teil Sicherheit und Daten), keine Meldung von Nutzern.
 **Ursache:** 1. `abraeumen()` und `acctWipe()` kannten nur die Sammlungen vom Oktober. Lesestände, Chat-Einstellungen, „Fotos mit mir“, Blockierliste, Stories, Highlights und die private Sammlung `users/{ich}` kamen später dazu und blieben stehen. 2. `beobachterAbend` fragte mit `limit(500)` ohne Sortierung, Firestore liefert dann die ältesten zuerst. 3. Push bei Ankündigung und Tipp nahm den Namen aus dem Eintrag statt aus dem Profil.
 **Lösung:** 1. Der Server räumt alles ab, die Web-App ruft jetzt dieselbe Function wie die iPhone-App auf und räumt nur noch selbst ab, wenn der Server nicht erreichbar ist. Fremde Einladungen zieht der Server nur bei bestätigter Adresse zurück. 2. Seitenweise, neueste zuerst. 3. Name aus dem Profil; Push nur an echte Push-Dienste und höchstens 8 s Wartezeit. Dazu `pubVergleich` nur noch bei etwa jeder 20. Speicherung (Ferdinand 19.12., D2).
-**Commit/Version:** vNEU, Server nach der nächsten Freigabe. **Test:** Servertests „Abräumen …“, „Stichprobe …“, Push-Dienste; Klicktest „Konto löschen: Web-App nutzt den Server“; Abräumen zusätzlich im Firestore-Emulator gelaufen.
+**Commit/Version:** v1265, Server nach der nächsten Freigabe. **Test:** Servertests „Abräumen …“, „Stichprobe …“, Push-Dienste; Klicktest „Konto löschen: Web-App nutzt den Server“; Abräumen zusätzlich im Firestore-Emulator gelaufen.
 
 ## 31.12.2026 · Web: Bildadressen und Kennungen anderer Personen ungeprüft in der Darstellung
 
