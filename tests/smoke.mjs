@@ -21332,6 +21332,7 @@ await test("Gerätespeicher voll (31.12.): Zwischengespeichertes (ÖPNV-Routen, 
     voll(); T().notes[id] = "WICHTIG2 ".repeat(60000); save(); var b = [da("WICHTIG2"), saveWarned];
     Object.keys(localStorage).forEach(function(k){ if(/^fuell/.test(k)) localStorage.removeItem(k); }); return {a:a, b:b}; })()`);
   ok(JSON.stringify(r)===JSON.stringify({a:[true, true, false], b:[false, true]}), "Speicher voll falsch: "+JSON.stringify(r));
+});
 await test("Gestaltung 31.12.: Einladen-Umschalter gestaltet, Abrechnung nicht abgeschnitten, Demo ohne Leiste, Alle Tage unter dem Griff, nichts über 600, Felder mit Namen", async () => {
   await seed();
   // Einladen: Umschalter ist eine graue Kapsel, gewählt hell – keine ungestalteten Systemknöpfe
