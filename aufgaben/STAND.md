@@ -1,13 +1,14 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1263** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1274** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
-## Wartet auf deine Entscheidung (4)
+## Wartet auf deine Entscheidung (5)
 
 - [App Check für Web- und iPhone-App vorbereiten](wartet-auf-dich/2026-12-13-app-check.md) – Debug-Token eintragen und App-Check-Metriken (Firestore/Storage) als Screenshot schicken, danach Freigabe zum Erzwingen · Anleitung in docs/APP-CHECK.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2jZfa23fvbFrVSDS5vC6m3)
 - [Repo privat stellen und Mac als Prüfrechner](wartet-auf-dich/2026-12-17-repo-privat-mac-runner.md) – Gesamtplan (Strato entschieden 17.12.) – offen: ÖPNV/Transitous, Freigabe-Weg, Madrid/Chicago · Vorschläge in Projektdatei repo-privat/gesamtplan-2026-12-17.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2UcBiCM9xSu2YEUBwPb6Bi))
 - [Codequalität und Leistung analysieren](wartet-auf-dich/2026-12-19-code-analyse.md) – welche Funde zuerst angegangen werden (Vorschlag Paket 1 „Schnell und billig“) · Vorschläge in docs/analyse-2026-12-19/0-gesamtbericht.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFT6ZuJYVTKvYfo753C5qVV8))
 - [Produkt und Wettbewerb analysieren (Gesamtanalyse Teil 6)](wartet-auf-dich/2026-12-31-produkt-und-wettbewerb.md) – Verbesserungsvorschläge gemeinsam durchgehen (Koordinator, nach allen sechs Teilen) · Vorschläge in Projektdateien analyse-2026-12-31/6-produkt-wettbewerb.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF9Vyj4n2tVDzmAUdEos9fr6))
+- [Sicherheit, Datenschutz und Kosten prüfen](wartet-auf-dich/2026-12-31-sicherheit-datenschutz-kosten.md) – Datenbankregeln veröffentlichen, danach Serverfunktionen; Verbesserungen gemeinsam durchgehen · Vorschläge in docs/analyse-2026-12-31/4-sicherheit-daten-kosten.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFTPU8ceESuKX5eWXbAa1YTF))
 
 ## Zu testen am iPhone (160)
 
@@ -172,7 +173,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Tipp-Anzeige mit drei Punkten im Chat](zu-testen/2026-12-25-tipp-anzeige.md) – iPhone-App – schreibt jemand im Chat, steht unten eine Blase mit drei hüpfenden Punkten (Web hatte sie schon) · iPhone-App nach Neu-Holen in Xcode
 - [Reisepass als Pass-Leiste mit Weltkugel (Runde 2, Variante 3)](zu-testen/2026-12-30-reisepass-pass-leiste.md) – Profil › Zeile „Reisepass“ antippen, Kugel drehen, Siegel antippen (Kugel dreht hin), „Reise öffnen“; nach unten wischen schließt · Web v1258, iPhone ab nächstem TestFlight-Build
 
-## In Arbeit (11)
+## In Arbeit (10)
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
 - [iPhone-App auf dem Mac bauen und prüfen](in-arbeit/2026-12-13-mac-bauen-pruefen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVW2DNBzX3sB3UjQH5BpQPa))
@@ -182,7 +183,6 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Absturz beim Antippen von Mitteilungen beheben](in-arbeit/2026-12-25-absturz-beim-antippen-von-mitteilungen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFMB6CoaUcoEFEcdNqgpqwb7)
 - [Gestaltung und Bedienbarkeit prüfen](in-arbeit/2026-12-31-gestaltung-und-bedienbarkeit-pruefen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF8HFJMrFsvEaSTYpsA1NWgw)
 - [iPhone-App komplett durchprüfen](in-arbeit/2026-12-31-iphone-app-pruefen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCbu1dC2bqPNS8ed3cGHjoR))
-- [Sicherheit, Datenschutz und Kosten prüfen](in-arbeit/2026-12-31-sicherheit-datenschutz-kosten.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFTPU8ceESuKX5eWXbAa1YTF))
 - [Tempo und Code-Qualität prüfen](in-arbeit/2026-12-31-tempo-code-qualitaet.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFLP96KBkCnaA8CSHDeiDEC9))
 - [Web-App komplett durchtesten](in-arbeit/2026-12-31-web-app-durchtesten.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFAQEa7XU8QWVr66UkX6455g))
 
