@@ -39,8 +39,24 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 27. **Reise-Story auf der Beobachter-Karte: „Tag ansehen“ tat nichts.** Lösung: nur zeigen, wenn es ein Ziel gibt.
 28. **Reise-PDF: lange Tagebücher abgeschnitten; Name eines privaten Orts als „Highlight“ sichtbar, obwohl Privates ausgeschlossen war.** Lösung: Text auf Seiten verteilen, Privates auch dort ausblenden. Test `pdfTextGehtNichtVerloren`.
 29. **Feedback: „Danke!“ war nie zu sehen** (das Leeren des Felds löschte die Meldung). **Freundesgruppe: zweiter Tipp auf „Fertig“ legte sie doppelt an; vor dem Laden der Freunde geöffnet, speicherte „Fertig“ sie leer.** Lösung: feste Kennung, Sperre, Mitglieder erst filtern, wenn die Freunde da sind.
-30. **Profil einer anderen Person aus Chat oder Entdecken: Tipp auf eine gemeinsame Reise ohne Wirkung.** Ursache: kein Ziel für `ReiseKopf` in diesen Stapeln. Lösung: eigenes Ziel in `profilZiele`. Test `gemeinsameReiseHatEinZiel`.
+30. **Profil einer anderen Person aus Chat oder Entdecken: Tipp auf eine gemeinsame Reise ohne Wirkung.** Ursache: kein Ziel für `ReiseKopf` in diesen Stapeln. Lösung: eigenes Ziel in `profilZiele`. Ebenso im Chat, der über den Hinweis oben geöffnet wurde: Kontaktkarte und Mitglieder ohne Wirkung, „Chat löschen“ ließ die Seite offen. Test `gemeinsameReiseHatEinZiel`.
 31. **Reise-Einstellungen zeigten E-Mail-Adressen statt Benutzernamen; Hinweise „Ändern geht vorerst in der Web-App“ waren überholt.** Lösung: Name, sonst E-Mail (wie Web); „Ändern geht nur für Mitreisende“.
+
+## 31.12.2026 · Zwei Personen bearbeiten gleichzeitig denselben Ort oder Tag: eine Änderung ging verloren
+
+**Meldung:** Beim Durchtesten gefunden (zwei angemeldete Personen, Firebase-Emulator).
+**Ursache:** `merge3` verglich nur ganze Einträge. Änderte A die Adresse und B die Art desselben Orts, oder schrieb A Tagebuch und B wählte das Highlight des Tages, gewann der spätere Eintrag ganz. Unterkünfte, Flüge und Listen sowie `pubP`/`pubA`/`pubItem` wurden sogar als Ganzes verglichen: zwei gleichzeitig angelegte Hotels, eins war weg.
+**Lösung:** `mergeFeld` (je Feld), `mergeListe` (je Kennung), `pubItemM`. Echter Konflikt am selben Feld: der jüngere Stand gewinnt wie bisher. Offen: gleicher Tagebuchtext von zwei Personen, Ziele (`orte`) und die iPhone-App (gleiche Schwäche im Kern).
+**Commit/Version:** v1260. **Test:** „Gleichzeitig bearbeitet …“.
+
+## 31.12.2026 · Vier Fehler aus dem Funktionsdurchgang der Web-App (Gesamtanalyse Teil 1)
+
+**Meldung:** Beim Durchtesten gefunden (Prüfstand mit Firebase-Emulator, mehrere Personen gleichzeitig), nicht von Ferdinand gemeldet.
+**1 · Rückgängig löschte Änderungen anderer.** Ursache: `undo` setzte den ganzen alten Stand aller Reisen wieder ein. Kam in den 5 Sekunden eine Änderung einer Mitreisenden Person an, galt ihr Fehlen danach als eigene Löschung und ging auch zu ihr. Nachgestellt: Notiz von Person B weg, bei beiden. Lösung: `undoRun` nimmt nur die eigene Aktion zurück (Dreiwege-Abgleich `merge3` mit dem Stand direkt nach der Aktion).
+**2 · ÖPNV-Zeiten außerhalb New Yorks.** Ursache: `extWhen` schätzte die Zeitzone nach dem Längengrad (Paris im Sommer 2 Std. daneben, Lissabon im Sommer 2 Std., Delhi 0,5 Std.), und „jetzt“, „Abfahrt jetzt“ und die Vorgabe der Abfahrtszeit rechneten mit der Uhr in New York (`nyNow`). `todayKeySafe` (Profil, Reisepass, Jahresrückblick) nahm ebenfalls das New Yorker Datum, in Europa galt also bis 6 Uhr früh der Vortag. Lösung: `ptTz`/`ptNow` nehmen die Zeitzone am Ort (tz-lookup.js) samt Sommerzeit; `todayKeySafe` = Gerätedatum.
+**3 · Startbild für Beobachter: „Jemand ist in Lissabon“ ohne Knopf „Nachricht“.** Ursache: Name und Freundschaft kommen erst nach dem Öffnen vom Server, der Bereich wurde nicht neu gezeichnet. Lösung: `stsRedo`. Beim ersten Besuch steht nicht mehr „seit deinem letzten Besuch“.
+**4 · Koffer auf „Noch keine eigene Reise erstellt“ angeschnitten.** Ursache: Klasse `nt-ic` gehört auch dem 32-px-Kreis der Mitteilungen. Lösung: Maße dort zurückgesetzt. Dazu `rangeLabel`: gleicher Monat in verschiedenen Jahren und einzelne Tage („31.–31. Dez.“) richtig.
+**Commit/Version:** v1259. **Test:** „Rückgängig nimmt nur die eigene Aktion zurück …“, „ÖPNV-Zeiten in der Ortszeit des Orts …“, „Startbild für Beobachter …“.
 
 ## 25.12.2026 · iPhone: Story nach „Teilen“ nicht zu sehen, dadurch doppelt hochgeladen
 

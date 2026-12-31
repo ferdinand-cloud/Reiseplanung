@@ -231,7 +231,7 @@ function renderSheetSoon(){ clearTimeout(rsTimer); rsTimer = setTimeout(function
 /* Wegpunkte, an denen man heute schon vorbeigekommen ist (bis 45 m), zählen für den Weg ab dem eigenen Standort nicht mehr
    (sonst führt die Route zurück zu einem Wegpunkt hinter einem). Gemerkt je Tag auf dem Gerät. */
 var PASSV = (function(){ try { var o = JSON.parse(lsGet("rp-passv")||"{}") || {}; return o.day===todayKeySafe() ? o : {day:todayKeySafe(), v:{}}; } catch(e){ return {day:"", v:{}}; } })();
-function todayKeySafe(){ try { return nyNow().key; } catch(e){ return ""; } }
+function todayKeySafe(){ return todayKey(); }   // bis 31.12.2026 Datum in New York: in Europa galt bis 6 Uhr früh noch der Vortag
 function viaAhead(a, b, v){
   v = v || []; if(!v.length || !a || !(a.id==="me" || a===me)) return v;
   var k = todayKeySafe(); if(PASSV.day!==k) PASSV = {day:k, v:{}};

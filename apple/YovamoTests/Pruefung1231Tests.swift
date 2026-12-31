@@ -36,6 +36,8 @@ struct Pruefung1231Tests {
     @Test func gemeinsameReiseHatEinZiel() throws {
         #expect(try Self.quelle("Profil/Gemeinsam.swift").contains("NavigationLink(value: GemeinsameReiseZiel("))
         #expect(try Self.quelle("Profil/FremdesProfil.swift").contains(".navigationDestination(for: GemeinsameReiseZiel.self)"))
+        // Chat aus dem Hinweis-Banner: eigener Stapel, braucht dieselben Ziele (Kontaktkarte, Mitglieder)
+        #expect(try Self.quelle("Chat/ChatHinweis.swift").contains(".profilZiele("))
     }
 
     /// Die App schreibt seit Dezember selbst: Kein Text verweist fürs Ändern auf die Web-App.
