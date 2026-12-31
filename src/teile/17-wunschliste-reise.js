@@ -27,12 +27,13 @@ function lkUnpack(s){
   return txt.then(function(t){ var d = JSON.parse(t); if(!d || d.v!==1 || !Array.isArray(d.p)) throw new Error("form");
     return {n:String(d.n||"Liste").slice(0, 60), by:String(d.by||"").slice(0, 20), p:d.p.slice(0, 80).map(function(r){ return {n:String(r[0]||"Ort").slice(0, 80), c:CATNAME[r[1]] ? r[1] : "sight", la:+r[2], lo:+r[3], addr:String(r[4]||"").slice(0, 100), note:String(r[5]||"").slice(0, 200)}; }).filter(function(p){ return isFinite(p.la) && isFinite(p.lo) && Math.abs(p.la) <= 90 && Math.abs(p.lo) <= 180; })}; });
 }
-function lkShare(name, ps){
-  ps = ps.filter(hasLoc); if(!ps.length){ toast("Keine Orte mit Adresse zum Teilen", false); return; }
+function lkShare(name, ps, privat){   // privat(p) = nur für Mitreisende: kommt nie in einen Link (31.12.2026, wie wmSharePl)
+  var n0 = ps.length, weg = 0; if(privat) ps = ps.filter(function(p){ return !privat(p); }); weg = n0 - ps.length; ps = ps.filter(hasLoc);
+  if(!ps.length){ toast(weg ? "Private Orte lassen sich nicht per Link teilen" : "Keine Orte mit Adresse zum Teilen", false); return; }
   lkPack(name, ps).then(function(code){
     var u = location.origin+location.pathname+"#liste="+code, txt = "„"+name+"“ – "+ps.length+(ps.length===1 ? " Ort" : " Orte")+" in Yovamo";
     if(navigator.share) navigator.share({title:name, text:txt, url:u}).catch(function(){});
-    else if(navigator.clipboard) navigator.clipboard.writeText(u).then(function(){ toast("Link zur Liste kopiert", false); }, function(){ toast("Kopieren nicht möglich", false); });
+    else if(navigator.clipboard) navigator.clipboard.writeText(u).then(function(){ toast("Link zur Liste kopiert"+(weg ? ", ohne "+weg+(weg===1 ? " privaten Ort" : " private Orte") : ""), false); }, function(){ toast("Kopieren nicht möglich", false); });
   }, function(){ toast("Link konnte nicht erstellt werden", false); });
 }
 function lkCheck(){

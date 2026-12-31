@@ -7842,7 +7842,7 @@ symbol [stroke="currentColor"]{stroke-width:var(--sw,2)}
 .offline.isl{top:calc(env(safe-area-inset-top,0px) + 6px);z-index:9600;display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 16px 8px;border-radius:20px;
   background:color-mix(in srgb,#6b6b73 72%,transparent);color:#fff;border:.5px solid rgba(255,255,255,.18);-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);
   box-shadow:0 6px 20px rgba(0,0,0,.18);font-size:13px;font-weight:600;line-height:1.25;text-align:center;pointer-events:none}
-.offline.isl small{font-size:11px;font-weight:500;opacity:.85}
+.offline.isl small{font-size:11.5px;font-weight:500;color:inherit;opacity:1}
 .offline.isl.back{background:color-mix(in srgb,#3f7f5a 78%,transparent)}
 @media (prefers-reduced-motion: reduce){ .sk-row i,.tabbar .tb.on svg *{animation:none !important} }
 /* Abhaken (R4-3): kein Durchstreichen, Zeile wird nur blasser */
@@ -10695,8 +10695,8 @@ body:has(> #demo:not([hidden])) .tabbar,body:has(> #demo:not([hidden])) .bnav{vi
 /* Alle Tage: Kopf lag auf Höhe des Griffs, × verdeckte den Pfeil der ersten Zeile */
 body.k2e #body > .dh.dhx:first-child{margin-top:26px;padding-right:54px}
 /* Sehr lange Wörter (Donaudampfschifffahrts…, walisische Ortsnamen, eingefügte Links in Notizen) brechen um statt aus Karte und Tagesplan zu laufen (31.12.2026) */
-body{overflow-wrap:break-word}
-#sheet .plan .ht,#sheet .plan .st,#jPop .jp-ht,#jPop .jp-rt,#jPop .note,#card .cht,#profView .rsp,.rsp-l,.jp-isl,.ig-tx{overflow-wrap:anywhere}
+body{overflow-wrap:break-word} button{overflow-wrap:normal}   /* Knopftexte nie mitten im Wort trennen */
+#sheet .plan .ht,#sheet .plan .st,.rsp-stp,#jPop .jp-ht,#jPop .jp-rt,#jPop .note,#card .cht,#profView .rsp,.rsp-l,.jp-isl,.ig-tx{overflow-wrap:anywhere}
 /*@@ ende @@*/
 </style>
 </head>
@@ -12061,7 +12061,7 @@ function acctApply(rows){
   lsSet(KEY, JSON.stringify(S));
   if(m.changed){ dirty(); if(!dayByKey(cur)) pickDefaultDay(); renderAll(); jpFremd(); }
   else { var ms = JSON.stringify(META); if(ms!==metaSig){ metaSig = ms; renderAll(); rcSyncAll(); } } // Mitglieder/Rollen geändert: auch Reise-Menü, Modus und Leseschutz neu
-  acct.at = Date.now(); setAcct("ok"); acctPush();
+  acct.at = Date.now(); setAcct("ok"); acctPush(); if(VL.fehlt && VL.neu) VL.neu();
   // Ladeanzeige erst weg, wenn Reisen da sind; meldet der Server (noch) keine, kurz auf einen weiteren Stand warten (neues Konto: dann „Noch keine Reise“)
   if(acct.boot){ if(!noTrip()) bootDone(); else if(acct.bootNew && !bootE) bootE = setTimeout(function(){ bootDone(); }, 4000); else blog("Server meldet keine Reise – warte weiter"); }
   if(Object.keys(PHERR).length && Date.now() - (window.__phR||0) > 30000){ window.__phR = Date.now(); phRetry(); }
@@ -12672,9 +12672,11 @@ function vlShare(id){ var m = META[id], t = S.trips[id]; if(!m || !m.vlink) retu
   else toast(u, false); }
 function vlWatch(){
   if(VL.unsub || !fbDb || !acct.user) return; var me = acct.user.uid, first = true;
-  VL.unsub = fbDb.collection("vreqs").where("owner", "==", me).onSnapshot(function(qs){
+  // Anfragen merken und auswerten; sind die Reisen noch nicht geladen (neues Gerät), nach dem Übernehmen der Reisen noch einmal (31.12.2026)
+  VL.neu = function(){ if(VL.qs) VL.lesen(VL.qs); };
+  VL.unsub = fbDb.collection("vreqs").where("owner", "==", me).onSnapshot(VL.lesen = function(qs){ VL.qs = qs;
     var was = {}; VL.req.forEach(function(r){ was[r.id] = 1; });
-    VL.req = qs.docs.map(function(d){ var v = d.data() || {}; return {id:d.id, trip:v.trip, from:v.from, name:v.name||"", email:v.email||"", tname:v.tname||"", at:v.at||0}; }).filter(function(r){ return r.trip && r.from && S.trips[r.trip]; });
+    VL.req = qs.docs.map(function(d){ var v = d.data() || {}; return {id:d.id, trip:v.trip, from:v.from, name:v.name||"", email:v.email||"", tname:v.tname||"", at:v.at||0}; }).filter(function(r){ return r.trip && r.from && S.trips[r.trip]; }); VL.fehlt = VL.req.length < qs.docs.length;
     VL.req.forEach(function(r){ if(!was[r.id] && typeof ntAdd==="function") ntAdd({id:"vreq:"+r.id, type:"vreq", trip:r.trip, text:(r.name ? atn(r.name) : "Jemand")+" möchte „"+(r.tname || tripName(r.trip))+"“ mitverfolgen"}, !first); });
     first = false; vlRedraw();
   }, function(){ VL.unsub = null; });
@@ -12697,7 +12699,10 @@ function vlCheck(){
     if(S.trips[v.trip]){ toast("Du verfolgst „"+(v.name||"die Reise")+"“ schon", false); return; }
     var ask = function(on){ askConfirm("Reise „"+(v.name||"Reise")+"“ mitverfolgen?", on+" hat dir einen Link geschickt. Nach deiner Anfrage entscheidet "+on.replace(/^Der /, "der ")+", ob du die Reise als Beobachter sehen kannst.", "Anfragen", function(){
       fbDb.collection("vreqs").doc(v.trip+"_"+acct.user.uid).set({trip:v.trip, owner:v.owner, from:acct.user.uid, key:k, name:(PROF && PROF.name) || "", email:myMail(), tname:v.name||"", at:Date.now()})
-        .then(function(){ toast("Anfrage gesendet – du siehst die Reise, sobald "+on.replace(/^Der /, "der ")+" bestätigt", false); }, function(e){ toast("Anfrage fehlgeschlagen"+(e && e.message ? ": "+e.message : ""), false); }); }); };
+        .then(function(){ toast("Anfrage gesendet – du siehst die Reise, sobald "+on.replace(/^Der /, "der ")+" bestätigt", false); }, function(e){
+          // Eine offene Anfrage lässt sich nicht überschreiben (Regel: nur anlegen) – dann freundlich sagen, dass sie schon da ist (31.12.2026)
+          fbDb.collection("vreqs").doc(v.trip+"_"+acct.user.uid).get().then(function(x){ return !!x.exists; }, function(){ return false; }).then(function(da){
+            if(da) toast("Deine Anfrage ist schon da. "+on.replace(/^der /, "Der ")+" muss sie noch bestätigen.", false); else toast("Anfrage fehlgeschlagen. Versuch es später noch einmal.", false, e && e.message); }); }); }); };
     fbDb.collection("profiles").doc(v.owner).get().then(function(p){ var pv = p.exists && p.data(); ask(pv && pv.name ? atn(pv.name) : "Der Besitzer"); }, function(){ ask("Der Besitzer"); });
   }).catch(function(){ toast("Link konnte nicht geöffnet werden", false); });
 }
@@ -35691,12 +35696,13 @@ function lkUnpack(s){
   return txt.then(function(t){ var d = JSON.parse(t); if(!d || d.v!==1 || !Array.isArray(d.p)) throw new Error("form");
     return {n:String(d.n||"Liste").slice(0, 60), by:String(d.by||"").slice(0, 20), p:d.p.slice(0, 80).map(function(r){ return {n:String(r[0]||"Ort").slice(0, 80), c:CATNAME[r[1]] ? r[1] : "sight", la:+r[2], lo:+r[3], addr:String(r[4]||"").slice(0, 100), note:String(r[5]||"").slice(0, 200)}; }).filter(function(p){ return isFinite(p.la) && isFinite(p.lo) && Math.abs(p.la) <= 90 && Math.abs(p.lo) <= 180; })}; });
 }
-function lkShare(name, ps){
-  ps = ps.filter(hasLoc); if(!ps.length){ toast("Keine Orte mit Adresse zum Teilen", false); return; }
+function lkShare(name, ps, privat){   // privat(p) = nur für Mitreisende: kommt nie in einen Link (31.12.2026, wie wmSharePl)
+  var n0 = ps.length, weg = 0; if(privat) ps = ps.filter(function(p){ return !privat(p); }); weg = n0 - ps.length; ps = ps.filter(hasLoc);
+  if(!ps.length){ toast(weg ? "Private Orte lassen sich nicht per Link teilen" : "Keine Orte mit Adresse zum Teilen", false); return; }
   lkPack(name, ps).then(function(code){
     var u = location.origin+location.pathname+"#liste="+code, txt = "„"+name+"“ – "+ps.length+(ps.length===1 ? " Ort" : " Orte")+" in Yovamo";
     if(navigator.share) navigator.share({title:name, text:txt, url:u}).catch(function(){});
-    else if(navigator.clipboard) navigator.clipboard.writeText(u).then(function(){ toast("Link zur Liste kopiert", false); }, function(){ toast("Kopieren nicht möglich", false); });
+    else if(navigator.clipboard) navigator.clipboard.writeText(u).then(function(){ toast("Link zur Liste kopiert"+(weg ? ", ohne "+weg+(weg===1 ? " privaten Ort" : " private Orte") : ""), false); }, function(){ toast("Kopieren nicht möglich", false); });
   }, function(){ toast("Link konnte nicht erstellt werden", false); });
 }
 function lkCheck(){
@@ -38695,8 +38701,8 @@ document.addEventListener("click", function(e){
     case "asksend": askSend(); break;
     case "askclose": askClose(); break;
     case "invshare": invShare(); break;
-    case "lkshare": lkShare(activeList!=="open" && activeList!=="none" ? listName(activeList) : (T().name || "Gemerkt"), listPool().filter(function(p){ return !dayOf(p.id) && catOk(p.c) && nbMatch(p) && grpOk(p) && qMatch(p); })); break;
-    case "lkzshare": { var lz = Z(t.getAttribute("data-z")); if(lz) lkShare(lz.name, Object.keys(lz.places).map(function(k){ return lz.places[k]; }).filter(function(p){ return !p.of; })); break; }
+    case "lkshare": lkShare(activeList!=="open" && activeList!=="none" ? listName(activeList) : (T().name || "Gemerkt"), listPool().filter(function(p){ return !dayOf(p.id) && catOk(p.c) && nbMatch(p) && grpOk(p) && qMatch(p); }), function(p){ return isPrivP(p.id); }); break;
+    case "lkzshare": { var lz = Z(t.getAttribute("data-z")); if(lz) lkShare(lz.name, Object.keys(lz.places).map(function(k){ return lz.places[k]; }).filter(function(p){ return !p.of; }), function(p){ return !!(lz.privP && lz.privP[p.id]); }); break; }
     case "lkclose": LKIN = null; closeCatPop(); break;
     case "lkwish": lkTake(false); break;
     case "lkziel": lkTake(true); break;

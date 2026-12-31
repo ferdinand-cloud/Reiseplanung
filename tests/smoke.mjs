@@ -10959,6 +10959,16 @@ await test("Mitverfolgen per Link: Besitzer schaltet Link ein, Empfänger fragt 
   ok(await rp(`Object.keys(__fs.vreqs||{}).length===0`), "Anfrage schon vor dem Bestätigen gesendet");
   await click("#cfPop .cf-ok"); await page.waitForTimeout(200);
   ok(await rp(`var r = (__fs.vreqs||{})["t_test_u_anna"]; !!r && r.owner==="u_me" && r.from==="u_anna" && r.name==="anna"`), "Anfrage nicht gespeichert: "+await rp(`JSON.stringify(__fs.vreqs)`));
+  // Noch einmal über den Link (31.12.): eine offene Anfrage lässt sich nicht überschreiben → „ist schon da“ statt Fehlertext des Servers
+  await rp(`window.__col = fbDb.collection; fbDb.collection = function(c){ var q = __col(c); if(c!=="vreqs") return q; var d0 = q.doc; q.doc = function(id){ var d = d0(id); d.set = function(){ return Promise.reject(new Error("PERMISSION_DENIED: evaluation error")); }; return d; }; return q; }; VLIN = "${key}"; vlCheck(); true`);
+  await page.waitForSelector("#cfPop .cf-ok", {state:"visible"}); await rp(`S = __me.S; true`); await click("#cfPop .cf-ok");
+  await page.waitForFunction(() => /schon da/.test(document.body.innerText), null, {timeout:4000});
+  ok(!/PERMISSION/.test(await page.evaluate(() => document.body.innerText)), "Technischer Fehlertext sichtbar");
+  await rp(`fbDb.collection = __col; true`);
+  // Neues Gerät (31.12.): die Anfrage kommt vor den Reisen an → erscheint, sobald die Reisen da sind
+  await rp(`acct.user = __me.u; S = {trips:{}, cur:""}; VL.unsub = null; VL.req = []; vlWatch(); window.__v0 = VL.req.length+"/"+VL.fehlt; S = __me.S; VL.neu(); true`);
+  ok(await rp(`__v0`)==="0/true" && await rp(`VL.req.length===1 && VL.fehlt===false`), "Anfrage vor den Reisen geht verloren: "+await rp(`__v0+" "+VL.req.length`));
+  await rp(`VL.unsub(); VL.unsub = null; VL.req = []; true`);
   // Besitzer: Anfrage erscheint, Bestätigen macht anna zur Beobachterin
   await rp(`acct.user = __me.u; S = __me.S; PROF = {name:"ich"}; VL.unsub = null; vlWatch(); shOpen("t_test"); true`); await page.waitForTimeout(200);
   ok(await page.locator("#shPop .vl-rq").count()===1, "Anfrage nicht beim Besitzer");
@@ -21102,6 +21112,21 @@ await test("Abrechnung (Entwurf A, 19.12.2026): Ausgabe in USD mit festem Betrag
   // Beobachter: kein Zugang
   ok(await rp(`(function(){ META.t_test.viewers = ["u_me"]; var r = kstOkTrip("t_test"); META.t_test.viewers = ["u_clara"]; return r; })()`) === false, "Beobachter kommt in die Abrechnung");
 });
+await test("Liste per Link teilen: private Orte kommen nie in den Link; Offline-Hinweis lesbar, Knopftexte nicht mitten im Wort getrennt (31.12.)", async () => {
+  await seed();
+  await rp(`window.__sh = []; try { Object.defineProperty(navigator, "share", {configurable:true, value:function(o){ __sh.push(o); return Promise.resolve(); }}); } catch(e){} true`);
+  const ps = `[{id:"a", n:"Offen Eins", c:"food", la:40.7, lo:-74}, {id:"b", n:"Geheim Zwei", c:"food", la:40.71, lo:-74.01}]`;
+  await rp(`lkShare("Liste", ${ps}, function(p){ return p.id==="b"; }); true`);
+  await page.waitForFunction(() => window.__sh.length===1, null, {timeout:4000});
+  const t1 = await page.evaluate(() => JSON.stringify(window.__sh[0]));
+  ok(/1 Ort/.test(t1) && !/Geheim/.test(t1), "Privater Ort im Link: "+t1.slice(0,200));
+  await rp(`lkShare("Liste", ${ps}, function(){ return true; }); true`);
+  await page.waitForFunction(() => /Private Orte lassen sich nicht/.test(document.body.innerText), null, {timeout:4000});
+  ok(await page.evaluate(() => window.__sh.length===1), "Nur private Orte: trotzdem geteilt");
+  const css = await page.evaluate(() => { const d = document.createElement("div"); d.className = "offline isl"; d.innerHTML = "<b>x</b><small>y</small><button>z</button>"; document.body.appendChild(d); const s = getComputedStyle(d.querySelector("small")); const r = {a:s.color, b:getComputedStyle(d).color, o:s.opacity, w:getComputedStyle(d.querySelector("button")).overflowWrap}; d.remove(); return r; });
+  ok(css.a===css.b && css.o==="1", "Zweite Zeile des Offline-Hinweises blass: "+JSON.stringify(css)); ok(css.w==="normal", "Knopftext bricht im Wort");
+});
+
 await test("Lange Wörter brechen um: Tagesplan, Ortskarte und Reiseseite laufen nicht aus der Karte (31.12.)", async () => {
   await seed();
   const w = "Donaudampfschifffahrtsgesellschaftskapitänsmützenabzeichen";

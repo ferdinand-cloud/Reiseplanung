@@ -7821,7 +7821,7 @@ symbol [stroke="currentColor"]{stroke-width:var(--sw,2)}
 .offline.isl{top:calc(env(safe-area-inset-top,0px) + 6px);z-index:9600;display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 16px 8px;border-radius:20px;
   background:color-mix(in srgb,#6b6b73 72%,transparent);color:#fff;border:.5px solid rgba(255,255,255,.18);-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);
   box-shadow:0 6px 20px rgba(0,0,0,.18);font-size:13px;font-weight:600;line-height:1.25;text-align:center;pointer-events:none}
-.offline.isl small{font-size:11px;font-weight:500;opacity:.85}
+.offline.isl small{font-size:11.5px;font-weight:500;color:inherit;opacity:1}
 .offline.isl.back{background:color-mix(in srgb,#3f7f5a 78%,transparent)}
 @media (prefers-reduced-motion: reduce){ .sk-row i,.tabbar .tb.on svg *{animation:none !important} }
 /* Abhaken (R4-3): kein Durchstreichen, Zeile wird nur blasser */
@@ -10674,5 +10674,5 @@ body:has(> #demo:not([hidden])) .tabbar,body:has(> #demo:not([hidden])) .bnav{vi
 /* Alle Tage: Kopf lag auf Höhe des Griffs, × verdeckte den Pfeil der ersten Zeile */
 body.k2e #body > .dh.dhx:first-child{margin-top:26px;padding-right:54px}
 /* Sehr lange Wörter (Donaudampfschifffahrts…, walisische Ortsnamen, eingefügte Links in Notizen) brechen um statt aus Karte und Tagesplan zu laufen (31.12.2026) */
-body{overflow-wrap:break-word}
-#sheet .plan .ht,#sheet .plan .st,#jPop .jp-ht,#jPop .jp-rt,#jPop .note,#card .cht,#profView .rsp,.rsp-l,.jp-isl,.ig-tx{overflow-wrap:anywhere}
+body{overflow-wrap:break-word} button{overflow-wrap:normal}   /* Knopftexte nie mitten im Wort trennen */
+#sheet .plan .ht,#sheet .plan .st,.rsp-stp,#jPop .jp-ht,#jPop .jp-rt,#jPop .note,#card .cht,#profView .rsp,.rsp-l,.jp-isl,.ig-tx{overflow-wrap:anywhere}

@@ -6,12 +6,19 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 31.12.2026 · Web: private Orte im Listen-Link, Anfrage zum Mitverfolgen unsichtbar, technischer Fehlertext, Offline-Hinweis blass
+
+**Meldung:** Beim Durchtesten gefunden (vier Personen, echte Regeln im Prüfstand).
+**Ursache:** 1. `lkShare` nahm alle angezeigten Orte in den Link, auch als privat markierte (die Weltkarte filtert sie in `wmSharePl`, die Listen nicht). 2. `vlWatch` verwirft Anfragen zu Reisen, die noch nicht geladen sind; auf einem neuen Gerät kommen die Anfragen vor den Reisen an, der Horcher meldet sich danach nicht mehr. 3. Zweites Anfragen über denselben Link überschreibt die offene Anfrage, die Regel erlaubt nur Anlegen; angezeigt wurde „PERMISSION_DENIED: evaluation error“. 4. `.offline.isl small` erbte Grau auf Grau; `overflow-wrap` von v1273 trennte Knopftexte mitten im Wort.
+**Lösung:** Private Orte bleiben draußen, mit Hinweis; Anfragen werden nach dem Laden der Reisen neu ausgewertet (`VL.neu`); „Deine Anfrage ist schon da“; Farbe geerbt, Knöpfe ohne Trennung.
+**Commit/Version:** v1276. **Test:** „Liste per Link teilen: private Orte …“, „Mitverfolgen per Link …“ (erweitert).
+
 ## 31.12.2026 · Web: Geplante Orte einer neuen Reise fehlen auf anderen Geräten und bei Mitreisenden
 
 **Meldung:** Beim Durchtesten gefunden: Reise mit 130 Orten angelegt, nach dem Neuanmelden waren nur die 50 abgehakten da.
 **Ursache (mitgeschrieben):** Eine neue Reise mit privaten oder noch nicht besuchten Orten geht seit v1094 in zwei Schritten ins Konto: erst die Reise (ohne diese Orte), dann `priv/data` mit allem. Dazwischen kommt der Server-Stand zurück. `pvCombine` ergänzt ihn aus dem eigenen Gerät, er sieht dadurch gleich aus, und `acctMerge` strich die Vormerkung für Schritt 2. Die Orte standen nur auf diesem Gerät, bis man die Reise wieder änderte. Betroffen: Reisen, die schon Orte haben, wenn sie zum ersten Mal hochgeladen werden (ohne Netz geplant, kopiert).
 **Lösung:** Fehlt `priv/data` auf dem Server (Antwort da, kein Fehler) und hat die Reise private Teile, wird sie erneut vorgemerkt. Das holt auch ältere Reisen nach, solange ein Gerät sie noch vollständig hat.
-**Commit/Version:** v1271. **Test:** „Abgleich: neue Reise mit privaten Teilen …“ (erweitert).
+**Commit/Version:** v1273. **Test:** „Abgleich: neue Reise mit privaten Teilen …“ (erweitert).
 
 ## 31.12.2026 · Web: letzter Standort blieb in beendeten Reisen stehen; Text „Privat sieht nur du“ stimmte nicht
 
