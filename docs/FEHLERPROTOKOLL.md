@@ -11,7 +11,7 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 **Meldung:** Gesamtanalyse 31.12. (Teil Sicherheit), keine Meldung von Nutzern.
 **Ursache:** 1. `locWipe()` ging nur über `locTargets()`, also die gerade laufenden Reisen. Wer „Standort teilen“ nach der Reise ausschaltete, sie verließ oder entfernt wurde, ließ den letzten genauen Punkt in `trips/{id}/loc` liegen. 2. „Privat“ heißt seit jeher „nur Mitreisende“ (so steht es an jedem Schalter), die Datenschutz-Seite sagte „nur du“. 3. `cmResync` schrieb beim Verschieben zwischen `comments` und `pcomments` ohne `cby`/`on`.
 **Lösung:** Ausschalten löscht in allen geteilten Reisen, Verlassen und Entfernen löscht den Eintrag vorher (`locWeg`); Texte in App und Datenschutzerklärung richtiggestellt; Felder werden mitgenommen.
-**Commit/Version:** vNEU. **Test:** „Privatsphäre-Modus löscht den letzten Standort …“.
+**Commit/Version:** v1272. **Test:** „Privatsphäre-Modus löscht den letzten Standort …“.
 
 ## 31.12.2026 · Web: Abrechnung mit mehreren Ausgaben abgeschnitten, hängt ohne Netz, hakt falsche Zahlung ab
 
