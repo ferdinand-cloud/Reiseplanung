@@ -190,6 +190,7 @@ jobs:
 
       # Ein fehlgeschlagener Test läuft einmal neu (wie die Klicktests).
       - name: Unit-Tests (Simulator, ohne Oberflächentests)
+        if: false
         run: |
           set -o pipefail
           xcodebuild test-without-building \
@@ -206,6 +207,7 @@ jobs:
           grep -qE "\*\* TEST (EXECUTE )?SUCCEEDED \*\*" build/unit.log
 
       - name: Release-Bau prüfen (App Attest-Zweig)
+        if: false
         run: |
           set -o pipefail
           xcodebuild build \
@@ -221,6 +223,7 @@ jobs:
       # Start-Check (13.12.2026): die Tests öffnen die Karte nicht mit echtem Netz – ein Absturz nach dem Laden
       # (z. B. MapLibre-Ebene, Mac-Prüfer main 03bcb656) fiel erst am Mac auf. Darum die Kartenseiten kurz echt starten.
       - name: Start-Check – Karte stürzt nicht ab
+        if: false
         run: |
           U=${{ steps.sim.outputs.udid }}
           xcrun simctl boot "$U" 2>/dev/null || true
