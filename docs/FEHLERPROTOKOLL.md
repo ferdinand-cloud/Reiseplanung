@@ -6,6 +6,18 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 31.12.2026 · Beobachter-Hinweis unter Griff und ×, Reisepass zählt zu wenige Länder, „@“ als Anfangsbuchstabe
+
+**Meldung:** Beim Durchtesten gefunden.
+**Ursache und Lösung:** 1. Auf dem Telefon stand „Du beobachtest diese Reise …“ als Kasten vor der ersten Zeile des Tagesplans; diese hält den Platz für Griff und × frei, der Kasten nicht. Jetzt steht „Nur ansehen und kommentieren“ in dieser ersten Zeile (Laptop unverändert). 2. `ppTrips` nahm je Reise nur das Land des ersten Ziels, der Profilkopf alle: Bei einer Rundreise standen auf derselben Seite zwei verschiedene Zahlen. Jetzt zählen alle Ziele; solange die Länder laden, steht keine „0“. 3. `kstInit` nahm das erste Zeichen von „@name“.
+**Commit/Version:** v1262. **Test:** „Beobachter-Hinweis liegt neben dem × …“.
+
+## 31.12.2026 · Web: Fehlerseite des Servers ersetzt die App, totes Netz lässt sie weiß
+**Meldung:** Gesamtanalyse Teil 5.
+**Ursache (nachgestellt mit echtem Service Worker):** `sw.js` speicherte jede Antwort auf die App-Seite, auch eine Fehlerseite (503). Sie erschien statt der App und blieb auch offline stehen. Antwortete der Server gar nicht (volles, aber totes Netz), wartete die Seite ohne Grenze weiß. Neue Versionen übernahmen bis zu 10 Minuten alte Dateien aus dem Browser-Speicher; `tz-lookup.js` und die PDF-Anzeige fehlten offline auch nach Benutzung.
+**Lösung:** Nur gute Antworten speichern, bei Serverfehler oder nach 4 s ohne Antwort die gespeicherte App zeigen, beim Einrichten einer Version beim Server nachfragen (`no-cache`, unverändert = 304), Zeitzonen und PDF-Anzeige nach dem ersten Laden behalten.
+**Commit/Version:** v1261. **Test:** „Offline 31.12.“ (erster Klicktest, in dem der Service Worker wirklich läuft).
+
 ## 31.12.2026 · iPhone: Gesamtanalyse, im Code gefundene Fehler
 
 **Meldung:** Analyse-Auftrag Ferdinand 31.12. (Bericht `docs/analyse-2026-12-31/2-iphone-app.md`). Am Gerät nicht nachgestellt, wo nicht anders vermerkt.
@@ -18,7 +30,6 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 7. **Navigation: Nach der ersten Ansage blieb Musik leise und ein Podcast angehalten, bis die Navigation endete.** Ursache: Ton-Sitzung blieb aktiv. Lösung: nach jeder Ansage freigeben (`NavigationModell.ansageFertig`).
 8. **Navigation mit dem Auto: Neu berechneter Weg führte über Maut/Autobahn, obwohl an der Etappe „meiden“ steht.** Ursache: Unterwegs ist die Vorschau zu, die Option wurde nur dort gelesen. Lösung: Ziel der Führung nehmen. Dazu: Weg eines schon beendeten Ziels wird nicht mehr übernommen, zwei Weg-Anfragen gehen nie gleichzeitig hinaus.
 9. **Live-Anzeige: Eine von iOS nach 8 Stunden beendete Anzeige konnte mit altem Stand neben der neuen stehen.** Lösung: beim nächsten Öffnen wegräumen (`LiveAnzeigen.abgelaufeneWegraeumen`).
-**Commit/Version:** Zweig `iphone/pruefung-1231`.
 10. **Karte: Tippen oder Halten bei offenem Bereich blieb ohne Wirkung, das Blatt kam erst nach dem Schließen.** Betraf markierten Punkt, Sammelliste, Leihrad, Bezirk, Flug, Freunde, bei offener Ortskarte auch Orte der Grundkarte und Haltestellen. Ursache: SwiftUI zeigt an derselben Ansicht nur ein `.sheet`, das zweite wartet. Lösung: alle Blätter der Karte öffnen über `mitPlatz` (macht erst Platz) und holen den Bereich beim Schließen zurück. Test `testMarkierenBeiOffenemBereich`.
 11. **Karte: Weg und Dauer fehlen bis zum Neustart, wenn sie einmal ohne Netz geladen wurden.** Ursache: Gescheiterte Wege galten dauerhaft als erledigt (`fehlgeschlagen`). Lösung: Merkliste leeren und neu laden, sobald das Netz wieder da ist.
 12. **Offline-Karte „Aktualisieren“ ohne Netz löschte die vorhandene Karte.** Ursache: Das alte Paket wird vor dem Laden entfernt. Lösung: Ohne Netz ist „Aktualisieren“ gesperrt („Geht nur mit Internet“), das Paket bleibt.
@@ -46,13 +57,8 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 34. **Leihrad: Nach schnellem Wechsel der Stadt blieb „sucht …“ stehen oder die Zahlen fehlten.** Ursache: Die Suche des vorigen Orts setzte den Zustand nicht zurück, und die Abfrage des neuen wurde abgewiesen, solange die alte lief. Lösung: Zustand beim Wechsel zurücksetzen, Abfrage nachholen. Durchsicht, am Gerät nicht nachgestellt.
 35. **Gelöschte Mitteilungen kamen nach dem nächsten Start als ungelesen zurück; jeder Start las alle Kommentare seit der Installation neu.** Ursache wie im Web (v1261): kein Merker für Gelöschtes, „Kommentare neuer als“ blieb beim ersten Start stehen. In der iPhone-App betraf es alle Arten (auch Markierungen, Ankündigungen, Tipps). Lösung: gelöschte Kennungen merken (höchstens 300), Älteres als die 100 behaltenen nicht wieder aufnehmen, Merker zieht mit (neuester Kommentar minus ein Tag). Test Kern `geloeschteKommenNichtWieder`.
 36. **Reisen, Freunde, Kommentare, offener Chat, Abrechnung und Ankündigungen blieben nach einem einzigen Lesefehler bis zum Neustart stehen; bei Reisen verschwanden dabei die privaten Teile aus der Ansicht.** Ursache: Ein Firestore-Horcher ist nach einem Fehler tot (im Web v1261 behoben, `fbHorch`); am iPhone meldeten sich nur Chat-Liste und Online-Stand neu an. Lösung: `App/DauerHorcher.swift` (`.dauerhaft { … }` statt `.addSnapshotListener { … }`: neue Anmeldung nach 15 s bis 5 min, höchstens fünfmal, Server-Stand setzt zurück); der zuletzt geladene Stand bleibt stehen. Tests `DauerHorcherTests`.
-
-
-## 31.12.2026 · Web: Fehlerseite des Servers ersetzt die App, totes Netz lässt sie weiß
-**Meldung:** Gesamtanalyse Teil 5.
-**Ursache (nachgestellt mit echtem Service Worker):** `sw.js` speicherte jede Antwort auf die App-Seite, auch eine Fehlerseite (503). Sie erschien statt der App und blieb auch offline stehen. Antwortete der Server gar nicht (volles, aber totes Netz), wartete die Seite ohne Grenze weiß. Neue Versionen übernahmen bis zu 10 Minuten alte Dateien aus dem Browser-Speicher; `tz-lookup.js` und die PDF-Anzeige fehlten offline auch nach Benutzung.
-**Lösung:** Nur gute Antworten speichern, bei Serverfehler oder nach 4 s ohne Antwort die gespeicherte App zeigen, beim Einrichten einer Version beim Server nachfragen (`no-cache`, unverändert = 304), Zeitzonen und PDF-Anzeige nach dem ersten Laden behalten.
-**Commit/Version:** v1261. **Test:** „Offline 31.12.“ (erster Klicktest, in dem der Service Worker wirklich läuft).
+37. **VoiceOver: Beim Veröffentlichen hatten die Fotos in der Auswahl keinen Namen.** Lösung: „Foto 2 von 5“, gewählt wird angesagt.
+**Commit/Version:** Zweig `iphone/pruefung-1231`.
 
 ## 31.12.2026 · Web: Kommentare, Freunde und offener Chat bleiben nach einem Fehler stehen
 **Meldung:** Gesamtanalyse Teil 5.
