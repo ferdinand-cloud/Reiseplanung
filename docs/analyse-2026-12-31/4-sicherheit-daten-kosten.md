@@ -26,7 +26,7 @@ Stand 31.12.2026. Teil der Gesamtanalyse (sechs Teile, je Thread ein Bericht). B
 | Nach dem Abmelden blieben Suchverlauf, Entwürfe, E-Mail-Adressen, Fotos und der Datenbank-Speicher auf dem Gerät. | Web, `acctGeraetLeeren` | v1266 · `e1bc04a7` |
 | Zu große Reise ließ sich ohne Meldung nicht speichern (D1, entschieden 19.12.). Hinweis ab 700 KB, klare Sperre ab 950 KB. | Web und iPhone | v1269 · `babb2aea` |
 | „Alle Daten herunterladen“ enthielt keine Kommentare, Ausgaben, Empfehlungen, Stories und Einstellungen. | wie oben | v1269 |
-| Letzter genauer Standort blieb in beendeten oder verlassenen Reisen stehen, auch nach „Standort teilen: aus“. | Web, `locWipe`, `locWeg`; iPhone auf Zweig `iphone/sicherheit`, Prüfung wartet | v1272 · `0a8b3b92` |
+| Letzter genauer Standort blieb in beendeten oder verlassenen Reisen stehen, auch nach „Standort teilen: aus“. | Web, `locWipe`, `locWeg`; iPhone | v1272 · `0a8b3b92` |
 | App und Datenschutzerklärung sagten „Privat sieht nur du“. Richtig ist: du und deine Mitreisenden dieser Reise. | Web, `recht/datenschutz.html` | v1272 |
 | Herz am Kommentar verlor beim Wechsel privat/öffentlich seinen Bezug. | Web, `cmResync` | v1272 |
 | Drei GitHub-Abläufe hatten mehr Rechte als nötig (S7). | `.github/workflows/` | `a00b9cdd` |

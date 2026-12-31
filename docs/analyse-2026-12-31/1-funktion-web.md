@@ -1,10 +1,10 @@
 # Gesamtanalyse 31.12.2026 · Teil 1 von 6: Funktion der Web-App
 
-Stand: Web-App v1282. Gestaltung, Sicherheit, Tempo, iPhone-App und Produkt stehen in den Teilen 2 bis 6.
+Stand: Web-App v1283. Gestaltung, Sicherheit, Tempo, iPhone-App und Produkt stehen in den Teilen 2 bis 6.
 
 ## Kurzfassung
 
-- **34 eindeutige Fehler behoben**, jeder mit Klicktest. Die sechs schwersten:
+- **37 eindeutige Fehler behoben**, jeder mit Klicktest. Die sechs schwersten:
   1. Geplante und private Orte einer neuen Reise kamen nie im Konto an, nur auf dem eigenen Gerät (F21).
   2. Bearbeiteten zwei Personen gleichzeitig denselben Ort oder Tag, ging eine Änderung verloren (F8).
   3. „Rückgängig“ nahm auch Änderungen der Mitreisenden zurück (F1).
@@ -71,10 +71,13 @@ Prüfstand: die echte App mit nachgebautem Server (Firebase-Emulatoren) und den 
 | F32 | Offenes Profil zog nach der angenommenen Anfrage nicht nach | Profil anderer | v1281 · be5badd2 |
 | F33 | „Angefragt“ unten abgeschnitten | Profil anderer | v1281 · be5badd2 |
 | F34 | Beobachter mit nur einer Reise konnten sie nicht verlassen | Reise verlassen | v1282 · 451c6296 |
+| F35 | Fügten zwei Personen gleichzeitig am selben Ort Fotos hinzu, blieb nur ein Teil davon (Teil 2, V12) | Fotos | v1283 · ccc55efb |
+| F36 | Eigene wartende Änderung an einem Ort ging verloren, wenn jemand ihn gerade privat stellte oder den Haken entfernte | Abgleich | v1283 · ccc55efb |
+| F37 | Foto landete in der falschen Reise, wenn man während des Hinzufügens die Reise wechselte | Fotos | v1283 · ccc55efb |
 
 Ursache, Lösung und Test stehen je Eintrag in `docs/FEHLERPROTOKOLL.md`. **Zu F21:** Ältere Reisen werden nachgeholt, sobald ein Gerät, das sie noch vollständig hat, die App öffnet.
 
-**Für die iPhone-App zu prüfen** (von mir nicht geprüft): F8, F21, F27, F31 und F34 betreffen Abläufe, die es dort ebenso gibt.
+**Für die iPhone-App zu prüfen** (von mir nicht geprüft): F8, F21, F27, F31 und F34 betreffen Abläufe, die es dort ebenso gibt, ebenso F36 und F37.
 
 ## 3 Verbesserungen (nur dokumentiert)
 
