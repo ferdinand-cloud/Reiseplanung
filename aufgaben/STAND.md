@@ -1,6 +1,6 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1282** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1284** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
 ## Wartet auf deine Entscheidung (9)
 
@@ -14,7 +14,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Verbesserungen als Rangliste zusammenführen](wartet-auf-dich/2026-12-31-verbesserungen-als-rangliste-zusammenfuehren.md) – welche Verbesserungen aus der Gesamtanalyse gebaut werden, 15 Fragen und eine Sammelfrage (einzeln im Projektchat) · Vorschläge in Projektdatei analyse-2026-12-31/0-rangliste.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFWLshBX87UiukYTK7AYh8EW))
 - [Web-App komplett durchtesten](wartet-auf-dich/2026-12-31-web-app-durchtesten.md) – welche der 30 Verbesserungen gebaut werden (zuerst Tagebuch, Anfragen in Mitteilungen, Mitternacht, Privatsphäre je Konto, Jahreszahl) · Vorschläge in docs/analyse-2026-12-31/1-funktion-web.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFAQEa7XU8QWVr66UkX6455g))
 
-## Zu testen am iPhone (160)
+## Zu testen am iPhone (161)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
@@ -176,8 +176,9 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Geteilte Story sofort sichtbar zeigen](zu-testen/2026-12-25-story-teilen-rueckmeldung.md) – Story teilen: eigener Kreis zeigt sofort „Wird geteilt“ und danach „Geteilt“; im Flugmodus bleibt sie als „Wartet“ stehen und kommt später genau einmal an · Web v1255, iPhone ab Build 1006
 - [Tipp-Anzeige mit drei Punkten im Chat](zu-testen/2026-12-25-tipp-anzeige.md) – iPhone-App – schreibt jemand im Chat, steht unten eine Blase mit drei hüpfenden Punkten (Web hatte sie schon) · iPhone-App nach Neu-Holen in Xcode
 - [Reisepass als Pass-Leiste mit Weltkugel (Runde 2, Variante 3)](zu-testen/2026-12-30-reisepass-pass-leiste.md) – Profil › Zeile „Reisepass“ antippen, Kugel drehen, Siegel antippen (Kugel dreht hin), „Reise öffnen“; nach unten wischen schließt · Web v1258, iPhone ab nächstem TestFlight-Build
+- [iPhone-App komplett durchprüfen](zu-testen/2026-12-31-iphone-app-pruefen.md) – Chat ein Stück hochschieben und ins Feld tippen (Nachricht bleibt über der Tastatur), abmelden und mit anderem Konto anmelden, Musik während der Navigation; ganze Liste im Bericht, Abschnitt 5 · iPhone ab nächstem Überspielen, Karte dunkel im Web v1284
 
-## In Arbeit (7)
+## In Arbeit (6)
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
 - [iPhone-App auf dem Mac bauen und prüfen](in-arbeit/2026-12-13-mac-bauen-pruefen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVW2DNBzX3sB3UjQH5BpQPa))
@@ -185,7 +186,6 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Chat-Scrollen flüssig mit 120 Hz (iPhone-App)](in-arbeit/2026-12-20-chat-scrollen-120hz.md) – entschieden: 20.12.2026 – erst messen (Instruments am Mac), dann gezielt beheben · Thread: Chat-Scrollen flüssig mit 120 Hz
 - [Live-Anzeige „Nächster Stopp“ und Widget „Noch 5 Tage bis …“](in-arbeit/2026-12-21-live-anzeige-widget.md) – entschieden: 2026-12-21 – Mischung: Live-Anzeige als Zeitleiste (Vorschlag 1), Widget mit Titelbild der Reise (Vorschlag 2) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFF1gQTvMGKkCmkr9xt6za1s)
 - [Absturz beim Antippen von Mitteilungen beheben](in-arbeit/2026-12-25-absturz-beim-antippen-von-mitteilungen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFMB6CoaUcoEFEcdNqgpqwb7)
-- [iPhone-App komplett durchprüfen](in-arbeit/2026-12-31-iphone-app-pruefen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCbu1dC2bqPNS8ed3cGHjoR))
 
 ## Als Nächstes (0, in dieser Reihenfolge)
 
