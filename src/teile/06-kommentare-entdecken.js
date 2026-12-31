@@ -16,9 +16,9 @@ function cmWatch(){
     else if(jp && !$("jPop").hidden && !(document.activeElement && document.activeElement.id==="cmIn")) renderJPop(); else if(jp && !$("jPop").hidden) { var cl = $("cmList"); if(cl) cl.innerHTML = cmListHTML(jp.pid); }
     if(tab==="day" || tab==="trip") renderSheet();
   }; };
-  uns.push(tripRef(cmTrip).collection("comments").orderBy("at").onSnapshot(onQs("comments"), function(){}));
+  uns.push(fbHorch("cm:"+cmTrip, tripRef(cmTrip).collection("comments").orderBy("at"), onQs("comments")));
   // private Kommentare (zu privaten Orten/Fotos) liegen getrennt und sind nur für Besitzer und Mitreisende lesbar
-  if(!isViewerOf(cmTrip)) uns.push(tripRef(cmTrip).collection("pcomments").orderBy("at").onSnapshot(onQs("pcomments"), function(){}));
+  if(!isViewerOf(cmTrip)) uns.push(fbHorch("pcm:"+cmTrip, tripRef(cmTrip).collection("pcomments").orderBy("at"), onQs("pcomments")));
   cmUnsub = function(){ uns.forEach(function(f){ try { f(); } catch(e){} }); };
 }
 /* in welchen Bereich ein Kommentar gehört: privat, wenn der Ort oder das Foto privat ist */
@@ -153,7 +153,8 @@ function ntPushOff(){ var v = lsGet("rp-ntpush"); if(v){ try { return JSON.parse
 function ntPushOn(k){ return !!NTPK[k] && !ntPushOff()[k]; }
 function ntPushSet(k, on){ var o = ntPushOff(); if(on) delete o[k]; else o[k] = 1; lsSet("rp-ntpush", JSON.stringify(o)); }
 function ntAdd(it, pop){
-  if(!ntUid || NT.items.some(function(x){ return x.id===it.id; })) return;
+  if(!ntUid || NT.items.some(function(x){ return x.id===it.id; }) || (NT.del || []).indexOf(it.id) > -1) return;   // gelöschte kommen nicht wieder
+  if(NT.items.length >= 100 && it.at && it.at < NT.items[NT.items.length-1].at) return;                             // älter als die 100 behaltenen
   it.at = it.at || Date.now(); it.read = false;
   NT.items.push(it); NT.items.sort(function(a, b){ return b.at - a.at; });
   ntSave(); ntBadge(); if(accView==="notifs" && !$("acctPop").hidden) openSettings(); if(ntPage) renderNt();
@@ -175,7 +176,10 @@ function ntSyncTrips(){
     if(ntCm[id]) return;
     var SK = "rp-ntcm-"+ntUid+"-"+id, since = +(localStorage.getItem(SK)||0);
     if(!since){ since = Date.now(); lsSet(SK, String(since)); }
+    // Merker mitziehen (31.12.2026): vorher blieb er für immer beim ersten Start stehen – jeder Start las alle Kommentare seither neu (Lesekosten).
+    // Ein Tag Reserve, weil „at“ die Uhr des Absenders ist und ohne Netz Geschriebenes später ankommt; Doppelte erkennt ntAdd an der Kennung.
     var ntH = function(qs){
+      if(!(qs.metadata && qs.metadata.fromCache)){ var mx = since; qs.docs.forEach(function(d){ var a = +(d.data()||{}).at || 0; if(a > mx && a <= Date.now()) mx = a; }); mx -= 864e5; if(mx > +(localStorage.getItem(SK)||0)) lsSet(SK, String(mx)); }
       qs.docChanges().forEach(function(ch){
         if(ch.type!=="added") return;
         var v = ch.doc.data(); if(!v || v.by===ntUid) return;
@@ -206,7 +210,7 @@ function ntSyncTrips(){
         });
       });
     };
-    var u1 = tripRef(id).collection("comments").where("at", ">", since).onSnapshot(ntH, function(){ if(ntCm[id]){ delete ntCm[id]; } });
+    var u1 = tripRef(id).collection("comments").where("at", ">", since).onSnapshot(ntH, function(){ if(ntCm[id]){ ntCm[id](); delete ntCm[id]; } });
     var u2 = isViewerOf(id) ? null : tripRef(id).collection("pcomments").where("at", ">", since).onSnapshot(ntH, function(){});
     ntCm[id] = function(){ u1(); if(u2) u2(); };
   });
@@ -252,12 +256,12 @@ function ntSetRead(id, v){ var it = NT.items.filter(function(x){ return x.id===i
 var ntUndo = null, ntUndoT = null;
 function ntDel(id){
   var i = -1; NT.items.forEach(function(x, k){ if(x.id===id) i = k; }); if(i < 0) return;
-  ntUndo = {it:NT.items[i], i:i}; NT.items.splice(i, 1); ntSave(); ntRefresh();
+  ntUndo = {it:NT.items[i], i:i}; NT.items.splice(i, 1); NT.del = (NT.del || []).concat([id]).slice(-300); ntSave(); ntRefresh();
   clearTimeout(ntUndoT); tShow({msg:"Mitteilung gelöscht", btn:"<button type=\"button\" data-act=\"ntundo\">Rückgängig</button>", ms:5000, end:function(){ ntUndo = null; }});
 }
 function ntUndoDel(){
   var u = ntUndo; ntUndo = null; $("toast").hidden = true; if(!u || NT.items.some(function(x){ return x.id===u.it.id; })) return;
-  NT.items.splice(Math.min(u.i, NT.items.length), 0, u.it); NT.items.sort(function(a, b){ return b.at - a.at; }); ntSave(); ntRefresh();
+  NT.del = (NT.del || []).filter(function(x){ return x!==u.it.id; }); NT.items.splice(Math.min(u.i, NT.items.length), 0, u.it); NT.items.sort(function(a, b){ return b.at - a.at; }); ntSave(); ntRefresh();
 }
 /* Wischen auf einer Mitteilung: Zeile folgt dem Finger, ab 40 % Breite (oder schnellem Wisch) löst die Aktion aus */
 (function(){

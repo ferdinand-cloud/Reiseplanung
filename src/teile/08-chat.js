@@ -73,6 +73,13 @@ function chBadge(){ var n = CH.list.filter(function(c){ return chUnread(c) && !c
 var FBNEU = {};
 function fbNeu(k, fn){ var u = acct.user && acct.user.uid, n = FBNEU[k] = (FBNEU[k] || 0) + 1; if(!u || n > 5) return;
   setTimeout(function(){ if(acct.user && acct.user.uid===u) fn(); }, Math.min(300000, 15000 * Math.pow(3, n - 1))); }
+/* Horcher, der nach einem Fehler über fbNeu wiederkommt (31.12.2026): Kommentare, Freunde, eigenes Profil, private Reiseteile und der offene Chat blieben
+   nach einer einzigen Ablehnung (Anmeldung abgelaufen, Regeln gerade getauscht) bis zum Neuladen stehen. k = Kennung für den Zähler, der erste Stand
+   vom Server setzt ihn zurück. Gibt wie onSnapshot die Funktion zum Beenden zurück; danach kommt auch keine Wiederholung mehr. */
+function fbHorch(k, q, da, bad){ var un = null, aus = false;
+  (function an(){ if(aus) return;
+    un = q.onSnapshot(function(s){ if(!(s && s.metadata && s.metadata.fromCache)) FBNEU[k] = 0; da(s); }, function(e){ un = null; if(aus) return; fbNeu(k, an); if(bad) bad(e); }); })();
+  return function(){ aus = true; if(un) un(); un = null; }; }
 /* Offener Chat gilt nur als gelesen, solange die App zu sehen ist (wie iPhone-App; Nachtprüfung 25.12.2026). Sonst bekam die andere Person blaue
    Haken und die eigene Zahl verschwand, obwohl niemand hingesehen hat. Beim Zurückkommen wird es nachgeholt. */
 function chSeen(){ if(chPage && chOpen && document.visibilityState!=="hidden" && chUnread(CH.byId[chOpen] || {})) chMarkRead(chOpen); }
@@ -176,7 +183,7 @@ function chOpenConv(cid, force){
 }
 function chSubMsgs(cid){
   var me = acct.user && acct.user.uid; if(!me || !fbDb) return;
-  chMsgUnsub = chQ(cid).onSnapshot(function(qs){
+  chMsgUnsub = fbHorch("msgs:"+cid, chQ(cid), function(qs){
     var L0 = chMsgs[chMsgs.length-1], had = chMsgs.length;
     chMsgs = CHMC[cid] = chMerge(cid, chRows(qs), chAusCache(qs)); chMsgErr = false; var L1 = chMsgs[chMsgs.length-1];
     // nach unten nur bei eigener neuer Nachricht oder beim ersten Verlauf; sonst nur, wenn man schon unten war
