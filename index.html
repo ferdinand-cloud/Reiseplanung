@@ -25363,7 +25363,7 @@ function kstPeople(){ if(!KST) return []; var g = KST.g, m = META[g] || META[KST
   var gs = Object.keys(KST.cfg.g || {}).sort().map(function(k){ return k; });
   return us.concat(gs); }
 function kstName(p){ if(p===kstMe()) return "Du"; var gg = KST && KST.cfg.g && KST.cfg.g[p]; if(gg) return gg.n || "Gast"; return rsName(KST.g, p) || "Mitreisende/r"; }
-function kstInit(p){ var n = p===kstMe() ? ((typeof PROF==="object" && PROF && PROF.name) || (acct.user && acct.user.email) || "Ich") : kstName(p); return esc(String(n || "?").trim().charAt(0).toUpperCase() || "?"); }
+function kstInit(p){ var n = p===kstMe() ? ((typeof PROF==="object" && PROF && PROF.name) || (acct.user && acct.user.email) || "Ich") : kstName(p); return esc(String(n || "?").trim().replace(/^@/, "").charAt(0).toUpperCase() || "?"); }
 function kstAv(p){ return "<span class=\"kst-av"+(p===kstMe() ? " me" : "")+(/^g_/.test(p) ? " gast" : "")+"\">"+kstInit(p)+"</span>"; }
 function kstAdmin(){ var g = KST.g; return typeof isOwnerOf==="function" && (isOwnerOf(g) || isOwnerOf(KST.id)) || typeof isAdminOf==="function" && (isAdminOf(g) || isAdminOf(KST.id)) || !META[g]; }
 function kstCanEdit(e){ return !KST.cfg.zu && (!e || e.cr===kstMe() || kstAdmin()); }
@@ -25668,10 +25668,11 @@ function ppTrips(){ var tk = todayKeySafe(), out = [];
     if(!os.length) return;
     var key = t.start || (typeof rnKey==="function" ? rnKey(t) : "") || "", x = wmCountry(os[0]) || {}, d = 0, a = parseD(t.start), b = parseD(t.end);
     if(a && b) d = Math.max(0, Math.round((Math.min(b, parseD(tk) || b) - a)/864e5) + 1);
-    out.push({tid:tid, n:os[0].n || t.name || "Reise", name:t.name || "Reise", la:+os[0].la, lo:+os[0].lo, cc:x.cc || "", c:x.c || "",
+    out.push({tid:tid, n:os[0].n || t.name || "Reise", name:t.name || "Reise", la:+os[0].la, lo:+os[0].lo, cc:x.cc || "", c:x.c || "", ccs:os.map(function(o){ return (wmCountry(o)||{}).cc || ""; }),
       pts:os.map(function(o){ return [+o.lo, +o.la]; }), key:key, lbl:pfMonY(key), cov:tripCover(tid), days:d, von:t.start || "", bis:t.end || "" }); });
   return out.sort(function(a, b){ return a.key < b.key ? 1 : a.key > b.key ? -1 : a.n.localeCompare(b.n); }); }
-function ppCountries(L){ var c = {}; L.forEach(function(r){ if(r.cc) c[r.cc] = 1; }); return Object.keys(c); }
+function ppCountries(L){ var c = {}; L.forEach(function(r){ (r.ccs || [r.cc]).forEach(function(k){ if(k) c[k] = 1; }); });   // alle Ziele einer Rundreise, wie die Zahl im Profilkopf
+  return Object.keys(c); }
 /* Siegel: gewellter Rand (SVG) um das runde Titelbild, darunter Ziel und Monat */
 var PP_WELLE = (function(){ var p = "", n = 22, i; for(i = 0; i <= n*2; i++){ var a = Math.PI*2*i/(n*2) - Math.PI/2, r = i % 2 ? 46 : 50; p += (i ? "L" : "M")+(50 + r*Math.cos(a)).toFixed(2)+" "+(50 + r*Math.sin(a)).toFixed(2); } return p+"Z"; })();
 function ppSiegel(r, klein){ var bild = r.cov ? "<img data-ph=\""+esc(r.cov)+"\" alt=\"\">" : "<i style=\"--cc:"+tripColor(r.tid)+"\">"+esc(tripInitials(r.name))+"</i>";
@@ -25679,7 +25680,7 @@ function ppSiegel(r, klein){ var bild = r.cov ? "<img data-ph=\""+esc(r.cov)+"\"
 /* Zeile im Reiter Reisen */
 function ppLeisteHTML(){ var L = ppTrips(); if(!L.length) return ""; var nc = ppCountries(L).length, mehr = L.length - 3;
   return "<button type=\"button\" class=\"pps-row\" data-act=\"ppopen\" aria-label=\"Reisepass: "+L.length+(L.length===1 ? " Stempel" : " Stempel")+", "+nc+(nc===1 ? " Land" : " Länder")+", öffnen\">"+
-    "<canvas class=\"pps-mini\" width=\"88\" height=\"88\" aria-hidden=\"true\"></canvas><span class=\"pps-tx\"><b>Reisepass</b><small>"+L.length+" Stempel · "+nc+(nc===1 ? " Land" : " Länder")+"</small></span>"+
+    "<canvas class=\"pps-mini\" width=\"88\" height=\"88\" aria-hidden=\"true\"></canvas><span class=\"pps-tx\"><b>Reisepass</b><small>"+L.length+" Stempel"+(nc || WMLAND ? " · "+nc+(nc===1 ? " Land" : " Länder") : "")+"</small></span>"+
     "<span class=\"pps-st\">"+L.slice(0, 3).map(function(r){ return ppSiegel(r, true); }).join("")+"</span>"+(mehr > 0 ? "<em>+"+mehr+"</em>" : "")+
     "<svg class=\"pps-chev\" viewBox=\"0 0 8 14\" aria-hidden=\"true\"><path d=\"M1 1l6 6-6 6\"/></svg></button>"; }
 /* Nach renderProfile: kleine Kugel zeichnen (zur neuesten Reise gedreht) */
@@ -34174,7 +34175,8 @@ function renderDay(){
   if(!k2() && dayMoreItems(cur, sIds.length).length) h += "<button type=\"button\" class=\"dhi dmore\" data-act=\"daymore\" data-day=\""+cur+"\" aria-haspopup=\"menu\" title=\"Mehr\" aria-label=\"Mehr zu diesem Tag\">"+ic("more")+"</button>";
   h += "</div>";
   h += dayKbs(D, "day");
-  if(isViewerOf(S.cur)) h += "<p class=\"note rolenote\">"+ic("eye", "ii")+" Du beobachtest diese Reise – ansehen und kommentieren, aber nichts ändern.</p>";
+  if(isViewerOf(S.cur) && !k2()) h += "<p class=\"note rolenote\">"+   // Telefon: in der ersten Zeile neben dem × (dayFlow), hier läge es unter Griff und ×
+    ic("eye", "ii")+" Du beobachtest diese Reise – ansehen und kommentieren, aber nichts ändern.</p>";
   if(RO) return h + dayFlow(D); // Ansicht: ein Tagesablauf statt Plan/Tagebuch
   if(dv==="j") return h + journalBlock(D, true); // Ansicht Tagebuch: nur die Einträge, immer offen
   var K2P = k2() && !RO; // Telefon beim Bearbeiten: Planungsmodus „Reiter oben“
@@ -34398,7 +34400,7 @@ function dayFlow(D){
   var h = "<div class=\"sec jsolo jflow\">";
   // Telefon (Kartenansicht V1, Entwurf A 08.12.2026): erste Zeile neben dem × – Stopps und erledigt, wie im Plan
   if(k2()){ var jst = ids.filter(function(x){ return P(x).k!=="hotel"; }), jdn = jst.filter(function(x){ return T().done[x]; }).length;
-    h += "<p class=\"k2meta\"><span>"+(jst.length ? jst.length+(jst.length===1 ? " Stopp" : " Stopps") : "Noch leer")+"</span>"+(jst.length && !isViewer() ? "<span>"+jdn+" von "+jst.length+" erledigt</span>" : "")+"</p>"; }
+    h += "<p class=\"k2meta\"><span>"+(jst.length ? jst.length+(jst.length===1 ? " Stopp" : " Stopps") : "Noch leer")+"</span>"+(jst.length && !isViewer() ? "<span>"+jdn+" von "+jst.length+" erledigt</span>" : isViewer() ? "<span>Nur ansehen und kommentieren</span>" : "")+"</p>"; }
   flOn(dk).forEach(function(f){ if(f.ad===dk && f.dd!==dk) return; h += "<p class=\"jfl\">"+ic("plane", "ii")+"<b>"+esc((f.a.ci || f.a.c)+" → "+(f.b.ci || f.b.c))+"</b><span class=\"sub\">"+esc(flSub(f))+"</span></p>"; });
   if(J.hl) h += "<p class=\"jhl\"><span class=\"star\">★</span> Highlight: <b>"+esc(J.hl)+"</b></p>";
   var flush = function(){ if(run.length) h += jItems(run, dk); run = []; };

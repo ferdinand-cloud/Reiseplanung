@@ -6,6 +6,12 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 31.12.2026 · Beobachter-Hinweis unter Griff und ×, Reisepass zählt zu wenige Länder, „@“ als Anfangsbuchstabe
+
+**Meldung:** Beim Durchtesten gefunden.
+**Ursache und Lösung:** 1. Auf dem Telefon stand „Du beobachtest diese Reise …“ als Kasten vor der ersten Zeile des Tagesplans; diese hält den Platz für Griff und × frei, der Kasten nicht. Jetzt steht „Nur ansehen und kommentieren“ in dieser ersten Zeile (Laptop unverändert). 2. `ppTrips` nahm je Reise nur das Land des ersten Ziels, der Profilkopf alle: Bei einer Rundreise standen auf derselben Seite zwei verschiedene Zahlen. Jetzt zählen alle Ziele; solange die Länder laden, steht keine „0“. 3. `kstInit` nahm das erste Zeichen von „@name“.
+**Commit/Version:** v1261. **Test:** „Beobachter-Hinweis liegt neben dem × …“.
+
 ## 31.12.2026 · Zwei Personen bearbeiten gleichzeitig denselben Ort oder Tag: eine Änderung ging verloren
 
 **Meldung:** Beim Durchtesten gefunden (zwei angemeldete Personen, Firebase-Emulator).

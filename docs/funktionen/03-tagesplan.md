@@ -73,7 +73,7 @@ Begriffe: **Planen** = Bearbeiten (`tripmode edit`, `!isRO()`), **Unterwegs/Ansi
 | Leer | Liste | „Noch keine Stopps an diesem Tag.“ mit Nadel-Symbol | `16` · renderDay · G | ✅ |
 | Reise ohne Ziele | ganz oben | Hinweis „Reiseziele eintragen – Städte mit Nächten, danach Flüge und Unterkünfte“ → öffnet Reise bearbeiten mit Zielfeld | `16` · zieladd · C | ✅ `TagesplanSeite.swift` (öffnet den Planer) 14.12. |
 | Option ohne Termin | – | „Option ohne Termin: Sammle Orte unter Gemerkt …“ | `16` · C | ✅ `TagesplanSeite.swift` (gleicher Text, „im Planer unter Zeitraum“ statt „Reise bearbeiten“; 16.12.) |
-| Beobachter | Hinweis oben | „Du beobachtest diese Reise – ansehen und kommentieren, aber nichts ändern.“ | `16` · C | ✅ `TagesplanSeite.swift` (16.12.) |
+| Beobachter | Hinweis oben | „Du beobachtest diese Reise – ansehen und kommentieren, aber nichts ändern.“  Telefon: „Nur ansehen und kommentieren“ in der ersten Zeile neben dem × (31.12.2026) | `16` · T | ✅ `TagesplanSeite.swift` (16.12.) |
 
 ### 3.3.1 Stopp-Zeile im Plan
 
