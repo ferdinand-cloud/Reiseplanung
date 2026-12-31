@@ -16236,7 +16236,7 @@ function chPartner(cid){ var me = acct.user && acct.user.uid, c = CH.byId[cid]; 
 // Kopf: im neuen Chat das Empfängerfeld („An:“), sonst Bild und Name
 function chHeadIn(u){ return chHeadIn0(u)+"<button type=\"button\" class=\"ch-selx\" data-act=\"chselx\" aria-label=\"Auswahl beenden\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M5 5l10 10M15 5 5 15\"/></svg></button>"; }
 function chHeadIn0(u){ var gc = !chNewOn && chOpen && chIsGrp(chOpen) ? (CH.byId[chOpen] || {id:chOpen, grp:true, members:[]}) : null;
-  if(gc) return CHBACK+"<button type=\"button\" class=\"ch-gh\" data-act=\"chinfo\" aria-label=\"Chat-Info: Mitglieder, Geteiltes, Suche\">"+chGrpAv(gc, "ch-av sm")+"<span><b>"+esc(chGrpName(gc))+"</b><small>"+(gc.trip ? "Reisechat · " : "")+(gc.members||[]).length+" Mitglieder</small></span></button>"+CHKMORE;   // Tavi steht jetzt im ⋯-Menü (08q)
+  if(gc) return CHBACK+"<button type=\"button\" class=\"ch-gh\" data-act=\"chinfo\" aria-label=\"Chat-Info: Mitglieder, Geteiltes, Suche\">"+chGrpAv(gc, "ch-av sm")+"<span><b>"+esc(chGrpName(gc))+"</b><small>"+(gc.trip ? "Reisechat · " : "")+(gc.members||[]).length+((gc.members||[]).length===1 ? " Mitglied" : " Mitglieder")+"</small></span></button>"+CHKMORE;   // Tavi steht jetzt im ⋯-Menü (08q)
   return CHBACK+(chNewOn ? "<div class=\"ch-to\"><label for=\"chNewIn\">An:</label><input type=\"text\" id=\"chNewIn\" placeholder=\"Name\" autocomplete=\"off\" autocapitalize=\"off\" autocorrect=\"off\" spellcheck=\"false\" enterkeyhint=\"next\" value=\""+esc(chNewQ)+"\"></div>" : "<button type=\"button\" class=\"ch-gh\" data-act=\"chinfo\" aria-label=\"Chat-Info: Geteiltes, Suche, Einstellungen\">"+chAv(u, "ch-av sm")+"<span><b>"+esc(chName(u))+"</b>"+presHeadHTML(u)+"</span></button>"+CHKMORE); }
 /* Neuer Chat: wer infrage kommt – Freunde und alle, mit denen es schon einen Chat gibt */
 function chCands(){ var seen = {}, out = [];
@@ -17670,7 +17670,7 @@ function chiInfoHTML(){ var c = CH.byId[CHI.cid] || {id:CHI.cid, members:[]}, gr
   var trips = chiTrips(c), polls = chiPolls(), open = polls.filter(function(m){ return !m.poll.end; }).length, mu = chMuted(c), bg = chiBg(c);
   // Reisechat (Ferdinand 16.12.2026, Vorschlag A): Kreise Karte · Planer · Suchen · Stumm, Zeitraum im Untertitel, Reiseseite/Heute im Plan
   var rt = c.trip ? rcLocal(c.trip) : "", rtt = rt && S.trips[rt], rnow = rtt && tripStatus(rtt)==="now", nm0 = (c.members||[]).length;
-  var sub = c.trip ? ["Reisechat", rtt ? rangeLabel(rtt.start, rtt.end) : "", nm0===1 ? "1 Mitreisender" : nm0+" Mitreisende"].filter(Boolean).join(" · ") : grp ? nm0+" Mitglieder" : (trips.length ? trips.length+(trips.length===1 ? " gemeinsame Reise" : " gemeinsame Reisen") : frStLbl(frState(u)));
+  var sub = c.trip ? ["Reisechat", rtt ? rangeLabel(rtt.start, rtt.end) : "", nm0===1 ? "1 Mitreisender" : nm0+" Mitreisende"].filter(Boolean).join(" · ") : grp ? nm0+(nm0===1 ? " Mitglied" : " Mitglieder") : (trips.length ? trips.length+(trips.length===1 ? " gemeinsame Reise" : " gemeinsame Reisen") : frStLbl(frState(u)));
   var cir = function(icn, label, act, on){ return "<button type=\"button\" class=\"chi-c"+(on ? " on" : "")+"\" data-act=\""+act+"\"><span>"+ic(icn)+"</span>"+esc(label)+"</button>"; };
   return "<div class=\"chi-bg"+(bg ? "" : " none")+"\""+(bg ? " style=\"--chibg:url('"+imgQ(bg.replace(/'/g, "%27"))+"')\"" : " style=\"--avh:"+chHue(u || CHI.cid)+"\"")+" aria-hidden=\"true\"></div>"+
     "<div class=\"chi-top\"><button type=\"button\" class=\"chi-x\" data-act=\"chiback\" aria-label=\"Zurück zum Chat\">"+ic("back")+"</button></div>"+
@@ -17688,7 +17688,7 @@ function chiInfoHTML(){ var c = CH.byId[CHI.cid] || {id:CHI.cid, members:[]}, gr
    Admin fügt hinzu/entfernt. Verlässt der Admin die Gruppe, wird das am längsten dabei gewesene Mitglied Admin (chGrpLeave). */
 function chiGrpHTML(c){ var me = chMe(), adm = !c.trip && c.admin===me, ms = (c.members||[]).slice().sort(function(a, b){ return (b===c.admin && !c.trip) - (a===c.admin && !c.trip) || (b===me) - (a===me) || String(chName(a)).localeCompare(chName(b)); });
   return "<div class=\"chi-isl chi-grpn\"><form class=\"ch-grpn\" id=\"chGrpRenF\"><input type=\"text\" id=\"chGrpRen\" class=\"poll-q\" maxlength=\"60\" placeholder=\""+esc(c.trip ? rcTripName(c) : "Name der Gruppe")+"\" value=\""+esc(c.name||"")+"\" aria-label=\"Name der Gruppe\" enterkeyhint=\"done\"><button type=\"button\" class=\"btn g s\" data-act=\"chgrpren\">Speichern</button></form></div>"+
-    "<p class=\"chi-lbl\">"+ms.length+(c.trip ? " Mitreisende" : " Mitglieder")+"</p><div class=\"chi-isl chi-mems\">"+
+    "<p class=\"chi-lbl\">"+ms.length+(c.trip ? " Mitreisende" : ms.length===1 ? " Mitglied" : " Mitglieder")+"</p><div class=\"chi-isl chi-mems\">"+
     (adm && ms.length < CHGMAX ? chiRow("useradd", "Mitglied hinzufügen", null, "chgrpadd", "", "add") : "")+
     ms.map(function(u){ return "<div class=\"chi-row chi-mem\""+(u===me ? "" : pfoA(u))+">"+chAv(u, "chi-ri chi-mav")+"<span class=\"chi-rt\">"+esc(u===me ? "Du" : chName(u))+(u===c.admin && !c.trip ? "<small>Admin</small>" : "")+"</span>"+
       (adm && u!==me ? "<button type=\"button\" class=\"ch-grprm\" data-act=\"chgrprm\" data-uid=\""+esc(u)+"\" aria-label=\""+esc(chName(u))+" entfernen\">"+ic("close")+"</button>" : "")+"</div>"; }).join("")+"</div>"+
@@ -30985,17 +30985,27 @@ function importPlan(file){
     try {
       var j = JSON.parse(fr.result), d = j && j.data && j.data.trips ? j.data : j && j.trips ? j : null;
       if(!d) throw 0;
-      var n = 0; undoSnap = snapshot();
-      Object.keys(d.trips).forEach(function(k){ var t = normTrip(d.trips[k]); if(t){ S.trips[t.id] = t; n++; } });
-      if(!n) throw 0;
-      if(d.cur && S.trips[d.cur]) S.cur = d.cur;
-      save(); dirty(); pickDefaultDay(); renderAll(); fitDay(); toast(n+(n===1?" Reise":" Reisen")+" geladen", true);
+      // 31.12.2026: Eine Reise, die es im Konto nicht (mehr) gibt, wird als neue Reise angelegt. Mit der alten Kennung gehört sie auf dem Server
+      // womöglich jemand anderem, der Abgleich schlug dann für immer fehl. Vorhandene Reisen ersetzt die Datei nur nach Rückfrage (gilt für alle Mitreisenden).
+      var neu = [], alt = [], aus = 0;
+      Object.keys(d.trips).forEach(function(k){ var t = normTrip(d.trips[k]); if(!t) return;
+        if(!S.trips[t.id]) neu.push(t); else if(isViewerOf(t.id)) aus++; else if(JSON.stringify(S.trips[t.id])!==JSON.stringify(t)) alt.push(t); else aus++; });
+      if(!neu.length && !alt.length && !aus) throw 0;
+      if(!neu.length && !alt.length){ toast("Diese Reisen sind schon auf dem Stand der Datei", false); return; }
+      var los = function(){ var n = neu.length + alt.length, wo = {}; undoSnap = snapshot();
+        neu.forEach(function(t){ var o = t.id; if(acct.user){ t.id = uid(t.ziel ? "z" : "t"); ["photos", "capt", "privPh", "pubP", "pubA", "pubItem", "pubCm", "frei", "freiS", "akt"].forEach(function(f){ delete t[f]; }); if(t.cover && !t.cover.mo) delete t.cover; }   /* Fotos stecken nicht in der Datei; veröffentlicht wird nie ungefragt */ wo[o] = t.id; S.trips[t.id] = t; });
+        alt.forEach(function(t){ wo[t.id] = t.id; S.trips[t.id] = t; });
+        if(d.cur && wo[d.cur]) S.cur = wo[d.cur];
+        save(); dirty(); pickDefaultDay(); renderAll(); fitDay(); toast(n+(n===1?" Reise":" Reisen")+" geladen", true); };
+      if(!alt.length){ los(); return; }
+      var mit = alt.some(function(t){ return ((META[t.id]||{}).members||[]).length > 1; });
+      askConfirm(alt.length===1 ? "Reise „"+alt[0].name+"“ ersetzen?" : alt.length+" Reisen ersetzen?", "Der Stand aus der Datei"+(j.at && !isNaN(new Date(j.at)) ? " vom "+new Date(j.at).toLocaleDateString("de-DE") : "")+" ersetzt, was seitdem geändert wurde"+(mit ? ", auch die Änderungen deiner Mitreisenden" : "")+".", "Ersetzen", los);
     } catch(e){ toast("Die Datei ist keine Yovamo-Sicherung.", false); }
   };
   fr.readAsText(file);
 }
 document.addEventListener("change", function(e){ if(isRO() && (e.target.id==="phIn" || /^(move|time|rename)$/.test(e.target.getAttribute && e.target.getAttribute("data-act") || ""))){ e.stopImmediatePropagation(); renderSheet(); return; } if(e.target.id==="phIn" && jp){ addPhotos(jp.pid, e.target.files); return; } });
-document.addEventListener("change", function(e){ if((e.target.id==="impFile" || e.target.id==="impFileG") && e.target.files[0]) importPlan(e.target.files[0]); });
+document.addEventListener("change", function(e){ if((e.target.id==="impFile" || e.target.id==="impFileG") && e.target.files[0]) { importPlan(e.target.files[0]); e.target.value = ""; } });
 
 /* Reisename geht vor: passt nicht alles in die Leiste, wird der Zeitraum ausgeblendet */
 function tripFit(){ var b = $("tripBtn"); if(!b) return; b.classList.remove("nod"); var n = b.querySelector("b"); if(n && n.scrollWidth > n.clientWidth) b.classList.add("nod"); }
