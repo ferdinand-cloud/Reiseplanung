@@ -10,9 +10,9 @@ Stand 31.12.2026. Teil der Gesamtanalyse (sechs Teile, je Thread ein Bericht).
 
 ## 1. Behobene Fehler
 
-**55 Fehler gefunden, 54 behoben und im Hauptstand**, alle mit grüner Prüfung (Übersetzen, App-Tests, Release-Bau, Start im Simulator). Auf deinem iPhone sind sie erst nach dem nächsten Überspielen oder TestFlight-Build.
-**Punkt 2 (offen):** Chat ein Stück hochgeschoben, dann Tastatur auf: Die Nachricht liegt noch hinter dem Eingabefeld. Meine erste Korrektur schob im Test weiter daneben als vorher (rund 350 statt 30 Punkte) und ist im Hauptstand. Eine neue Fassung wird gerade geprüft. Ganz unten im Chat funktioniert es.
-**Oberflächentests** (Stand Punkte 1 bis 52): alle grün bis auf zwei zur Chat-Tastatur (Punkt 2). Punkte 53 bis 55 haben die schnelle Prüfung bestanden, die Oberflächentests dazu laufen nachts.
+**55 Fehler gefunden, alle behoben und im Hauptstand**, alle mit grüner Prüfung (Übersetzen, App-Tests, Release-Bau, Start im Simulator). Auf deinem iPhone sind sie erst nach dem nächsten Überspielen oder TestFlight-Build.
+**Punkt 2 (behoben, in zwei Anläufen):** Meine erste Korrektur zur Chat-Tastatur schob bei hochgeschobenem Verlauf zu weit und stand am 31.12. einige Stunden im Hauptstand. Die neue Fassung misst an der sichtbaren Nachricht. Alle 18 Tastaturtests sind grün, das Ergebnis ist auch im Bild geprüft.
+**Oberflächentests** (Stand Punkte 1 bis 52): alle grün bis auf zwei zur Chat-Tastatur (Punkt 2), die mit der neuen Fassung ebenfalls grün sind. Punkte 53 bis 55 haben die schnelle Prüfung bestanden, die Oberflächentests dazu laufen nachts.
 Ursache, Lösung und Test je Punkt: `docs/FEHLERPROTOKOLL.md`, Eintrag „iPhone: Gesamtanalyse“ (gleiche Nummern).
 
 **Datenverlust und falsche Daten**
