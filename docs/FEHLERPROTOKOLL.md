@@ -6,6 +6,13 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 31.12.2026 · Web: zurückgenommene Veröffentlichung blieb öffentlich (ohne Netz oder während des Hochladens)
+
+**Meldung:** Beim Durchtesten gefunden (Prüfstand mit echten Regeln, Flugmodus).
+**Ursache:** `recSync` bricht ohne Netz oder bei laufendem Abgleich (`recBusy`) einfach ab und wird erst bei der nächsten Änderung der Reise wieder gestartet. Wer in dem Moment „Zurücknehmen“ oder „Privat“ wählte, dessen Ort stand weiter in `pub`/`recs`. Ebenso der Schalter „Veröffentlichte Orte teilen“: `recWipe` scheiterte ohne Netz still und ließ die Bilddateien in Storage liegen.
+**Lösung:** Merker je Konto (`rp-recoffen-…`), abgearbeitet nach dem laufenden Abgleich, bei Netz und nach dem Laden der Reisen; `recWipe` löscht auch die Bilddateien und sagt, wenn es noch nicht ging.
+**Commit/Version:** v1278. **Test:** „Öffentlich: Ort für alle freigeben …“ (erweitert).
+
 ## 31.12.2026 · Web: private Orte im Listen-Link, Anfrage zum Mitverfolgen unsichtbar, technischer Fehlertext, Offline-Hinweis blass
 
 **Meldung:** Beim Durchtesten gefunden (vier Personen, echte Regeln im Prüfstand).

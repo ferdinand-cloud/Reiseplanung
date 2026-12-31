@@ -11113,6 +11113,15 @@ await test("Öffentlich: Ort für alle freigeben, in pub speichern, in Entdecken
   ok(await rp(`!T().pubA.p4 && T().pubP.p4==="u_me"`), "Öffentlich nicht zurückgenommen");
   await rp(`recBusy = false; window.__log = []; recSync(); true`); await page.waitForTimeout(500);
   ok(await rp(`window.__log.some(function(x){ return x[0]==="/pub/u_me_t_test_p4" && x[1]==="del"; })`), "Öffentliche Empfehlung nicht gelöscht");
+  // 31.12.: Zurücknehmen ohne Netz oder während eines laufenden Abgleichs bleibt vorgemerkt und wird nachgeholt
+  await rp(`lsSet("rp-recs-u_me", JSON.stringify({t_test_p4:"x"})); T().pubP = {}; T().pubA = {}; window.__on = true; Object.defineProperty(navigator, "onLine", {configurable:true, get:function(){ return window.__on; }}); __on = false; window.__log = []; recSync(); true`);
+  ok(await rp(`recOffen()===true && !window.__log.length`), "Zurücknehmen ohne Netz nicht vorgemerkt");
+  await rp(`__on = true; clearTimeout(recT); recNach(); clearTimeout(recT); recBusy = true; recSync(); recBusy = false; recSync(); true`);
+  await page.waitForFunction(() => window.__log.some(x => x[0]==="/pub/u_me_t_test_p4" && x[1]==="del"), null, {timeout:4000});
+  ok(await rp(`recOffen()===false`), "Merker bleibt stehen");
+  await rp(`recBusy = true; recShare = false; recWipe(); window.__m = recOffen(); recBusy = false; window.__gel = 0; var c0 = fbDb.collection; fbDb.collection = function(n){ var q = c0(n); if(n==="pub"){ var w = q.where; q.where = function(){ return {get:function(){ return Promise.resolve({docs:[{data:function(){ return {photos:[]}; }, ref:{delete:function(){ window.__gel++; return Promise.resolve(); }}}]}); }}; }; } return q; }; recNach(); fbDb.collection = c0; true`);
+  await page.waitForFunction(() => window.__gel===1, null, {timeout:4000});
+  ok(await rp(`__m===true`), "Ausschalten während des Abgleichs nicht vorgemerkt"); await rp(`recShare = true; delete navigator.onLine; true`);
   await rp(`dcSrc = "all"; dcScope = "all"; DC.at = Date.now(); openDcPage(); true`); await page.waitForTimeout(500);
   const txt = await page.locator("#dcView").innerText();
   ok(txt.includes("Lucali") && txt.includes("öffentlich"), "Öffentliche Empfehlung fehlt in Entdecken");
