@@ -10,14 +10,17 @@ public struct PassSiegel: Sendable, Equatable, Identifiable, Hashable {
     public let laenge: Double
     /// Ländercode oder leer (unbekannt)
     public let cc: String
+    /// Länder aller Ziele der Reise (Rundreise: mehrere) – für die Zahl der Länder und die Farbe der Kugel (Web `r.ccs`, 31.12.2026)
+    public let alleCc: Set<String>
     /// Sortier- und Zeitschlüssel (`JJJJ-MM-TT`, `JJJJ-MM` oder `JJJJ`)
     public let zeit: String
     public var id: String { reise }
     /// „Sep 2026“ wie `pfMonY`
     public var monatJahr: String { PassSiegel.monatJahr(zeit) }
 
-    public init(reise: String, ort: String, breite: Double, laenge: Double, cc: String, zeit: String) {
+    public init(reise: String, ort: String, breite: Double, laenge: Double, cc: String, zeit: String, alleCc: Set<String> = []) {
         self.reise = reise; self.ort = ort; self.breite = breite; self.laenge = laenge; self.cc = cc; self.zeit = zeit
+        self.alleCc = cc.isEmpty ? alleCc : alleCc.union([cc])
     }
 
     public struct Stelle: Sendable {
@@ -27,16 +30,20 @@ public struct PassSiegel: Sendable, Equatable, Identifiable, Hashable {
 
     /// Siegel aus den Zielen vergangener Reisen (je Reise das erste Ziel), neueste zuerst, bei gleicher Zeit nach Ort
     public static func aus(_ staedte: [Stelle], zeitJe: [String: String], land: (Double, Double) -> String?) -> [PassSiegel] {
-        var gesehen = Set<String>(), out: [PassSiegel] = []
+        var gesehen = Set<String>(), out: [PassSiegel] = [], je: [String: Set<String>] = [:]
+        for s in staedte { if let c = land(s.breite, s.laenge), !c.isEmpty { je[s.reise, default: []].insert(c) } }
         for s in staedte where !gesehen.contains(s.reise) {
             gesehen.insert(s.reise)
-            out.append(PassSiegel(reise: s.reise, ort: s.name, breite: s.breite, laenge: s.laenge, cc: land(s.breite, s.laenge) ?? "", zeit: zeitJe[s.reise] ?? ""))
+            out.append(PassSiegel(reise: s.reise, ort: s.name, breite: s.breite, laenge: s.laenge, cc: land(s.breite, s.laenge) ?? "", zeit: zeitJe[s.reise] ?? "", alleCc: je[s.reise] ?? []))
         }
         return out.sorted { a, b in a.zeit != b.zeit ? a.zeit > b.zeit : a.ort.localizedCompare(b.ort) == .orderedAscending }
     }
 
+    /// Alle bereisten Länder (auch die weiteren Ziele einer Rundreise, wie die Zahl im Profilkopf)
+    public static func bereist(_ l: [PassSiegel]) -> Set<String> { l.reduce(into: []) { $0.formUnion($1.alleCc) } }
+
     /// Zahl verschiedener Länder
-    public static func laender(_ l: [PassSiegel]) -> Int { Set(l.map(\.cc).filter { !$0.isEmpty }).count }
+    public static func laender(_ l: [PassSiegel]) -> Int { bereist(l).count }
 
     static let monate = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"]
     public static func monatJahr(_ zeit: String) -> String {
