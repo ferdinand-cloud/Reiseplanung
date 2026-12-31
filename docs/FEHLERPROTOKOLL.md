@@ -13,6 +13,13 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 **Lösung:** Fehlt `priv/data` auf dem Server (Antwort da, kein Fehler) und hat die Reise private Teile, wird sie erneut vorgemerkt. Das holt auch ältere Reisen nach, solange ein Gerät sie noch vollständig hat.
 **Commit/Version:** v1271. **Test:** „Abgleich: neue Reise mit privaten Teilen …“ (erweitert).
 
+## 31.12.2026 · Web: letzter Standort blieb in beendeten Reisen stehen; Text „Privat sieht nur du“ stimmte nicht
+
+**Meldung:** Gesamtanalyse 31.12. (Teil Sicherheit), keine Meldung von Nutzern.
+**Ursache:** 1. `locWipe()` ging nur über `locTargets()`, also die gerade laufenden Reisen. Wer „Standort teilen“ nach der Reise ausschaltete, sie verließ oder entfernt wurde, ließ den letzten genauen Punkt in `trips/{id}/loc` liegen. 2. „Privat“ heißt seit jeher „nur Mitreisende“ (so steht es an jedem Schalter), die Datenschutz-Seite sagte „nur du“. 3. `cmResync` schrieb beim Verschieben zwischen `comments` und `pcomments` ohne `cby`/`on`.
+**Lösung:** Ausschalten löscht in allen geteilten Reisen, Verlassen und Entfernen löscht den Eintrag vorher (`locWeg`); Texte in App und Datenschutzerklärung richtiggestellt; Felder werden mitgenommen.
+**Commit/Version:** v1272. **Test:** „Privatsphäre-Modus löscht den letzten Standort …“.
+
 ## 31.12.2026 · Web: Abrechnung mit mehreren Ausgaben abgeschnitten, hängt ohne Netz, hakt falsche Zahlung ab
 
 **Meldung:** Beim Durchtesten gefunden (drei Personen, zwei Gäste, USD, Flugmodus).
