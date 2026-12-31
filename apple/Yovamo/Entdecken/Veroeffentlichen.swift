@@ -398,8 +398,8 @@ enum SichtbarkeitAbgleich {
         // Zurücknehmen darf nie am Netz scheitern: beide Löschungen sofort vormerken (Firestore holt sie nach), nicht darauf warten.
         // Vorher blieb die Empfehlung öffentlich, wenn schon das Lesen scheiterte (Web v1278)
         let alt = ((try? await rec.getDocument())?.data()?["photos"] as? [String]) ?? []
-        db.collection("pub").document(ich + "_" + schluessel).delete()
-        rec.delete()
+        db.collection("pub").document(ich + "_" + schluessel).delete(completion: nil)
+        rec.delete(completion: nil)
         if !alt.isEmpty { await dateienWeg(alt, behalten: []) }
     }
 

@@ -257,8 +257,11 @@ final class NavigationModell {
         weiter()
     }
 
+    /// Art für „Ankunft teilen“
+    var geteilteArt: String { Navigation.geteilteArt(art, verbindung: fuehrungVerbindung != nil) }
+
     func beenden() {
-        AnkunftTeilen.shared.ende(ziel: fuehrungName, art: art, eta: ankunftMs, angekommen: angekommen)
+        AnkunftTeilen.shared.ende(ziel: fuehrungName, art: geteilteArt, eta: ankunftMs, angekommen: angekommen)
         sprecher.stopSpeaking(at: .immediate)
         TonSitzung.beenden()
         laeuft = false
@@ -302,7 +305,7 @@ final class NavigationModell {
         fortschritt = f
         ab = f.abseits < 50 ? f.index : ab
         zwischen.removeAll { $0.entfernung(s) < 40 }
-        AnkunftTeilen.shared.nachfuehren(ziel: fuehrungName, art: art, eta: ankunftMs, angekommen: f.angekommen)
+        AnkunftTeilen.shared.nachfuehren(ziel: fuehrungName, art: geteilteArt, eta: ankunftMs, angekommen: f.angekommen)
         if f.angekommen {
             angekommen = true
             if !ankunftGesagt { ankunftGesagt = true; sagen("Du hast dein Ziel erreicht: \(fuehrungName)", stufe: 2) }

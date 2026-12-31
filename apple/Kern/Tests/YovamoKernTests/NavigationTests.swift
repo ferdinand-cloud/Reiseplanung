@@ -133,4 +133,10 @@ struct NavigationTests {
         let weit = Lage(breite: 52.0005, laenge: 13.001)
         #expect(Navigation.aufWeg(w, lage: weit, index: 0) == weit)
     }
+
+    /// Geteilte Ankunft entlang einer Bahnverbindung stand beim Empfänger als „zu Fuß“ (31.12.2026)
+    @Test func geteilteAnkunftNenntBahn() {
+        #expect(Navigation.geteilteArt(.zuFuss, verbindung: true) == "oepnv")
+        #expect(Navigation.geteilteArt(.rad, verbindung: false) == "bike")
+    }
 }

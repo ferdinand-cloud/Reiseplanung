@@ -685,6 +685,16 @@ struct StoryBearbeiten: View {
         werkzeug = .keins
     }
 
+    /// „Gesichter“ an: sagen, was gefunden wurde. Ohne Fund glaubte man sonst, das Foto sei schon geschützt
+    private func gesichterMelden() {
+        guard let b = basis else { zeigeHinweis("Erkannte Gesichter werden unscharf"); return }
+        Task {
+            let n = await Task.detached(priority: .userInitiated) { StoryBildRechnung.gesichter(b.bild).count }.value
+            guard arbeit.werte.gesichterUnscharf else { return }
+            zeigeHinweis(n == 0 ? "Kein Gesicht erkannt, nichts wurde unscharf" : n == 1 ? "1 Gesicht wird unscharf" : "\(n) Gesichter werden unscharf")
+        }
+    }
+
     private func zeigeHinweis(_ t: String) {
         withAnimation(Bewegung.ruhig) { hinweis = t }
         Task {
@@ -831,7 +841,7 @@ struct StoryBearbeiten: View {
             werkzeugKnopf(arbeit.werte.gesichterUnscharf ? "face.dashed.fill" : "face.dashed", "Gesichter", an: arbeit.werte.gesichterUnscharf) {
                 merken()
                 arbeit.werte.gesichterUnscharf.toggle()
-                if arbeit.werte.gesichterUnscharf { zeigeHinweis("Erkannte Gesichter werden unscharf") }
+                if arbeit.werte.gesichterUnscharf { gesichterMelden() }
             }
         }
         .padding(.trailing, 12).padding(.top, 64)

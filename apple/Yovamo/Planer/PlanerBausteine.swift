@@ -291,13 +291,19 @@ struct Rueckfrage: Identifiable {
     let aenderung: ReiseAenderung
 }
 
-/// Änderung speichern: erst Fehler zeigen, dann ggf. Rückfrage, sonst sofort
+/// Änderung speichern: erst Fehler zeigen, dann ggf. Rückfrage, sonst sofort.
+/// `danach` läuft nur, wenn es geklappt hat: Erfolgsmeldungen („eingeplant“, „gelöscht“) gehören dorthin (31.12.2026)
 @MainActor
-func reiseAendern(_ a: ReiseAenderung, _ modell: ReiseModell?, frage: Binding<Rueckfrage?>, meldung: Binding<String?>) {
+func reiseAendern(_ a: ReiseAenderung, _ modell: ReiseModell?, frage: Binding<Rueckfrage?>, meldung: Binding<String?>,
+                  danach: (@MainActor () -> Void)? = nil) {
     guard let modell, let r = modell.reise else { return }
     if let f = ReiseBearbeiten.fehler(a, in: r.roh) { meldung.wrappedValue = f; return }
     if let t = ReiseBearbeiten.rueckfrage(a, in: r.roh) { frage.wrappedValue = Rueckfrage(text: t, aenderung: a); return }
-    Task { meldung.wrappedValue = await modell.aendern(a) }
+    Task {
+        let f = await modell.aendern(a)
+        meldung.wrappedValue = f
+        if f == nil { danach?() }
+    }
 }
 
 /// Zeigt die Rückfrage „Ziele verschoben“ mit „Übernehmen“

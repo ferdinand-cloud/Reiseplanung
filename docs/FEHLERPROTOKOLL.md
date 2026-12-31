@@ -169,6 +169,8 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 48. **Text lag auf Text unter der Hauptaktion** in „Reise ankündigen“ (auch bei normaler Schrift) und „Konto erstellen“ (große Schrift). Ursache: `safeAreaInset` ohne Grund. Lösung: vorhandener Baustein `hauptAktionUnten`.
 49. **Kacheln „Neues Ziel“ und „Liste importieren“:** zweizeiliger Text klebte links am Rand. Lösung: mittig, mit Abstand.
 50. **VoiceOver las Symbolnamen vor („building.columns“).** Lösung: `SymbolKreis` ist für VoiceOver Schmuck.
+51. **Meldungen stimmten nicht.** „Eingeplant“, „gelöscht“, „zurück in Gemerkt“ und „Reihenfolge geändert“ kamen im Tagesplan auch nach gescheitertem Speichern; ein Fehler beim Weiterleiten hieß „hatten sie schon“ und sperrte den zweiten Versuch; ein gescheiterter Upload hieß „nicht lesbar“; „Gesichter“ sagte nicht, wenn keines erkannt wurde. Lösung: `reiseAendern(… danach:)`, `weiterleitText`, eigene Zählung, Zahl der erkannten Gesichter. Tests `weiterleitenSagtWasGeschah`, `erfolgErstNachDemSpeichern`.
+52. **Geteilte Ankunft mit Bahn oder Bus stand beim Empfänger als „zu Fuß“.** Ursache: gesendet wurde die zuletzt gewählte Wegart. Lösung: `Navigation.geteilteArt`. Test `geteilteAnkunftNenntBahn`.
 **Commit/Version:** Zweig `iphone/pruefung-1231`.
 
 ## 31.12.2026 · Web: Kommentare, Freunde und offener Chat bleiben nach einem Fehler stehen

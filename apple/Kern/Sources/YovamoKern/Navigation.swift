@@ -13,6 +13,9 @@ public enum Navigation {
         }
     }
 
+    /// Art in der geteilten Ankunft: entlang einer Verbindung immer „mit Bus und Bahn“, nicht die zuletzt gewählte Wegart
+    public static func geteilteArt(_ art: Art, verbindung: Bool) -> String { verbindung ? Wegart.oepnv.rawValue : art.rawValue }
+
     /// Wegoptionen (Web NAVOPTS, `rp-navopt`): zu Fuß ws/wh, Rad bq/bh
     public struct Optionen: Sendable, Equatable {
         public var treppenMeiden = false      // ws

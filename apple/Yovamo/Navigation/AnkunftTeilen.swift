@@ -22,8 +22,8 @@ final class AnkunftTeilen {
     private(set) var geteilt: Set<String> = []
     var meldung: String?
 
-    private func daten(_ st: String, ziel: String, art: Navigation.Art, eta: Double) -> [String: Any] {
-        ["n": String(ziel.prefix(80)), "at": st == "go" ? eta : Date().timeIntervalSince1970 * 1000, "mode": art.rawValue, "st": st]
+    private func daten(_ st: String, ziel: String, art: String, eta: Double) -> [String: Any] {
+        ["n": String(ziel.prefix(80)), "at": st == "go" ? eta : Date().timeIntervalSince1970 * 1000, "mode": art, "st": st]
     }
 
     private static func zeile(_ st: String, ziel: String, eta: Double) -> String {
@@ -32,7 +32,7 @@ final class AnkunftTeilen {
     }
 
     /// Auswahl übernehmen: neue Chats bekommen eine Nachricht, abgewählte „beendet“
-    func uebernehmen(_ auswahl: Set<String>, ziel: String, art: Navigation.Art, eta: Double, angekommen: Bool) {
+    func uebernehmen(_ auswahl: Set<String>, ziel: String, art: String, eta: Double, angekommen: Bool) {
         let chats = ChatModell.shared
         let ich = chats.ich
         guard !ich.isEmpty, FirebaseStart.an else { meldung = "Teilen geht gerade nicht"; return }
@@ -68,7 +68,7 @@ final class AnkunftTeilen {
     }
 
     /// Bei jeder neuen Lage: Zeit nachführen, Ankunft melden
-    func nachfuehren(ziel: String, art: Navigation.Art, eta: Double, angekommen: Bool) {
+    func nachfuehren(ziel: String, art: String, eta: Double, angekommen: Bool) {
         for (cid, e) in an {
             if angekommen {
                 if e.st != "arr" { schreiben(cid, "arr", ziel: ziel, art: art, eta: eta) }
@@ -79,12 +79,12 @@ final class AnkunftTeilen {
     }
 
     /// Navigation endet: wer noch unterwegs war, bekommt „beendet“ bzw. „angekommen“
-    func ende(ziel: String, art: Navigation.Art, eta: Double, angekommen: Bool) {
+    func ende(ziel: String, art: String, eta: Double, angekommen: Bool) {
         for (cid, e) in an where e.st == "go" { schreiben(cid, angekommen ? "arr" : "end", ziel: ziel, art: art, eta: eta) }
         an = [:]; geteilt = []
     }
 
-    private func schreiben(_ cid: String, _ st: String, ziel: String, art: Navigation.Art, eta: Double) {
+    private func schreiben(_ cid: String, _ st: String, ziel: String, art: String, eta: Double) {
         guard !Beispielschutz.an else { return }
         guard var e = an[cid] else { return }
         let d = daten(st, ziel: ziel, art: art, eta: eta)
@@ -151,7 +151,7 @@ struct AnkunftTeilenBlatt: View {
         .hauptAktionUnten {
             HauptAktion(titel: knopf.0, symbol: "paperplane") {
                 if auswahl != AnkunftTeilen.shared.geteilt {
-                    AnkunftTeilen.shared.uebernehmen(auswahl, ziel: nav.fuehrungName, art: nav.art,
+                    AnkunftTeilen.shared.uebernehmen(auswahl, ziel: nav.fuehrungName, art: nav.geteilteArt,
                                                      eta: nav.ankunftMs, angekommen: nav.angekommen)
                 }
                 schliessen()
