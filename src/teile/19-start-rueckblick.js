@@ -606,7 +606,7 @@ map.once("load", function(){ fitDay(); });
 setSync("local");
 acctStart();
 document.addEventListener("visibilitychange", function(){ if(document.visibilityState==="visible" && acct.user) acctPull(); });
-window.addEventListener("online", function(){ if(acct.user){ acctPull(); phFlush(); } });
+window.addEventListener("online", function(){ if(acct.user){ acctPull(); phFlush(); recNach(); } });
 setNet(navigator.onLine);
 setTimeout(lkCheck, 600); window.addEventListener("hashchange", lkCheck);
 if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function(){});

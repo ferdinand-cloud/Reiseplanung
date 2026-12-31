@@ -447,8 +447,8 @@ function accDevHTML(){
 function accDschHTML(){
   var it = function(i, t, x){ return "<div class=\"ag-row ag-txt\"><span class=\"ag-ic\">"+ic(i)+"</span><span><b>"+esc(t)+"</b><small>"+esc(x)+"</small></span></div>"; };
   var h = "<div class=\"ag-lbl\">Was andere sehen</div><div class=\"ag-grp\">"+
-    it("lock", "Privat ist privat", "Was du auf „Privat“ stellst, sieht nur du – das prüft der Server, nicht nur die App.")+
-    it("eye", "Du wählst die Sichtbarkeit", "Privat, Reise (nur Mitreisende), Freunde oder Alle. „Alle“ nur nach Rückfrage. Ein Inhalt ist nie sichtbarer als sein Ort.")+
+    it("lock", "Privat ist privat", "Was du auf „Privat“ stellst, sehen nur du und deine Mitreisenden dieser Reise – keine Beobachter, keine Freunde. Das prüft der Server, nicht nur die App.")+
+    it("eye", "Du wählst die Sichtbarkeit", "Privat (nur Mitreisende), Reise (auch Beobachter), Freunde oder Alle. „Alle“ nur nach Rückfrage. Ein Inhalt ist nie sichtbarer als sein Ort.")+
     it("share", "Veröffentlichen nur bewusst", "Orte erscheinen bei Freunden erst, wenn du sie selbst veröffentlichst. Private Notizen und Fotos nie.")+
     it("friends", "Beobachter sehen weniger", "Keine Routen, nichts Gemerktes, kein Bearbeiten, kein Herunterladen von Fotos.")+"</div>";
   h += "<div class=\"ag-lbl\">Was die App verwendet</div><div class=\"ag-grp\">"+

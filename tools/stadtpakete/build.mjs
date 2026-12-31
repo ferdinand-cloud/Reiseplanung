@@ -314,7 +314,7 @@ async function buildGtfs(id, C, zip, opt) {
   });
   if (FQ.size) log(id, "Takt-Fahrten", FQ.size);
   // Fahrzeiten: je Fahrtmuster (Linie, Richtung, Haltfolge) Takt und mittlere Fahrzeit je Abschnitt
-  const PAT = new Map(); let curT = null, buf = [], seen = new Set(), warned = new Set(), rows = 0;
+  const PAT = new Map(); let curT = null, buf = [], rows = 0;
   const flush = () => {
     if (!curT) return;
     const fq = FQ.get(curT), t = T.get(curT); curT = null; if (!t || buf.length < 2) { buf = []; return; }
@@ -338,13 +338,20 @@ async function buildGtfs(id, C, zip, opt) {
     if (t.h) P.h.set(t.h, (P.h.get(t.h) || 0) + 1);
     if (t.sh) P.sh.set(t.sh, (P.sh.get(t.sh) || 0) + 1);
   };
+  // Zeilen einer Fahrt stehen meist beisammen. Tun sie es nicht (Carris seit Ende 2026 unsortiert, CTA teilweise), würde jede Fahrt in Bruchstücke
+  // zerfallen und die Linie verschwinden → erst feststellen, welche Fahrten verstreut sind, diese dann vollständig sammeln.
+  const seen = new Set(), split = new Map(); let last = null;
+  await eachRow(zip, "stop_times.txt", (f, H) => { const tid = f[H.trip_id]; if (tid === last) return; last = tid; if (!T.has(tid)) return; if (seen.has(tid)) split.set(tid, []); else seen.add(tid); });
+  if (split.size) log(id, "Fahrten mit verstreuten Halten", split.size, "von", seen.size);
+  seen.clear();
   await eachRow(zip, "stop_times.txt", (f, H) => {
-    const tid = f[H.trip_id];
-    if (tid !== curT) { flush(); if (!T.has(tid)) { curT = null; return; } if (seen.has(tid) && !warned.has(tid)) { warned.add(tid); if (warned.size <= 20) log("  Warnung: Fahrt nicht zusammenhängend", tid); } /* je Fahrt einmal, höchstens 20 (CTA: sonst 600 000 Zeilen Log) */ seen.add(tid); curT = tid; }
-    if (!curT) return;
-    buf.push([+f[H.stop_sequence], f[H.stop_id], tSec(f[H.arrival_time]), tSec(f[H.departure_time])]); rows++;
+    const tid = f[H.trip_id], own = split.get(tid);
+    if (!own && tid !== curT) { flush(); curT = T.has(tid) ? tid : null; }
+    if (!own && !curT) return;
+    (own || buf).push([+f[H.stop_sequence], f[H.stop_id], tSec(f[H.arrival_time]), tSec(f[H.departure_time])]); rows++;
   });
   flush();
+  for (const [tid, l] of split) { curT = tid; buf = l; flush(); split.set(tid, null); }
   log(id, "Halte", rows, "Muster", PAT.size, "Stationen", ST.length);
   return { R, T, PAT, ST, DAYS, start, end, SP };
 }
@@ -432,6 +439,15 @@ async function shapesFromZip(zip, need) {
   return SH;
 }
 
+/* Schutz vor Datenverlust: hat das neue Paket weniger als halb so viele Linien wie das veröffentlichte, scheitert die Stadt und ihr letzter Stand
+   bleibt (Lissabon 31.12.2026: unsortierte Quelle → 0 Buslinien veröffentlicht). Gewollt kleiner: OHNE_SCHUTZ=1. */
+async function schutz(id, part, d) {
+  if (ZIP[id] || process.env.OHNE_SCHUTZ) return;
+  let alt = null; const f = id + (part === "bus" ? "-bus" : "") + ".json";
+  try { const r = await fetch("https://raw.githubusercontent.com/ferdinand-cloud/Reiseplanung/stadtpakete/" + f, { signal: AbortSignal.timeout(60000) }); if (r.ok) alt = await r.json(); } catch (e) { log("  Schutz: letzter Stand nicht lesbar:", e.message); }
+  const a = alt && alt.L ? alt.L.length : 0, n = d.L.length; log("  Schutz", f, "Linien bisher", a, "neu", n);
+  if (n < a * 0.5) throw new Error(f + ": nur noch " + n + " statt " + a + " Linien – letzter Stand bleibt");
+}
 function write(id, part, meta, d) {
   if (part === "rail") log("  Bündel: gemeinsame Grundlinie für", buendel(d), "Linien");
   const o = Object.assign({ v: V, id, part }, meta, d); delete o._st;
@@ -462,8 +478,10 @@ async function gtfsCity(id, C) {
   catch (e) { log("  OSM-Verläufe Bahn fehlgeschlagen:", e.message); }
   const have = new Set(rail.L.map((l) => l[0])), miss = (C.need || []).filter((m) => !have.has(m));
   if (miss.length) throw new Error("es fehlen Verkehrsmittel: " + miss.join(", ") + " (vorhanden: " + [...have].join(", ") + ")");
-  write(id, "rail", meta, rail);
+  await schutz(id, "rail", rail);
   const bus = await assemble(id, C, net, true, zip, sh);
+  await schutz(id, "bus", bus);
+  write(id, "rail", meta, rail);
   try { const O = await osmRoutes(C.bus, "bus|trolleybus", 2, C.pbf); osmFill(bus, O, true); osmBus(bus, O); } catch (e) { log("  OSM-Verläufe Bus fehlgeschlagen:", e.message); }
   write(id, "bus", meta, bus);
   if (!ZIP[id]) [].concat(zip).forEach((z) => fs.rmSync(z, { force: true }));

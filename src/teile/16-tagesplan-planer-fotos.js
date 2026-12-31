@@ -614,7 +614,8 @@ function menuFit(m, r, g){ g = g==null ? 6 : g; var F = menuFrame(), av = Math.m
   m.style.top = Math.round(top)+"px"; m.style.bottom = "auto";
   return {top:top, h:mh, up:up, oy: Math.round(Math.max(0, Math.min(mh, up ? r.top - top : r.bottom - top)))}; }
 /* Menü wächst nachträglich (Inhalt neu gezeichnet, Schrift geladen): erneut einpassen, solange es offen ist; nie bei Tastatur-Lage (kbfl) */
-var MFRO = window.ResizeObserver ? new ResizeObserver(function(L){ L.forEach(function(e){ var m = e.target; if(!m.isConnected || m.classList.contains("kbfl") || !m.__mr) return;
+var MFRO = window.ResizeObserver ? new ResizeObserver(function(L){ if(KBSHUT) return;   // Tastatur fährt noch zu: sichtbare Höhe ist noch klein, das Menü passt gleich wieder (sonst springt es, 31.12.2026)
+  L.forEach(function(e){ var m = e.target; if(!m.isConnected || m.classList.contains("kbfl") || !m.__mr) return;
   var b = m.getBoundingClientRect(), F = menuFrame(); if(b.top < F.t - 1 || b.bottom > F.b + 1) menuFit(m, m.__mr); }); }) : null;
 function menuWatch(m, r){ m.__mr = {top:r.top, bottom:r.bottom, left:r.left, width:r.width}; if(MFRO) MFRO.observe(m); }
 /* Menüs mit eigener Lage (oben/unten/rechts gesetzt): danach nur noch ins Bild holen */

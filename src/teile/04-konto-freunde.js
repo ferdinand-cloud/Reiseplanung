@@ -494,7 +494,7 @@ function acctPush(){
     var m = META[id], FV = window.firebase.firestore.FieldValue;
     // Besitzer löscht die Reise für alle; Mitreisende verlassen sie nur
     var job = (!m || m.owner===acct.user.uid) ? tripRef(id).set({json:"", deleted:true, updatedAt:delPend[id]}, {merge:true})
-            : tripRef(id).update((function(){ var u = {members:FV.arrayRemove(acct.user.uid), viewers:FV.arrayRemove(acct.user.uid)}; u["memberEmails."+acct.user.uid] = FV.delete(); if(m && (m.admins||[]).indexOf(acct.user.uid) > -1) u.admins = FV.arrayRemove(acct.user.uid); return u; })());
+            : (locWeg(id, acct.user.uid), tripRef(id)).update((function(){ var u = {members:FV.arrayRemove(acct.user.uid), viewers:FV.arrayRemove(acct.user.uid)}; u["memberEmails."+acct.user.uid] = FV.delete(); if(m && (m.admins||[]).indexOf(acct.user.uid) > -1) u.admins = FV.arrayRemove(acct.user.uid); return u; })());
     if(!m || m.owner===acct.user.uid){ privRef(id).delete().catch(function(){}); job = job.then(function(){ tripPurgeSubs(id); }); }
     return job.then(function(){ delete delPend[id]; delete KNOWN[id]; saveKnown(); setBase(id, null); }, function(e){ syncErr(e, "Löschen "+id); throw e; });
   }));
@@ -556,7 +556,7 @@ function acctApply(rows){
   lsSet(KEY, JSON.stringify(S));
   if(m.changed){ dirty(); if(!dayByKey(cur)) pickDefaultDay(); renderAll(); jpFremd(); }
   else { var ms = JSON.stringify(META); if(ms!==metaSig){ metaSig = ms; renderAll(); rcSyncAll(); } } // Mitglieder/Rollen geändert: auch Reise-Menü, Modus und Leseschutz neu
-  acct.at = Date.now(); setAcct("ok"); acctPush();
+  acct.at = Date.now(); setAcct("ok"); acctPush(); if(VL.fehlt && VL.neu) VL.neu(); recNach();
   // Ladeanzeige erst weg, wenn Reisen da sind; meldet der Server (noch) keine, kurz auf einen weiteren Stand warten (neues Konto: dann „Noch keine Reise“)
   if(acct.boot){ if(!noTrip()) bootDone(); else if(acct.bootNew && !bootE) bootE = setTimeout(function(){ bootDone(); }, 4000); else blog("Server meldet keine Reise – warte weiter"); }
   if(Object.keys(PHERR).length && Date.now() - (window.__phR||0) > 30000){ window.__phR = Date.now(); phRetry(); }
@@ -631,6 +631,10 @@ function acctMerge(rows, first){
     // beide Seiten geändert: zusammenführen und das Ergebnis hochladen
     var M = merge3(B || {}, L, R); take(M); setBase(r.id, R); pend[r.id] = 1;
   });
+  // Neue Reise mit geplanten oder privaten Orten geht in zwei Schritten ins Konto (erst die Reise, dann priv/data, siehe acctPush). Der Stand nach Schritt 1
+  // sieht hier schon gleich aus und strich Schritt 2: Auf anderen Geräten und bei Mitreisenden fehlten alle noch nicht besuchten Orte (31.12.2026).
+  // Fehlt priv/data auf dem Server, obwohl es private Teile gibt: nachholen (heilt auch ältere Reisen, solange dieses Gerät sie noch vollständig hat).
+  Object.keys(seen).forEach(function(id){ var pv = PVD[id]; if(S.trips[id] && !isViewerOf(id) && pv && pv.ready && !pv.exists && !pv.err && privOf(S.trips[id])) pend[id] = 1; });
   return {changed:changed, seen:seen};
 }
 // Abgleich-Status steht nur in „Mein Konto“ – andere offene Ansichten (Freunde, Reisen …) nicht bei jedem Abgleich neu aufbauen
@@ -1163,9 +1167,11 @@ function vlShare(id){ var m = META[id], t = S.trips[id]; if(!m || !m.vlink) retu
   else toast(u, false); }
 function vlWatch(){
   if(VL.unsub || !fbDb || !acct.user) return; var me = acct.user.uid, first = true;
-  VL.unsub = fbDb.collection("vreqs").where("owner", "==", me).onSnapshot(function(qs){
+  // Anfragen merken und auswerten; sind die Reisen noch nicht geladen (neues Gerät), nach dem Übernehmen der Reisen noch einmal (31.12.2026)
+  VL.neu = function(){ if(VL.qs) VL.lesen(VL.qs); };
+  VL.unsub = fbDb.collection("vreqs").where("owner", "==", me).onSnapshot(VL.lesen = function(qs){ VL.qs = qs;
     var was = {}; VL.req.forEach(function(r){ was[r.id] = 1; });
-    VL.req = qs.docs.map(function(d){ var v = d.data() || {}; return {id:d.id, trip:v.trip, from:v.from, name:v.name||"", email:v.email||"", tname:v.tname||"", at:v.at||0}; }).filter(function(r){ return r.trip && r.from && S.trips[r.trip]; });
+    VL.req = qs.docs.map(function(d){ var v = d.data() || {}; return {id:d.id, trip:v.trip, from:v.from, name:v.name||"", email:v.email||"", tname:v.tname||"", at:v.at||0}; }).filter(function(r){ return r.trip && r.from && S.trips[r.trip]; }); VL.fehlt = VL.req.length < qs.docs.length;
     VL.req.forEach(function(r){ if(!was[r.id] && typeof ntAdd==="function") ntAdd({id:"vreq:"+r.id, type:"vreq", trip:r.trip, text:(r.name ? atn(r.name) : "Jemand")+" möchte „"+(r.tname || tripName(r.trip))+"“ mitverfolgen"}, !first); });
     first = false; vlRedraw();
   }, function(){ VL.unsub = null; });
@@ -1188,7 +1194,10 @@ function vlCheck(){
     if(S.trips[v.trip]){ toast("Du verfolgst „"+(v.name||"die Reise")+"“ schon", false); return; }
     var ask = function(on){ askConfirm("Reise „"+(v.name||"Reise")+"“ mitverfolgen?", on+" hat dir einen Link geschickt. Nach deiner Anfrage entscheidet "+on.replace(/^Der /, "der ")+", ob du die Reise als Beobachter sehen kannst.", "Anfragen", function(){
       fbDb.collection("vreqs").doc(v.trip+"_"+acct.user.uid).set({trip:v.trip, owner:v.owner, from:acct.user.uid, key:k, name:(PROF && PROF.name) || "", email:myMail(), tname:v.name||"", at:Date.now()})
-        .then(function(){ toast("Anfrage gesendet – du siehst die Reise, sobald "+on.replace(/^Der /, "der ")+" bestätigt", false); }, function(e){ toast("Anfrage fehlgeschlagen"+(e && e.message ? ": "+e.message : ""), false); }); }); };
+        .then(function(){ toast("Anfrage gesendet – du siehst die Reise, sobald "+on.replace(/^Der /, "der ")+" bestätigt", false); }, function(e){
+          // Eine offene Anfrage lässt sich nicht überschreiben (Regel: nur anlegen) – dann freundlich sagen, dass sie schon da ist (31.12.2026)
+          fbDb.collection("vreqs").doc(v.trip+"_"+acct.user.uid).get().then(function(x){ return !!x.exists; }, function(){ return false; }).then(function(da){
+            if(da) toast("Deine Anfrage ist schon da. "+on.replace(/^der /, "Der ")+" muss sie noch bestätigen.", false); else toast("Anfrage fehlgeschlagen. Versuch es später noch einmal.", false, e && e.message); }); }); }); };
     fbDb.collection("profiles").doc(v.owner).get().then(function(p){ var pv = p.exists && p.data(); ask(pv && pv.name ? atn(pv.name) : "Der Besitzer"); }, function(){ ask("Der Besitzer"); });
   }).catch(function(){ toast("Link konnte nicht geöffnet werden", false); });
 }
