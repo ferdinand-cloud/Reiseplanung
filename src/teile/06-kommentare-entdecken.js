@@ -710,7 +710,7 @@ function dcTxtHTML(r){
 // „mehr anzeigen“ auch dann, wenn der Text auf dem Gerät über 2 Zeilen hinausgeht
 function dcClampChk(el){ var n = el && el.querySelector(".dc-info:not(.open) .dc-note"), b = el && el.querySelector(".dc-more"); if(n && b && b.hidden && n.scrollHeight > n.clientHeight + 2) b.hidden = false; }
 function dcToggleX(key){ DCX[key] = !DCX[key]; var el = dcReelEl(key); if(el) el.querySelector(".dc-info").classList.toggle("open", !!DCX[key]); dcReelRefresh(key); }
-function dcPhHTML(r){ return (r.video ? dcVidHTML(r) : "")+(r.photos||[]).slice(r.video ? -5 : -6).map(function(u, i, a){ return "<img src=\""+u+"\" alt=\"\" decoding=\"async\" draggable=\"false\">"; }).join(""); }
+function dcPhHTML(r){ return (r.video ? dcVidHTML(r) : "")+(r.photos||[]).slice(r.video ? -5 : -6).map(function(u, i, a){ return "<img src=\""+imgQ(u)+"\" alt=\"\" decoding=\"async\" draggable=\"false\">"; }).join(""); }
 /* Videos im Entdecken (Punkt 8, Ferdinand 09.12.2026): Tippen pausiert/startet, in der Mitte kurz ein dezentes Play-/Pause-Symbol,
    darunter der Ton-Knopf. iOS: nur stumm + playsinline startet von selbst; Ton erst nach Tippen auf den Knopf (Nutzergeste), gilt dann für alle Videos.
    Nur das Video des sichtbaren Beitrags läuft (dcVidSync), alle anderen stehen; weit entfernte Beiträge tragen gar kein Video (dcFill). */

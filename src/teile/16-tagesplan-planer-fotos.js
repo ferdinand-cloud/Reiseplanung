@@ -947,12 +947,12 @@ function cmIgOne(c, re){
   var me = acct.user && acct.user.uid, mine = c.by===me, nm = personName(c.by) || (CHPROF[c.by] && CHPROF[c.by].name) || "", who = nm || c.email || "Jemand";
   var L = cmLikes(c.id), on = L.some(function(x){ return x.by===me; });
   var HP = "<path d=\"M10 17s-6.5-4-6.5-8.6A3.6 3.6 0 0 1 10 6.3a3.6 3.6 0 0 1 6.5 2.1C16.5 13 10 17 10 17z\"/>";
-  return "<div class=\"cm ig"+(re ? " re" : "")+(mine ? " mine" : "")+"\" data-cid=\""+c.id+"\"><span class=\"pfo-lk\""+pfoA(c.by)+">"+cmAv(c.by, re ? "cmav s" : "cmav")+"</span>"+
+  return "<div class=\"cm ig"+(re ? " re" : "")+(mine ? " mine" : "")+"\" data-cid=\""+esc(c.id)+"\"><span class=\"pfo-lk\""+pfoA(c.by)+">"+cmAv(c.by, re ? "cmav s" : "cmav")+"</span>"+
     "<div class=\"cm-b\"><p><b"+pfoA(c.by)+">"+esc(who)+"</b> "+cmText(c.text)+"</p><div class=\"cm-m\"><span>"+cmAgo(c.at)+"</span>"+(L.length ? "<span>"+L.length+" „Gefällt mir“</span>" : "")+
-    (me ? "<button type=\"button\" data-act=\"cmreply\" data-cid=\""+c.id+"\" data-by=\""+esc(c.by||"")+"\" data-name=\""+esc(nm)+"\">Antworten</button>" : "")+
-    (mine ? "<button type=\"button\" class=\"cm-del\" data-act=\"cmdel\" data-cid=\""+c.id+"\">Löschen</button>" : me && c.by ? "<button type=\"button\" class=\"cm-rep\" data-act=\"cmrep\" data-cid=\""+c.id+"\">Melden</button>" : "")+
-    (cmShareable(c) ? (mine && !isROc() ? "<button type=\"button\" class=\"cmsh"+(c.share===true?" on":"")+"\" data-act=\"cmsharetog\" data-cid=\""+c.id+"\" aria-pressed=\""+(c.share===true)+"\">"+(c.share===true ? "Auch für Freunde" : "Nur Reise")+"</button>" : (c.share===true ? "<span class=\"cmsh on\">Auch für Freunde</span>" : "")) : "")+"</div></div>"+
-    (me ? "<button type=\"button\" class=\"cm-hrt"+(on ? " on" : "")+"\" data-act=\"cmlike\" data-cid=\""+c.id+"\" aria-pressed=\""+on+"\" aria-label=\""+(on ? "Gefällt mir nicht mehr" : "Gefällt mir")+"\"><svg viewBox=\"0 0 20 20\" fill=\""+(on ? "currentColor" : "none")+"\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\">"+HP+"</svg><span>"+(L.length || "")+"</span></button>" : "")+"</div>";
+    (me ? "<button type=\"button\" data-act=\"cmreply\" data-cid=\""+esc(c.id)+"\" data-by=\""+esc(c.by||"")+"\" data-name=\""+esc(nm)+"\">Antworten</button>" : "")+
+    (mine ? "<button type=\"button\" class=\"cm-del\" data-act=\"cmdel\" data-cid=\""+esc(c.id)+"\">Löschen</button>" : me && c.by ? "<button type=\"button\" class=\"cm-rep\" data-act=\"cmrep\" data-cid=\""+esc(c.id)+"\">Melden</button>" : "")+
+    (cmShareable(c) ? (mine && !isROc() ? "<button type=\"button\" class=\"cmsh"+(c.share===true?" on":"")+"\" data-act=\"cmsharetog\" data-cid=\""+esc(c.id)+"\" aria-pressed=\""+(c.share===true)+"\">"+(c.share===true ? "Auch für Freunde" : "Nur Reise")+"</button>" : (c.share===true ? "<span class=\"cmsh on\">Auch für Freunde</span>" : "")) : "")+"</div></div>"+
+    (me ? "<button type=\"button\" class=\"cm-hrt"+(on ? " on" : "")+"\" data-act=\"cmlike\" data-cid=\""+esc(c.id)+"\" aria-pressed=\""+on+"\" aria-label=\""+(on ? "Gefällt mir nicht mehr" : "Gefällt mir")+"\"><svg viewBox=\"0 0 20 20\" fill=\""+(on ? "currentColor" : "none")+"\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\">"+HP+"</svg><span>"+(L.length || "")+"</span></button>" : "")+"</div>";
 }
 function cmIgHTML(pid){
   var list = (CMTS[pid] || []).filter(function(c){ return !isBlocked(c.by); }), tops = [], kids = {};   // Blockierte: Kommentare ausgeblendet (Apple 1.2)
@@ -964,7 +964,7 @@ function cmIgHTML(pid){
   return tops.map(function(c){ var k = (kids[c.id] || []).slice().sort(function(a, b){ return (a.at || 0) - (b.at || 0); }), open = !!CMOPEN[c.id] && k.length > 0;
     var keep = own && k.length && k[0].by===own ? 1 : 0, shown = open ? k : k.slice(0, keep), rest = k.length - keep;
     return "<div class=\"cm-th\">"+cmIgOne(c, false)+shown.map(function(x){ return cmIgOne(x, true); }).join("")+
-      (rest > 0 ? "<button type=\"button\" class=\"cm-more\" data-act=\"cmmore\" data-cid=\""+c.id+"\" aria-expanded=\""+open+"\">"+(open ? "Antworten ausblenden" : keep ? (rest===1 ? "1 weitere Antwort ansehen" : rest+" weitere Antworten ansehen") : rest===1 ? "1 Antwort ansehen" : rest+" Antworten ansehen")+"</button>" : "")+"</div>"; }).join("");
+      (rest > 0 ? "<button type=\"button\" class=\"cm-more\" data-act=\"cmmore\" data-cid=\""+esc(c.id)+"\" aria-expanded=\""+open+"\">"+(open ? "Antworten ausblenden" : keep ? (rest===1 ? "1 weitere Antwort ansehen" : rest+" weitere Antworten ansehen") : rest===1 ? "1 Antwort ansehen" : rest+" Antworten ansehen")+"</button>" : "")+"</div>"; }).join("");
 }
 /* Wer hat das Foto gepostet (photos/{id}.by)? Steht nur im Foto-Dokument: beim Laden merken, sonst einmal nachlesen und die Kommentare neu zeichnen. */
 var PHBY = {};
@@ -980,7 +980,7 @@ function cmLike(cid){
   var me = acct.user.uid, key = "lc:"+cid, mine = cmLikes(cid).some(function(x){ return x.by===me; }), ref = tripRef(S.cur).collection(c.col || cmCol(c.pid)).doc("lc_"+cid+"_"+me);
   var L = CMTS[key] = (CMTS[key] || []).filter(function(x){ return x.by!==me; });
   if(!mine) L.push({id:"lc_"+cid+"_"+me, pid:key, by:me, at:Date.now(), text:"❤", col:c.col});
-  phMetaRefresh(); cmListRefresh(); if(!mine && !FX.off()){ var hb = document.querySelector("#pvCm .cm[data-cid=\""+cid+"\"] .cm-hrt svg, #cmList .cm[data-cid=\""+cid+"\"] .cm-hrt svg"); if(hb && hb.animate) hb.animate([{transform:"scale(1)"}, {transform:"scale(1.35)"}, {transform:"scale(1)"}], {duration:320, easing:"cubic-bezier(.2,.9,.3,1.3)"}); }
+  phMetaRefresh(); cmListRefresh(); if(!mine && !FX.off()){ var hb = document.querySelector("#pvCm .cm[data-cid=\""+esc(cid)+"\"] .cm-hrt svg, #cmList .cm[data-cid=\""+esc(cid)+"\"] .cm-hrt svg"); if(hb && hb.animate) hb.animate([{transform:"scale(1)"}, {transform:"scale(1.35)"}, {transform:"scale(1)"}], {duration:320, easing:"cubic-bezier(.2,.9,.3,1.3)"}); }
   (mine ? ref.delete() : ref.set({pid:key, text:"❤", by:me, email:myMail(), at:Date.now(), cby:c.by||"", on:c.pid||""})).catch(function(e){ toast("Gefällt mir nicht gespeichert: "+(e && e.message), false); });
 }
 // Griff/Kopf des Kommentarbereichs ziehen: runter = schließen. Nur EINE Höhe, darin scrollen (Ferdinand 21.12.2026: „keine zwei Größen“)

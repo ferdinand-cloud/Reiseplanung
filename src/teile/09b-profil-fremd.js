@@ -92,7 +92,7 @@ function pfoTabs(){ var fr = pfoIsFriend(PFO.uid);
   return "<div class=\"pfo-tabs\" role=\"tablist\">"+PFOTABS.filter(function(x){ return (x[0]!=="gem" && x[0]!=="mit") || fr; }).map(function(x){ var on = PFO.tab===x[0];
     return "<button type=\"button\" role=\"tab\" class=\"pfo-tb"+(on ? " on" : "")+"\" data-act=\"pfotab\" data-v=\""+x[0]+"\" aria-selected=\""+on+"\" aria-label=\""+x[2]+"\">"+ic(x[1])+"</button>"; }).join("")+"</div>"; }
 function pfoStrip(g){ var P = pfoPhotos(g.items); if(!P.length) return "";
-  return "<span class=\"pfo-strip\">"+P.slice(0, 3).map(function(x){ return "<span><img src=\""+x.u+"\" alt=\"\"></span>"; }).join("")+(P.length > 3 ? "<span class=\"pl\">+"+(P.length-3)+"</span>" : "")+"</span>"; }
+  return "<span class=\"pfo-strip\">"+P.slice(0, 3).map(function(x){ return "<span><img src=\""+imgQ(x.u)+"\" alt=\"\"></span>"; }).join("")+(P.length > 3 ? "<span class=\"pl\">+"+(P.length-3)+"</span>" : "")+"</span>"; }
 function pfoTripsHTML(){ var C = pfoCountries(), G = pfoTrips(), h = "";
   if(C.length) h += pfPassBox(C, "", "pfotab", "map", "o");
   var yr = "";
@@ -101,7 +101,7 @@ function pfoTripsHTML(){ var C = pfoCountries(), G = pfoTrips(), h = "";
     return out+"<button type=\"button\" class=\"pfo-ti\" data-act=\"pfotrip\" data-v=\""+esc(g.n)+"\"><b>"+esc(g.n || "Weitere Orte")+"</b><small>"+esc([pfoMon(g.at), g.items.length+(g.items.length===1 ? " Ort" : " Orte"), g.mit ? "mit dir" : ""].filter(Boolean).join(" · "))+"</small>"+pfoStrip(g)+"</button>"; }).join("")+"</div>";
   return h; }
 function pfoCard(r){ var th = (r.photos||[])[r.photos.length-1];
-  return "<button type=\"button\" class=\"pfo-tc\" data-act=\"pfoitem\" data-k=\""+esc(r.key)+"\"><span class=\"pfo-tcv\">"+(th ? "<img src=\""+th+"\" alt=\"\">" : icon(r.c||"sight"))+pfoRate(r)+"</span>"+
+  return "<button type=\"button\" class=\"pfo-tc\" data-act=\"pfoitem\" data-k=\""+esc(r.key)+"\"><span class=\"pfo-tcv\">"+(th ? "<img src=\""+imgQ(th)+"\" alt=\"\">" : icon(r.c||"sight"))+pfoRate(r)+"</span>"+
     "<span class=\"pfo-tct\"><b>"+esc(r.n||"Ort")+"</b><small>"+esc([r.trip||"", r.note ? "„"+r.note.slice(0, 60)+"“" : CATNAME[r.c]||""].filter(Boolean).join(" · "))+"</small></span></button>"; }
 function pfoTipsHTML(){ var L = PFO.items, cs = {}; L.forEach(function(r){ if(r.c) cs[r.c] = (cs[r.c]||0) + 1; });
   var cats = CATS.map(function(c){ return c[0]; }).filter(function(k){ return cs[k]; }), cat = cs[PFO.cat] ? PFO.cat : "";
@@ -109,14 +109,14 @@ function pfoTipsHTML(){ var L = PFO.items, cs = {}; L.forEach(function(r){ if(r.
   return (cats.length > 1 ? "<div class=\"pfo-chips\">"+chip("", "Alle")+cats.map(function(k){ return chip(k, CATNAME[k]); }).join("")+"</div>" : "")+
     "<div class=\"pfo-tgrid\">"+L.filter(function(r){ return !cat || r.c===cat; }).map(pfoCard).join("")+"</div>"; }
 function pfoPhHTML(){ var P = pfoPhotos(PFO.items);
-  return P.length ? "<div class=\"pfo-g3\">"+P.map(function(x){ return "<button type=\"button\" class=\"pfo-g\" data-act=\"pfoph\" data-k=\""+esc(x.r.key)+"\" data-i=\""+x.i+"\" aria-label=\""+esc(x.r.n||"Foto")+"\"><img src=\""+x.u+"\" alt=\"\"></button>"; }).join("")+"</div>"
+  return P.length ? "<div class=\"pfo-g3\">"+P.map(function(x){ return "<button type=\"button\" class=\"pfo-g\" data-act=\"pfoph\" data-k=\""+esc(x.r.key)+"\" data-i=\""+x.i+"\" aria-label=\""+esc(x.r.n||"Foto")+"\"><img src=\""+imgQ(x.u)+"\" alt=\"\"></button>"; }).join("")+"</div>"
     : chiEmpty("Noch keine Fotos veröffentlicht."); }
 function pfoGemHTML(){ var u = PFO.uid, T0 = pfoShared(u), B = PFO.items.filter(function(r){ return isFinite(r.la) && chMatch({n:r.n, la:r.la, lo:r.lo}); }), h = "";
   h += "<div class=\"chi-lb\">Gemeinsame Reisen</div>"+(T0.length ? "<div class=\"chi-isl\">"+T0.map(function(id){ var t = S.trips[id];
       return "<button type=\"button\" class=\"chi-row\" data-act=\"pfomytrip\" data-trip=\""+esc(id)+"\"><span class=\"chi-ri\">"+ic("trip")+"</span><span class=\"chi-rt\">"+esc(t.name||"Reise")+"<small>"+esc(rangeLabel(t.start, t.end) || "")+"</small></span><span class=\"chi-rv\">"+ic("chev")+"</span></button>"; }).join("")+"</div>"
     : "<p class=\"note pfo-none\">Ihr wart noch auf keiner gemeinsamen Reise.</p>");
   h += "<div class=\"chi-lb\">Ihr beide wart hier</div>"+(B.length ? "<div class=\"chi-isl\">"+B.map(function(r){ var th = (r.photos||[])[r.photos.length-1];
-      return "<button type=\"button\" class=\"chi-row\" data-act=\"pfoitem\" data-k=\""+esc(r.key)+"\"><span class=\"pfo-th\">"+(th ? "<img src=\""+th+"\" alt=\"\">" : icon(r.c||"sight"))+"</span><span class=\"chi-rt\">"+esc(r.n||"Ort")+"<small>"+esc(r.trip||CATNAME[r.c]||"")+"</small></span>"+pfoRate(r)+"</button>"; }).join("")+"</div>"
+      return "<button type=\"button\" class=\"chi-row\" data-act=\"pfoitem\" data-k=\""+esc(r.key)+"\"><span class=\"pfo-th\">"+(th ? "<img src=\""+imgQ(th)+"\" alt=\"\">" : icon(r.c||"sight"))+"</span><span class=\"chi-rt\">"+esc(r.n||"Ort")+"<small>"+esc(r.trip||CATNAME[r.c]||"")+"</small></span>"+pfoRate(r)+"</button>"; }).join("")+"</div>"
     : "<p class=\"note pfo-none\">Noch kein Ort, an dem ihr beide wart.</p>");
   return h; }
 function pfoBody(){ var u = PFO.uid, L = PFO.items || [], tab = PFO.tab, h = "";
