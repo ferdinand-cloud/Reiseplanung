@@ -211,12 +211,12 @@ struct KontoErstellenBereich: View {
                     Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }.tint(Farbe.text).disabled(arbeitet)
                 }
             }
-            .safeAreaInset(edge: .bottom) {
+            .hauptAktionUnten {   // weicher Grund: Text liegt nie auf Text (große Schrift)
                 VStack(spacing: 8) {
                     HauptAktion(titel: arbeitet ? "Wird erstellt …" : "Konto erstellen", aktion: absenden)
                         .disabled(arbeitet)   // wie Web: immer blau, Prüfung beim Absenden mit Hinweis am Feld
                     Text("Danach bestätigst du deine E-Mail über einen Link.")
-                        .font(.caption).foregroundStyle(Farbe.leise)
+                        .font(.caption).foregroundStyle(Farbe.leise).multilineTextAlignment(.center)
                 }
                 .padding(.horizontal, 20)
                 .padding(.bottom, 8)

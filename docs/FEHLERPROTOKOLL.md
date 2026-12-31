@@ -165,6 +165,10 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 44. **VoiceOver las Meldungen unten nicht vor.** Lösung: Ansage in `UntenMeldung`.
 45. **Liste oder Ziel per Link teilen nahm auch private Orte mit** (Web v1277, dort nur die Liste). Lösung: `Sichtbarkeit.fuerLink`. Test `linkOhnePrivateOrte`.
 46. **Zurückgenommene Veröffentlichung konnte öffentlich bleiben**, wenn das Netz in dem Moment weg war (Web v1278). Lösung: Löschen sofort vormerken, Firestore holt es nach (`SichtbarkeitAbgleich.empfehlungWeg`).
+47. **Tipps von Freunden: der blaue Knopf „Merken“ war leer** (Simulator-Bild iPhone SE, hell und groß). Ursache: `Label` im Listen-Knopf zeigte nur das Symbol, blau auf blau. Lösung: Symbol und Text einzeln, Schrift `aufAkzent`.
+48. **Text lag auf Text unter der Hauptaktion** in „Reise ankündigen“ (auch bei normaler Schrift) und „Konto erstellen“ (große Schrift). Ursache: `safeAreaInset` ohne Grund. Lösung: vorhandener Baustein `hauptAktionUnten`.
+49. **Kacheln „Neues Ziel“ und „Liste importieren“:** zweizeiliger Text klebte links am Rand. Lösung: mittig, mit Abstand.
+50. **VoiceOver las Symbolnamen vor („building.columns“).** Lösung: `SymbolKreis` ist für VoiceOver Schmuck.
 **Commit/Version:** Zweig `iphone/pruefung-1231`.
 
 ## 31.12.2026 · Web: Kommentare, Freunde und offener Chat bleiben nach einem Fehler stehen

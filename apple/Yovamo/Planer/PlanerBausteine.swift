@@ -37,6 +37,7 @@ struct SymbolKreis: View {
             .foregroundStyle(Farbe.leise)
             .frame(width: groesse, height: groesse)
             .background(Farbe.feld, in: Circle())
+            .accessibilityHidden(true)   // Schmuck neben dem Namen; VoiceOver las sonst „building.columns“ vor
     }
 }
 

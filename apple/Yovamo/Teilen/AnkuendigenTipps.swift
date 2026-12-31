@@ -203,7 +203,10 @@ struct TippsSeite: View {
                 case "h":
                     Button("Wieder zeigen") { setzen(t, "") }.buttonStyle(.bordered).controlSize(.small)
                 default:
-                    Button { setzen(t, "m") } label: { Label(t.istText ? "Behalten" : "Merken", systemImage: "bookmark") }
+                    Button { setzen(t, "m") } label: {
+                        // Kein Label: in der Liste blieb davon nur das Symbol, blau auf blau, der Knopf war leer (31.12.2026)
+                        HStack(spacing: 5) { Image(systemName: "bookmark"); Text(t.istText ? "Behalten" : "Merken") }.foregroundStyle(Farbe.aufAkzent)
+                    }
                         .buttonStyle(.borderedProminent).buttonBorderShape(.capsule)
                         .lineLimit(1).fixedSize()   // brach als „Mer ken“ ohne Symbol um (Abgleich 16.12.)
                     Button("Ausblenden") { setzen(t, "h") }.buttonStyle(.bordered).buttonBorderShape(.capsule).tint(Farbe.text)
