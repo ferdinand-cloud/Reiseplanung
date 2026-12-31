@@ -2181,4 +2181,6 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Regel „nichts über 600“: elf Stellen mit Schriftstärke 700 (Tageskreise der Kartenansicht, Zähler, Reisepass-Zahlen …) auf 600.
 - Navigation: Fehlermeldung zeigte technisches Englisch „(Failed to fetch)“. Lösung: deutscher Text, ohne Netz „Keine Internetverbindung“.
 - Screenreader: Meldungen unten (Toast) wurden nicht vorgelesen (`aria-live` fehlte); acht Felder ohne Namen; zwei unsichtbare Dateifelder in der Tab-Reihenfolge.
+- Nachtrag v1274: Meldung unten schnitt lange Anleitungen nach zwei Zeilen ab („Standortzugriff abgelehnt. Erlaube ihn unter Einstellungen › Datenschutz ›…“), jetzt bis vier Zeilen. Letzte eckige Systemkästchen (Erledigte ausblenden, Karten-Menü im Breitbild, Registrierung, Rückblick-Story) sind runde Kreise mit Akzent-Haken (Regel Designsprache).
+- Nachtrag v1276: Link „Nutzungsbedingungen“ in der Registrierung stand in fremdem Blau (#3B82F6, Variable `--acc` gab es nie), „Lage gesetzt“ in Grün; beides jetzt Akzent. Leertext der Mitteilungen sprach noch von „Follower“.
 - Test: „Gestaltung 31.12.“.

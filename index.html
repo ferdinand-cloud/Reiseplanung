@@ -548,7 +548,7 @@ body.kb .pop:not(.kbpin),body.kb .acctpop:not(.kbpin):not(.sh-on){padding-bottom
 .tf-t b{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tf-t small{color:var(--muted);font-size:12.5px}
 .tf-t i{font-style:normal}
-.tf-t i.ok{color:#2e9b5a}
+.tf-t i.ok{color:var(--accent)}
 .tf-t i.miss{color:var(--del);font-weight:600}
 .tf-t i.opt{color:var(--muted);font-weight:500}
 .tf-item.open{background:color-mix(in srgb,var(--ink) 3%,transparent)}
@@ -7802,7 +7802,7 @@ symbol [stroke="currentColor"]{stroke-width:var(--sw,2)}
 #toast.tg.t-err .t-ic{color:var(--del)}
 #toast.tg .t-tx{flex:1;min-width:0;cursor:default}
 #toast.tg .t-tx[data-act]{cursor:pointer}
-#toast.tg .t-tx b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:500;font-size:15px;line-height:1.3}
+#toast.tg .t-tx b{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;font-weight:500;font-size:15px;line-height:1.3}
 #toast.tg .t-tx small{display:block;font-size:13.5px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #toast.tg button{flex:none;height:42px;border-radius:21px;padding:0 14px;border:0;background:none;color:var(--accent);font-weight:600;font-size:15px;text-decoration:none;white-space:nowrap}
 #toast.tg button:active{background:var(--fill)}
@@ -8984,8 +8984,8 @@ body.gated #suPop.su-pop > .pop-card:has(> .pop-head){margin:0 !important;width:
 .su-card .su-after{margin:10px 0 0;text-align:center;font:400 13px/1.4 var(--f-body);color:var(--muted)}
 /* Zustimmung zu Nutzungsbedingungen bei der Registrierung (Store-Pflicht, 13.12.2026) */
 .su-card .su-tos{display:flex;gap:10px;align-items:flex-start;margin:12px 6px 0;font:400 13px/1.45 var(--f-body);color:var(--muted);cursor:pointer}
-.su-card .su-tos input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--acc,#3B82F6)}
-.su-card .su-tos a{color:var(--acc,#3B82F6);text-decoration:none}
+.su-card .su-tos input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--accent)}
+.su-card .su-tos a{color:var(--accent);text-decoration:none}
 /* Navigation: ein Knopf für die Ausrichtung (Kompass rechts über dem Bereich unten); der allgemeine Kompass ruht solange */
 body.navon #compass{display:none !important}
 
@@ -10697,6 +10697,12 @@ body.k2e #body > .dh.dhx:first-child{margin-top:26px;padding-right:54px}
 /* Sehr lange Wörter (Donaudampfschifffahrts…, walisische Ortsnamen, eingefügte Links in Notizen) brechen um statt aus Karte und Tagesplan zu laufen (31.12.2026) */
 body{overflow-wrap:break-word}
 #sheet .plan .ht,#sheet .plan .st,#jPop .jp-ht,#jPop .jp-rt,#jPop .note,#card .cht,#profView .rsp,.rsp-l,.jp-isl,.ig-tx{overflow-wrap:anywhere}
+/* Regel Designsprache „Auswahl: runder Kreis, gewählt Akzent mit weißem Haken – keine eckigen Kästchen“: letzte Systemkästchen (Erledigte ausblenden, Karten-Menü im Breitbild, Registrierung, Rückblick-Story) */
+.hdrow input[type=checkbox],body:not(.k2e) .layers input[type=checkbox],body:not(.k2e) #laySub input[type=checkbox],.su-card .su-tos input[type=checkbox],.trs-pub label input[type=checkbox]{-webkit-appearance:none;appearance:none;width:20px;height:20px;flex:0 0 20px;margin:0;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--ink) 30%,transparent);background:none;cursor:pointer;vertical-align:middle;box-sizing:border-box}
+.hdrow input[type=checkbox]:checked,body:not(.k2e) .layers input[type=checkbox]:checked,body:not(.k2e) #laySub input[type=checkbox]:checked,.su-card .su-tos input[type=checkbox]:checked,.trs-pub label input[type=checkbox]:checked{border-color:transparent;background:var(--ckhk) center/100% no-repeat,var(--acglas),var(--accent)}
+:root{--ckhk:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 10.4l3 3 6-6.6'/%3E%3C/svg%3E")}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--ckhk:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2310151F' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 10.4l3 3 6-6.6'/%3E%3C/svg%3E")} }
+:root[data-theme="dark"]{--ckhk:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2310151F' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 10.4l3 3 6-6.6'/%3E%3C/svg%3E")}
 /*@@ ende @@*/
 </style>
 </head>
@@ -13799,7 +13805,7 @@ function ntUndoDel(){
 })();
 function notifsHTML(){
   var h = "<div class=\"ag-card nt-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Mitteilungen\"><button type=\"button\" class=\"ag-x\" data-act=\"acctclose\" aria-label=\"Schließen\">×</button><h3 class=\"ag-title\">Mitteilungen</h3>";
-  if(!NT.items.length) return h+"<p class=\"note nt-empty\">"+emIc("bell")+"Noch keine Mitteilungen. Hier erscheinen Kommentare in gemeinsamen Reisen, neue Follower, Einladungen und neue Mitreisende.</p></div>";
+  if(!NT.items.length) return h+"<p class=\"note nt-empty\">"+emIc("bell")+"Noch keine Mitteilungen. Hier erscheinen Kommentare und Likes in gemeinsamen Reisen, neue Freunde, Einladungen und neue Mitreisende.</p></div>";
   h += "<div class=\"ag-grp nt-list\">";
   NT.items.forEach(function(x){ h += ntRow(x, ""); });
   h += "</div><div class=\"nt-foot\">"+(ntUnread() ? "<button type=\"button\" class=\"btn g s\" data-act=\"ntread\">Alle als gelesen markieren</button>" : "")+"<button type=\"button\" class=\"btn g s\" data-act=\"ntclear\">Alle entfernen</button></div></div>";
