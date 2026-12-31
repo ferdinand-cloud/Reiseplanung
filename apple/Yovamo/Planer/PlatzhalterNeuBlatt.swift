@@ -126,7 +126,7 @@ struct PlatzhalterNeuBlatt: View {
         return VStack(spacing: 6) {
             Image(systemName: PlatzhalterBlatt.symbol(vorlage: v.id))
                 .font(.system(size: 18))
-                .foregroundStyle(an ? .white : Farbe.text)
+                .foregroundStyle(an ? Farbe.aufAkzent : Farbe.text)
                 .frame(width: 50, height: 50)
                 .background(an ? AnyShapeStyle(Farbe.akzent) : AnyShapeStyle(Color(uiColor: .secondarySystemGroupedBackground)), in: Circle())
             // Web trennt lange Namen („Abend-programm“). iOS übergeht weiche Trennstriche und trennte auf dem SE

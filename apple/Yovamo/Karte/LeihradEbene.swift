@@ -352,6 +352,6 @@ struct LeihradEtappe: View {
     }
 
     static func meter(_ m: Double) -> String {
-        m < 1000 ? "\(max(10, Int((m / 10).rounded()) * 10)) m" : String(format: "%.1f km", m / 1000).replacingOccurrences(of: ".", with: ",")
+        Einheiten.meilen ? Einheiten.meilenText(m) : m < 1000 ? "\(max(10, Int((m / 10).rounded()) * 10)) m" : String(format: "%.1f km", m / 1000).replacingOccurrences(of: ".", with: ",")
     }
 }

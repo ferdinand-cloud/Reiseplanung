@@ -160,7 +160,7 @@ struct HighlightErstellen: View {
         }
         .font(.subheadline)
         .padding(.horizontal, 14).frame(height: 34)
-        .foregroundStyle(an ? .white : Farbe.text)
+        .foregroundStyle(an ? Farbe.aufAkzent : Farbe.text)
         .background(Capsule().fill(an ? AnyShapeStyle(Farbe.akzent) : AnyShapeStyle(Farbe.feld)))
         .accessibilityAddTraits(an ? .isSelected : [])
     }
@@ -186,7 +186,7 @@ struct HighlightErstellen: View {
                     ZStack {
                         Circle().fill(nr != nil ? AnyShapeStyle(Farbe.akzent) : AnyShapeStyle(.black.opacity(0.2)))
                         Circle().stroke(.white, lineWidth: 1.5)
-                        if let nr { Text("\(nr + 1)").font(.caption2.bold()).foregroundStyle(.white) }
+                        if let nr { Text("\(nr + 1)").font(.caption2.bold()).foregroundStyle(Farbe.aufAkzent) }
                     }
                     .frame(width: 22, height: 22).padding(8)
                 }

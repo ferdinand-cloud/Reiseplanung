@@ -261,7 +261,7 @@ struct ChatFotoTeilen: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    static func abstand(_ m: Double) -> String { m < 1000 ? "\(Int(m.rounded())) m" : String(format: "%.1f km", m / 1000).replacingOccurrences(of: ".", with: ",") }
+    static func abstand(_ m: Double) -> String { Einheiten.meilen ? Einheiten.meilenText(m) : m < 1000 ? "\(Int(m.rounded())) m" : String(format: "%.1f km", m / 1000).replacingOccurrences(of: ".", with: ",") }
 
     /// Foto als Datei für die Reise: aus dem Chat-JPEG (ohne Metadaten), Ort und Zeit aus der Nachricht
     private func datei() -> FotoDatei? {

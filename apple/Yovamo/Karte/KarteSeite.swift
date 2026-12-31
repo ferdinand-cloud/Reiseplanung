@@ -709,7 +709,7 @@ struct KarteSeite: View {
             // Sammelkreis (Web 15-welt): weißer Kreis, Ring in Akzentfarbe, Anzahl
             return AnyView(Text(teile.count > 1 ? teile[1] : "")
                 .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(Farbe.text)
+                .foregroundStyle(Color(hex: 0x1C1C1E))   // Kreis bleibt auch im Dunkelmodus weiß
                 .frame(width: 34, height: 34)
                 .background(Color.white, in: Circle())
                 .overlay(Circle().stroke(Farbe.akzent, lineWidth: 2.5))
@@ -745,7 +745,7 @@ struct KarteSeite: View {
             // Gemerktes am Weg (Web navNear): kleines Lesezeichen
             return AnyView(Image(systemName: "bookmark.fill")
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(Farbe.aufAkzent)
                 .frame(width: 26, height: 26)
                 .background(Farbe.akzent.opacity(0.85), in: Circle())
                 .overlay(Circle().stroke(.white, lineWidth: 2))

@@ -206,7 +206,7 @@ struct PlatzhalterBlatt: View {
                 HStack(spacing: 12) {
                     Text("\(nummer)")
                         .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(vorne ? .white : Farbe.leise)
+                        .foregroundStyle(vorne ? Farbe.aufAkzent : Farbe.leise)
                         .frame(width: 30, height: 30)
                         .background(vorne ? AnyShapeStyle(Farbe.akzent) : AnyShapeStyle(Farbe.feld), in: Circle())
                     VStack(alignment: .leading, spacing: 2) {

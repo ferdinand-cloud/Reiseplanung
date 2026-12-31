@@ -154,7 +154,7 @@ Wegbeschreibung mit Umstiegen: Abfahrt/Ankunft je Abschnitt, Linienfarbe, Gleis,
 
 | Element | Web | iPhone |
 | --- | --- | --- |
-| Verbindungen laden und mit Umstiegen zeigen | `11`/`14` · legRoute/transitSteps · T | ✅ `Verbindungen.swift` |
+| Verbindungen laden und mit Umstiegen zeigen | `11`/`14` · legRoute/transitSteps · T | ✅ `Verbindungen.swift`; Uhrzeiten in der Ortszeit der Haltestelle (31.12.) |
 | Alternativen wählen | `18` · legalt · T | ⚠️ 16.12.: Verbindung antippen wählt sie und zeigt sie auf der Karte, wird aber nicht als `legAlt` gespeichert (Nummer gehört zur Web-Liste, Frage in apple/OFFENE-FRAGEN.md) |
 | Linie auf der Karte (ganze Strecke) | `11` · lnmenu · C | ✅ 16.12. Linie in der aufgeklappten Verbindung antippen → Menü „Fahrt … zeigen“ (vom Einstieg bis zum Ausstieg, wie Web bei Transitous-Fahrten): Karte zeigt die Fahrt in Linienfarbe mit allen Halten (Einstieg/Ausstieg groß, bis 14 Halte alle beschriftet), Banner oben „A → B · Fahrt · n Stationen“ mit ×, Bereich geht auf klein (`Karte/FahrtZeigen.swift`) |
 | Teilschritt navigieren | `11` · rtgo → Vorschau · T | ✅ 16.12. Knopf „Route“ rechts an jedem Schritt der aufgeklappten Verbindung im Etappen-Bereich: Fußweg → Vorschau zu Fuß bis zur Station/zum Ziel, Fahrt → Vorschau mit ÖPNV bis zum Ausstieg (`Karte/Verbindungen.swift`) |

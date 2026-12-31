@@ -142,4 +142,4 @@ Melden (Grund wählen) für Profil, Kommentar, Nachricht, Foto; Blockieren (Rüc
 3. Daten: ~~alle Daten herunterladen~~ ✅ 14.12.; Sicherung laden/sichern, Fehlerprotokoll – nur Web (Entscheidung offen, ob nötig)
 4. ~~Hilfe und Feedback senden~~ erledigt 13.12.
 5. ~~Dein Reisejahr (Story), Status-Filter, Profil teilen per Link~~ erledigt 13.12.
-6. Push-Einstellungen – erst mit Apple-Konto
+6. Push je Art an/aus – nur Web (iPhone zeigt den Stand der Erlaubnis und verweist auf die Web-App)

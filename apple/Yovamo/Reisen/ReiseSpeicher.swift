@@ -66,14 +66,28 @@ enum ReiseSpeicher {
         guard let id = roh["id"]?.text, !id.isEmpty, !uid.isEmpty else { throw ReiseSchreibFehler.unbekannt }
         let ref = Firestore.firestore().collection("trips").document(id)
         let jetzt = Int64(Date().timeIntervalSince1970 * 1000)
-        try await ref.setData([
+        let kurz: [String: Any] = [
             "json": try ReiseAnlegen.kurzJSON(roh).jsonText(),
             "deleted": false, "updatedAt": jetzt, "name": roh["name"]?.text ?? "",
             "owner": uid, "members": [uid], "memberEmails": [uid: mail.lowercased()], "invites": [String]()
-        ])
+        ]
         var voll = ReiseAbgleich.mitOrtszeit(roh, heute: heute, minutenOst: minutenOst)
         if case .objekt(var o) = voll { o["updatedAt"] = .zahl(Double(jetzt + 1)); voll = .objekt(o) }
-        try await ref.collection("priv").document("data").setData(["json": try voll.jsonText(), "updatedAt": jetzt + 1])
+        let privat: [String: Any] = ["json": try voll.jsonText(), "updatedAt": jetzt + 1]
+        // Beide Teile gleich nacheinander vormerken (Firestore sendet sie in dieser Reihenfolge) und erst dann warten: Wer nach dem
+        // ersten Teil wartet, verliert ohne Netz oder beim Beenden den zweiten – die Reise stünde dann ohne Ziele und Orte da.
+        let ohneNetz = await !Netz.shared.online
+        try await withCheckedThrowingContinuation { (fort: CheckedContinuation<Void, Error>) in
+            ref.setData(kurz, completion: nil)
+            if ohneNetz {   // liegt auf dem Gerät und wird später gesendet; auf die Antwort zu warten hieße „Wird angelegt …“ ohne Ende
+                ref.collection("priv").document("data").setData(privat, completion: nil)
+                fort.resume()
+            } else {
+                ref.collection("priv").document("data").setData(privat) { f in
+                    if let f { fort.resume(throwing: f) } else { fort.resume() }
+                }
+            }
+        }
         return id
     }
 }

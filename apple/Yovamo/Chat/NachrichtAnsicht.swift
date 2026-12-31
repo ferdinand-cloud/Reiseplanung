@@ -603,7 +603,7 @@ struct TagKarte: View {
                     .font(.subheadline.weight(.semibold)).foregroundStyle(Farbe.text).lineLimit(2)
             }
             let n = tag.stopps.count
-            let km = tag.km > 0 ? (tag.km < 1 ? "\(Int(tag.km * 1000)) m" : String(format: "%.1f km", tag.km).replacingOccurrences(of: ".", with: ",")) : ""
+            let km = tag.km > 0 ? (Einheiten.meilen ? Einheiten.meilenText(tag.km * 1000) : tag.km < 1 ? "\(Int(tag.km * 1000)) m" : String(format: "%.1f km", tag.km).replacingOccurrences(of: ".", with: ",")) : ""
             Text([tag.reiseName, n == 1 ? "1 Stopp" : "\(n) Stopps", km].filter { !$0.isEmpty }.joined(separator: " · "))
                 .font(.caption).foregroundStyle(Farbe.leise)
             VStack(alignment: .leading, spacing: 5) {
