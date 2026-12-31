@@ -19,6 +19,9 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 8. **Navigation mit dem Auto: Neu berechneter Weg führte über Maut/Autobahn, obwohl an der Etappe „meiden“ steht.** Ursache: Unterwegs ist die Vorschau zu, die Option wurde nur dort gelesen. Lösung: Ziel der Führung nehmen. Dazu: Weg eines schon beendeten Ziels wird nicht mehr übernommen, zwei Weg-Anfragen gehen nie gleichzeitig hinaus.
 9. **Live-Anzeige: Eine von iOS nach 8 Stunden beendete Anzeige konnte mit altem Stand neben der neuen stehen.** Lösung: beim nächsten Öffnen wegräumen (`LiveAnzeigen.abgelaufeneWegraeumen`).
 **Commit/Version:** Zweig `iphone/pruefung-1231`.
+10. **Karte: Tippen oder Halten bei offenem Bereich blieb ohne Wirkung, das Blatt kam erst nach dem Schließen.** Betraf markierten Punkt, Sammelliste, Leihrad, Bezirk, Flug, Freunde, bei offener Ortskarte auch Orte der Grundkarte und Haltestellen. Ursache: SwiftUI zeigt an derselben Ansicht nur ein `.sheet`, das zweite wartet. Lösung: alle Blätter der Karte öffnen über `mitPlatz` (macht erst Platz) und holen den Bereich beim Schließen zurück. Test `testMarkierenBeiOffenemBereich`.
+11. **Karte: Weg und Dauer fehlen bis zum Neustart, wenn sie einmal ohne Netz geladen wurden.** Ursache: Gescheiterte Wege galten dauerhaft als erledigt (`fehlgeschlagen`). Lösung: Merkliste leeren und neu laden, sobald das Netz wieder da ist.
+12. **Offline-Karte „Aktualisieren“ ohne Netz löschte die vorhandene Karte.** Ursache: Das alte Paket wird vor dem Laden entfernt. Lösung: Ohne Netz ist „Aktualisieren“ gesperrt („Geht nur mit Internet“), das Paket bleibt.
 
 ## 25.12.2026 · iPhone: Story nach „Teilen“ nicht zu sehen, dadurch doppelt hochgeladen
 

@@ -17,8 +17,17 @@ final class KartenWegeModell {
     @ObservationIgnored private var speicher: [String: Navigation.Weg] = [:]
     @ObservationIgnored private var laufend: Task<Void, Never>?
 
+    /// Netzstand beim letzten Laden: Wege, die ohne Netz scheiterten, werden neu versucht, sobald es wieder da ist
+    @ObservationIgnored private var warOnline = true
+    private func netzPruefen() {
+        let an = Netz.shared.online
+        if an && !warOnline { fehlgeschlagen = []; beobachterOhne = [] }
+        warOnline = an
+    }
+
     func laden(_ wege: [KartenWeg]) {
         laufend?.cancel()
+        netzPruefen()
         linien = [:]
         for w in wege { if let g = speicher[w.id] { uebernehmen(w.id, g) } }
         let offen = wege.filter { speicher[$0.id] == nil && !fehlgeschlagen.contains($0.id) && Self.art($0.art) != nil }
@@ -42,6 +51,7 @@ final class KartenWegeModell {
 
     func beobachterLaden(_ etappen: [BeobachterEtappe]) {
         beobachterLauf?.cancel()
+        netzPruefen()
         let ids = Set(etappen.map(\.id))
         beobachterLinien = beobachterLinien.filter { ids.contains($0.key) }
         for e in etappen where e.direkt {
