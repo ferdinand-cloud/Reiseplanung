@@ -97,7 +97,7 @@ jobs:
         run: |
           MAIN=0; UIT=0; NACHT=0
           if [[ "$GITHUB_REF" == refs/heads/iphone/* ]]; then
-            if [ "$ZF" = "true" ] || grep -qF "[main]" <<<"$NACHRICHTEN"; then MAIN=1; fi
+            MAIN=0; UIT=1   # PRÜFZWEIG: nie nach main, immer Oberflächentests
           fi
           if [ "$UI" = "true" ] || grep -qF "[ui]" <<<"$NACHRICHTEN"; then UIT=1; fi
           if [ "$GITHUB_EVENT_NAME" = "schedule" ] || { [ "$GITHUB_REF" = refs/heads/main ] && [ "$UIT" = 1 ]; }; then NACHT=1; UIT=1; fi
@@ -313,7 +313,7 @@ jobs:
       # [main] grün → Zweig (mit main zusammengeführt, siehe oben) direkt nach main. Bewegt sich main inzwischen, wird neu
       # zusammengeführt (ohne erneute Prüfung; der Lauf auf main danach und der Nachtlauf prüfen den Gesamtstand).
       - name: Grün → direkt nach main (Thread-Zweig mit [main])
-        if: startsWith(github.ref, 'refs/heads/iphone/') && steps.art.outputs.zusammenfuehren == '1'
+        if: false
         working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
