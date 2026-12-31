@@ -5604,6 +5604,25 @@ await test("Kartenort: Bezirke und Leihräder folgen der Karte, Reise gilt in ih
   ok(await rp(`CTX.src==="osm" && DEST.k==="${lis}"`), "Quelle in Lissabon nicht OpenStreetMap: "+await rp(`CTX.src`));
 });
 
+await test("Gleichzeitig bearbeitet: Änderungen zweier Personen am selben Ort, Tag und an den Unterkünften bleiben beide (31.12.)", async () => {
+  await seed();
+  const r = await rp(`(function(){ var B = jclone(T()), L, R; B.journal = {"2026-12-30":{text:"Basis"}}; B.pubItem = {n:{p1:1}, ph:{}}; L = jclone(B); R = jclone(B); L.updatedAt = 2; R.updatedAt = 1;
+    L.places.p1.addr = "Neue Adresse"; R.places.p1.c = "cafe"; R.places.p1.n = "Katz's";
+    L.places.p2.n = "links"; R.places.p2.n = "rechts";                                        // echter Konflikt: der jüngere Stand gewinnt
+    L.journal["2026-12-30"].hl = "p1"; R.journal["2026-12-30"].text = "Text von B";
+    L.hotels.push({id:"hA", n:"Hotel A", from:"2026-12-30", to:"2026-12-31"}); R.hotels.push({id:"hB", n:"Hotel B", from:"2026-12-31", to:"2027-01-01"}); R.hotels[0].n = "Hotel Neu";
+    L.pubP = {p4:1}; R.pubP = {p5:1}; L.pubItem.n.p2 = 1; R.pubItem.ph.ph_a = 1; delete R.pubItem.n.p1;
+    delete L.places.p7;
+    var m = merge3(B, L, R), z = merge3(B, R, L);
+    return {p1:[m.places.p1.addr, m.places.p1.c, m.places.p1.n], p2:m.places.p2.n, j:m.journal["2026-12-30"], h:m.hotels.map(function(x){ return x.n; }), pub:Object.keys(m.pubP).sort(), it:m.pubItem, weg:!m.places.p7,
+      gleich:JSON.stringify(z.places.p1)===JSON.stringify(m.places.p1) && z.hotels.length===3 && z.places.p2.n==="links"}; })()`);
+  ok(r.p1.join()==="Neue Adresse,cafe,Katz's" && r.p2==="links" && r.weg, "Ort nicht Feld für Feld zusammengeführt: "+JSON.stringify(r));
+  ok(r.j.text==="Text von B" && r.j.hl==="p1", "Tagebuch/Highlight: "+JSON.stringify(r.j));
+  ok(r.h.sort().join()==="Hotel A,Hotel B,Hotel Neu", "Unterkunft verloren: "+JSON.stringify(r.h));
+  ok(r.pub.join()==="p4,p5" && r.it.n.p2===1 && !r.it.n.p1 && r.it.ph.ph_a===1, "Veröffentlicht: "+JSON.stringify([r.pub, r.it]));
+  ok(r.gleich, "Ergebnis hängt davon ab, wer zuerst abgleicht: "+JSON.stringify(r));
+});
+
 await test("ÖPNV-Zeiten in der Ortszeit des Orts: Zeitzone, Sommerzeit, „jetzt“ (31.12.)", async () => {
   await seed();
   // erster Bedarf lädt die Zeitzonen nach, bis dahin „lädt“ statt einer Abfrage mit falscher Zeit

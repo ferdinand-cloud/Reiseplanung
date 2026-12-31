@@ -6,6 +6,13 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 31.12.2026 · Zwei Personen bearbeiten gleichzeitig denselben Ort oder Tag: eine Änderung ging verloren
+
+**Meldung:** Beim Durchtesten gefunden (zwei angemeldete Personen, Firebase-Emulator).
+**Ursache:** `merge3` verglich nur ganze Einträge. Änderte A die Adresse und B die Art desselben Orts, oder schrieb A Tagebuch und B wählte das Highlight des Tages, gewann der spätere Eintrag ganz. Unterkünfte, Flüge und Listen sowie `pubP`/`pubA`/`pubItem` wurden sogar als Ganzes verglichen: zwei gleichzeitig angelegte Hotels, eins war weg.
+**Lösung:** `mergeFeld` (je Feld), `mergeListe` (je Kennung), `pubItemM`. Echter Konflikt am selben Feld: der jüngere Stand gewinnt wie bisher. Offen: gleicher Tagebuchtext von zwei Personen, Ziele (`orte`) und die iPhone-App (gleiche Schwäche im Kern).
+**Commit/Version:** v1260. **Test:** „Gleichzeitig bearbeitet …“.
+
 ## 31.12.2026 · Vier Fehler aus dem Funktionsdurchgang der Web-App (Gesamtanalyse Teil 1)
 
 **Meldung:** Beim Durchtesten gefunden (Prüfstand mit Firebase-Emulator, mehrere Personen gleichzeitig), nicht von Ferdinand gemeldet.
