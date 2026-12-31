@@ -1887,6 +1887,12 @@ extension KarteSeite {
             .onChange(of: weg?.id) { if let w = weg { steuerung.zeigen(w.abschnitte.flatMap(\.verlauf).map { CLLocationCoordinate2D(latitude: $0.breite, longitude: $0.laenge) }) } }
     }
 
+    /// Neu laden, wenn sich die Etappen ändern oder das Netz wiederkommt (eigene Funktion: der Ausdruck war dem Übersetzer zu groß)
+    private func wegeKennung<E: Identifiable>(_ l: [E]) -> String where E.ID == String {
+        let ids: String = l.map(\.id).joined(separator: ",")
+        return Netz.shared.online ? ids : ids + "|ohne Netz"
+    }
+
     fileprivate func beobachterB<V: View>(_ v: V) -> some View {
         v
             .onChange(of: modell.reise?.id) { allesZeigen() }
@@ -1911,8 +1917,8 @@ extension KarteSeite {
                 ortBlattOeffnen(OrtAuswahl(ort: o, tag: tag ?? r.tag(von: id) ?? ""))
             }
             .onChange(of: bereich) { _, neu in bereichGeaendert(neu) }
-            .task(id: tagesWege.map(\.id).joined(separator: ",") + (Netz.shared.online ? "" : "|ohne Netz")) { wegeModell.laden(tagesWege) }
-            .task(id: beobachterEtappen.map(\.id).joined(separator: ",") + (Netz.shared.online ? "" : "|ohne Netz")) { wegeModell.beobachterLaden(beobachterEtappen) }
+            .task(id: wegeKennung(tagesWege)) { wegeModell.laden(tagesWege) }
+            .task(id: wegeKennung(beobachterEtappen)) { wegeModell.beobachterLaden(beobachterEtappen) }
             // Zurück aus einer Seite des Reise-Menüs: Menü wieder öffnen, nachdem die Seite ausgefahren ist
             .onChange(of: pfad.isEmpty) { _, leer in
                 guard leer, menueZurueck else { return }
