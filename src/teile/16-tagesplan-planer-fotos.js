@@ -1286,7 +1286,7 @@ function phGet0(id){
     var tids = phReisen(id);
     var denied = false;
     var tryAt = function(i){
-      if(i >= tids.length){ PHERR[id] = denied ? "Kein Zugriff auf das Foto (Anmeldung/Regeln prüfen)." : "Das Foto ist nicht im Konto – es liegt nur auf dem Gerät, auf dem es aufgenommen wurde, und wurde noch nicht hochgeladen."; return null; }
+      if(i >= tids.length){ if(phSpaeter(id)){ PHERR[id] = "Das Foto wird gerade hochgeladen."; return null; } PHERR[id] = denied ? "Kein Zugriff auf das Foto (Anmeldung/Regeln prüfen)." : "Das Foto ist nicht im Konto – es liegt nur auf dem Gerät, auf dem es aufgenommen wurde, und wurde noch nicht hochgeladen."; return null; }
       var miss = function(e){ if(/permission|unauthorized/i.test((e && (e.code||e.message))||"")) denied = true; return tryAt(i+1); };
       return phCol(tids[i]).doc(id).get().then(function(d){ var v = d.exists && d.data(); if(!v || (!v.data && !v.st)) return tryAt(i+1);
         // st = Datei liegt in Storage (Laden über die Regeln, kein öffentlicher Link)
@@ -1297,7 +1297,28 @@ function phGet0(id){
     return tryAt(0);
   }).catch(function(e){ PHERR[id] = "Fehler: "+(e && e.message || e); return null; });
 }
-function fillPhotos(root){ (root||document).querySelectorAll("img[data-ph]").forEach(function(im){ if(im.getAttribute("src")) return; var id = im.getAttribute("data-ph"); im.classList.add("loading"); phGet(id).then(function(d){ im.classList.remove("loading"); if(d){ im.src = d; im.classList.remove("missing"); } else { im.classList.add("missing"); im.title = PHERR[id] || ""; var jn = $("jpPhErr"); if(jn && root && root.id==="jPop"){ jn.hidden = false; jn.querySelector("span").textContent = PHERR[id] || "Foto konnte nicht geladen werden."; } } }); }); }
+function fillPhotos(root){ (root||document).querySelectorAll("img[data-ph]").forEach(function(im){ if(im.getAttribute("src")) return; var id = im.getAttribute("data-ph"); im.classList.add("loading"); phGet(id).then(function(d){ im.classList.remove("loading"); if(d){ im.src = d; im.classList.remove("missing"); } else { im.classList.add("missing"); im.title = PHERR[id] || ""; var jn = $("jpPhErr"); if(jn && root && root.id==="jPop"){ jn.hidden = false; jn.querySelector("span").textContent = PHERR[id] || "Foto konnte nicht geladen werden."; } }
+    var jb = $("jpPhErr"); if(d && jb && !jb.hidden && !document.querySelector("#jPop img.missing[data-ph]")) jb.hidden = true; }); }); }
+/* Fotos anderer (31.12.2026): Die Reise nennt ein neues Foto schon, während es noch hochlädt oder beim anderen der Bereich „Text zu den Fotos“ offen ist.
+   Dann einige Male selbst nachsehen (5 s bis 1 min Abstand, rund 5 min lang) statt ein kaputtes Bild stehen zu lassen. */
+var PHSP = {}, phSpT = null, phSpR = 0, PHSPW = [5, 10, 20, 40, 60, 60, 60, 60];
+function phSpaeter(id){
+  var at = akIdAt(id, "ph"); if(!at || Date.now() - at > 864e5) return false;   // ältere fehlende Fotos nicht ständig neu anfragen; „Kein Zugriff“ meldet der Server Beobachtern auch, solange das Foto noch fehlt
+  var q = PHSP[id] = PHSP[id] || {n:0, r:-1}; if(q.r!==phSpR){ q.n++; q.r = phSpR; }   // dasselbe Foto steht oft mehrfach auf der Seite: je Runde einmal zählen
+  if(q.n > PHSPW.length) return false;
+  var lauf = function(){ if(document.hidden){ phSpT = setTimeout(lauf, 15000); return; } phSpT = null; phSpR++; phRetry(); };
+  if(!phSpT) phSpT = setTimeout(lauf, PHSPW[q.n-1]*1000);
+  return true;
+}
+/* Änderungen anderer im offenen Bereich eines Orts zeigen (Fotos, erledigt, Notiz, Uhrzeit), nicht mitten in eine Eingabe oder ein offenes Menü hinein */
+var jpFrT = null;
+function jpFremd(){
+  clearTimeout(jpFrT); jpFrT = null;
+  if(!jp || $("jPop").hidden || jp.view) return;
+  var a = document.activeElement, ci = $("cmIn");
+  if((a && $("jPop").contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName)) || $("jpMenu") || !$("catPop").hidden || ($("capPop") && !$("capPop").hidden) || OG || REPLY){ jpFrT = setTimeout(jpFremd, 1500); return; }
+  var tx = ci && ci.value; renderJPop(); if(tx && $("cmIn")) $("cmIn").value = tx;
+}
 function phRetry(){ Object.keys(PHERR).forEach(function(k){ delete PHERR[k]; }); document.querySelectorAll("img.missing[data-ph]").forEach(function(im){ im.classList.remove("missing"); im.removeAttribute("src"); }); fillPhotos(document); }
 function shrink(file){
   return new Promise(function(res, rej){

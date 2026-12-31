@@ -96,8 +96,15 @@ export function inhalt(chat, msg, cid, vorschau = true, erw = false) {
 }
 
 /** Abo aus Firestore → Format für web-push */
+// Nur echte Push-Dienste der Browser (Apple, Google, Mozilla, Microsoft): Das Feld ep schreibt die App, der Server ruft es auf.
+export const PUSH_DIENSTE = ["push.apple.com", "googleapis.com", "push.services.mozilla.com", "notify.windows.com"];
+export function dienstOk(ep) {
+  let u; try { u = new URL(ep); } catch (e) { return false; }
+  return u.protocol === "https:" && !u.username && !u.password && (u.port === "" || u.port === "443") && PUSH_DIENSTE.some((d) => u.hostname === d || u.hostname.endsWith("." + d));
+}
+export const WARTE_DIENST_MS = 8000; // so lange höchstens auf einen Push-Dienst warten
 export function abo(d) {
-  if (!d || typeof d.ep !== "string" || !/^https:\/\//.test(d.ep) || !d.k || !d.k.p256dh || !d.k.auth) return null;
+  if (!d || typeof d.ep !== "string" || !dienstOk(d.ep) || !d.k || !d.k.p256dh || !d.k.auth) return null;
   return { endpoint: d.ep, keys: { p256dh: d.k.p256dh, auth: d.k.auth } };
 }
 

@@ -29,11 +29,11 @@ import { logger } from "firebase-functions";
 import * as webpush from "web-push";
 import { CloudBillingClient } from "@google-cloud/billing";
 import { mail, adresse, kennung, ziel, rateMail, tagOk, ABSENDER, eigenerLink } from "./lib/mail-logik.js";
-import { meldenswert, empfaenger, stumm, erwaehnt, inhalt, abo, bremsStufe, rate, MAX_GERAETE, absender, schonGelesen, nachricht, aktiv, neueReaktion, reaktionInhalt, MAX_ALTER_MS, ABSENDER as APP_ADRESSE } from "./lib/push-logik.js";
+import { meldenswert, empfaenger, stumm, erwaehnt, inhalt, abo, bremsStufe, rate, MAX_GERAETE, absender, schonGelesen, nachricht, aktiv, neueReaktion, WARTE_DIENST_MS, reaktionInhalt, MAX_ALTER_MS, ABSENDER as APP_ADRESSE } from "./lib/push-logik.js";
 import { faellig, erinnerung, reisende, beobachter, reiseAus, reiseNachricht, markiert, markiertNachricht, freund, freundNachricht, SUCH_TAGE } from "./lib/beobachter-logik.js";
 
 import { kommentarEmpf, kommentarText, artAus, reiseAenderung, reiseText, beobAnfrage, ankuendigung, tipp, artNachricht, FRISCH_MS, storyHerz, storyHerzText } from "./lib/mitteilung-logik.js";
-import { vergleiche } from "./lib/pub-vergleich.js";
+import { vergleiche, stichprobe } from "./lib/pub-vergleich.js";
 import { geraet as iosGeraet, mitTon as apnsMitTon, tonFuer as apnsTonFuer, jwt as apnsJwt, zugang as apnsZugang, anfrage as apnsAnfrage, entfernen as apnsEntfernen, ungelesenChats, mitZahl as apnsMitZahl, HOST as APNS_HOST, JWT_ERNEUERN_S } from "./lib/apns-logik.js";
 import * as http2 from "node:http2";
 import { planen, freigabe, gleich } from "./lib/pub-schreiben.js";
@@ -213,7 +213,7 @@ export const pushChat = onDocumentCreated({ document: "chats/{cid}/msgs/{mid}", 
       try {
         const v = await vapid();
         // ohne topic: jede Nachricht kommt an, der Service Worker zählt sie („4 neue“)
-        const r = await webpush.sendNotification(a, payload, { TTL: 86400, urgency: "high", vapidDetails: null, headers: { Authorization: anmeldung(a.endpoint, v) } });
+        const r = await webpush.sendNotification(a, payload, { TTL: 86400, timeout: WARTE_DIENST_MS, urgency: "high", vapidDetails: null, headers: { Authorization: anmeldung(a.endpoint, v) } });
         gesendet++;
         // Gerätekennung (Dokument-ID, kein persönliches Datum) und Alter des Abos: zeigt, an welches Gerät der Push ging (Fehler 10.12.2026)
         if (r && r.headers && r.headers["apns-id"]) logger.info("Push angenommen", { apns: r.headers["apns-id"], status: r.statusCode, geraet: s.id, aboTage: Math.round((Date.now() - (+s.data().at || 0)) / 864e5) });
@@ -395,7 +395,7 @@ async function anGeraete(uid, payload) {
     if (!a) return;
     try {
       const v = await vapid();
-      await webpush.sendNotification(a, payload, { TTL: 6 * 3600, urgency: "normal", vapidDetails: null, headers: { Authorization: anmeldung(a.endpoint, v) } });
+      await webpush.sendNotification(a, payload, { TTL: 6 * 3600, timeout: WARTE_DIENST_MS, urgency: "normal", vapidDetails: null, headers: { Authorization: anmeldung(a.endpoint, v) } });
       n++;
     } catch (e) {
       if (e && (e.statusCode === 404 || e.statusCode === 410 || (e.statusCode === 403 && /VapidPkHashMismatch/.test(String(e.body))))) await s.ref.delete().catch(() => {});
@@ -404,42 +404,50 @@ async function anGeraete(uid, payload) {
   }));
   return n + (await anIphones(uid, payload));
 }
+const SEITE = 100, MAX_REISEN = 500; // Kostenbremse: höchstens 500 gelesene Reisen je Stunde
 const OBS_OPT = { serviceAccount: SA_PUSH, maxInstances: 1, timeoutSeconds: 120 };
 export const beobachterAbend = onSchedule(Object.assign({ schedule: "5 * * * *", timeZone: "Etc/UTC", retryCount: 0 }, OBS_OPT), async () => {
   if (await pushAus()) { logger.info("Push aus (Notbremse Stufe 1)"); return; }
   if (!(await vapid())) return;
   const jetzt = Date.now();
-  const qs = await db.collection("trips").where("updatedAt", ">=", jetzt - SUCH_TAGE * 864e5).limit(500).get();
-  let reisen = 0, gesendet = 0;
-  for (const d of qs.docs) {
-    const doc = d.data();
-    if (doc.deleted || !doc.json) continue;
-    const an = beobachter(doc);
-    if (!an.length) continue;
-    let t = null; try { t = JSON.parse(doc.json); } catch (e) { continue; }
-    const sref = db.doc("srv/obs_" + d.id), st = await sref.get(), stand = st.exists ? st.data() : {};
-    let wer = "";
-    const pf = doc.owner ? await db.doc("profiles/" + doc.owner).get() : null;
-    if (pf && pf.exists && typeof pf.data().name === "string") wer = pf.data().name;
-    const L = faellig(t, jetzt, stand, wer), E = erinnerung(t, jetzt, stand, an.length);
-    if (!L.length && !E) continue;
-    reisen++;
-    // erst vermerken, dann senden: lieber eine Mitteilung verpassen als doppelt schicken
-    const neu = {}; L.forEach((m) => { neu[m.art] = m.key; }); if (E) neu.erin = E.key;
-    await sref.set(Object.assign({ at: jetzt }, neu), { merge: true });
-    if (L.length) for (const uid of an) {
-      const p = await db.doc("push/" + uid).get(), pref = p.exists ? p.data() : null;
-      if (!pref || reiseAus(pref)) continue;
-      for (const m of L) gesendet += await anGeraete(uid, reiseNachricht({ tid: d.id, art: m.art, title: m.title, body: m.body }, APP_ADRESSE));
+  // seitenweise, zuletzt geänderte zuerst: vorher fielen ab 500 Reisen gerade die neuesten heraus, und alle lagen zugleich im Speicher
+  let reisen = 0, gesendet = 0, geprueft = 0, letzte = null;
+  const basis = db.collection("trips").where("updatedAt", ">=", jetzt - SUCH_TAGE * 864e5).orderBy("updatedAt", "desc").limit(SEITE);
+  while (geprueft < MAX_REISEN) {
+    const qs = await (letzte ? basis.startAfter(letzte) : basis).get();
+    geprueft += qs.size; letzte = qs.docs[qs.size - 1] || null;
+    for (const d of qs.docs) {
+      const doc = d.data();
+      if (doc.deleted || !doc.json) continue;
+      const an = beobachter(doc);
+      if (!an.length) continue;
+      let t = null; try { t = JSON.parse(doc.json); } catch (e) { continue; }
+      const sref = db.doc("srv/obs_" + d.id), st = await sref.get(), stand = st.exists ? st.data() : {};
+      let wer = "";
+      const pf = doc.owner ? await db.doc("profiles/" + doc.owner).get() : null;
+      if (pf && pf.exists && typeof pf.data().name === "string") wer = pf.data().name;
+      const L = faellig(t, jetzt, stand, wer), E = erinnerung(t, jetzt, stand, an.length);
+      if (!L.length && !E) continue;
+      reisen++;
+      // erst vermerken, dann senden: lieber eine Mitteilung verpassen als doppelt schicken
+      const neu = {}; L.forEach((m) => { neu[m.art] = m.key; }); if (E) neu.erin = E.key;
+      await sref.set(Object.assign({ at: jetzt }, neu), { merge: true });
+      if (L.length) for (const uid of an) {
+        const p = await db.doc("push/" + uid).get(), pref = p.exists ? p.data() : null;
+        if (!pref || reiseAus(pref)) continue;
+        for (const m of L) gesendet += await anGeraete(uid, reiseNachricht({ tid: d.id, art: m.art, title: m.title, body: m.body }, APP_ADRESSE));
+      }
+      // Abend-Erinnerung an Besitzer und Mitreisende (nicht, wenn die App gerade offen ist: dann sieht man es ohnehin)
+      if (E) for (const uid of reisende(doc)) {
+        const p = await db.doc("push/" + uid).get(), pref = p.exists ? p.data() : null;
+        if (!pref || (pref.off && pref.off.trip) || aktiv(pref)) continue;
+        gesendet += await anGeraete(uid, reiseNachricht({ tid: d.id, art: E.art, title: E.title, body: E.body }, APP_ADRESSE));
+      }
     }
-    // Abend-Erinnerung an Besitzer und Mitreisende (nicht, wenn die App gerade offen ist: dann sieht man es ohnehin)
-    if (E) for (const uid of reisende(doc)) {
-      const p = await db.doc("push/" + uid).get(), pref = p.exists ? p.data() : null;
-      if (!pref || (pref.off && pref.off.trip) || aktiv(pref)) continue;
-      gesendet += await anGeraete(uid, reiseNachricht({ tid: d.id, art: E.art, title: E.title, body: E.body }, APP_ADRESSE));
-    }
+    if (qs.size < SEITE) break;
   }
-  logger.info("beobachterAbend", { geprueft: qs.size, reisen, gesendet });
+  if (geprueft >= MAX_REISEN) logger.warn("beobachterAbend: Obergrenze erreicht, ältere Reisen nicht geprüft", { geprueft });
+  logger.info("beobachterAbend", { geprueft, reisen, gesendet });
 });
 
 /* Kommentare, Erwähnungen, Antworten und Herzen (Ferdinand 11.12.2026 „Alle vier ergänzen“; vorher nur Antworten unter off.reise).
@@ -546,7 +554,8 @@ async function planSenden(a, zu) {
   if (await pushAus()) return 0;
   if (!(await vapid())) return 0;
   if (!(await rateOk(a.von))) return 0;
-  return einzeln(a.an, a.von, "plan", (pref) => artNachricht({ art: "plan", zu: zu || a.zu, title: a.title, body: pref.pv === "name" ? "Neu in Yovamo" : a.body }, APP_ADRESSE));
+  const title = a.titel(await profilName(a.von)); // Name aus dem Profil, nicht aus dem frei beschreibbaren Eintrag
+  return einzeln(a.an, a.von, "plan", (pref) => artNachricht({ art: "plan", zu: zu || a.zu, title, body: pref.pv === "name" ? "Neu in Yovamo" : a.body }, APP_ADRESSE));
 }
 export const ankuendigungPush = onDocumentCreated({ document: "planIn/{an}/items/{id}", retry: false, serviceAccount: SA_PUSH }, async (ev) => {
   const n = await planSenden(ankuendigung(ev.data && ev.data.data(), ev.params.an), ["ankuendigung", ev.params.id]);
@@ -620,7 +629,7 @@ export const freundPush = onDocumentWritten({ document: "follows/{id}", retry: f
    Schreibt nur Zähler und bei Abweichung die Namen der betroffenen Schlüssel nach srv/pubvergleich (keine Inhalte, keine Personen). */
 export const pubVergleich = onDocumentWritten({ document: "trips/{tid}", retry: false, serviceAccount: SA_PUSH, maxInstances: 2, timeoutSeconds: 20 }, async (ev) => {
   const nach = ev.data && ev.data.after && ev.data.after.exists ? ev.data.after.data() : null;
-  if(!nach || nach.deleted || !nach.json) return;
+  if(!nach || nach.deleted || !nach.json || !stichprobe(ev.id)) return;
   const vor = ev.data.before && ev.data.before.exists ? ev.data.before.data() : null;
   if(vor && vor.json === nach.json && vor.updatedAt === nach.updatedAt) return; // nur Mitglieder/Rollen geändert
   const priv = await db.doc(`trips/${ev.params.tid}/priv/data`).get();
@@ -669,7 +678,7 @@ export const kontoLoeschen = onCall({ serviceAccount: SA_MAIL, maxInstances: 2, 
   if (nein === "unauthenticated") throw new HttpsError("unauthenticated", "anmelden");
   if (nein) throw new HttpsError("failed-precondition", "passwort-erneut");
   if (!req.data || req.data.bestaetigt !== true) throw new HttpsError("invalid-argument", "bestaetigen");
-  const me = req.auth.uid, mail = adresse(req.auth.token && req.auth.token.email) || "";
+  const me = req.auth.uid, mail = (req.auth.token && req.auth.token.email_verified && adresse(req.auth.token.email)) || ""; // unbestätigte Adresse: nie fremde Einladungen zurückziehen
   const { zahl, fehler } = await kontoAbraeumen(db, FieldValue, me, mail);
   if (fehler.length) logger.warn("Konto löschen: einzelne Schritte fehlgeschlagen", { uid: me, n: fehler.length, erste: fehler.slice(0, 5) });
   await getAuth().deleteUser(me);

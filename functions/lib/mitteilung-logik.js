@@ -80,13 +80,13 @@ export function ankuendigung(v, an, jetzt = Date.now()) {
   if (!v || typeof v !== "object" || typeof v.by !== "string" || !v.by || v.by === an || v.nt === false) return null;
   if (typeof v.at !== "number" || jetzt - v.at > FRISCH_MS) return null;
   if (typeof v.until === "string" && v.until && v.until < new Date(jetzt).toISOString().slice(0, 10)) return null;
-  return { an, von: v.by, title: kurz(v.byn || "Jemand", 40) + " fährt nach " + kurz(v.z || "…", 60), body: "Hast du Tipps?" };
+  return { an, von: v.by, titel: (wer) => kurz(wer || "Jemand", 40) + " fährt nach " + kurz(v.z || "…", 60), body: "Hast du Tipps?" };
 }
 export function tipp(v, an, jetzt = Date.now()) {
   if (!v || typeof v !== "object" || typeof v.from !== "string" || !v.from || v.from === an) return null;
   if (typeof v.at !== "number" || jetzt - v.at > FRISCH_MS) return null;
   const was = v.kind === "p" && v.n ? kurz(v.n, 60) : kurz(v.note, 120);
-  return { an, von: v.from, title: kurz(v.fromN || "Jemand", 40) + " hat dir einen Tipp geschickt", body: was || "Für deine Reise", zu: ID.test(String(v.pid || "")) ? ["tipp", v.pid] : null };
+  return { an, von: v.from, titel: (wer) => kurz(wer || "Jemand", 40) + " hat dir einen Tipp geschickt", body: was || "Für deine Reise", zu: ID.test(String(v.pid || "")) ? ["tipp", v.pid] : null };
 }
 
 /** Declarative Web Push wie beim Chat; go = Ziel in der App (?reise=…&ort=… oder ?mitteilungen=1).

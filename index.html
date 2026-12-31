@@ -12030,7 +12030,7 @@ function acctApply(rows){
   if(!S.trips[S.cur]){ var lv = liveIds(true); S.cur = lv.filter(function(k){ return !S.trips[k].seed; })[0] || lv[0] || Object.keys(S.trips)[0]; }
   if(cleaned) acctTrack();
   lsSet(KEY, JSON.stringify(S));
-  if(m.changed){ dirty(); if(!dayByKey(cur)) pickDefaultDay(); renderAll(); }
+  if(m.changed){ dirty(); if(!dayByKey(cur)) pickDefaultDay(); renderAll(); jpFremd(); }
   else { var ms = JSON.stringify(META); if(ms!==metaSig){ metaSig = ms; renderAll(); rcSyncAll(); } } // Mitglieder/Rollen geändert: auch Reise-Menü, Modus und Leseschutz neu
   acct.at = Date.now(); setAcct("ok"); acctPush();
   // Ladeanzeige erst weg, wenn Reisen da sind; meldet der Server (noch) keine, kurz auf einen weiteren Stand warten (neues Konto: dann „Noch keine Reise“)
@@ -12135,6 +12135,13 @@ function acHdr(h){
   h = h || {}; if(!AC) return Promise.resolve(h);
   return window.rpAppCheck.getToken(AC, false).then(function(r){ if(r && r.token) h["X-Firebase-AppCheck"] = r.token; return h; }, function(){ return h; });
 }
+// Nach dem Abmelden (Merker rp-raus): Zwischenspeicher der Datenbank einmal leeren, geht nur vor dem ersten Zugriff. Höchstens 3 s, sonst normal weiter
+function fsNachRaus(){
+  var jetzt = {then:function(f){ f(); return jetzt; }};   // ohne Merker sofort und ohne Verzögerung weiter wie bisher
+  if(!lsGet("rp-raus")) return jetzt; try { localStorage.removeItem("rp-raus"); } catch(e){}
+  if(typeof fbDb.clearPersistence!=="function") return jetzt;
+  return Promise.race([fbDb.clearPersistence().catch(function(e){ blog("Speicher nicht geleert: "+(e && e.code)); }), new Promise(function(r){ setTimeout(r, 3000); })]);
+}
 function acctStart(){
   if(!FB_CFG){ acct.state = "unconf"; renderGate(); return; }
   renderGate();
@@ -12152,8 +12159,10 @@ function acctStart(){
     // Ein Fenster genügt (Home-Bildschirm-App hat nur eines): ohne Tab-Abgleich. Mit synchronizeTabs holt nur das „führende“ Fenster
     // Daten; bleibt ein altes, eingefrorenes Fenster führend (Neustart über eine Mitteilung, 12.12.2026), bekommt das neue nichts
     // (firebase-js-sdk 2555). Zweites Fenster am Rechner: Firestore läuft dort ohne Gerätespeicher weiter.
+    fsNachRaus().then(function(){
     try { FSK.pers = "?"; fbDb.enablePersistence({synchronizeTabs:false}).then(function(){ FSK.pers = "ok"; }, function(e){ FSK.pers = (e && e.code) || "fehler"; }); } catch(e){ FSK.pers = "wirft"; }
     window.firebase.auth().onAuthStateChanged(authApply);
+    });
   });
 }
 /* Gestaltete E-Mails von noreply@yovamo.com (Ferdinand 09.12.2026, Entwurf A, Versand über Brevo): die Server-Funktion
@@ -12161,9 +12170,9 @@ function acctStart(){
    und verschickt die Mail. Ist sie noch nicht eingerichtet oder nicht erreichbar, nimmt die App wie bisher die Firebase-Mail.
    Nur „zu viele“ (Ratenbremse) wird nicht umgangen. */
 var MAILFN = "https://europe-west1-reiseplan-849ef.cloudfunctions.net/";
-function mailFn(name, data, tok){
+function mailFn(name, data, tok, warte){
   var h = {"Content-Type":"application/json"}; if(tok) h.Authorization = "Bearer "+tok;
-  var ctl = window.AbortController ? new AbortController() : null, tm = ctl ? setTimeout(function(){ ctl.abort(); }, 15000) : 0;
+  var ctl = window.AbortController ? new AbortController() : null, tm = ctl ? setTimeout(function(){ ctl.abort(); }, warte || 15000) : 0;
   return acHdr(h).then(function(h2){ return fetch(MAILFN+name, {method:"POST", headers:h2, body:JSON.stringify({data:data||{}}), signal: ctl ? ctl.signal : undefined}); }).then(function(r){
     clearTimeout(tm);
     return r.json().catch(function(){ return {}; }).then(function(j){
@@ -13497,7 +13506,7 @@ function personName(uid0){
   if(acct.user && uid0===acct.user.uid) return PROF && PROF.name || "";
   var f = FR.friends.filter(function(x){ return x.uid===uid0; })[0]; if(f && f.name) return f.name;
   if(INVN[uid0]) return INVN[uid0];
-  if(uid0 && !PNASK[uid0] && fbDb){ PNASK[uid0] = 1; fbDb.collection("profiles").doc(uid0).get().then(function(d){ var v = d.exists && d.data(); if(v && v.name){ INVN[uid0] = v.name; if(jp) { if(jp.view) phMetaRefresh(); else if(!$("jPop").hidden && !(document.activeElement && /^(cmIn|phcIn)$/.test(document.activeElement.id))) renderJPop(); } } }, function(){}); }
+  if(uid0 && !PNASK[uid0] && fbDb){ PNASK[uid0] = 1; fbDb.collection("profiles").doc(uid0).get().then(function(d){ var v = d.exists && d.data(); if(v && v.name){ INVN[uid0] = v.name; var af = document.activeElement; if(af && /^(cmIn|phcIn)$/.test(af.id)) mnUpdate(af); if(jp) { if(jp.view) phMetaRefresh(); else if(!$("jPop").hidden && !(document.activeElement && /^(cmIn|phcIn)$/.test(document.activeElement.id))) renderJPop(); } } }, function(){ delete PNASK[uid0]; }); }
   return "";
 }
 function mentionUids(text){
@@ -13563,7 +13572,7 @@ function mnUpdate(inp){
   var pos = inp.selectionStart || inp.value.length, m = /(^|\s)@([A-Za-z0-9._-]{0,20})$/.exec(inp.value.slice(0, pos));
   if(!m){ box.hidden = true; return; }
   var q = m[2].toLowerCase(), ppl = tripPeople().filter(function(x){ return x.name.toLowerCase().indexOf(q)===0; });
-  if(!ppl.length){ box.innerHTML = "<p class=\"note\">"+(tripPeople().length ? "Niemand mit diesem Namen in der Reise." : "Erwähnen kannst du Mitreisende und Beobachter dieser Reise.")+"</p>"; box.hidden = false; return; }
+  if(!ppl.length){ box.innerHTML = "<p class=\"note\">"+(((META[S.cur]||{}).members||[]).some(function(u){ return u!==(acct.user && acct.user.uid) && !personName(u); }) ? "Namen werden geladen …" : tripPeople().length ? "Niemand mit diesem Namen in der Reise." : "Erwähnen kannst du Mitreisende und Beobachter dieser Reise.")+"</p>"; box.hidden = false; return; }
   box.innerHTML = ppl.slice(0, 6).map(function(x){ return "<button type=\"button\" data-mn=\""+esc(x.name)+"\" role=\"option\">"+esc(atn(x.name))+"</button>"; }).join(""); box.hidden = false;
 }
 document.addEventListener("input", function(e){ if(e.target && /^(cmIn|phcIn)$/.test(e.target.id)) mnUpdate(e.target); });
@@ -20769,6 +20778,14 @@ function acctWipe(me){
     });
   });
 }
+// Wie die iPhone-App: Der Server räumt ab (Function kontoLoeschen, auch Lesestände, Stories, Highlights, Blockierliste) und löscht die Anmeldung –
+// läuft weiter, wenn die Seite zugeht. true = erledigt; Server nicht erreichbar oder abgelehnt → false, dann räumt die App wie bisher selbst ab
+function acctServerWeg(u, me){
+  if(typeof u.getIdToken!=="function") return Promise.resolve(false);
+  var bild = avStPath() ? spDel(avStPath()).catch(function(){}) : Promise.resolve();   // Profilbild-Datei: der Server hat kein Recht auf Storage
+  return Promise.all([bild, presWipe(me).catch(function(){})]).then(function(){ return u.getIdToken(true); }).then(function(tok){ authAbsicht(); return mailFn("kontoLoeschen", {bestaetigt:true}, tok, 125000); })
+    .then(function(r){ return !!(r && r.ok); }, function(){ return false; });
+}
 function acctDelete(pw){
   var u = window.firebase.auth().currentUser;
   if(!u || !acct.user){ acdelOpen("Nicht angemeldet."); return; }
@@ -20777,8 +20794,10 @@ function acctDelete(pw){
   acdelOpen("", true);
   var me = u.uid, step = "auth";
   u.reauthenticateWithCredential(window.firebase.auth.EmailAuthProvider.credential(u.email, pw)).then(function(){
-    step = "data"; return pushAllesWeg(me).then(function(){ return acctWipe(me); });
-  }).then(function(){ step = "user"; authAbsicht(); return u.delete(); }).then(function(){
+    step = "data"; return pushAllesWeg(me);
+  }).then(function(){ return acctServerWeg(u, me); }).then(function(weg){
+    if(weg) return; return acctWipe(me).then(function(){ step = "user"; authAbsicht(); return u.delete(); });
+  }).then(function(){
     acdelClose(); closeSettings(); acctLocalClear("Dein Konto wurde gelöscht.");
   }, function(e){
     PRS.weg = false; var c = e && e.code || "";
@@ -20898,7 +20917,21 @@ function fgClose(back){ clearInterval(fgTick); var m = PWF && PWF.mail; PWF = nu
   if(back && m){ var a = $("acMail"); if(a && !a.value.trim()) a.value = m; } }
 document.addEventListener("keydown", function(ev){ var el = $("fgPop"); if(ev.key==="Escape" && el && !el.hidden && !(PWF && PWF.busy)){ ev.stopPropagation(); fgClose(); } }, true);
 // lokale Kopie entfernen (Abmelden und Konto löschen)
-function acctLocalClear(msg){ chVsLeeren();   // gemerkter Text für die Chat-Suche
+/* Abmelden = Gerät freigeben (31.12.2026): Was vom Konto auf dem Gerät liegt, geht mit – Suchverlauf, Chat-Entwürfe, Reiseliste, Ordner, Highlights,
+   Chat-Hintergründe, Fotos und (beim nächsten Start) der Zwischenspeicher der Datenbank. Geräte-Einstellungen (Hell/Dunkel, Einheiten …) bleiben.
+   Noch nicht hochgeladene Fotos bleiben liegen, damit nichts verloren geht. */
+var ACWEG = /^rp-(sr-hist|sr-loc|chdr|meta|likes|zsel|last|vlink|vlinf|obsseen)$|^rp-(fg|hl|chbg)-/;
+function acctGeraetLeeren(){
+  try { Object.keys(localStorage).forEach(function(k){ if(ACWEG.test(k)) localStorage.removeItem(k); }); } catch(e){}
+  MYLK = null; SPOT = {};
+  if(!phQueue().up.length) idbDo("readwrite", function(st){ return st.clear(); }).catch(function(){});
+}
+// vor dem Abmelden: Ist alles übertragen (höchstens 2,5 s warten), wird der Datenbank-Speicher beim nächsten Start geleert (acctStart)
+function acctVorRaus(){
+  if(!fbDb || typeof fbDb.waitForPendingWrites!=="function") return Promise.resolve();
+  return Promise.race([fbDb.waitForPendingWrites().then(function(){ lsSet("rp-raus", "1"); }).catch(function(){}), new Promise(function(r){ setTimeout(r, 2500); })]);
+}
+function acctLocalClear(msg){ chVsLeeren(); acctGeraetLeeren();   // gemerkter Text für die Chat-Suche
  
   try { Object.keys(localStorage).forEach(function(k){ if(k===KEY || /^rp-(linked|pend)/.test(k)) localStorage.removeItem(k); }); } catch(e){}
   pend = {}; delPend = {}; S = fresh(); acctInitSigs(); pickDefaultDay(); renderAll(); acct.user = null; acct.msg = msg; renderGate();
@@ -35037,7 +35070,7 @@ function phGet0(id){
     var tids = phReisen(id);
     var denied = false;
     var tryAt = function(i){
-      if(i >= tids.length){ PHERR[id] = denied ? "Kein Zugriff auf das Foto (Anmeldung/Regeln prüfen)." : "Das Foto ist nicht im Konto – es liegt nur auf dem Gerät, auf dem es aufgenommen wurde, und wurde noch nicht hochgeladen."; return null; }
+      if(i >= tids.length){ if(phSpaeter(id)){ PHERR[id] = "Das Foto wird gerade hochgeladen."; return null; } PHERR[id] = denied ? "Kein Zugriff auf das Foto (Anmeldung/Regeln prüfen)." : "Das Foto ist nicht im Konto – es liegt nur auf dem Gerät, auf dem es aufgenommen wurde, und wurde noch nicht hochgeladen."; return null; }
       var miss = function(e){ if(/permission|unauthorized/i.test((e && (e.code||e.message))||"")) denied = true; return tryAt(i+1); };
       return phCol(tids[i]).doc(id).get().then(function(d){ var v = d.exists && d.data(); if(!v || (!v.data && !v.st)) return tryAt(i+1);
         // st = Datei liegt in Storage (Laden über die Regeln, kein öffentlicher Link)
@@ -35048,7 +35081,28 @@ function phGet0(id){
     return tryAt(0);
   }).catch(function(e){ PHERR[id] = "Fehler: "+(e && e.message || e); return null; });
 }
-function fillPhotos(root){ (root||document).querySelectorAll("img[data-ph]").forEach(function(im){ if(im.getAttribute("src")) return; var id = im.getAttribute("data-ph"); im.classList.add("loading"); phGet(id).then(function(d){ im.classList.remove("loading"); if(d){ im.src = d; im.classList.remove("missing"); } else { im.classList.add("missing"); im.title = PHERR[id] || ""; var jn = $("jpPhErr"); if(jn && root && root.id==="jPop"){ jn.hidden = false; jn.querySelector("span").textContent = PHERR[id] || "Foto konnte nicht geladen werden."; } } }); }); }
+function fillPhotos(root){ (root||document).querySelectorAll("img[data-ph]").forEach(function(im){ if(im.getAttribute("src")) return; var id = im.getAttribute("data-ph"); im.classList.add("loading"); phGet(id).then(function(d){ im.classList.remove("loading"); if(d){ im.src = d; im.classList.remove("missing"); } else { im.classList.add("missing"); im.title = PHERR[id] || ""; var jn = $("jpPhErr"); if(jn && root && root.id==="jPop"){ jn.hidden = false; jn.querySelector("span").textContent = PHERR[id] || "Foto konnte nicht geladen werden."; } }
+    var jb = $("jpPhErr"); if(d && jb && !jb.hidden && !document.querySelector("#jPop img.missing[data-ph]")) jb.hidden = true; }); }); }
+/* Fotos anderer (31.12.2026): Die Reise nennt ein neues Foto schon, während es noch hochlädt oder beim anderen der Bereich „Text zu den Fotos“ offen ist.
+   Dann einige Male selbst nachsehen (5 s bis 1 min Abstand, rund 5 min lang) statt ein kaputtes Bild stehen zu lassen. */
+var PHSP = {}, phSpT = null, phSpR = 0, PHSPW = [5, 10, 20, 40, 60, 60, 60, 60];
+function phSpaeter(id){
+  var at = akIdAt(id, "ph"); if(!at || Date.now() - at > 864e5) return false;   // ältere fehlende Fotos nicht ständig neu anfragen; „Kein Zugriff“ meldet der Server Beobachtern auch, solange das Foto noch fehlt
+  var q = PHSP[id] = PHSP[id] || {n:0, r:-1}; if(q.r!==phSpR){ q.n++; q.r = phSpR; }   // dasselbe Foto steht oft mehrfach auf der Seite: je Runde einmal zählen
+  if(q.n > PHSPW.length) return false;
+  var lauf = function(){ if(document.hidden){ phSpT = setTimeout(lauf, 15000); return; } phSpT = null; phSpR++; phRetry(); };
+  if(!phSpT) phSpT = setTimeout(lauf, PHSPW[q.n-1]*1000);
+  return true;
+}
+/* Änderungen anderer im offenen Bereich eines Orts zeigen (Fotos, erledigt, Notiz, Uhrzeit), nicht mitten in eine Eingabe oder ein offenes Menü hinein */
+var jpFrT = null;
+function jpFremd(){
+  clearTimeout(jpFrT); jpFrT = null;
+  if(!jp || $("jPop").hidden || jp.view) return;
+  var a = document.activeElement, ci = $("cmIn");
+  if((a && $("jPop").contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName)) || $("jpMenu") || !$("catPop").hidden || ($("capPop") && !$("capPop").hidden) || OG || REPLY){ jpFrT = setTimeout(jpFremd, 1500); return; }
+  var tx = ci && ci.value; renderJPop(); if(tx && $("cmIn")) $("cmIn").value = tx;
+}
 function phRetry(){ Object.keys(PHERR).forEach(function(k){ delete PHERR[k]; }); document.querySelectorAll("img.missing[data-ph]").forEach(function(im){ im.classList.remove("missing"); im.removeAttribute("src"); }); fillPhotos(document); }
 function shrink(file){
   return new Promise(function(res, rej){
@@ -38692,11 +38746,11 @@ document.addEventListener("click", function(e){
     case "tovia": var tvid = t.getAttribute("data-pid") || (jp && jp.pid) || sel; closeCatPop(); closeJpMore(); if(jp) closeJPop(); stopToVia(tvid); break;
     case "vcheck": acct.vmsg = "Prüfe …"; renderGate(true); verifyCheck(true); break;
     case "vresend": sendVerify().then(function(){ acct.vmsg = "Neue E-Mail ist unterwegs."; renderGate(true); }, function(e){ acct.vmsg = /too-many/.test(e && e.code || "") ? "Gerade erst gesendet – bitte ein paar Minuten warten." : acctErr(e); renderGate(true); }); break;
-    case "vout": pushAusDann(function(){ chVsLeeren(); window.firebase.auth().signOut(); }); break;
+    case "vout": pushAusDann(function(){ acctVorRaus().then(function(){ chVsLeeren(); acctGeraetLeeren(); window.firebase.auth().signOut(); }); }); break;
     case "akzu": akDone(); break;
     case "akeye": var akp = $("akPw"); if(akp){ var akz = akp.type==="password"; akp.type = akz ? "text" : "password"; if($("akPw2")) $("akPw2").type = akp.type; t.setAttribute("aria-pressed", akz ? "true" : "false"); t.setAttribute("aria-label", akz ? "Passwort verbergen" : "Passwort zeigen"); } break;
     case "acforgot": fgOpen(); break;   // eigener Bereich von unten (Entwurf A, 10.12.2026) statt kleinem Text
-    case "acout": closeSettings(); pushAusDann(function(){ window.firebase.auth().signOut().then(function(){
+    case "acout": closeSettings(); pushAusDann(function(){ acctVorRaus().then(function(){ return window.firebase.auth().signOut(); }).then(function(){
         // Gerät freigeben: lokale Kopie entfernen, sie liegt im Konto
         acctLocalClear("Abgemeldet.");
       }); }); break;

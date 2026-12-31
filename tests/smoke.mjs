@@ -5623,6 +5623,27 @@ await test("Gleichzeitig bearbeitet: Änderungen zweier Personen am selben Ort, 
   ok(r.gleich, "Ergebnis hängt davon ab, wer zuerst abgleicht: "+JSON.stringify(r));
 });
 
+await test("Fotos anderer laden von selbst, offener Ort zeigt Änderungen anderer, @-Liste wartet auf Namen (31.12.)", async () => {
+  await seed();
+  const r = await rp(`(function(){ var id = uid("ph"), da = false, keep = {fb:fbDb, u:acct.user, c:phCol, w:PHSPW, k:KNOWN[S.cur], m:META[S.cur]};
+    var px = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+    acct.user = {uid:"u_me", email:"me@example.com"}; KNOWN[S.cur] = 1; META[S.cur] = {owner:"u_me", members:["u_me","u_neu"], viewers:[], invites:[], viewInvites:[], admins:[], memberEmails:{}};
+    var prof = null; var leer = new Proxy({}, {get:function(o, k){ return k==="then" ? undefined : k==="onSnapshot" ? function(){ return function(){}; } : /^(get|set|update|delete|commit)$/.test(k) ? function(){ return new Promise(function(){}); } : function(){ return leer; }; }});
+    fbDb = {batch:function(){ return leer; }, runTransaction:function(){ return new Promise(function(){}); }, collection:function(n){ return n!=="profiles" ? leer : {where:function(){ return leer; }, doc:function(u){ return u!=="u_neu" ? leer : {get:function(){ return new Promise(function(res){ prof = function(){ res({exists:true, data:function(){ return {name:"neuling"}; }}); }; }); }}; }}; }};
+    phCol = function(){ return {doc:function(){ return {get:function(){ return Promise.resolve({exists:da, data:function(){ return da ? {data:px} : null; }}); }}; }}; };
+    PHSPW = [0.3, 0.3, 0.3, 0.3];
+    openJPop("p1", cur); var out = {vor:document.querySelectorAll("#jPop img[data-ph]").length};
+    T().photos = T().photos || {}; T().photos.p1 = [id]; jpFremd();
+    var q = function(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }, im = function(){ return document.querySelector('#jPop img[data-ph="'+id+'"]'); };
+    var bis = function(f){ var n = 0; return new Promise(function(r){ (function w(){ if(f() || ++n > 80) return r(); setTimeout(w, 50); })(); }); };
+    return bis(function(){ return !$("jpPhErr").hidden; }).then(function(){ out.da = !!im(); out.hin = $("jpPhErr").hidden ? "" : $("jpPhErr").textContent; da = true; return bis(function(){ return im() && im().getAttribute("src"); }); }).then(function(){ out.src = im() && im().getAttribute("src")===px; out.weg = $("jpPhErr").hidden;
+      var inp = document.createElement("input"), fo = document.createElement("form"); inp.type = "text"; inp.id = "phcIn"; fo.appendChild(inp); document.body.appendChild(fo); inp.value = "@neu"; inp.focus(); mnUpdate(inp); out.l1 = fo.querySelector(".mnlist").textContent; prof && prof(); return q(100).then(function(){ out.l2 = fo.querySelector(".mnlist").textContent; fo.remove(); }); })
+      .then(function(){ closeJPop(); fbDb = keep.fb; acct.user = keep.u; phCol = keep.c; PHSPW = keep.w; if(!keep.k) delete KNOWN[S.cur]; if(keep.m) META[S.cur] = keep.m; else delete META[S.cur]; delete INVN.u_neu; delete T().photos.p1; delete PHC[id]; return out; }); })()`);
+  ok(r.vor===0 && r.da, "Neues Foto erscheint nicht im offenen Ort: "+JSON.stringify(r));
+  ok(/gerade hochgeladen/.test(r.hin) && r.src && r.weg, "Foto lädt nicht von selbst nach: "+JSON.stringify(r));
+  ok(/geladen/.test(r.l1) && /@neuling/.test(r.l2), "@-Liste: "+JSON.stringify(r));
+});
+
 await test("Beobachter-Hinweis liegt neben dem ×, Reisepass zählt alle Länder einer Rundreise, Anfangsbuchstabe ohne @ (31.12.)", async () => {
   await seed();
   await rp(`META.t_test = {owner:"u_o", members:["u_o","u_me"], memberEmails:{}, invites:[], viewers:["u_me"], viewInvites:[]}; tab = "day"; dirty(); renderAll(); setSheet("full")`); await page.waitForTimeout(700);
@@ -15939,6 +15960,51 @@ await test("Konto-Seite: von rechts herein, Zurück nach rechts weg, Profil bear
   await page.waitForTimeout(800);
   ok(await rp(`!document.querySelector(".acpg-gh")`), "Kopie bleibt liegen");
   await rp(`PROF = window.__p0; true`);
+});
+await test("Konto löschen: Web-App nutzt den Server (kontoLoeschen); nicht erreichbar → räumt selbst ab", async () => {
+  await seed();
+  let anfragen = [], antwort = {status:200, body:JSON.stringify({result:{ok:true}})};
+  await page.route(/cloudfunctions\.net\/kontoLoeschen/, r => { if(r.request().method()==="OPTIONS") return r.fulfill({status:204, headers:{"access-control-allow-origin":"*", "access-control-allow-headers":"*"}});
+    anfragen.push([r.request().headers().authorization, r.request().postData()]); return r.fulfill({...antwort, headers:{"access-control-allow-origin":"*", "content-type":"application/json"}}); });
+  const lauf = () => rp(`window.__w = 0; window.__d = 0; window.__a0 = window.__a0 || [acctWipe, pushAllesWeg, presWipe, window.firebase.auth]; acctWipe = function(){ __w++; return Promise.resolve(); }; pushAllesWeg = presWipe = function(){ return Promise.resolve(); };
+    var fu = {uid:"u_me", email:"me@test.de", getIdToken:function(f){ return Promise.resolve(f ? "frisch" : "alt"); }, reauthenticateWithCredential:function(){ return Promise.resolve(); }, delete:function(){ __d++; return Promise.resolve(); }};
+    window.firebase.auth = Object.assign(function(){ return {currentUser:fu, signOut:function(){ return Promise.resolve(); }}; }, {EmailAuthProvider:{credential:function(e, p){ return {pw:p}; }}});
+    acct.user = {uid:"u_me", email:"me@test.de"}; acct.msg = ""; acctDelete("geheim"); true`);
+  await lauf(); await page.waitForFunction(() => window.__rp(`/gelöscht/.test(acct.msg)`), null, {timeout:5000});
+  ok(anfragen.length===1 && anfragen[0][0]==="Bearer frisch" && /"bestaetigt":true/.test(anfragen[0][1]), "Aufruf falsch: "+JSON.stringify(anfragen));
+  ok(await rp(`__w===0 && __d===0`), "App räumt zusätzlich selbst ab, obwohl der Server fertig ist");
+  antwort = {status:503, body:JSON.stringify({error:{status:"UNAVAILABLE", message:"x"}})};
+  await lauf(); await page.waitForFunction(() => window.__rp(`__d===1`), null, {timeout:5000});
+  ok(await rp(`__w===1`), "Ersatzweg räumt nicht ab");
+  await rp(`acctWipe = __a0[0]; pushAllesWeg = __a0[1]; presWipe = __a0[2]; window.firebase.auth = __a0[3]; true`);
+  await page.unroute(/cloudfunctions\.net\/kontoLoeschen/);
+});
+await test("Abmelden gibt das Gerät frei: Suchverlauf, Entwürfe, Reiseliste, Fotos weg; Einstellungen und wartende Fotos bleiben; Datenbank-Speicher beim nächsten Start geleert", async () => {
+  await seed();
+  await rp(`window.__m = [window.firebase.auth, pushAusDann, fbDb]; pushAusDann = function(f){ f(); };
+    window.firebase.auth = function(){ return {currentUser:null, signOut:function(){ window.__so = 1; return Promise.resolve(); }}; };
+    var nie = function(){ return new Promise(function(){}); }, q = {}; ["where", "orderBy", "limit", "collection", "doc", "startAfter"].forEach(function(k){ q[k] = function(){ return q; }; }); ["get", "set", "update", "delete"].forEach(function(k){ q[k] = nie; }); q.onSnapshot = function(){ return function(){}; };
+    window.__q = q; fbDb = {collection:q.collection, doc:q.doc, runTransaction:nie, waitForPendingWrites:function(){ return Promise.resolve(); }}; acct.user = {uid:"u_me", email:"me@test.de"};
+    ["rp-sr-hist", "rp-chdr", "rp-meta", "rp-likes", "rp-fg-u_me", "rp-hl-u_me", "rp-chbg-c1"].forEach(function(k){ lsSet(k, "{}"); }); lsSet("rp-theme", "dark"); lsSet("rp-unit", "mi"); true`);
+  await rp(`(function(){ window.__put = 0; idbDo("readwrite", function(st){ return st.put({id:"fx1", data:"x"}); }).then(function(){ window.__put = 1; }); return true; })()`);
+  await page.waitForFunction(() => window.__put===1, null, {timeout:4000});
+  await rp(`accView = "main"; openSettings(); true`); await click("#acctPop [data-act=acout]");
+  await page.waitForFunction(() => window.__rp(`acct.msg==="Abgemeldet."`), null, {timeout:4000});
+  const r = JSON.parse(await rp(`JSON.stringify({weg:Object.keys(localStorage).filter(function(k){ return ACWEG.test(k); }), th:lsGet("rp-theme"), un:lsGet("rp-unit"), raus:lsGet("rp-raus"), so:window.__so})`));
+  ok(!r.weg.length && r.th==="dark" && r.un==="mi" && r.so===1, "Gerät nicht freigegeben: "+JSON.stringify(r));
+  ok(r.raus==="1", "Merker für den Datenbank-Speicher fehlt");
+  const zahl = () => page.evaluate(() => new Promise(res => window.__rp(`idbDo("readonly", function(st){ return st.count(); }).then(function(n){ window.__cnt = n && n.result!==undefined ? n.result : n; }); true`) && setTimeout(() => res(window.__cnt), 300)));
+  ok((await zahl())===0, "Fotos bleiben auf dem Gerät: "+(await zahl()));
+  // nächster Start: erst leeren, dann Speicher einschalten; ohne Merker nichts
+  ok(await rp(`window.__f = []; fbDb.clearPersistence = function(){ __f.push("leer"); return Promise.resolve(); }; fsNachRaus().then(function(){ __f.push("weiter"); }); true`));
+  await page.waitForTimeout(50);
+  ok(await rp(`__f.join()==="leer,weiter" && lsGet("rp-raus")===null`), "Speicher nicht vor dem Einschalten geleert");
+  ok(await rp(`__f = []; fsNachRaus().then(function(){ __f.push("weiter"); }); __f.join()==="weiter"`), "ohne Merker nicht sofort weiter");
+  // wartendes Foto bleibt
+  await rp(`phSaveQ({up:["fx2"], del:[]}); window.__put = 0; idbDo("readwrite", function(st){ return st.put({id:"fx2", data:"x"}); }).then(function(){ acctGeraetLeeren(); window.__put = 1; }); true`);
+  await page.waitForFunction(() => window.__put===1, null, {timeout:4000}); await page.waitForTimeout(100);
+  ok((await zahl())===1, "wartendes Foto gelöscht");
+  await rp(`phSaveQ({up:[], del:[]}); acctGeraetLeeren(); window.firebase.auth = __m[0]; pushAusDann = __m[1]; fbDb = __m[2]; lsSet("rp-theme", ""); lsSet("rp-unit", ""); true`);
 });
 await test("Konto löschen: Bestätigung mit Passwort, Reisen übergeben/löschen/verlassen, Inhalte bleiben als „Gelöschter Nutzer“", async () => {
   await seed();

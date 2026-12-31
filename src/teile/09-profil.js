@@ -666,6 +666,14 @@ function acctWipe(me){
     });
   });
 }
+// Wie die iPhone-App: Der Server räumt ab (Function kontoLoeschen, auch Lesestände, Stories, Highlights, Blockierliste) und löscht die Anmeldung –
+// läuft weiter, wenn die Seite zugeht. true = erledigt; Server nicht erreichbar oder abgelehnt → false, dann räumt die App wie bisher selbst ab
+function acctServerWeg(u, me){
+  if(typeof u.getIdToken!=="function") return Promise.resolve(false);
+  var bild = avStPath() ? spDel(avStPath()).catch(function(){}) : Promise.resolve();   // Profilbild-Datei: der Server hat kein Recht auf Storage
+  return Promise.all([bild, presWipe(me).catch(function(){})]).then(function(){ return u.getIdToken(true); }).then(function(tok){ authAbsicht(); return mailFn("kontoLoeschen", {bestaetigt:true}, tok, 125000); })
+    .then(function(r){ return !!(r && r.ok); }, function(){ return false; });
+}
 function acctDelete(pw){
   var u = window.firebase.auth().currentUser;
   if(!u || !acct.user){ acdelOpen("Nicht angemeldet."); return; }
@@ -674,8 +682,10 @@ function acctDelete(pw){
   acdelOpen("", true);
   var me = u.uid, step = "auth";
   u.reauthenticateWithCredential(window.firebase.auth.EmailAuthProvider.credential(u.email, pw)).then(function(){
-    step = "data"; return pushAllesWeg(me).then(function(){ return acctWipe(me); });
-  }).then(function(){ step = "user"; authAbsicht(); return u.delete(); }).then(function(){
+    step = "data"; return pushAllesWeg(me);
+  }).then(function(){ return acctServerWeg(u, me); }).then(function(weg){
+    if(weg) return; return acctWipe(me).then(function(){ step = "user"; authAbsicht(); return u.delete(); });
+  }).then(function(){
     acdelClose(); closeSettings(); acctLocalClear("Dein Konto wurde gelöscht.");
   }, function(e){
     PRS.weg = false; var c = e && e.code || "";
@@ -795,7 +805,21 @@ function fgClose(back){ clearInterval(fgTick); var m = PWF && PWF.mail; PWF = nu
   if(back && m){ var a = $("acMail"); if(a && !a.value.trim()) a.value = m; } }
 document.addEventListener("keydown", function(ev){ var el = $("fgPop"); if(ev.key==="Escape" && el && !el.hidden && !(PWF && PWF.busy)){ ev.stopPropagation(); fgClose(); } }, true);
 // lokale Kopie entfernen (Abmelden und Konto löschen)
-function acctLocalClear(msg){ chVsLeeren();   // gemerkter Text für die Chat-Suche
+/* Abmelden = Gerät freigeben (31.12.2026): Was vom Konto auf dem Gerät liegt, geht mit – Suchverlauf, Chat-Entwürfe, Reiseliste, Ordner, Highlights,
+   Chat-Hintergründe, Fotos und (beim nächsten Start) der Zwischenspeicher der Datenbank. Geräte-Einstellungen (Hell/Dunkel, Einheiten …) bleiben.
+   Noch nicht hochgeladene Fotos bleiben liegen, damit nichts verloren geht. */
+var ACWEG = /^rp-(sr-hist|sr-loc|chdr|meta|likes|zsel|last|vlink|vlinf|obsseen)$|^rp-(fg|hl|chbg)-/;
+function acctGeraetLeeren(){
+  try { Object.keys(localStorage).forEach(function(k){ if(ACWEG.test(k)) localStorage.removeItem(k); }); } catch(e){}
+  MYLK = null; SPOT = {};
+  if(!phQueue().up.length) idbDo("readwrite", function(st){ return st.clear(); }).catch(function(){});
+}
+// vor dem Abmelden: Ist alles übertragen (höchstens 2,5 s warten), wird der Datenbank-Speicher beim nächsten Start geleert (acctStart)
+function acctVorRaus(){
+  if(!fbDb || typeof fbDb.waitForPendingWrites!=="function") return Promise.resolve();
+  return Promise.race([fbDb.waitForPendingWrites().then(function(){ lsSet("rp-raus", "1"); }).catch(function(){}), new Promise(function(r){ setTimeout(r, 2500); })]);
+}
+function acctLocalClear(msg){ chVsLeeren(); acctGeraetLeeren();   // gemerkter Text für die Chat-Suche
  
   try { Object.keys(localStorage).forEach(function(k){ if(k===KEY || /^rp-(linked|pend)/.test(k)) localStorage.removeItem(k); }); } catch(e){}
   pend = {}; delPend = {}; S = fresh(); acctInitSigs(); pickDefaultDay(); renderAll(); acct.user = null; acct.msg = msg; renderGate();
