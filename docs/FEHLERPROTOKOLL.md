@@ -11,7 +11,7 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 **Meldung:** Beim Durchtesten gefunden (vier Personen, echte Regeln im Prüfstand).
 **Ursache:** 1. `lkShare` nahm alle angezeigten Orte in den Link, auch als privat markierte (die Weltkarte filtert sie in `wmSharePl`, die Listen nicht). 2. `vlWatch` verwirft Anfragen zu Reisen, die noch nicht geladen sind; auf einem neuen Gerät kommen die Anfragen vor den Reisen an, der Horcher meldet sich danach nicht mehr. 3. Zweites Anfragen über denselben Link überschreibt die offene Anfrage, die Regel erlaubt nur Anlegen; angezeigt wurde „PERMISSION_DENIED: evaluation error“. 4. `.offline.isl small` erbte Grau auf Grau; `overflow-wrap` von v1273 trennte Knopftexte mitten im Wort.
 **Lösung:** Private Orte bleiben draußen, mit Hinweis; Anfragen werden nach dem Laden der Reisen neu ausgewertet (`VL.neu`); „Deine Anfrage ist schon da“; Farbe geerbt, Knöpfe ohne Trennung.
-**Commit/Version:** v1276. **Test:** „Liste per Link teilen: private Orte …“, „Mitverfolgen per Link …“ (erweitert).
+**Commit/Version:** v1277. **Test:** „Liste per Link teilen: private Orte …“, „Mitverfolgen per Link …“ (erweitert).
 
 ## 31.12.2026 · Web: Geplante Orte einer neuen Reise fehlen auf anderen Geräten und bei Mitreisenden
 
@@ -2139,4 +2139,6 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Regel „nichts über 600“: elf Stellen mit Schriftstärke 700 (Tageskreise der Kartenansicht, Zähler, Reisepass-Zahlen …) auf 600.
 - Navigation: Fehlermeldung zeigte technisches Englisch „(Failed to fetch)“. Lösung: deutscher Text, ohne Netz „Keine Internetverbindung“.
 - Screenreader: Meldungen unten (Toast) wurden nicht vorgelesen (`aria-live` fehlte); acht Felder ohne Namen; zwei unsichtbare Dateifelder in der Tab-Reihenfolge.
+- Nachtrag v1274: Meldung unten schnitt lange Anleitungen nach zwei Zeilen ab („Standortzugriff abgelehnt. Erlaube ihn unter Einstellungen › Datenschutz ›…“), jetzt bis vier Zeilen. Letzte eckige Systemkästchen (Erledigte ausblenden, Karten-Menü im Breitbild, Registrierung, Rückblick-Story) sind runde Kreise mit Akzent-Haken (Regel Designsprache).
+- Nachtrag v1276: Link „Nutzungsbedingungen“ in der Registrierung stand in fremdem Blau (#3B82F6, Variable `--acc` gab es nie), „Lage gesetzt“ in Grün; beides jetzt Akzent. Leertext der Mitteilungen sprach noch von „Follower“.
 - Test: „Gestaltung 31.12.“.

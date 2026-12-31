@@ -10966,7 +10966,7 @@ await test("Mitverfolgen per Link: Besitzer schaltet Link ein, Empfänger fragt 
   ok(!/PERMISSION/.test(await page.evaluate(() => document.body.innerText)), "Technischer Fehlertext sichtbar");
   await rp(`fbDb.collection = __col; true`);
   // Neues Gerät (31.12.): die Anfrage kommt vor den Reisen an → erscheint, sobald die Reisen da sind
-  await rp(`acct.user = __me.u; S = {trips:{}, cur:""}; VL.unsub = null; VL.req = []; vlWatch(); window.__v0 = VL.req.length+"/"+VL.fehlt; S = __me.S; VL.neu(); true`);
+  await rp(`acct.user = __me.u; S = {trips:{t_andere:__me.S.trips.t_test}, cur:"t_andere"}; VL.unsub = null; VL.req = []; vlWatch(); window.__v0 = VL.req.length+"/"+VL.fehlt; S = __me.S; VL.neu(); true`);
   ok(await rp(`__v0`)==="0/true" && await rp(`VL.req.length===1 && VL.fehlt===false`), "Anfrage vor den Reisen geht verloren: "+await rp(`__v0+" "+VL.req.length`));
   await rp(`VL.unsub(); VL.unsub = null; VL.req = []; true`);
   // Besitzer: Anfrage erscheint, Bestätigen macht anna zur Beobachterin
@@ -21443,6 +21443,15 @@ await test("Gestaltung 31.12.: Einladen-Umschalter gestaltet, Abrechnung nicht a
   ok(a11y.toast==="polite" && a11y.datei.every(x => x===-1), "Toast ohne aria-live oder Dateifeld in der Tab-Reihenfolge: "+JSON.stringify(a11y));
   for(const [id, n] of [["chIn", "Nachricht"], ["nText", "Notiz zum Ort"], ["grpNewIn", "Neue Gruppe"], ["gsIn", "Suche"]]) ok(css.includes('id=\\"'+id+'\\" aria-label=\\"'+n+'\\"'), "Feld #"+id+" ohne Namen");
   ok(!/Weg konnte nicht berechnet werden"\+\(e/.test(css), "Navigation zeigt wieder die technische Fehlermeldung");
+  // Farben außerhalb der Designsprache: fremdes Blau am Link der Registrierung, Grün bei „Lage gesetzt“; Leertext nennt „Freunde“ statt „Follower“
+  ok(!stil.includes("var(--acc,#3B82F6)") && stil.includes(".tf-t i.ok{color:var(--accent)}") && !css.includes("neue Follower, Einladungen"), "fremde Farbe oder alter Begriff wieder da");
+  // lange Meldung unten wird nicht mehr nach zwei Zeilen abgeschnitten (Anleitung zum Standortzugriff)
+  await rp(`toast("Standortzugriff abgelehnt. Erlaube ihn unter Einstellungen › Datenschutz › Ortungsdienste › Safari-Websites.", false); true`); await page.waitForTimeout(400);
+  const tt = await page.evaluate(() => { const b = document.querySelector("#toast b") || document.querySelector("#toast .t-tx"); return b ? [b.scrollHeight, b.clientHeight] : null; });
+  ok(tt && tt[0] <= tt[1] + 1, "Meldung unten abgeschnitten: "+tt);
+  // keine eckigen Systemkästchen mehr: „Erledigte ausblenden“ ist ein runder Kreis, gewählt mit Akzent
+  const kk = await page.evaluate(() => { const l = document.createElement("label"); l.className = "hdrow"; l.innerHTML = "<input type=checkbox checked> x"; document.body.appendChild(l); const c = getComputedStyle(l.firstChild), r = {ap:c.appearance, rad:c.borderRadius, bild:c.backgroundImage.includes("svg") && c.backgroundImage.includes("gradient")}; l.remove(); return r; });
+  ok(kk.ap==="none" && kk.rad==="50%" && kk.bild, "Auswahlkästchen eckig oder ohne Akzent-Glas: "+JSON.stringify(kk));
 });
 await test("Fehler nicht verschlucken (31.12.): Einladung ablehnen meldet, wenn es nicht geklappt hat", async () => {
   await seed();
