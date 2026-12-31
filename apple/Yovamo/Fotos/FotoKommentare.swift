@@ -106,6 +106,7 @@ final class FotoKommentarQuelle {
                     .addSnapshotListener { [weak self] s, _ in
                         MainActor.assumeIsolated {
                             guard let self else { return }
+                            if s == nil, self.teile[schluessel] != nil { return }   // Fehler: letzten Stand behalten
                             self.teile[schluessel] = s?.documents.map { FotoKommentar(id: $0.documentID, felder: $0.data(), sammlung: sammlung) } ?? []
                             self.melden(self.teile.values.flatMap { $0 }.sorted { $0.um < $1.um })
                         }

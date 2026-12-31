@@ -34,10 +34,10 @@ final class FreundeModell {
         self.uid = uid
         AboModell.shared.starten(uid: uid)
         let col = Firestore.firestore().collection("follows")
-        horcher.append(col.whereField("to", isEqualTo: uid).addSnapshotListener { [weak self] s, f in
+        horcher.append(col.whereField("to", isEqualTo: uid).dauerhaft { [weak self] s, f in
             MainActor.assumeIsolated { self?.antwort(rein: s.map { $0.documents.map { Folgen(felder: $0.data()) } }, fehler: f != nil) }
         })
-        horcher.append(col.whereField("from", isEqualTo: uid).addSnapshotListener { [weak self] s, f in
+        horcher.append(col.whereField("from", isEqualTo: uid).dauerhaft { [weak self] s, f in
             MainActor.assumeIsolated { self?.antwort(raus: s.map { $0.documents.map { Folgen(felder: $0.data()) } }, fehler: f != nil) }
         })
     }
@@ -45,7 +45,7 @@ final class FreundeModell {
     private func antwort(rein r: [Folgen]? = nil, raus o: [Folgen]? = nil, fehler f: Bool) {
         if let r { rein = r }
         if let o { raus = o }
-        if f { fehler = true }
+        if f != fehler { fehler = f }
         guard let rein, let raus else { return }
         let neu = Freundeskreis(zuMir: rein, vonMir: raus)
         if neu != kreis { kreis = neu }

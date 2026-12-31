@@ -36,9 +36,10 @@ final class OrtKommentarModell {
         for col in sammlungen {
             // nur Gleichheit (kein orderBy) → kein zusammengesetzter Index nötig; sortiert wird in KommentarLogik.faden
             horcher.append(db.collection("trips").document(reise).collection(col).whereField("pid", isEqualTo: ort)
-                .addSnapshotListener { [weak self] q, _ in
+                .dauerhaft { [weak self] q, _ in
                     MainActor.assumeIsolated {
                         guard let self else { return }
+                        if q == nil, self.roh[col] != nil { return }   // Fehler: letzten Stand behalten
                         self.roh[col] = (q?.documents ?? []).map { Kommentar(id: $0.documentID, felder: $0.data(), privat: col == "pcomments") }
                         self.kommentare = self.roh.values.flatMap { $0 }
                         self.laedt = false

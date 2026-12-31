@@ -118,7 +118,7 @@ final class EinladungenModell {
         let mail = (email ?? "").lowercased()
         guard FirebaseStart.an, horcher == nil, !mail.isEmpty else { return }
         horcher = Firestore.firestore().collection("trips").whereField("invites", arrayContains: mail)
-            .addSnapshotListener { [weak self] s, _ in
+            .dauerhaft { [weak self] s, _ in
                 MainActor.assumeIsolated {
                     guard let self, let s else { return }
                     self.liste = s.documents.compactMap { d in

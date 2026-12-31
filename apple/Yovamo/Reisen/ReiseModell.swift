@@ -56,7 +56,7 @@ final class ReiseModell {
         guard FirebaseStart.an, Kennung.gueltig(id) else { if laedt { laedt = false }; return }
         laedt = true
         let ref = Firestore.firestore().collection("trips").document(id)
-        horcher.append(ref.addSnapshotListener { [weak self] s, f in
+        horcher.append(ref.dauerhaft { [weak self] s, f in
             MainActor.assumeIsolated {
                 guard let self else { return }
                 if let f { self.fehlerSetzen(f); return }
@@ -76,9 +76,11 @@ final class ReiseModell {
             }
         })
         let zusatzRef = beobachter ? ref.collection("share").document(uid) : ref.collection("priv").document("data")
-        horcher.append(zusatzRef.addSnapshotListener { [weak self] s, f in
+        horcher.append(zusatzRef.dauerhaft { [weak self] s, f in
             MainActor.assumeIsolated {
                 guard let self else { return }
+                // Als Mitreisende: ein Lesefehler nimmt den schon geladenen privaten Teil nicht weg, der Horcher meldet sich neu an
+                if f != nil, self.zusatzDa, !self.beobachter { return }
                 // Fehlt die Freigabe oder ist sie nicht lesbar, gilt der öffentliche Stand
                 let d = f == nil ? (s?.data() ?? [:]) : [:]
                 self.zusatz = (d["json"] as? String).flatMap { try? JSONWert(jsonText: $0) }

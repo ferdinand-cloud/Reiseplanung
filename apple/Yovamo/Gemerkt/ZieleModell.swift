@@ -33,7 +33,7 @@ final class ZieleModell {
         laedt = true
         horcher = Firestore.firestore().collection("trips")
             .whereField("members", arrayContains: uid)
-            .addSnapshotListener { [weak self] s, f in
+            .dauerhaft { [weak self] s, f in
                 MainActor.assumeIsolated {
                     guard let self else { return }
                     self.laedt = false

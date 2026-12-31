@@ -46,12 +46,12 @@ final class MitteilungenModell {
         let db = Firestore.firestore()
         // Einladungen zu Reisen (invites enthält meine E-Mail)
         if !self.email.isEmpty {
-            horcher.append(db.collection("trips").whereField("invites", arrayContains: self.email).addSnapshotListener { [weak self] s, _ in
+            horcher.append(db.collection("trips").whereField("invites", arrayContains: self.email).dauerhaft { [weak self] s, _ in
                 MainActor.assumeIsolated { self?.einladungen(s?.documents.map { ($0.documentID, JSONWert(beliebig: $0.data())) } ?? []) }
             })
         }
         // Anfragen, eigene Reisen mitzuverfolgen
-        horcher.append(db.collection("vreqs").whereField("owner", isEqualTo: uid).addSnapshotListener { [weak self] s, _ in
+        horcher.append(db.collection("vreqs").whereField("owner", isEqualTo: uid).dauerhaft { [weak self] s, _ in
             MainActor.assumeIsolated { self?.mitverfolgen(s?.documents.map { ($0.documentID, JSONWert(beliebig: $0.data())) } ?? []) }
         })
         // Markierungen, Ankündigungen, Tipps (je nur Neues seit dem ersten Start)
@@ -151,7 +151,7 @@ final class MitteilungenModell {
         for k in gemeinsam where reiseHorcher[k.id] == nil {
             let since = seit("ntcm-\(k.id)")
             let ref = t.document(k.id)
-            var h = [ref.collection("comments").whereField("at", isGreaterThan: since).addSnapshotListener { [weak self] s, _ in
+            var h = [ref.collection("comments").whereField("at", isGreaterThan: since).dauerhaft { [weak self] s, _ in
                 MainActor.assumeIsolated { self?.kommentare(k.id, s) }
             }]
             if !k.istBeobachter(uid) {

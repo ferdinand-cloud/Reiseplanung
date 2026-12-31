@@ -100,6 +100,8 @@ final class GespraechModell {
     /// bis hier liegt der Verlauf lückenlos in der Ablage (`ChatAblage.lueckenlosBis`)
     @ObservationIgnored private var lueckenlos: Int64 = 0
     @ObservationIgnored private var horcher: ListenerRegistration?
+    /// Verlaufs-Horcher nach einem Lesefehler tot, neue Anmeldung steht aus
+    @ObservationIgnored private var unterbrochen = false
     @ObservationIgnored private var rdHorcher: [String: ListenerRegistration] = [:]
     /// gelesene Nachrichten je Dokument (nur Geänderte neu lesen)
     @ObservationIgnored private var gelesenJe: [String: ChatNachricht] = [:]
@@ -153,6 +155,7 @@ final class GespraechModell {
                 }
             }
         }
+        if unterbrochen { horcher?.remove(); horcher = nil; unterbrochen = false }
         guard FirebaseStart.an, horcher == nil else { return }
         // Wieder geöffneter Chat: zuletzt geladenen Verlauf sofort zeigen, der Horcher gleicht danach ab (kein Ladekreis)
         if nachrichten.isEmpty, let alt = ChatModell.shared.geladen[cid], !alt.isEmpty {
@@ -177,7 +180,7 @@ final class GespraechModell {
         // wartende Fotoalben dieses Chats aus dem Postausgang (nach Neustart der App)
         postausgangWiederherstellen()
         let offen = Date()
-        horcher = msgs.order(by: "at").limit(toLast: ChatLogik.seite).addSnapshotListener(includeMetadataChanges: true) { [weak self] s, f in
+        horcher = msgs.order(by: "at").limit(toLast: ChatLogik.seite).dauerhaft(mitMetadaten: true) { [weak self] s, f in
             MainActor.assumeIsolated {
                 guard let self else { return }
                 if self.laedt {   // Messpunkt (Leistung/Vorladen.swift): wie lange bis zum ersten Verlauf
@@ -185,14 +188,14 @@ final class GespraechModell {
                 }
                 self.laedt = false
                 if let f {
-                    // ein Horcher ist nach einem Fehler tot: freigeben, damit `starten` ihn neu setzen kann
-                    self.horcher?.remove()
-                    self.horcher = nil
+                    // ein Horcher ist nach einem Fehler tot: `dauerhaft` meldet ihn neu an, `starten` (Chat erneut geöffnet) sofort
+                    self.unterbrochen = true
                     self.gelesenJe = [:]
                     self.fehler = "Nachrichten konnten nicht geladen werden (\((f as NSError).code))."
                     return
                 }
                 self.fehler = nil
+                self.unterbrochen = false
                 let docs = s?.documents ?? []
                 let wartet = Set(docs.filter { $0.metadata.hasPendingWrites }.map(\.documentID))
                 if wartet != self.wartend { self.wartend = wartet }

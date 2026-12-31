@@ -37,7 +37,7 @@ final class AbrechnungModell {
         }
         guard FirebaseStart.an, !reise.isEmpty else { geladen = true; return }
         horcher = Firestore.firestore().collection("trips").document(reise).collection("kosten")
-            .addSnapshotListener { [weak self] q, f in
+            .dauerhaft { [weak self] q, f in
                 MainActor.assumeIsolated {
                     guard let self else { return }
                     if f != nil { self.fehler = "Abrechnung konnte nicht geladen werden."; self.geladen = true; return }
