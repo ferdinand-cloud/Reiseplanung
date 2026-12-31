@@ -6,6 +6,8 @@ on:
     branches: [main]
     paths: ["index.html", "sw.js", "src/**", "tools/bauen.mjs", "vite.config.mjs", "tsconfig.json", "package.json", "package-lock.json"]
   workflow_dispatch:
+permissions:
+  contents: read   # nur lesen: der Lauf ändert nichts am Repo
 jobs:
   bauen:
     runs-on: ubuntu-latest
