@@ -231,7 +231,7 @@ function renderSheetSoon(){ clearTimeout(rsTimer); rsTimer = setTimeout(function
 /* Wegpunkte, an denen man heute schon vorbeigekommen ist (bis 45 m), zählen für den Weg ab dem eigenen Standort nicht mehr
    (sonst führt die Route zurück zu einem Wegpunkt hinter einem). Gemerkt je Tag auf dem Gerät. */
 var PASSV = (function(){ try { var o = JSON.parse(lsGet("rp-passv")||"{}") || {}; return o.day===todayKeySafe() ? o : {day:todayKeySafe(), v:{}}; } catch(e){ return {day:"", v:{}}; } })();
-function todayKeySafe(){ try { return nyNow().key; } catch(e){ return ""; } }
+function todayKeySafe(){ return todayKey(); }   // bis 31.12.2026 Datum in New York: in Europa galt bis 6 Uhr früh noch der Vortag
 function viaAhead(a, b, v){
   v = v || []; if(!v.length || !a || !(a.id==="me" || a===me)) return v;
   var k = todayKeySafe(); if(PASSV.day!==k) PASSV = {day:k, v:{}};
@@ -893,7 +893,7 @@ function captPrompt(ids, edit, after){ capEditFlag = edit;
     }
     if(ev.target.closest(".cap-cancel")){
       var gone = CAPQ.slice(), t0 = T(); el.hidden = true; el.innerHTML = ""; CAPQ = []; CAPPV = {}; CAPDONE = [];
-      gone.forEach(function(x){ var pid = phPlace(x); CAPPID[x] = pid; if(t0.privPh) delete t0.privPh[x]; delete PHMEM[x]; if(pid) delPhoto(pid, x); else { delete PHC[x]; idbDo("readwrite", function(st){ st.delete(x); }); var q = phQueue(); q.up = q.up.filter(function(y){ return y!==x; }); phSaveQ(q); } });
+      gone.forEach(function(x){ var pid = phPlace(x); CAPPID[x] = pid; if(t0.privPh) delete t0.privPh[x]; delete PHMEM[x]; if(pid) delPhoto(pid, x); else { phWeg(x); idbDo("readwrite", function(st){ st.delete(x); }); var q = phQueue(); q.up = q.up.filter(function(y){ return y!==x; }); phSaveQ(q); } });
       var pids = {}; gone.forEach(function(x){ var pp = CAPPID[x]; if(pp) pids[pp] = 1; });
       Object.keys(pids).forEach(function(pp){ var q0 = t0.places[pp]; if(q0 && q0.k==="photo" && !((t0.photos||{})[pp]||[]).length){ var k0 = dayOf(pp); if(k0) t0.order[k0] = ord(k0).filter(function(y){ return y!==pp; }); delete t0.places[pp]; delete t0.done[pp]; if(t0.times) delete t0.times[pp]; if(sel===pp) sel = null; if(jp && jp.pid===pp) closeJPop(); } });
       save(); if(jp && !$("jPop").hidden) renderJPop(); renderAll();

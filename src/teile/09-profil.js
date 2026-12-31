@@ -831,7 +831,7 @@ setTimeout(tbPillSync, 400); window.addEventListener("load", function(){ setTime
   bar.addEventListener("pointercancel", function(e){ end(e, true); });
   bar.addEventListener("click", function(e){ if(Date.now() - eat < 350 && e.isTrusted){ e.stopPropagation(); e.preventDefault(); } }, true);
 })();
-function navActive(){ var pm = profOpen, np = ntPage, lp = lsPage, dp = dcPage, gp = gsPage || chPage; $("tbChat").classList.toggle("on", chPage); $("tbSearch").classList.toggle("on", gsPage); $("tbMap").classList.toggle("on", !pm && !np && !lp && !dp && !gp); $("tbProf").classList.toggle("on", pm); $("bellBtn").classList.toggle("on", np); $("tbList").classList.toggle("on", lp); $("tbDisc").classList.toggle("on", dp);
+function navActive(){ if(typeof kvWart!=="undefined" && kvWart && !kvZu()) kvLoop(); var pm = profOpen, np = ntPage, lp = lsPage, dp = dcPage, gp = gsPage || chPage; $("tbChat").classList.toggle("on", chPage); $("tbSearch").classList.toggle("on", gsPage); $("tbMap").classList.toggle("on", !pm && !np && !lp && !dp && !gp); $("tbProf").classList.toggle("on", pm); $("bellBtn").classList.toggle("on", np); $("tbList").classList.toggle("on", lp); $("tbDisc").classList.toggle("on", dp);
   document.body.classList.toggle("profopen", pm || np || lp || dp || gp || PL.open);
   if(pm){ $("tbProf").setAttribute("aria-current", "page"); $("tbMap").removeAttribute("aria-current"); } else { $("tbMap").setAttribute("aria-current", "page"); $("tbProf").removeAttribute("aria-current"); }  tbPillSync(); swpSoon(); }
 function avHTML(cls){ var ph = PROF && PROF.photo, nm = (PROF && PROF.name) || myMail() || "?";
@@ -965,7 +965,7 @@ function cvThumb(ph){
       var im = new Image(); im.onerror = function(){ res(null); };
       im.onload = function(){ var z = 200, w = im.naturalWidth, h = im.naturalHeight, k = z/Math.min(w, h), c = document.createElement("canvas"); c.width = z; c.height = z;
         c.getContext("2d").drawImage(im, (z - w*k)/2, (z - h*k)/2, w*k, h*k); CVTH[ph] = c.toDataURL("image/jpeg", .8); c.width = c.height = 0; im.src = "";
-        if(!had && ph!==(CVP && coverSet(CVP.id) || {}).ph) delete PHC[ph];
+        if(!had && ph!==(CVP && coverSet(CVP.id) || {}).ph) phWeg(ph);
         res(CVTH[ph]); };
       im.src = d;
     }, function(){ res(null); });

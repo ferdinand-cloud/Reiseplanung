@@ -106,7 +106,7 @@ function obsFolgeHTML(id, oid){
     h += "<div class=\"obs-nh\">"+(nw.first ? "Neu seit gestern" : "Neu seit deinem letzten Besuch")+" · "+parts+"</div>";
     if(nw.ph.length){ var sh = nw.ph.slice(0, 5), more = nw.ph.length - sh.length;
       h += "<div class=\"obs-th\">"+sh.map(function(x, i){ return "<button type=\"button\" class=\"obs-tp\" data-sts=\"ph\" data-ph=\""+esc(x.ph)+"\" data-pid=\""+esc(x.pid)+"\" aria-label=\"Foto ansehen\"><img data-ph=\""+esc(x.ph)+"\" alt=\"\">"+(i===sh.length - 1 && more > 0 ? "<i>+"+more+"</i>" : "")+"</button>"; }).join("")+"</div>"; } }
-  else h += "<div class=\"obs-nh lo\">Nichts Neues seit deinem letzten Besuch</div>";
+  else h += "<div class=\"obs-nh lo\">"+(nw.first ? "Noch keine Fotos und kein Tagebuch seit gestern" : "Nichts Neues seit deinem letzten Besuch")+"</div>";
   h += "<div class=\"obs-rbs\">"+obsRb("view", OBSI.play, "Ansehen", true)+
     (top ? obsRb("like", OBSI.heart, "Herz", false, " data-ph=\""+esc(top.ph)+"\""+(obsLiked(top.ph) ? " aria-pressed=\"true\"" : "")) + obsRb("cm", OBSI.cmt, "Kommentar", false, " data-ph=\""+esc(top.ph)+"\" data-pid=\""+esc(top.pid)+"\"") : "")+
     (isFriendU(obsOwner(id)) ? obsRb("chat", OBSI.msg, "Nachricht") : "")+"</div></div>";

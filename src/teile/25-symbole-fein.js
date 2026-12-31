@@ -32,30 +32,38 @@ function symFoto(s){
   for(var e = s, i = 0; e && i < 3; e = e.parentElement, i++){ if(/drop-shadow/.test(getComputedStyle(e).filter)) return true; }
   return false;
 }
-function symOne(s){
-  if(!symIs(s)) return;
+// Erst alle Symbole messen, dann alle schreiben (31.12.2026): jedes --sw entwertet den Stil der ganzen Seite (:has() am body); abwechselnd
+// gemessen und geschrieben, rechnete der Browser je neuem Symbol alles neu (Liste öffnen: 70 statt 1 Neuberechnung).
+function symMess(s){
+  if(!symIs(s)) return null;
   var cs = getComputedStyle(s), w = parseFloat(cs.width), h = parseFloat(cs.height);
-  if(!(w > 0)) return;                                       // ausgeblendet: später, wenn sichtbar
-  var vb = symVb(s); if(!vb) return;
+  if(!(w > 0)) return null;                                  // ausgeblendet: später, wenn sichtbar
+  var vb = symVb(s); if(!vb) return null;
   var z = Math.max(w, h || 0), k = symFoto(s) ? "f" : s.closest(SYM_G) ? "g" : z <= 16 ? "t" : z <= 21 ? "l" : "g";
   var sw = (SYM_PX[k] * vb / w).toFixed(3);
-  if(s._symSw===sw) return;
-  s._symSw = sw; s.setAttribute("data-sw", k); s.style.setProperty("--sw", sw);
-  if(!s._symRo && symRo){ s._symRo = 1; symRo.observe(s); }
+  return s._symSw===sw ? null : {s:s, k:k, sw:sw};
+}
+function symAlle(l){
+  var w = [], i, r; for(i = 0; i < l.length; i++){ r = symMess(l[i]); if(r) w.push(r); }
+  for(i = 0; i < w.length; i++){ var s = w[i].s;
+    s._symSw = w[i].sw; s.setAttribute("data-sw", w[i].k); s.style.setProperty("--sw", w[i].sw);
+    if(!s._symRo && symRo){ s._symRo = 1; symRo.observe(s); } }
 }
 // Größe ändert sich ohne Änderung im DOM (Übergänge, kleine Kapsel): neu rechnen. Entfernte Symbole melden Größe 0 → nicht mehr beobachten.
-var symRo = window.ResizeObserver ? new ResizeObserver(function(es){
+var symRo = window.ResizeObserver ? new ResizeObserver(function(es){ var l = [];
   for(var i = 0; i < es.length; i++){ var s = es[i].target;
     if(!s.isConnected){ symRo.unobserve(s); s._symRo = 0; continue; }
-    symOne(s); }
+    l.push(s); }
+  symAlle(l);
 }) : null;
 // neu = nur noch nicht erfasste Symbole (Stil-Änderungen laufen bei Animationen je Bild – dort nicht alles neu messen)
-function symScan(root, neu){
+function symSuch(root, neu, out){
   if(!root || root.nodeType!==1) return;
-  if(root.tagName==="svg" || root.tagName==="SVG"){ if(!neu || !root._symSw) symOne(root); return; }
+  if(root.tagName==="svg" || root.tagName==="SVG"){ if(!neu || !root._symSw) out.add(root); return; }
   var l = root.getElementsByTagName("svg");
-  for(var i = 0; i < l.length; i++){ if(!neu || !l[i]._symSw) symOne(l[i]); }
+  for(var i = 0; i < l.length; i++){ if(!neu || !l[i]._symSw) out.add(l[i]); }
 }
+function symScan(root){ var o = new Set(); symSuch(root, false, o); symAlle(Array.from(o)); }
 var symMo = new MutationObserver(function(ms){
   var all = false, set = [], neu = [];
   for(var i = 0; i < ms.length && !all; i++){ var m = ms[i], t = m.target;
@@ -64,8 +72,10 @@ var symMo = new MutationObserver(function(ms){
     else for(var j = 0; j < m.addedNodes.length; j++){ var n = m.addedNodes[j]; if(n.nodeType===1) set.push(n.closest && n.closest("svg") || n); }
   }
   if(all){ symScan(document.body); return; }
-  for(var q = 0; q < set.length; q++) symScan(set[q]);
-  for(var r = 0; r < neu.length; r++) symScan(neu[r], true);
+  var o = new Set(); // jedes Symbol nur einmal, auch wenn mehrere Eltern gemeldet sind
+  for(var q = 0; q < set.length; q++) symSuch(set[q], false, o);
+  for(var r = 0; r < neu.length; r++) symSuch(neu[r], true, o);
+  if(o.size) symAlle(Array.from(o));
 });
 symMo.observe(document.documentElement, {childList:true, subtree:true, attributes:true, attributeFilter:["hidden","class","style","open"]});
 window.addEventListener("resize", function(){ symScan(document.body); });

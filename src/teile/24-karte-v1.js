@@ -245,7 +245,8 @@ function kvSelPlace(){
   var no = y < lim; if(el.classList.contains("kv-no")!==no) el.classList.toggle("kv-no", no); y = Math.max(lim, y);
   if(el._y!==y){ el._y = y; el.style.top = y+"px"; }
 }
-var kvRaf = 0;
+var kvRaf = 0, kvWart = 0;
+function kvZu(){ return profOpen || lsPage || dcPage || ntPage || gsPage || chPage; }
 // Suche wie Gemerkt/Plan (Entwurf A, Ferdinand 08.12.2026): Kartenknöpfe folgen der Oberkante der Suche (auch beim Einfahren/Ziehen), ohne Platz weichen sie
 function kvSrMini(el){ var p = el.parentNode; if(!kv() || !p.classList.contains("kv-hi")) return 0; p.classList.remove("kv-hi"); var h = el.offsetHeight; p.classList.add("kv-hi"); return h; }
 function kvSrchTop(){ var sq = $("srchPop"), sc = kv() && !KVSR && sq && !sq.hidden && sq.querySelector(".ag-card"); if(!sc) return 0; var r = sc.getBoundingClientRect(); return r.height ? r.top : 0; }
@@ -258,8 +259,12 @@ function kvCtrlSync(){
   if((c.style.visibility==="hidden")!==hide) c.style.visibility = hide ? "hidden" : "";
 }
 function kvLoop(){ // folgt dem Bereich beim Ziehen/Einfahren (nur solange einer offen ist)
-  if(kvRaf) return; var n = 0;
-  var f = function(){ kvRaf = 0; kvSelRender(); kvCtrlSync(); if(kvWhich() || n++ < 30) kvRaf = requestAnimationFrame(f); };
+  if(kvRaf) return; clearTimeout(kvWart); kvWart = 0; var n = 0;
+  var f = function(){ kvRaf = 0; kvSelRender(); kvCtrlSync();
+    // Karte von einer anderen Seite verdeckt (Liste, Entdecken, Chats, Mitteilungen, Suche, Profil): dort bewegt sich nichts – 4× statt 60× je Sekunde
+    // nachsehen (Akku, 31.12.2026); beim Verlassen der Seite startet navActive() sofort wieder den vollen Takt
+    if(kvZu() && kvWhich()){ kvWart = setTimeout(f, 250); return; }
+    if(kvWhich() || n++ < 30) kvRaf = requestAnimationFrame(f); };
   kvRaf = requestAnimationFrame(f);
 }
 // Ferdinand 08.12. 21:53: Umschalten über die schwebende Auswahl wechselt nur den Inhalt – kein Zu- und Auffahren, alle drei auf gleicher Höhe (Suche ohne Tastatur = halbhoch wie das Blatt)

@@ -11,7 +11,54 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 **Meldung:** Gesamtanalyse 31.12. (Teil Sicherheit), keine Meldung von Nutzern.
 **Ursache:** Texte liefen überall durch `esc()`, Bildadressen, Reaktionen, Kennungen, Farben und die Währung dagegen nicht: Sie galten als „von der App erzeugt“, kommen aber aus Dokumenten, die andere Personen schreiben.
 **Lösung:** Neue Funktion `imgQ()` für jede Bildadresse (`src`, `href`, `url(…)`): Sonderzeichen entschärft, fremde Internet-Adressen werden nicht geladen. `tripRein()` bereinigt Kennungen und Farben einer Reise beim Einlesen (`normTrip`), Freitext bleibt unverändert. `cvPastel()` nimmt nur Farbwerte, `kstRein()` prüft Währung und Tag, `esc()` entschärft auch `'`.
-**Commit/Version:** v1259. **Test:** „Fremde Inhalte: Bildadressen, Reaktionen, Kennungen und Farben brechen nie aus der Darstellung aus“; dazu ein Suchlauf mit präparierten Daten über alle Anzeigefunktionen.
+**Commit/Version:** v1263. **Test:** „Fremde Inhalte: Bildadressen, Reaktionen, Kennungen und Farben brechen nie aus der Darstellung aus“; dazu ein Suchlauf mit präparierten Daten über alle Anzeigefunktionen.
+
+## 31.12.2026 · Beobachter-Hinweis unter Griff und ×, Reisepass zählt zu wenige Länder, „@“ als Anfangsbuchstabe
+
+**Meldung:** Beim Durchtesten gefunden.
+**Ursache und Lösung:** 1. Auf dem Telefon stand „Du beobachtest diese Reise …“ als Kasten vor der ersten Zeile des Tagesplans; diese hält den Platz für Griff und × frei, der Kasten nicht. Jetzt steht „Nur ansehen und kommentieren“ in dieser ersten Zeile (Laptop unverändert). 2. `ppTrips` nahm je Reise nur das Land des ersten Ziels, der Profilkopf alle: Bei einer Rundreise standen auf derselben Seite zwei verschiedene Zahlen. Jetzt zählen alle Ziele; solange die Länder laden, steht keine „0“. 3. `kstInit` nahm das erste Zeichen von „@name“.
+**Commit/Version:** v1262. **Test:** „Beobachter-Hinweis liegt neben dem × …“.
+
+## 31.12.2026 · Web: Fehlerseite des Servers ersetzt die App, totes Netz lässt sie weiß
+**Meldung:** Gesamtanalyse Teil 5.
+**Ursache (nachgestellt mit echtem Service Worker):** `sw.js` speicherte jede Antwort auf die App-Seite, auch eine Fehlerseite (503). Sie erschien statt der App und blieb auch offline stehen. Antwortete der Server gar nicht (volles, aber totes Netz), wartete die Seite ohne Grenze weiß. Neue Versionen übernahmen bis zu 10 Minuten alte Dateien aus dem Browser-Speicher; `tz-lookup.js` und die PDF-Anzeige fehlten offline auch nach Benutzung.
+**Lösung:** Nur gute Antworten speichern, bei Serverfehler oder nach 4 s ohne Antwort die gespeicherte App zeigen, beim Einrichten einer Version beim Server nachfragen (`no-cache`, unverändert = 304), Zeitzonen und PDF-Anzeige nach dem ersten Laden behalten.
+**Commit/Version:** v1261. **Test:** „Offline 31.12.“ (erster Klicktest, in dem der Service Worker wirklich läuft).
+
+## 31.12.2026 · Web: Kommentare, Freunde und offener Chat bleiben nach einem Fehler stehen
+**Meldung:** Gesamtanalyse Teil 5.
+**Ursache:** Ein Firestore-Horcher ist nach einem Fehler tot. Seit 25.12. meldeten sich nur Chat-Liste, Lesestellen und Chat-Einstellungen neu an, alle anderen nicht.
+**Lösung:** Gemeinsame Funktion `fbHorch` (nutzt `fbNeu`: 15 s bis 5 min, höchstens fünfmal, Server-Stand setzt zurück) für Kommentare, eigenes Profil, Freunde, private Reiseteile und den offenen Chat.
+**Commit/Version:** v1261. **Test:** „Horcher 31.12.“.
+
+## 31.12.2026 · Web: gelöschte Mitteilungen kommen beim nächsten Start wieder
+
+**Meldung:** Gesamtanalyse Teil 5 (kein Hinweis von Ferdinand).
+**Ursache (nachgestellt):** Der Merker `rp-ntcm-…` („Kommentare neuer als“) wurde beim ersten Start gesetzt und nie weitergezogen. Jeder Start las alle Kommentare gemeinsamer Reisen seit damals neu; `ntAdd` erkannte Doppelte nur an den noch vorhandenen Einträgen. Gelöschte (und ab 100 Einträgen auch alte) Mitteilungen erschienen deshalb erneut als ungelesen. Dazu blieb nach einer Ablehnung der zweite Hörer (private Kommentare) offen.
+**Lösung:** Merker zieht mit (neuester Kommentar minus ein Tag), gelöschte Kennungen werden gemerkt (`NT.del`, höchstens 300), Älteres als die 100 behaltenen wird nicht wieder aufgenommen, beide Hörer enden gemeinsam.
+**Commit/Version:** v1261. **Test:** „Mitteilungen 31.12.“. Die iPhone-App zieht den Merker ebenfalls nicht mit (`Mitteilungen.swift`, `seit`), an den iPhone-Thread gemeldet.
+
+## 31.12.2026 · Web: Abgleich wiederholt sich nach einem Fehler immer öfter
+
+**Meldung:** Gesamtanalyse Teil 5.
+**Ursache (nachgestellt):** Jeder fehlgeschlagene Abgleich startete eine eigene 15-Sekunden-Wiederholung, jede weitere Eingabe eine zusätzliche. Scheiterte eine Reise, wurden außerdem die zusammengeführten Stände der anderen weder gespeichert noch gezeigt. Beim Setzen der Ortszeit (`tzo`) lief jeder erste Abgleich doppelt, weil der Vergleichsstand mit verändert wurde.
+**Lösung:** Ein einziger Zeitgeber mit wachsendem Abstand (15 s bis 5 min), jede Reise wird für sich abgeschlossen, `tzo` kommt in eine Kopie.
+**Commit/Version:** v1261. **Test:** „Abgleich 31.12.“.
+## 31.12.2026 · Zwei Personen bearbeiten gleichzeitig denselben Ort oder Tag: eine Änderung ging verloren
+
+**Meldung:** Beim Durchtesten gefunden (zwei angemeldete Personen, Firebase-Emulator).
+**Ursache:** `merge3` verglich nur ganze Einträge. Änderte A die Adresse und B die Art desselben Orts, oder schrieb A Tagebuch und B wählte das Highlight des Tages, gewann der spätere Eintrag ganz. Unterkünfte, Flüge und Listen sowie `pubP`/`pubA`/`pubItem` wurden sogar als Ganzes verglichen: zwei gleichzeitig angelegte Hotels, eins war weg.
+**Lösung:** `mergeFeld` (je Feld), `mergeListe` (je Kennung), `pubItemM`. Echter Konflikt am selben Feld: der jüngere Stand gewinnt wie bisher. Offen: gleicher Tagebuchtext von zwei Personen, Ziele (`orte`) und die iPhone-App (gleiche Schwäche im Kern).
+**Commit/Version:** v1260. **Test:** „Gleichzeitig bearbeitet …“.
+
+## 31.12.2026 · Vier Fehler aus dem Funktionsdurchgang der Web-App (Gesamtanalyse Teil 1)
+
+**Meldung:** Beim Durchtesten gefunden (Prüfstand mit Firebase-Emulator, mehrere Personen gleichzeitig), nicht von Ferdinand gemeldet.
+**1 · Rückgängig löschte Änderungen anderer.** Ursache: `undo` setzte den ganzen alten Stand aller Reisen wieder ein. Kam in den 5 Sekunden eine Änderung einer Mitreisenden Person an, galt ihr Fehlen danach als eigene Löschung und ging auch zu ihr. Nachgestellt: Notiz von Person B weg, bei beiden. Lösung: `undoRun` nimmt nur die eigene Aktion zurück (Dreiwege-Abgleich `merge3` mit dem Stand direkt nach der Aktion).
+**2 · ÖPNV-Zeiten außerhalb New Yorks.** Ursache: `extWhen` schätzte die Zeitzone nach dem Längengrad (Paris im Sommer 2 Std. daneben, Lissabon im Sommer 2 Std., Delhi 0,5 Std.), und „jetzt“, „Abfahrt jetzt“ und die Vorgabe der Abfahrtszeit rechneten mit der Uhr in New York (`nyNow`). `todayKeySafe` (Profil, Reisepass, Jahresrückblick) nahm ebenfalls das New Yorker Datum, in Europa galt also bis 6 Uhr früh der Vortag. Lösung: `ptTz`/`ptNow` nehmen die Zeitzone am Ort (tz-lookup.js) samt Sommerzeit; `todayKeySafe` = Gerätedatum.
+**3 · Startbild für Beobachter: „Jemand ist in Lissabon“ ohne Knopf „Nachricht“.** Ursache: Name und Freundschaft kommen erst nach dem Öffnen vom Server, der Bereich wurde nicht neu gezeichnet. Lösung: `stsRedo`. Beim ersten Besuch steht nicht mehr „seit deinem letzten Besuch“.
+**4 · Koffer auf „Noch keine eigene Reise erstellt“ angeschnitten.** Ursache: Klasse `nt-ic` gehört auch dem 32-px-Kreis der Mitteilungen. Lösung: Maße dort zurückgesetzt. Dazu `rangeLabel`: gleicher Monat in verschiedenen Jahren und einzelne Tage („31.–31. Dez.“) richtig.
+**Commit/Version:** v1259. **Test:** „Rückgängig nimmt nur die eigene Aktion zurück …“, „ÖPNV-Zeiten in der Ortszeit des Orts …“, „Startbild für Beobachter …“.
 
 ## 25.12.2026 · iPhone: Story nach „Teilen“ nicht zu sehen, dadurch doppelt hochgeladen
 

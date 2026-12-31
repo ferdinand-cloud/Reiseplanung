@@ -5604,6 +5604,66 @@ await test("Kartenort: Bezirke und Leihräder folgen der Karte, Reise gilt in ih
   ok(await rp(`CTX.src==="osm" && DEST.k==="${lis}"`), "Quelle in Lissabon nicht OpenStreetMap: "+await rp(`CTX.src`));
 });
 
+await test("Gleichzeitig bearbeitet: Änderungen zweier Personen am selben Ort, Tag und an den Unterkünften bleiben beide (31.12.)", async () => {
+  await seed();
+  const r = await rp(`(function(){ var B = jclone(T()), L, R; B.journal = {"2026-12-30":{text:"Basis"}}; B.pubItem = {n:{p1:1}, ph:{}}; L = jclone(B); R = jclone(B); L.updatedAt = 2; R.updatedAt = 1;
+    L.places.p1.addr = "Neue Adresse"; R.places.p1.c = "cafe"; R.places.p1.n = "Katz's";
+    L.places.p2.n = "links"; R.places.p2.n = "rechts";                                        // echter Konflikt: der jüngere Stand gewinnt
+    L.journal["2026-12-30"].hl = "p1"; R.journal["2026-12-30"].text = "Text von B";
+    L.hotels.push({id:"hA", n:"Hotel A", from:"2026-12-30", to:"2026-12-31"}); R.hotels.push({id:"hB", n:"Hotel B", from:"2026-12-31", to:"2027-01-01"}); R.hotels[0].n = "Hotel Neu";
+    L.pubP = {p4:1}; R.pubP = {p5:1}; L.pubItem.n.p2 = 1; R.pubItem.ph.ph_a = 1; delete R.pubItem.n.p1;
+    delete L.places.p7;
+    var m = merge3(B, L, R), z = merge3(B, R, L);
+    return {p1:[m.places.p1.addr, m.places.p1.c, m.places.p1.n], p2:m.places.p2.n, j:m.journal["2026-12-30"], h:m.hotels.map(function(x){ return x.n; }), pub:Object.keys(m.pubP).sort(), it:m.pubItem, weg:!m.places.p7,
+      gleich:JSON.stringify(z.places.p1)===JSON.stringify(m.places.p1) && z.hotels.length===3 && z.places.p2.n==="links"}; })()`);
+  ok(r.p1.join()==="Neue Adresse,cafe,Katz's" && r.p2==="links" && r.weg, "Ort nicht Feld für Feld zusammengeführt: "+JSON.stringify(r));
+  ok(r.j.text==="Text von B" && r.j.hl==="p1", "Tagebuch/Highlight: "+JSON.stringify(r.j));
+  ok(r.h.sort().join()==="Hotel A,Hotel B,Hotel Neu", "Unterkunft verloren: "+JSON.stringify(r.h));
+  ok(r.pub.join()==="p4,p5" && r.it.n.p2===1 && !r.it.n.p1 && r.it.ph.ph_a===1, "Veröffentlicht: "+JSON.stringify([r.pub, r.it]));
+  ok(r.gleich, "Ergebnis hängt davon ab, wer zuerst abgleicht: "+JSON.stringify(r));
+});
+
+await test("Beobachter-Hinweis liegt neben dem ×, Reisepass zählt alle Länder einer Rundreise, Anfangsbuchstabe ohne @ (31.12.)", async () => {
+  await seed();
+  await rp(`META.t_test = {owner:"u_o", members:["u_o","u_me"], memberEmails:{}, invites:[], viewers:["u_me"], viewInvites:[]}; tab = "day"; dirty(); renderAll(); setSheet("full")`); await page.waitForTimeout(700);
+  const r = await page.evaluate(() => { const b = document.getElementById("body"), x = document.querySelector("#sheet .k2x").getBoundingClientRect(), m = b.querySelector(".jflow > .k2meta"), s = [...m.querySelectorAll("span")].map(e => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); });
+    return {alt:!!b.querySelector(".rolenote"), tx:m.innerText, frei:s.every(q => q.right <= x.left)}; });
+  ok(!r.alt && /Nur ansehen und kommentieren/.test(r.tx) && r.frei, "Hinweis fehlt oder liegt unter dem ×: "+JSON.stringify(r));
+  await rp(`delete META.t_test; dirty(); wmLandLoad()`); await page.waitForFunction(() => window.__rp("!!WMLAND"), null, {timeout:8000});
+  const n = await rp(`(function(){ T().orte = [{id:"a", n:"Rom", la:41.9028, lo:12.4964},{id:"b", n:"Paris", la:48.8566, lo:2.3522},{id:"c", n:"Wien", la:48.2082, lo:16.3738}]; return ppCountries(ppTrips()).sort().join(); })()`);
+  ok(n==="AT,FR,IT", "Reisepass zählt nur das erste Ziel: "+n);
+  ok(await rp(`(function(){ var k = KST; KST = {g:"t_test", id:"t_test", cfg:{g:{g_1:{n:"@tom"}}}}; var i = kstInit("g_1"); KST = k; return i; })()`)==="T", "Abrechnung zeigt „@“ statt des Anfangsbuchstabens");
+});
+
+await test("ÖPNV-Zeiten in der Ortszeit des Orts: Zeitzone, Sommerzeit, „jetzt“ (31.12.)", async () => {
+  await seed();
+  // erster Bedarf lädt die Zeitzonen nach, bis dahin „lädt“ statt einer Abfrage mit falscher Zeit
+  await rp(`ptTz({la:48.8566, lo:2.3522})`);
+  await page.waitForFunction(() => window.__rp(`ptTz({la:48.8566, lo:2.3522})`)==="Europe/Paris", null, {timeout:6000});
+  const z = await rp(`[["2026-07-10","10:00",48.8566,2.3522],["2026-12-10","10:00",48.8566,2.3522],["2026-07-10","10:00",38.7223,-9.1393],["2026-07-10","10:00",28.6139,77.209],["2026-07-10","10:00",40.7306,-73.9973],["2026-03-29","09:00",52.52,13.405],["2027-01-01","00:30",35.6762,139.6503]].map(function(x){ return new Date(extWhen(x[0], x[1], {la:x[2], lo:x[3]})).toISOString().slice(0, 16); })`);
+  const soll = ["2026-07-10T08:00","2026-12-10T09:00","2026-07-10T09:00","2026-07-10T04:30","2026-07-10T14:00","2026-03-29T07:00","2026-12-31T15:30"];
+  ok(JSON.stringify(z)===JSON.stringify(soll), "Abfragezeit falsch: "+JSON.stringify(z));
+  const n = await rp(`["Europe/Paris","Asia/Tokyo"].map(function(tz, i){ var p = i ? {la:35.6762, lo:139.6503} : {la:48.8566, lo:2.3522}, a = ptNow(p), b = tzNow(tz); return a.key===b.key && Math.abs(a.secs - b.secs) < 3; })`);
+  ok(n[0] && n[1], "„Jetzt“ ist nicht die Ortszeit: "+JSON.stringify(n));
+  // Zeitraum: gleicher Monat, anderes Jahr · ein einzelner Tag
+  const rl = await rp(`[rangeLabel("2026-12-28","2027-01-03"), rangeLabel("2026-12-01","2027-12-20"), rangeLabel("2026-12-31","2026-12-31"), rangeLabel("2027-05-01","2027-05-04")]`);
+  ok(rl[0]==="28.12.–3.1." && rl[1]==="1.12.–20.12." && rl[2]==="31. Dez." && rl[3]==="1.–4. Mai", "Zeitraum falsch: "+JSON.stringify(rl));
+});
+
+await test("Rückgängig nimmt nur die eigene Aktion zurück, Änderungen anderer bleiben (31.12.)", async () => {
+  await seed();
+  await rp(`plan("p7", cur)`); await page.waitForTimeout(60);
+  ok(await rp(`ord(cur).indexOf("p7") > -1 && !!undoAfter`), "Einplanen oder Stand danach fehlt");
+  // inzwischen kommt eine Änderung einer anderen Person an: Notiz und ein neuer Ort am selben Tag
+  await rp(`(function(){ var t = T(); t.notes = t.notes || {}; t.notes.p1 = "von Tom"; t.places.px = {id:"px", n:"Toms Ort", c:"sight", la:40.73, lo:-73.99, list:"l_main", note:"", addr:""}; ord(cur).push("px"); renderAll(); })()`);
+  await page.locator("#toast [data-act=undo]").click(); await page.waitForTimeout(150);
+  const r = await rp(`({o:ord(cur).slice(), n:(T().notes||{}).p1, px:!!T().places.px, p7:!!T().places.p7})`);
+  ok(r.o.join()==="p1,p2,p3,px" && r.n==="von Tom" && r.px && r.p7, "Rückgängig falsch: "+JSON.stringify(r));
+  // Karte ohne Reise: Koffer nicht im 32-px-Kreis der Mitteilungen
+  const w = await rp(`(function(){ var d = document.createElement("div"); d.className = "notrip"; d.innerHTML = noTripHTML(); document.body.appendChild(d); var i = d.querySelector(".nt-ic"), r = {o:i.scrollWidth <= i.clientWidth + 1 && i.scrollHeight <= i.clientHeight + 1, b:getComputedStyle(i).borderRadius}; d.remove(); return r; })()`);
+  ok(w.o && w.b==="0px", "Koffer-Symbol angeschnitten: "+JSON.stringify(w));
+});
+
 await test("ÖPNV über NYC hinaus (Transitous): Etappe zum Flughafen Newark mit NJ Transit und AirTrain", async () => {
   await seed();
   // Polyline (Google-Kodierung, Genauigkeit 6) wie bei MOTIS
@@ -11545,6 +11605,8 @@ await test("Kommentare am Foto im ÖPNV-Stil, Foto verkleinert sich darüber wie
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; phSocial = function(){ return true; }; CMTS = {}; CMTS["ph:ph_a"] = [{id:"c1", pid:"ph:ph_a", text:"Schön", by:"u_anna", at:Date.now() - 60000, col:"comments"}]; CMTS["lk:ph_a"] = [{id:"lk1", by:"u_anna", at:Date.now()}]; openJPop("p4", dayOf("p4"), "ph_a"); true`);
   await page.waitForSelector("#pvLayer .pv-slide img");
+  // erst messen, wenn das Foto fertig aufgegangen ist (vorher unter Last mitten im Aufgehen gemessen: 793 statt 844)
+  await page.waitForFunction(() => { const h = document.querySelector("#pvLayer .pv-slide").getBoundingClientRect().height, g = window.__h0 === h ? (window.__hn = (window.__hn||0) + 1) : (window.__hn = 0); window.__h0 = h; return g > 8; }, null, {timeout:6000});
   const h0 = await page.evaluate(() => document.querySelector("#pvLayer .pv-slide").getBoundingClientRect().height);
   await rp(`pvCm = true; phMetaRefresh(); true`);
   await page.waitForSelector("#pvLayer .pv-panel #pvCm"); await page.waitForTimeout(900);
@@ -19884,6 +19946,11 @@ await test("Startbild für Beobachter (10.12.): beobachtete laufende Reise zeigt
   ok(await page.locator("#stsBox .obs-rb[data-sts=chat]").count()===1, "Nachricht fehlt bei Freunden");
   const txt2 = await rp(`document.querySelector("#stsBox .obs-card").textContent`);
   ok(!/aktiv/.test(txt2), "„zuletzt aktiv“ trotz Abschalten"); ok(/Nichts Neues/.test(txt2), "Ohne Neues kein Hinweis");
+  // Name kommt erst nach dem Öffnen an (neues Gerät): Bereich zieht nach statt bei „Jemand“ zu bleiben (31.12.)
+  await rp(`FR.friends = FR.friends.filter(function(x){ return x.uid!=="u_o"; }); OWNN.u_o = ""; stsShow(true)`);
+  ok(/Jemand ist in/.test(await rp(`document.querySelector("#stsBox .obs-card").textContent`)), "Ausgangslage ohne Namen falsch");
+  await rp(`OWNN.u_o = "lena"; FR.friends.push({uid:"u_o", name:"lena"}); stsRedo()`);
+  ok(/lena ist in New York/.test(await rp(`document.querySelector("#stsBox .obs-card").textContent`)) && await page.locator("#stsBox .obs-rb[data-sts=chat]").count()===1, "Name/Nachricht nicht nachgezogen");
   // F1: eigene Reise in 9 Tagen → Hannahs Reise bleibt vorn, eigene als Zeile; Tipp darauf → Countdown der eigenen Reise
   await rp(`(function(){ ${DK} var a = S.trips.t_own; a.start = dk(9); a.end = dk(12); dirty(); return stsShow(true); })()`); await page.waitForTimeout(300);
   ok(await rp(`STS.mode==="folge" && !!document.querySelector("#stsBox .obs-own")`) && /Noch 9 Tage bis Kopenhagen/.test(await page.locator("#stsBox .obs-own").innerText()), "Eigene Reise in 9 Tagen nicht als Zeile");
@@ -21030,6 +21097,129 @@ await test("Fremde Inhalte: Bildadressen, Reaktionen, Kennungen und Farben brech
   const n = await page.evaluate(h => { const d = new DOMParser().parseFromString(h, "text/html"); return [d.querySelectorAll("[onerror]").length, d.querySelectorAll(".boese").length, d.querySelectorAll("img").length]; }, h);
   ok(n[0]===0 && n[1]===0 && n[2] > 0, "Chat-Inhalt bricht aus: "+n);
   await rp(`CH.list = []; CH.byId = {}; chOpen = null; chMsgs = []; true`);
+await test("Tempo 31.12.: Symbole erst alle messen, dann alle schreiben – sonst rechnet der Browser je Symbol die ganze Seite neu", async () => {
+  await seed();
+  const r = await page.evaluate(async () => {
+    const G = window.getComputedStyle, P = CSSStyleDeclaration.prototype.setProperty; let log = "";
+    window.getComputedStyle = function(e){ if(e && e.closest && e.closest("#symT")) log += "r"; return G.apply(window, arguments); };
+    CSSStyleDeclaration.prototype.setProperty = function(n){ if(n==="--sw") log += "w"; return P.apply(this, arguments); };
+    const d = document.createElement("div"); d.id = "symT"; d.innerHTML = Array.from({length:40}, (_, i) => `<b><svg width="${14 + i % 3 * 5}" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor"><path d="M5 5l10 10"/></svg></b>`).join("");
+    document.body.append(d); await Promise.resolve(); await Promise.resolve();
+    window.getComputedStyle = G; CSSStyleDeclaration.prototype.setProperty = P;
+    const sw = [...d.querySelectorAll("svg")].slice(0, 3).map(s => s.getAttribute("data-sw")+s.style.getPropertyValue("--sw")); d.remove();
+    return {log, sw: sw.join()}; });
+  ok((r.log.match(/w/g) || []).length >= 40, "Symbole nicht erfasst: "+JSON.stringify(r));
+  ok(!/wr/.test(r.log), "Messen und Schreiben wechseln sich ab (Layout-Pingpong): "+r.log);
+  ok(r.sw==="l1.571,l1.158,g1.042", "Strichstärken falsch: "+r.sw);
+});
+await test("Mitteilungen 31.12.: gelöschte Kommentar-Mitteilung kommt beim nächsten Start nicht wieder, Merker zieht mit", async () => {
+  await seed();
+  const r = JSON.parse(await rp(`(function(){
+    var oT = tripRef, oDb = fbDb, oM = META, since = [], cbs = [], now = Date.now(), SK = "rp-ntcm-u_me-t_test";
+    var col = function(c){ return {where:function(f, op, v){ return {onSnapshot:function(cb, err){ since.push(v); cbs.push({c:c, cb:cb, err:err}); return function(){ off++; }; }}; }}; }, off = 0;
+    tripRef = function(){ return {collection:col}; }; fbDb = {}; META = {t_test:{owner:"u_me", members:["u_me","u_anna"], viewers:[]}};
+    localStorage.removeItem("rp-ntcm-u_me-t_test"); lsSet(SK, String(now - 30*864e5));
+    var doc = function(id, at){ return {id:id, data:function(){ return {by:"u_anna", pid:"p1", text:"Hallo", at:at}; }}; };
+    var snap = function(l){ return {metadata:{fromCache:false}, docs:l, docChanges:function(){ return l.map(function(d){ return {type:"added", doc:d}; }); }}; };
+    var L = [doc("c1", now - 20*864e5), doc("c2", now - 36e5)];
+    ntStop(); ntUid = "u_me"; ntLoad(); NT = {items:[]}; ntSyncTrips(); cbs[0].cb(snap(L));
+    var n1 = NT.items.length; ntDel("cm:c2"); var mk = +localStorage.getItem(SK);
+    // Neustart: gleicher Speicher, neue Hörer, der Server schickt alles seit dem Merker noch einmal
+    var it = JSON.stringify(NT); ntStop(); ntUid = "u_me"; ntLoad(); var k = cbs.length; ntSyncTrips(); cbs[k].cb(snap(L));
+    var ids = NT.items.map(function(x){ return x.id; }).join();
+    // Hörer abgelehnt: auch der zweite (private Kommentare) wird beendet, damit er nicht doppelt läuft
+    var o0 = off; cbs[k].err({code:"permission-denied"}); var beide = off - o0;
+    ntStop(); tripRef = oT; fbDb = oDb; META = oM; return JSON.stringify({n1:n1, ids:ids, mk:Math.round((now - mk)/36e5), s0:Math.round((now - since[0])/864e5), beide:beide});
+  })()`));
+  ok(r.n1===2 && r.ids==="cm:c1", "Gelöschte Mitteilung ist wieder da: "+JSON.stringify(r));
+  ok(r.s0===30 && r.mk===25, "Merker zieht nicht mit (jeder Start liest alle alten Kommentare neu): "+JSON.stringify(r));
+  ok(r.beide===2, "Zweiter Hörer bleibt nach Ablehnung offen: "+r.beide);
+});
+await test("Abgleich 31.12.: scheitert eine Reise, werden die anderen übernommen; nur EIN Wiederhol-Zeitgeber mit wachsendem Abstand", async () => {
+  await seed();
+  const r = JSON.parse(await rp(`(function(){
+    clearTimeout(pushT); clearTimeout(acctRetryT); acctRetryN = 0;
+    var oT = tripRef, oDb = fbDb, oST = window.setTimeout, oCT = window.clearTimeout, tm = {}, sss = shareSync, oPO = privOf, waits = []; privOf = function(){ return false; };   // ohne private Teile: ein Durchgang genügt (auch mit neuer Ortszeit tzo)
+    window.setTimeout = function(f, ms){ var i = oST.apply(window, arguments); if(f===acctPush){ tm[i] = ms; waits.push(ms); } return i; };
+    window.clearTimeout = function(i){ delete tm[i]; return oCT.call(window, i); };
+    var any = function(){ var P = new Proxy(function(){ return P; }, {get:function(o, k){ return k==="then" ? undefined : /^(get|set|update|delete|add)$/.test(k) ? function(){ return Promise.resolve({exists:false, size:0, docs:[], data:function(){ return {}; }}); } : k==="onSnapshot" ? function(){ return function(){}; } : P; }}); return P; };
+    tripRef = function(id){ return {id:id, collection:function(){ return any(); }}; }; shareSync = function(){};
+    fbDb = {collection:function(){ return any(); }, runTransaction:function(fn){ return fn({get:function(ref){ return ref.id==="t_bad" ? Promise.reject({code:"permission-denied", message:"nein"}) : Promise.resolve({exists:false}); }, set:function(){}}); }};
+    var c = JSON.parse(JSON.stringify(S.trips.t_test)); c.id = "t_bad"; S.trips.t_bad = c;
+    Object.keys(pend).forEach(function(k){ delete pend[k]; });
+    var warte = function(){ return new Promise(function(ok){ (function w(){ pushing ? oST(w, 10) : ok(); })(); }); };
+    var lauf = function(n){ if(!n) return Promise.resolve(); pend.t_bad = 1; if(n===3) pend.t_test = 1; acctPush(); return warte().then(function(){ return lauf(n - 1); }); };
+    return lauf(3).then(function(){ var o = {offen:Object.keys(tm).length, w:waits.join(), test:!!pend.t_test, bad:!!pend.t_bad, st:acct.state};
+      window.setTimeout = oST; window.clearTimeout = oCT; clearTimeout(acctRetryT); acctRetryN = 0; tripRef = oT; fbDb = oDb; shareSync = sss; privOf = oPO; delete S.trips.t_bad; delete pend.t_bad; return JSON.stringify(o); });
+  })()`));
+  ok(r.offen===1 && r.w==="15000,30000,60000", "Wiederhol-Zeitgeber stapeln sich oder wachsen nicht: "+JSON.stringify(r));
+  ok(!r.test && r.bad && r.st==="error", "Gesunde Reise wurde wegen der kaputten nicht abgeschlossen: "+JSON.stringify(r));
+});
+await test("Fotos 31.12.: gleiches Foto nur einmal laden, zuerst in der Reise suchen, die es enthält, Arbeitsspeicher begrenzt", async () => {
+  await seed();
+  const r = JSON.parse(await rp(`(function(){
+    var oC = phCol, oDb = fbDb, oI = idbDo, oM = PHLRU.max, log = [], idb = {};
+    fbDb = {}; idbDo = function(m, fn){ var o; fn({get:function(id){ o = {result:idb[id]}; return o; }, put:function(v){ idb[v.id] = v; }, delete:function(id){ delete idb[id]; }}); return Promise.resolve(o && o.result); };
+    phCol = function(tid){ return {doc:function(id){ return {get:function(){ log.push(tid+"/"+id); return Promise.resolve({exists:tid==="t_z", data:function(){ return {data:"data:image/jpeg;base64,"+new Array(1001).join("A")}; }, ref:{}}); }}; }}; };
+    ["t_x","t_y","t_z"].forEach(function(k){ var t = JSON.parse(JSON.stringify(S.trips.t_test)); t.id = k; t.photos = k==="t_z" ? {p1:["ph_z1","ph_z2","ph_z3","ph_z4"]} : {}; S.trips[k] = t; KNOWN[k] = 1; });
+    PHLRU.max = 2500; PHLRU.l = []; PHLRU.n = 0;
+    return Promise.all([phGet("ph_z1"), phGet("ph_z1"), phGet("ph_z1")]).then(function(a){ var o = {log:log.join(), da:a.every(Boolean)};
+      return phGet("ph_z2").then(function(){ return phGet("ph_z1"); }).then(function(){ return phGet("ph_z3"); }).then(function(){ o.im = ["ph_z1","ph_z2","ph_z3"].filter(function(x){ return PHC[x]; }).join(); o.neu = !!PHC.ph_a;
+        log = []; return phGet("ph_z2"); }).then(function(d){ o.wieder = !!d && !log.length;
+        phCol = oC; fbDb = oDb; idbDo = oI; PHLRU.max = oM; PHLRU.l = []; PHLRU.n = 0; ["t_x","t_y","t_z"].forEach(function(k){ delete S.trips[k]; delete KNOWN[k]; }); return JSON.stringify(o); }); });
+  })()`));
+  ok(r.log==="t_z/ph_z1" && r.da, "Foto mehrfach oder in fremden Reisen gesucht (Lesekosten): "+JSON.stringify(r));
+  ok(r.im==="ph_z1,ph_z3" && r.neu, "Arbeitsspeicher: am längsten nicht gebrauchtes Foto muss weichen, neu aufgenommene bleiben: "+JSON.stringify(r));
+  ok(r.wieder, "Entferntes Foto kommt nicht aus dem Gerätespeicher zurück");
+});
+await test("Tempo 31.12.: Bildschleife der Kartenansicht ruht, solange eine andere Seite die Karte verdeckt, und läuft danach sofort weiter", async () => {
+  await seed(); await rp(`setSheet("mid"); kvLoop(); true`); await page.waitForTimeout(700);
+  // Anteil an den tatsächlich gezeigten Bildern statt feste Zahl: unter Last schafft der Rechner nur wenige Bilder je Sekunde
+  const z = () => page.evaluate(() => new Promise(res => { window.__kn = 0; let f = 0; const t0 = performance.now(); (function w(){ if(performance.now() - t0 > 1000 && f > 3) return res({n:window.__kn, f, ms:Math.round(performance.now() - t0)}); f++; requestAnimationFrame(w); })(); }));
+  await rp(`var o = kvSelRender; kvSelRender = function(){ window.__kn = (window.__kn||0) + 1; return o(); }; true`);
+  const a = await z(); await rp(`openLsPage(); true`); await page.waitForTimeout(500); const b = await z(), weg = await visible("#kvSel");
+  await rp(`closeLsPage(); true`); await page.waitForTimeout(60); const da = await visible("#kvSel"), c = await z();
+  ok(a.n > a.f*.7 && c.n > c.f*.7, "Schleife läuft auf der Karte nicht mit jedem Bild: "+JSON.stringify([a, c])); ok(b.n <= b.ms/1000*6 + 2, "Schleife läuft unter der Liste weiter: "+JSON.stringify(b));
+  ok(!weg && da, "Auswahl Suche · Gemerkt · Plan: auf der Liste sichtbar "+weg+", danach zurück "+da);
+});
+
+await test("Offline 31.12.: echter Service Worker – Fehlerseite des Servers ersetzt die App nicht, totes Netz zeigt nach 4 s die gespeicherte App, Zeitzonen-Datei bleibt offline da", async () => {
+  // eigener Server und eigener Kontext: überall sonst ist der Service Worker gesperrt
+  let art = "ok";
+  const s = http.createServer((q, r) => { const u = q.url.split("?")[0], seite = /\/(index\.html)?$/.test(u);
+    if(seite && art==="503"){ r.writeHead(503, {"content-type":"text/html"}); return r.end("<h1>Fehlerseite</h1>"); }
+    if(seite && art==="tot") return;
+    const f = path.join(ROOT, u.endsWith("/") ? u+"index.html" : u);
+    fs.readFile(f, (e, d) => { if(e){ r.writeHead(404); return r.end(); } r.writeHead(200, {"content-type": TYPES[path.extname(f)] || "application/octet-stream"}); r.end(d); }); }).listen(0);
+  const b2 = await pw.launch({executablePath:exe, args:[...args, "--no-sandbox", "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"]});
+  try {
+    const c = await b2.newContext({viewport:{width:390, height:844}}), p = await c.newPage(), U = `http://127.0.0.1:${s.address().port}/`;
+    const app = async () => { await p.goto(U, {waitUntil:"domcontentloaded", timeout:20000}); return p.evaluate(() => !!document.getElementById("map") && !/Fehlerseite/.test(document.body.innerText)); };
+    ok(await app(), "App lädt nicht");
+    await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForFunction(() => !!navigator.serviceWorker.controller, null, {timeout:15000});
+    art = "503"; ok(await app(), "Serverfehler 503: Fehlerseite statt App");
+    art = "ok"; await p.evaluate(() => fetch("tz-lookup.js").then(r => r.text()));
+    await p.waitForFunction(() => caches.match("tz-lookup.js").then(x => !!x), null, {timeout:5000});
+    await c.setOffline(true); ok(await app(), "offline nach Serverfehler: App fehlt");
+    ok(await p.evaluate(() => fetch("tz-lookup.js").then(r => r.ok, () => false)), "tz-lookup.js offline nicht da");
+    await c.setOffline(false); art = "tot"; const t0 = Date.now(); ok(await app(), "totes Netz: App fehlt"); ok(Date.now() - t0 > 3500, "Netz bekam keine Zeit");
+  } finally { await b2.close(); s.closeAllConnections(); s.close(); }
+});
+await test("Horcher 31.12.: Kommentare, Freunde und offener Chat melden sich nach einem Fehler neu an, nach dem Beenden nicht mehr", async () => {
+  const r = await rp(`(function(){
+    var alt = acct, st0 = window.setTimeout, warten = [], out = {}, n = 0, ab = 0, L = null; acct = Object.assign({}, acct, {user:{uid:"ich"}}); FBNEU = {};
+    window.setTimeout = function(f, ms){ warten.push({f:f, ms:ms}); return 0; };
+    try {
+      var q = {onSnapshot:function(ok, err){ n++; L = {ok:ok, err:err}; return function(){ ab++; }; }}, da = 0, bad = 0;
+      var stop = fbHorch("t", q, function(){ da++; }, function(){ bad++; });
+      L.ok({metadata:{fromCache:true}}); L.err({code:"permission-denied"}); out.nachFehler = [n, bad, warten.length, warten[0].ms, FBNEU.t];
+      warten.shift().f(); L.ok({metadata:{fromCache:false}}); out.wieder = [n, da, FBNEU.t];
+      L.err({}); stop(); warten.shift().f(); out.beendet = n;
+    } finally { window.setTimeout = st0; acct = alt; }
+    return out; })()`);
+  ok(JSON.stringify(r)===JSON.stringify({nachFehler:[1, 1, 1, 15000, 1], wieder:[2, 2, 0], beendet:2}), "Neu anmelden falsch: "+JSON.stringify(r));
+  const q = await page.evaluate(() => fetch("index.html").then(x => x.text()));
+  ok(["cm:", "pcm:", "priv:", "profil", "folg-an", "folg-von", "msgs:"].every(k => q.includes('fbHorch("'+k)), "Horcher ohne Wiederanmeldung");
 });
 srv.close();
 if(SHARD){ console.log("@@"+JSON.stringify(results)); process.exit(0); }

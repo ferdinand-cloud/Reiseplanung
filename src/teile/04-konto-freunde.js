@@ -361,7 +361,7 @@ function pvWatch(id){
     var first = true, done = function(){ if(first){ first = false; res(); } else if(pvLastQs) pvApply(pvLastQs); };
     setTimeout(function(){ if(first){ PVD[id] = PVD[id] || {exists:false, ready:true, err:true}; first = false; res(); } }, 8000);
     try {
-      pvUnsub[id] = privRef(id).onSnapshot(function(sn){ if(sn.metadata && sn.metadata.hasPendingWrites) return; PVD[id] = pvRow(sn); done(); },
+      pvUnsub[id] = fbHorch("priv:"+id, privRef(id), function(sn){ if(sn.metadata && sn.metadata.hasPendingWrites) return; PVD[id] = pvRow(sn); done(); },
         function(){ PVD[id] = {exists:false, ready:true, err:true}; if(first){ first = false; res(); } });
     } catch(e){ PVD[id] = {exists:false, ready:true, err:true}; first = false; res(); }
   });
@@ -385,23 +385,38 @@ function mergeOrder(b, l, r, preferLocal){
   oth.forEach(function(id){ if(b.indexOf(id)<0 && win.indexOf(id)<0) win.push(id); });            // dort neu hinzugefügt
   return win.filter(function(id){ return !(b.indexOf(id)>-1 && oth.indexOf(id)<0); });              // dort entfernt
 }
+/* Feld für Feld statt ganzer Eintrag (31.12.2026): Eine Person ändert die Adresse, die andere gleichzeitig die Art desselben Orts, oder
+   eine schreibt ins Tagebuch und die andere wählt das Highlight des Tages: Beides bleibt. Vorher gewann der spätere Eintrag ganz. */
+var FELDK = ["places","journal","dg","rateU","overU","stayB","flB"], MAPX = ["pubP","pubA","pubCm","overrated","obsV"], LISTK = ["hotels","flights","lists"];
+function plainO(o){ return !!o && typeof o==="object" && !Array.isArray(o); }
+function mergeFeld(b, l, r, pl){ if(!plainO(l) || !plainO(r)) return pl ? l : r; b = plainO(b) ? b : {};
+  var m = {}, sk = {}; [b, l, r].forEach(function(o){ Object.keys(o).forEach(function(x){ sk[x] = 1; }); });
+  Object.keys(sk).forEach(function(x){ var v = jeq(l[x], b[x]) ? r[x] : jeq(r[x], b[x]) ? l[x] : (pl ? l[x] : r[x]); if(v!==undefined) m[x] = v; }); return m; }
+// Listen mit Kennung (Unterkünfte, Flüge, Listen): zwei gleichzeitig angelegte Einträge bleiben beide; null = so nicht zusammenführbar
+function mergeListe(b, l, r, pl){ var ix = function(a){ var o = {}; return Array.isArray(a) && a.every(function(x){ return plainO(x) && x.id && !o[x.id] && (o[x.id] = x); }) ? o : null; };
+  var B0 = ix(b || []), L0 = ix(l), R0 = ix(r); if(!B0 || !L0 || !R0) return null;
+  var ids = (pl ? l : r).map(function(x){ return x.id; }); (pl ? r : l).forEach(function(x){ if(ids.indexOf(x.id) < 0) ids.push(x.id); });
+  return ids.map(function(id){ var bv = B0[id], lv = L0[id], rv = R0[id];
+    return jeq(lv, bv) ? rv : jeq(rv, bv) ? lv : lv && rv ? mergeFeld(bv, lv, rv, pl) : (pl ? lv : rv); }).filter(Boolean); }
+function pubItemM(b, l, r, pl){ var m = {}; ["n","ph"].concat(Object.keys(l), Object.keys(r)).forEach(function(x){ if(!(x in m) && (l[x] || r[x])) m[x] = mergeFeld((b||{})[x], l[x] || {}, r[x] || {}, pl); }); return m; }
 function merge3(B, L, R){
   var out = {}, preferLocal = (L.updatedAt||0) >= (R.updatedAt||0);
   var keys = {}; [B, L, R].forEach(function(o){ Object.keys(o||{}).forEach(function(k){ keys[k] = 1; }); });
   Object.keys(keys).forEach(function(k){
     if(k==="updatedAt") return;
     var b = B[k], l = L[k], r = R[k];
-    if(MAPK.indexOf(k) > -1){
+    if(MAPK.indexOf(k) > -1 || MAPX.indexOf(k) > -1){
+      if(b===undefined && l===undefined && r===undefined) return;
       var m = {}, sk = {}; [b, l, r].forEach(function(o){ Object.keys(o||{}).forEach(function(x){ sk[x] = 1; }); });
       Object.keys(sk).forEach(function(x){
         var bv = (b||{})[x], lv = (l||{})[x], rv = (r||{})[x], v;
         if(jeq(lv, bv)) v = rv; else if(jeq(rv, bv)) v = lv; else if(jeq(lv, rv)) v = lv;
-        else v = k==="order" ? mergeOrder(bv, lv, rv, preferLocal) : (preferLocal ? lv : rv);
+        else v = k==="order" ? mergeOrder(bv, lv, rv, preferLocal) : lv && rv && FELDK.indexOf(k) > -1 ? mergeFeld(bv, lv, rv, preferLocal) : (preferLocal ? lv : rv);
         if(v!==undefined) m[x] = v;
       });
       out[k] = m;
     } else {
-      var v2 = jeq(l, b) ? r : jeq(r, b) ? l : (preferLocal ? l : r);
+      var v2 = jeq(l, b) ? r : jeq(r, b) ? l : (LISTK.indexOf(k) > -1 && mergeListe(b, l, r, preferLocal)) || (k==="pubItem" && plainO(l) && plainO(r) ? pubItemM(b, l, r, preferLocal) : preferLocal ? l : r);
       if(v2!==undefined) out[k] = v2;
     }
   });
@@ -435,7 +450,7 @@ function acctPush(){
         else if(R.exists && !R.deleted && !B && (R.updatedAt||0) > (L.updatedAt||0)) M = merge3({}, L, R.data);
         M.updatedAt = Math.max(Date.now(), (R.updatedAt||0)+1);
         // Ortszeit der Reisenden für Mitteilungen an Beobachter (Tageszusammenfassung abends, functions/lib/beobachter-logik.js)
-        var tk0 = todayKey(), tz0 = -new Date().getTimezoneOffset(); if(M.start && M.end && M.start <= tk0 && tk0 <= M.end && M.tzo!==tz0) M.tzo = tz0;
+        var tk0 = todayKey(), tz0 = -new Date().getTimezoneOffset(); if(M.start && M.end && M.start <= tk0 && tk0 <= M.end && M.tzo!==tz0){ if(M===Lsnap[id]) M = Object.assign({}, M); M.tzo = tz0; } // Kopie: sonst sah der Stand vor dem Hochladen „geändert“ aus und alles lief ein zweites Mal
         var doc = {json:JSON.stringify(pubOf(M)), deleted:false, updatedAt:M.updatedAt, name:M.name||""};
         if(isNew){ doc.owner = acct.user.uid; doc.members = [acct.user.uid]; doc.memberEmails = {}; doc.memberEmails[acct.user.uid] = myMail(); doc.invites = (NEWINV[id]||[]).slice(); }
         tx.set(ref, doc, {merge:true});
@@ -472,17 +487,21 @@ function acctPush(){
     if(!m || m.owner===acct.user.uid){ privRef(id).delete().catch(function(){}); job = job.then(function(){ tripPurgeSubs(id); }); }
     return job.then(function(){ delete delPend[id]; delete KNOWN[id]; saveKnown(); setBase(id, null); }, function(e){ syncErr(e, "Löschen "+id); throw e; });
   }));
-  Promise.all(jobs).then(function(){
+  // Jede Reise für sich (31.12.2026): scheitert eine, werden die anderen trotzdem übernommen, gespeichert und gezeigt; erst wenn alle fertig sind,
+  // beginnt der nächste Durchgang (sonst liefen zwei Abgleiche derselben Reise nebeneinander)
+  var err = null;
+  Promise.all(jobs.map(function(j){ return j.then(null, function(e){ err = err || e || new Error("unbekannt"); }); })).then(function(){
     pushing = false; lsSet("rp-pend", JSON.stringify({p:pend, d:delPend})); lsSet(KEY, JSON.stringify(S));
     if(changedLocal){ dirty(); if(!dayByKey(cur)) pickDefaultDay(); renderAll(); }
-    acct.at = Date.now(); setAcct("ok");
+    if(err){ setAcct("error", navigator.onLine ? (err.message || err.code) : "offline"); acctRetry(); return; }
+    acctRetryN = 0; clearTimeout(acctRetryT); acct.at = Date.now(); setAcct("ok");
     if(Object.keys(pend).length || Object.keys(delPend).length) acctPushSoon();
-  }, function(e){
-    pushing = false; lsSet("rp-pend", JSON.stringify({p:pend, d:delPend}));
-    setAcct("error", navigator.onLine ? (e && e.message) : "offline");
-    setTimeout(acctPush, 15000);
   });
 }
+// Wiederholung nach Fehler: genau EIN Zeitgeber, Abstand 15 s, 30 s, 1 min … höchstens 5 min. Vorher startete jeder Fehlschlag eine eigene
+// 15-Sekunden-Kette, jede weitere Eingabe eine zusätzliche (Akku, Lesekosten, 31.12.2026)
+var acctRetryT = null, acctRetryN = 0;
+function acctRetry(){ clearTimeout(acctRetryT); acctRetryT = setTimeout(acctPush, Math.min(300000, 15000 * Math.pow(2, acctRetryN++))); }
 /* Reise endgültig gelöscht (Besitzer): Unter-Sammlungen mitlöschen – Firestore löscht sie nicht von selbst (Ferdinand 08.12.2026, Analyse Punkt 5).
    Fotos, Kommentare, private Kommentare und Live-Standorte; je 50 Dokumente, bis leer. Fremde Standorte nur mit Regel (13). Läuft im Hintergrund. */
 function tripPurgeSubs(id){
@@ -793,9 +812,9 @@ function frWatch(){
   var uid0 = acct.user.uid;
   // eigenes Profil live: Änderungen von einem anderen Gerät (Bild, Name, Einstellungen) erscheinen ohne Neuladen
   var meFirst = true, meSig = null;
-  frUnsub.push(fbDb.collection("profiles").doc(uid0).onSnapshot(function(d){ var v = d.exists ? d.data() : null, sg = JSON.stringify(v);
+  frUnsub.push(fbHorch("profil", fbDb.collection("profiles").doc(uid0), function(d){ var v = d.exists ? d.data() : null, sg = JSON.stringify(v);
     if(!meFirst && sg===meSig) return; meSig = sg; pfPh(v); PROF = v; refreshSettings(); navAv(); if(profOpen) renderProfile(); if(!meFirst) stRowRender();
-    if(meFirst){ meFirst = false; setTimeout(invCheck, 1200); setTimeout(vlCheck, 1500); setTimeout(tosCheck, 2600); } }, function(){}));
+    if(meFirst){ meFirst = false; setTimeout(invCheck, 1200); setTimeout(vlCheck, 1500); setTimeout(tosCheck, 2600); } }));
   var FI = [], FO = [], NAMES = FRNAMES, gotI = false, gotO = false, folOk = null, mailDone = {};
   var nameOf = function(u, alt){ if(u) pfWatch(u); return NAMES[u] || alt || ""; };   // Name/Creator kommen live über pfGot, danach FRUPD
   var upd = function(){
@@ -813,7 +832,7 @@ function frWatch(){
     FRREADY = gotI && gotO; folMail(); aboSync(); stSync(); if(DC.live) dcLoad(); if(FRREADY && typeof anSync==="function") setTimeout(anSync, 1500);
     setNavDot(INVITES.length > 0 || frUnread() > 0);
     var fb = $("frBadge"), un = frUnread(); if(fb){ fb.hidden = !un; fb.textContent = un; }
-    frNotify(); pfoMyCount(folOk!==false); if(typeof frlFriends==="function") frlFriends();
+    frNotify(); stsRedo(); pfoMyCount(folOk!==false); if(typeof frlFriends==="function") frlFriends();
     refreshSettings(); if(FRPOP==="req") frPopRender(); if(tab==="trip") renderSheet();
     var sig = [FR.friends.length, ABO.c.length, un].join(); if(profOpen && sig!==frSig) renderProfile(); frSig = sig;
   };
@@ -839,8 +858,8 @@ function frWatch(){
   };
   var rows = function(qs){ return qs.docs.map(function(d){ var v = d.data(); v.id = d.id; return v; }); };
   var bad = function(){ if(folOk!==true){ folOk = false; upd(); } };
-  frUnsub.push(fbDb.collection("follows").where("to", "==", uid0).onSnapshot(function(qs){ folOk = true; FI = rows(qs); gotI = true; upd(); }, bad));
-  frUnsub.push(fbDb.collection("follows").where("from", "==", uid0).onSnapshot(function(qs){ folOk = true; FO = rows(qs); gotO = true; upd(); }, bad));
+  frUnsub.push(fbHorch("folg-an", fbDb.collection("follows").where("to", "==", uid0), function(qs){ folOk = true; FI = rows(qs); gotI = true; upd(); }, bad));
+  frUnsub.push(fbHorch("folg-von", fbDb.collection("follows").where("from", "==", uid0), function(qs){ folOk = true; FO = rows(qs); gotO = true; upd(); }, bad));
   chWatch(); fgWatch(); aboWatch(); hlWatch(); stWatch(); anWatch(); tgWatch(); tgLinkGo();
 }
 function frStop(){ frUnsub.forEach(function(f){ f(); }); frUnsub = []; FRUPD = null; pfStop(); lqStopAll(); FRREADY = false; blkStop(); FRIN = {}; FROUT = {}; aboStop(); fgStop(); hlStop(); stStop(); anStop(); tgStop(); chStopAll(); if(chPage) closeChPage(); PROF = null; FR = {inc:[], out:[], followers:[], following:[], friends:[]}; navAv(); }

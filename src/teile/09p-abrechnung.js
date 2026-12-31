@@ -30,7 +30,7 @@ function kstPeople(){ if(!KST) return []; var g = KST.g, m = META[g] || META[KST
   var gs = Object.keys(KST.cfg.g || {}).sort().map(function(k){ return k; });
   return us.concat(gs); }
 function kstName(p){ if(p===kstMe()) return "Du"; var gg = KST && KST.cfg.g && KST.cfg.g[p]; if(gg) return gg.n || "Gast"; return rsName(KST.g, p) || "Mitreisende/r"; }
-function kstInit(p){ var n = p===kstMe() ? ((typeof PROF==="object" && PROF && PROF.name) || (acct.user && acct.user.email) || "Ich") : kstName(p); return esc(String(n || "?").trim().charAt(0).toUpperCase() || "?"); }
+function kstInit(p){ var n = p===kstMe() ? ((typeof PROF==="object" && PROF && PROF.name) || (acct.user && acct.user.email) || "Ich") : kstName(p); return esc(String(n || "?").trim().replace(/^@/, "").charAt(0).toUpperCase() || "?"); }
 function kstAv(p){ return "<span class=\"kst-av"+(p===kstMe() ? " me" : "")+(/^g_/.test(p) ? " gast" : "")+"\">"+kstInit(p)+"</span>"; }
 function kstAdmin(){ var g = KST.g; return typeof isOwnerOf==="function" && (isOwnerOf(g) || isOwnerOf(KST.id)) || typeof isAdminOf==="function" && (isAdminOf(g) || isAdminOf(KST.id)) || !META[g]; }
 function kstCanEdit(e){ return !KST.cfg.zu && (!e || e.cr===kstMe() || kstAdmin()); }

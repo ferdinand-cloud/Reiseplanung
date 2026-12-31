@@ -107,8 +107,8 @@ function stsApply(p){
     if(p.mode==="reise" || p.mode==="bald" || p.mode==="zurueck"){ var d0 = days()[0]; if(d0) cur = d0.key; tab = "day"; }
     sel = null; if(!desktop.matches && sheetState!=="min") setSheet("min"); renderAll();
     var el = stsEl(), h = nbOn() ? (ob ? obsHTML(p) : p.mode==="tag" ? stsTagHTML() : p.mode==="reise" ? stsReiseHTML() : stsWeltHTML()) : "";
-    STS.mode = p.mode; STS.id = p.id || ""; STS.wid = p.mode==="welt" ? STS.id : "";
-    if(h){ el.className = (p.mode==="tag" ? "st-o" : "st-u")+" m-"+p.mode; el.innerHTML = h; el.hidden = false; document.body.classList.add("sts-on"); fillPhotos(el); if(ob){ obsAfter(p, el); if(p.mode!=="zurueck" && STS.auto) setTimeout(function(){ if(STS.mode===p.mode) obsAsk(p.id); }, 1800); }
+    STS.mode = p.mode; STS.id = p.id || ""; STS.p = p; STS.wid = p.mode==="welt" ? STS.id : "";
+    STS.h = h; if(h){ el.className = (p.mode==="tag" ? "st-o" : "st-u")+" m-"+p.mode; el.innerHTML = h; el.hidden = false; document.body.classList.add("sts-on"); fillPhotos(el); if(ob){ obsAfter(p, el); if(p.mode!=="zurueck" && STS.auto) setTimeout(function(){ if(STS.mode===p.mode) obsAsk(p.id); }, 1800); }
       if(p.mode==="welt" && STS.id){ var c0 = el.querySelector(".sts-tc[data-id=\""+STS.id+"\"]"), wl = el.querySelector(".sts-wl"); if(c0 && wl) wl.scrollLeft = c0.offsetLeft - 16; } }
     placeFloating();
   } finally { STS.busy = false; }
@@ -122,6 +122,10 @@ function stsShow(force){
   if(p.mode==="welt" && !nbOn()) return false; // Laptop/quer: ohne die Reisekarten wäre der Globus allein kein guter Start → gemerkte Lage
   STS.shown = true; return stsApply(p);
 }
+/* Name/Freundschaft des Reisenden kam erst nach dem Öffnen an: Bereich im Stand neu füllen (31.12.2026, vorher blieb „Jemand ist in …“ ohne „Nachricht“ stehen) */
+function stsRedo(){ var p = STS.p, el = $("stsBox"), wl; if(!p || !STS.mode || STS.mode==="tag" || STS.mode==="reise" || !el || el.hidden || !S.trips[p.id]) return;
+  var ob = p.mode!=="welt", h = ob ? obsHTML(p) : stsWeltHTML(), x = (wl = el.querySelector(".sts-wl")) ? wl.scrollLeft : 0; if(STS.h===h) return; STS.h = h;
+  el.innerHTML = h; fillPhotos(el); if(ob) obsAfter(p, el); else if((wl = el.querySelector(".sts-wl"))) wl.scrollLeft = x; placeFloating(); }
 function stsWire(el){
   el.addEventListener("click", function(e){ var b = e.target.closest("[data-sts]"); if(!b) return; var a = b.getAttribute("data-sts");
     if(a==="x") stsOff();

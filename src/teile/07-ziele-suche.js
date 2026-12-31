@@ -226,7 +226,7 @@ function scopeObs(ctx){ return scopeAll(ctx).filter(isViewerOf).sort(function(a,
 var OWNN = {};
 function ownerName(id){ var m = META[id], u = m && m.owner; if(!u) return "";
   var f = FR.friends.filter(function(x){ return x.uid===u; })[0]; if(f && f.name) return atn(f.name); if(INVN[u]) return atn(INVN[u]); if(OWNN[u]) return atn(OWNN[u]);
-  if(!(u in OWNN) && typeof fbDb!=="undefined" && fbDb){ OWNN[u] = ""; fbDb.collection("profiles").doc(u).get().then(function(d){ var pv = d.exists && d.data(); if(pv && pv.name){ OWNN[u] = pv.name; renderTop(); } }, function(){}); }
+  if(!(u in OWNN) && typeof fbDb!=="undefined" && fbDb){ OWNN[u] = ""; fbDb.collection("profiles").doc(u).get().then(function(d){ var pv = d.exists && d.data(); if(pv && pv.name){ OWNN[u] = pv.name; renderTop(); stsRedo(); } }, function(){}); }
   return ""; }
 function obsSub(id){ var o = ownerName(id); return "Beobachtet"+(o ? " · von "+o : ""); }
 function scopeCur(ctx){ if(ctx==="dc"){ var tg = dcTgt(); return tg ? tg.id : ""; } if(ctx==="ls" && brwOn()) return S.cur; return zsOn() || S.cur; }
