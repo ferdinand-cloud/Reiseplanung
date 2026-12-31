@@ -5623,6 +5623,18 @@ await test("Gleichzeitig bearbeitet: Änderungen zweier Personen am selben Ort, 
   ok(r.gleich, "Ergebnis hängt davon ab, wer zuerst abgleicht: "+JSON.stringify(r));
 });
 
+await test("Beobachter-Hinweis liegt neben dem ×, Reisepass zählt alle Länder einer Rundreise, Anfangsbuchstabe ohne @ (31.12.)", async () => {
+  await seed();
+  await rp(`META.t_test = {owner:"u_o", members:["u_o","u_me"], memberEmails:{}, invites:[], viewers:["u_me"], viewInvites:[]}; tab = "day"; dirty(); renderAll(); setSheet("full")`); await page.waitForTimeout(700);
+  const r = await page.evaluate(() => { const b = document.getElementById("body"), x = document.querySelector("#sheet .k2x").getBoundingClientRect(), m = b.querySelector(".jflow > .k2meta"), s = [...m.querySelectorAll("span")].map(e => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); });
+    return {alt:!!b.querySelector(".rolenote"), tx:m.innerText, frei:s.every(q => q.right <= x.left)}; });
+  ok(!r.alt && /Nur ansehen und kommentieren/.test(r.tx) && r.frei, "Hinweis fehlt oder liegt unter dem ×: "+JSON.stringify(r));
+  await rp(`delete META.t_test; dirty(); wmLandLoad()`); await page.waitForFunction(() => window.__rp("!!WMLAND"), null, {timeout:8000});
+  const n = await rp(`(function(){ T().orte = [{id:"a", n:"Rom", la:41.9028, lo:12.4964},{id:"b", n:"Paris", la:48.8566, lo:2.3522},{id:"c", n:"Wien", la:48.2082, lo:16.3738}]; return ppCountries(ppTrips()).sort().join(); })()`);
+  ok(n==="AT,FR,IT", "Reisepass zählt nur das erste Ziel: "+n);
+  ok(await rp(`(function(){ var k = KST; KST = {g:"t_test", id:"t_test", cfg:{g:{g_1:{n:"@tom"}}}}; var i = kstInit("g_1"); KST = k; return i; })()`)==="T", "Abrechnung zeigt „@“ statt des Anfangsbuchstabens");
+});
+
 await test("ÖPNV-Zeiten in der Ortszeit des Orts: Zeitzone, Sommerzeit, „jetzt“ (31.12.)", async () => {
   await seed();
   // erster Bedarf lädt die Zeitzonen nach, bis dahin „lädt“ statt einer Abfrage mit falscher Zeit

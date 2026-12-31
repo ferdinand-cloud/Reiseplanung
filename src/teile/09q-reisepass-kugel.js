@@ -12,10 +12,11 @@ function ppTrips(){ var tk = todayKeySafe(), out = [];
     if(!os.length) return;
     var key = t.start || (typeof rnKey==="function" ? rnKey(t) : "") || "", x = wmCountry(os[0]) || {}, d = 0, a = parseD(t.start), b = parseD(t.end);
     if(a && b) d = Math.max(0, Math.round((Math.min(b, parseD(tk) || b) - a)/864e5) + 1);
-    out.push({tid:tid, n:os[0].n || t.name || "Reise", name:t.name || "Reise", la:+os[0].la, lo:+os[0].lo, cc:x.cc || "", c:x.c || "",
+    out.push({tid:tid, n:os[0].n || t.name || "Reise", name:t.name || "Reise", la:+os[0].la, lo:+os[0].lo, cc:x.cc || "", c:x.c || "", ccs:os.map(function(o){ return (wmCountry(o)||{}).cc || ""; }),
       pts:os.map(function(o){ return [+o.lo, +o.la]; }), key:key, lbl:pfMonY(key), cov:tripCover(tid), days:d, von:t.start || "", bis:t.end || "" }); });
   return out.sort(function(a, b){ return a.key < b.key ? 1 : a.key > b.key ? -1 : a.n.localeCompare(b.n); }); }
-function ppCountries(L){ var c = {}; L.forEach(function(r){ if(r.cc) c[r.cc] = 1; }); return Object.keys(c); }
+function ppCountries(L){ var c = {}; L.forEach(function(r){ (r.ccs || [r.cc]).forEach(function(k){ if(k) c[k] = 1; }); });   // alle Ziele einer Rundreise, wie die Zahl im Profilkopf
+  return Object.keys(c); }
 /* Siegel: gewellter Rand (SVG) um das runde Titelbild, darunter Ziel und Monat */
 var PP_WELLE = (function(){ var p = "", n = 22, i; for(i = 0; i <= n*2; i++){ var a = Math.PI*2*i/(n*2) - Math.PI/2, r = i % 2 ? 46 : 50; p += (i ? "L" : "M")+(50 + r*Math.cos(a)).toFixed(2)+" "+(50 + r*Math.sin(a)).toFixed(2); } return p+"Z"; })();
 function ppSiegel(r, klein){ var bild = r.cov ? "<img data-ph=\""+esc(r.cov)+"\" alt=\"\">" : "<i style=\"--cc:"+tripColor(r.tid)+"\">"+esc(tripInitials(r.name))+"</i>";
@@ -23,7 +24,7 @@ function ppSiegel(r, klein){ var bild = r.cov ? "<img data-ph=\""+esc(r.cov)+"\"
 /* Zeile im Reiter Reisen */
 function ppLeisteHTML(){ var L = ppTrips(); if(!L.length) return ""; var nc = ppCountries(L).length, mehr = L.length - 3;
   return "<button type=\"button\" class=\"pps-row\" data-act=\"ppopen\" aria-label=\"Reisepass: "+L.length+(L.length===1 ? " Stempel" : " Stempel")+", "+nc+(nc===1 ? " Land" : " Länder")+", öffnen\">"+
-    "<canvas class=\"pps-mini\" width=\"88\" height=\"88\" aria-hidden=\"true\"></canvas><span class=\"pps-tx\"><b>Reisepass</b><small>"+L.length+" Stempel · "+nc+(nc===1 ? " Land" : " Länder")+"</small></span>"+
+    "<canvas class=\"pps-mini\" width=\"88\" height=\"88\" aria-hidden=\"true\"></canvas><span class=\"pps-tx\"><b>Reisepass</b><small>"+L.length+" Stempel"+(nc || WMLAND ? " · "+nc+(nc===1 ? " Land" : " Länder") : "")+"</small></span>"+
     "<span class=\"pps-st\">"+L.slice(0, 3).map(function(r){ return ppSiegel(r, true); }).join("")+"</span>"+(mehr > 0 ? "<em>+"+mehr+"</em>" : "")+
     "<svg class=\"pps-chev\" viewBox=\"0 0 8 14\" aria-hidden=\"true\"><path d=\"M1 1l6 6-6 6\"/></svg></button>"; }
 /* Nach renderProfile: kleine Kugel zeichnen (zur neuesten Reise gedreht) */
