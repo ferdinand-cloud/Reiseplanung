@@ -6,12 +6,19 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 31.12.2026 · Web: Geplante Orte einer neuen Reise fehlen auf anderen Geräten und bei Mitreisenden
+
+**Meldung:** Beim Durchtesten gefunden: Reise mit 130 Orten angelegt, nach dem Neuanmelden waren nur die 50 abgehakten da.
+**Ursache (mitgeschrieben):** Eine neue Reise mit privaten oder noch nicht besuchten Orten geht seit v1094 in zwei Schritten ins Konto: erst die Reise (ohne diese Orte), dann `priv/data` mit allem. Dazwischen kommt der Server-Stand zurück. `pvCombine` ergänzt ihn aus dem eigenen Gerät, er sieht dadurch gleich aus, und `acctMerge` strich die Vormerkung für Schritt 2. Die Orte standen nur auf diesem Gerät, bis man die Reise wieder änderte. Betroffen: Reisen, die schon Orte haben, wenn sie zum ersten Mal hochgeladen werden (ohne Netz geplant, kopiert).
+**Lösung:** Fehlt `priv/data` auf dem Server (Antwort da, kein Fehler) und hat die Reise private Teile, wird sie erneut vorgemerkt. Das holt auch ältere Reisen nach, solange ein Gerät sie noch vollständig hat.
+**Commit/Version:** v1271. **Test:** „Abgleich: neue Reise mit privaten Teilen …“ (erweitert).
+
 ## 31.12.2026 · Web: Abrechnung mit mehreren Ausgaben abgeschnitten, hängt ohne Netz, hakt falsche Zahlung ab
 
 **Meldung:** Beim Durchtesten gefunden (drei Personen, zwei Gäste, USD, Flugmodus).
 **Ursache:** 1. `.kst-card` ist ein Flex-Behälter; die Inseln haben `overflow:hidden`, also Mindesthöhe 0, und wurden ab etwa fünf Ausgaben zusammengedrückt statt zu scrollen (Gesamtkosten halb weg). Unter dem Knopf liefen Zeilen durch den Innenabstand der Karte. 2. Firestore bestätigt Schreiben erst, wenn der Server antwortet: Ohne Netz blieb „Speichert …“ für immer stehen. 3. „Begleichen“ merkte sich die Zeilennummer. Nach „Als bezahlt markieren“ rückte die nächste Zahlung auf diese Nummer und war vorgewählt; ein zweiter Tipp hakte sie ab. 4. `kosten/_cfg` wurde ganz geschrieben: Kurs, Gast oder PayPal-Name von zwei Personen gleichzeitig überschrieben sich. 5. Kurse blieben beim Wechsel der Reisewährung stehen und galten dann für die falsche Währung. 6. Bei „Gleich“ stand „×“ statt der Währung hinter dem Betrag.
 **Lösung:** Inseln `flex:none`, Fläche unter dem Knopf gedeckt; `kstWeiter` wartet ohne Netz nicht auf den Server; Auswahl nach „wer|an wen|Betrag“ und sofort geleert; nur geänderte Felder mit `merge`; Kurse werden umgerechnet oder neu erfragt.
-**Commit/Version:** v1268. **Test:** „Abrechnung mit vielen Ausgaben …“.
+**Commit/Version:** v1270. **Test:** „Abrechnung mit vielen Ausgaben …“.
 
 ## 31.12.2026 · Web: neue Fotos anderer als kaputtes Bild, offener Ort zeigt Änderungen anderer nicht, @-Liste „Niemand mit diesem Namen“
 

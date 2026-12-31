@@ -19713,6 +19713,9 @@ await test("Abgleich: neue Reise mit privaten Teilen wird angelegt (erst Reise, 
     return wait().then(function(){ if(!a){ a = {st:acct.state, log:log.slice(), pend:!!pend[id]}; acctPush(); } return wait().then(function(){
       var pv = srv["t/"+id+"/priv"], pub = srv["t/"+id];
       var out = {a:a, st:acct.state, log:log, pend:!!pend[id], pubPriv:pub && pub.json.indexOf('"privP"') > -1, pvPriv:!!(pv && JSON.parse(pv.json).privP && JSON.parse(pv.json).privP[pid]), owner:pub && pub.owner};
+      // Server-Stand nach dem 1. Durchgang (31.12.2026): sieht hier vollständig aus, priv/data fehlt aber noch → Vormerkung bleibt; mit priv/data nicht
+      var zeile = function(pv){ PVD[id] = pv; delete pend[id]; acctMerge([{id:id, data:pvCombine(JSON.parse(pub.json), 5, pv, S.trips[id]), deleted:false, updated_at:new Date(5).toISOString()}]); return !!pend[id]; };
+      out.offen = zeile({exists:false, ready:true}); out.fertig = zeile({exists:true, ready:true, data:jclone(S.trips[id]), updatedAt:9}); out.fehler = zeile({exists:false, ready:true, err:true}); delete PVD[id]; delete BASE[id];
       tripRef = oT; privRef = oP; fbDb = oDb; acct.user = oU; shareSync = oSS; acctPushSoon = oSoon; delete S.trips[id]; delete pend[id];
       return JSON.stringify(out); }); });
   })()`);
@@ -19720,6 +19723,7 @@ await test("Abgleich: neue Reise mit privaten Teilen wird angelegt (erst Reise, 
   ok(o.a.st==="ok" && o.a.log.join()==="t/t_abgl" && o.a.pend, "1. Durchgang soll nur die Reise anlegen und priv/data vormerken: "+r);
   ok(o.st==="ok" && o.log.join()==="t/t_abgl,t/t_abgl,t/t_abgl/priv" && !o.pend, "2. Durchgang soll priv/data schreiben: "+r);
   ok(o.pvPriv && !o.pubPriv && o.owner==="u_me", "Privates gehört nur nach priv/data: "+r);
+  ok(o.offen && !o.fertig && !o.fehler, "Geplante Orte bleiben nur auf diesem Gerät (priv/data nicht nachgeholt): "+r);
 });
 
 await test("Altlasten: Datenmüll prüfen (Konto › Daten) zählt Reste gelöschter Reisen und Orte – nur lesend", async () => {
@@ -21076,6 +21080,16 @@ await test("Abrechnung (Entwurf A, 19.12.2026): Ausgabe in USD mit festem Betrag
   // Beobachter: kein Zugang
   ok(await rp(`(function(){ META.t_test.viewers = ["u_me"]; var r = kstOkTrip("t_test"); META.t_test.viewers = ["u_clara"]; return r; })()`) === false, "Beobachter kommt in die Abrechnung");
 });
+await test("Lange Wörter brechen um: Tagesplan, Ortskarte und Reiseseite laufen nicht aus der Karte (31.12.)", async () => {
+  await seed();
+  const w = "Donaudampfschifffahrtsgesellschaftskapitänsmützenabzeichen";
+  await rp(`(function(){ var id = ord(cur).filter(function(x){ return P(x); })[0]; P(id).n = "${w}"; P(id).note = "${w} ${w}"; tab = "day"; window.__lw = id; dirty(); renderAll(); setSheet("full"); openJPop(id, cur); })()`); await page.waitForTimeout(600);
+  const m = () => page.evaluate(w => [...document.querySelectorAll("#body *,#jPop *,#profView *")].filter(e => e.offsetParent && [...e.childNodes].some(n => n.nodeType===3 && n.data.includes(w.slice(0, 20)))).filter(e => { const s = getComputedStyle(e); if(s.textOverflow==="ellipsis" || s.webkitLineClamp!=="none") return false; const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect().right > innerWidth - 8; }).map(e => e.className+" "+e.textContent.slice(0, 20)), w);
+  let r = await m(); ok(!r.length, "Text läuft hinaus: "+JSON.stringify(r));
+  await rp(`closeJPop(); openProfile(); rspOpen(S.cur)`); await page.waitForTimeout(700); r = await m(); ok(!r.length, "Reiseseite: "+JSON.stringify(r));
+  await rp(`closeProfile()`);
+});
+
 await test("Abrechnung mit vielen Ausgaben: nichts abgeschnitten, Knopf unten deckt; ohne Netz schließt Speichern, Begleichen wählt nichts Neues vor; Kurse beim Währungswechsel (31.12.)", async () => {
   await seed();
   await rp(`(function(){ KSTMEM = {}; kstOpen(S.cur); KST.cfg.g = {g_a:{n:"Anna"}, g_b:{n:"Ben"}, g_c:{n:"Cem"}}; KST.L._cfg = KST.cfg; for(var i = 0; i < 12; i++) KST.L["k"+i] = {art:"a", t:"Ausgabe "+i, b:1000 + i*137, w:"EUR", p:i%2 ? "g_a" : kstMe(), s:{g_a:300, g_b:300, g_c:400 + i*137}, m:"b", d:Date.now(), cr:kstMe(), at:i}; kstRenderAll(); })()`);

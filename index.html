@@ -10694,6 +10694,9 @@ body.pp-open .tabbar,body.pp-open .bnav{visibility:hidden}
 body:has(> #demo:not([hidden])) .tabbar,body:has(> #demo:not([hidden])) .bnav{visibility:hidden}
 /* Alle Tage: Kopf lag auf Höhe des Griffs, × verdeckte den Pfeil der ersten Zeile */
 body.k2e #body > .dh.dhx:first-child{margin-top:26px;padding-right:54px}
+/* Sehr lange Wörter (Donaudampfschifffahrts…, walisische Ortsnamen, eingefügte Links in Notizen) brechen um statt aus Karte und Tagesplan zu laufen (31.12.2026) */
+body{overflow-wrap:break-word}
+#sheet .plan .ht,#sheet .plan .st,#jPop .jp-ht,#jPop .jp-rt,#jPop .note,#card .cht,#profView .rsp,.rsp-l,.jp-isl,.ig-tx{overflow-wrap:anywhere}
 /*@@ ende @@*/
 </style>
 </head>
@@ -12133,6 +12136,10 @@ function acctMerge(rows, first){
     // beide Seiten geändert: zusammenführen und das Ergebnis hochladen
     var M = merge3(B || {}, L, R); take(M); setBase(r.id, R); pend[r.id] = 1;
   });
+  // Neue Reise mit geplanten oder privaten Orten geht in zwei Schritten ins Konto (erst die Reise, dann priv/data, siehe acctPush). Der Stand nach Schritt 1
+  // sieht hier schon gleich aus und strich Schritt 2: Auf anderen Geräten und bei Mitreisenden fehlten alle noch nicht besuchten Orte (31.12.2026).
+  // Fehlt priv/data auf dem Server, obwohl es private Teile gibt: nachholen (heilt auch ältere Reisen, solange dieses Gerät sie noch vollständig hat).
+  Object.keys(seen).forEach(function(id){ var pv = PVD[id]; if(S.trips[id] && !isViewerOf(id) && pv && pv.ready && !pv.exists && !pv.err && privOf(S.trips[id])) pend[id] = 1; });
   return {changed:changed, seen:seen};
 }
 // Abgleich-Status steht nur in „Mein Konto“ – andere offene Ansichten (Freunde, Reisen …) nicht bei jedem Abgleich neu aufbauen
