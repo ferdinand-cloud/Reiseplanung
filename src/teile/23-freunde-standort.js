@@ -164,7 +164,7 @@ var FRLMK = [];
 function frlAvSvg(x, y, r, u, op){
   var p = CHPROF[u] || {}, nm = chName(u), id = "fq"+u.replace(/[^A-Za-z0-9]/g, "")+Math.round(x)+"_"+Math.round(y);
   var s = "<g opacity=\""+op+"\"><circle cx=\""+f1(x)+"\" cy=\""+f1(y+1.5)+"\" r=\""+(r+2.5)+"\" fill=\"#000\" opacity=\".16\"/><circle cx=\""+f1(x)+"\" cy=\""+f1(y)+"\" r=\""+(r+2.5)+"\" fill=\"#fff\"/>";
-  if(p.photo) s += "<clipPath id=\""+id+"\"><circle cx=\""+f1(x)+"\" cy=\""+f1(y)+"\" r=\""+r+"\"/></clipPath><image href=\""+p.photo+"\" x=\""+f1(x-r)+"\" y=\""+f1(y-r)+"\" width=\""+2*r+"\" height=\""+2*r+"\" clip-path=\"url(#"+id+")\" preserveAspectRatio=\"xMidYMid slice\"/>";
+  if(p.photo) s += "<clipPath id=\""+id+"\"><circle cx=\""+f1(x)+"\" cy=\""+f1(y)+"\" r=\""+r+"\"/></clipPath><image href=\""+imgQ(p.photo)+"\" x=\""+f1(x-r)+"\" y=\""+f1(y-r)+"\" width=\""+2*r+"\" height=\""+2*r+"\" clip-path=\"url(#"+id+")\" preserveAspectRatio=\"xMidYMid slice\"/>";
   else s += "<circle cx=\""+f1(x)+"\" cy=\""+f1(y)+"\" r=\""+r+"\" fill=\"hsl("+chHue(u)+" 28% 62%)\"/><text x=\""+f1(x)+"\" y=\""+f1(y+r*.36)+"\" text-anchor=\"middle\" font-size=\""+Math.round(r*1.05)+"\" font-weight=\"600\" fill=\"#fff\" font-family=\"Inter,-apple-system,system-ui,sans-serif\">"+esc((nm[0]||"?").toUpperCase())+"</text>";
   return s+"</g>";
 }

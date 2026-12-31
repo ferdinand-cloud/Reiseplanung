@@ -77,9 +77,11 @@ function kstMissingRates(){ var m = {}; kstEntries().forEach(function(e){ if(!ks
 
 /* ---------- Daten ---------- */
 function kstCol(){ return fbDb && acct.user ? fbDb.collection("trips").doc(KST.g).collection("kosten") : null; }
+// Einträge anderer: Währung nur als drei Großbuchstaben, Reisetag nur als ganze Zahl (beides steht ungeprüft in der Anzeige)
+function kstRein(e){ e = e || {}; ["w", "kw"].forEach(function(k){ if(e[k]!==undefined && !/^[A-Z]{3}$/.test(e[k])) e[k] = "EUR"; }); if(e.tag!==undefined && !(e.tag > 0 && e.tag===Math.floor(e.tag))) delete e.tag; return e; }
 function kstWatch(){ var col = kstCol();
   if(!col){ var M = KSTMEM[KST.g] || (KSTMEM[KST.g] = {}); KST.L = M; KST.cfg = M._cfg || {kw:"EUR"}; KST.ok = true; return; }
-  KST.un = col.onSnapshot(function(q){ if(!KST) return; var L = {}; q.forEach(function(d){ L[d.id] = d.data(); }); KST.L = L; KST.cfg = L._cfg || {kw:"EUR"}; KST.ok = true; kstRenderAll(); },
+  KST.un = col.onSnapshot(function(q){ if(!KST) return; var L = {}; q.forEach(function(d){ L[d.id] = kstRein(d.data()); }); KST.L = L; KST.cfg = L._cfg || {kw:"EUR"}; KST.ok = true; kstRenderAll(); },
     function(e){ if(KST){ KST.err = (e && e.message) || "Fehler"; KST.ok = true; kstRenderAll(); } }); }
 function kstSet(id, d){ var col = kstCol(); if(!col){ KST.L[id] = d; if(id==="_cfg") KST.cfg = d; kstRenderAll(); return Promise.resolve(); }
   return col.doc(id).set(d).catch(function(e){ toast("Nicht gespeichert: "+((e && e.message) || "Fehler"), false); throw e; }); }
@@ -171,7 +173,7 @@ function kstEdRender(){ if(!KST || !KSTED) return; var E = KSTED, el = buPop("ks
         "<label class=\"kst-bel\"><span class=\"kst-ci\">"+ic("camera")+"</span><span>Beleg<small>"+(E.bel.length + E.neu.length ? (E.bel.length + E.neu.length)+" Foto"+(E.bel.length + E.neu.length===1 ? "" : "s") : "optional")+"</small></span><input id=\"kstB\" type=\"file\" accept=\"image/*\" hidden></label></div>"+
     "</div>"+
     (E.bel.length || E.neu.length ? "<div class=\"kst-bels\">"+E.bel.map(function(f, i){ return "<span><img src=\"st:trips/"+esc(KST.g)+"/belege/"+esc(f)+"\" alt=\"Beleg\">"+(ro ? "" : "<button type=\"button\" data-act=\"kstbelx\" data-i=\""+i+"\" aria-label=\"Beleg entfernen\">×</button>")+"</span>"; }).join("")+
-      E.neu.map(function(d, i){ return "<span><img src=\""+d+"\" alt=\"Neuer Beleg\"><button type=\"button\" data-act=\"kstbelx\" data-n=\""+i+"\" aria-label=\"Beleg entfernen\">×</button></span>"; }).join("")+"</div>" : "")+
+      E.neu.map(function(d, i){ return "<span><img src=\""+imgQ(d)+"\" alt=\"Neuer Beleg\"><button type=\"button\" data-act=\"kstbelx\" data-n=\""+i+"\" aria-label=\"Beleg entfernen\">×</button></span>"; }).join("")+"</div>" : "")+
     "<div class=\"kst-lbl\"><span>Aufteilung</span><em id=\"kstNP\">"+kstEdParts().length+" von "+kstPeople().length+(kstPeople().length===1 ? " Person" : " Personen")+"</em></div>"+
     "<div class=\"seg kst-seg\" role=\"tablist\">"+KSTMODE.map(function(m){ return "<button type=\"button\" role=\"tab\" data-act=\"kstmode\" data-v=\""+m[0]+"\" aria-pressed=\""+(E.m===m[0])+"\">"+m[1]+"</button>"; }).join("")+"</div>"+
     "<div class=\"kst-isl kst-pp\" id=\"kstPP\">"+kstPeople().map(function(p){ return kstPRow(p); }).join("")+"</div>"+

@@ -47,7 +47,7 @@ function chiInfoHTML(){ var c = CH.byId[CHI.cid] || {id:CHI.cid, members:[]}, gr
   var rt = c.trip ? rcLocal(c.trip) : "", rtt = rt && S.trips[rt], rnow = rtt && tripStatus(rtt)==="now", nm0 = (c.members||[]).length;
   var sub = c.trip ? ["Reisechat", rtt ? rangeLabel(rtt.start, rtt.end) : "", nm0===1 ? "1 Mitreisender" : nm0+" Mitreisende"].filter(Boolean).join(" · ") : grp ? nm0+" Mitglieder" : (trips.length ? trips.length+(trips.length===1 ? " gemeinsame Reise" : " gemeinsame Reisen") : frStLbl(frState(u)));
   var cir = function(icn, label, act, on){ return "<button type=\"button\" class=\"chi-c"+(on ? " on" : "")+"\" data-act=\""+act+"\"><span>"+ic(icn)+"</span>"+esc(label)+"</button>"; };
-  return "<div class=\"chi-bg"+(bg ? "" : " none")+"\""+(bg ? " style=\"--chibg:url('"+bg.replace(/'/g, "%27")+"')\"" : " style=\"--avh:"+chHue(u || CHI.cid)+"\"")+" aria-hidden=\"true\"></div>"+
+  return "<div class=\"chi-bg"+(bg ? "" : " none")+"\""+(bg ? " style=\"--chibg:url('"+imgQ(bg.replace(/'/g, "%27"))+"')\"" : " style=\"--avh:"+chHue(u || CHI.cid)+"\"")+" aria-hidden=\"true\"></div>"+
     "<div class=\"chi-top\"><button type=\"button\" class=\"chi-x\" data-act=\"chiback\" aria-label=\"Zurück zum Chat\">"+ic("back")+"</button></div>"+
     "<div class=\"chi-hd\">"+(grp ? "<span class=\"chi-gp\">"+chGrpAv(c, "chi-av")+"<button type=\"button\" class=\"chi-gpb\" data-act=\"chgrppic\" aria-label=\"Gruppenbild ändern\">"+ic("camera")+"</button></span>" : "<span class=\"pfo-lk\""+pfoA(u)+">"+chAv(u, "chi-av")+"</span>")+"<b class=\"chi-nm\">"+esc(nm)+"</b><small>"+esc(sub)+"</small></div>"+
     "<div class=\"chi-cs\">"+(rtt ? cir("map", "Karte", "chitripmap")+cir("cal", "Planer", "chitripplan") : "")+cir("search", "Suchen", "chisearch")+(grp ? "" : cir("user", "Profil", "chiprof"))+(c.trip ? "" : cir("star", "Favorit", "chifav", chFav(c)))+cir(mu ? "mute" : "bell", mu ? "Stumm" : "Stumm", "chimute", mu)+"</div>"+
@@ -74,8 +74,8 @@ function chiSharedHTML(){ var c = CH.byId[CHI.cid] || {id:CHI.cid}, grp = chIsGr
   var P0 = chiPhotos(), L = chPlsList(), K = chiLinks(), D = chiDays(), tab = CHI.tab || "ph", body = "";
   var seg = function(k, label, n){ return "<button type=\"button\" class=\"chi-sg"+(tab===k ? " on" : "")+"\" data-act=\"chitab\" data-tab=\""+k+"\" aria-pressed=\""+(tab===k)+"\">"+label+" "+n+"</button>"; };
   if(tab==="ph") body = P0.length ? "<div class=\"chi-grid\">"+P0.map(function(x){ var k = esc(x.m.id);
-      if(x.th) return "<button type=\"button\" class=\"chi-gc\" data-act=\"chalv\" data-k=\""+k+"\" data-i=\""+x.i+"\" aria-label=\"Foto ansehen\"><img src=\""+x.th+"\" alt=\"\"></button>";
-      return "<button type=\"button\" class=\"chi-gc\" data-act=\"chphfull\" data-k=\""+k+"\" aria-label=\"Foto ansehen\">"+(x.ph.th ? "<img src=\""+x.ph.th+"\" alt=\"\">" : x.ph.ph ? "<img data-ph=\""+esc(x.ph.ph)+"\" alt=\"\">" : ic("camera"))+"</button>"; }).join("")+"</div>" : chiEmpty("Noch keine Fotos geteilt.");
+      if(x.th) return "<button type=\"button\" class=\"chi-gc\" data-act=\"chalv\" data-k=\""+k+"\" data-i=\""+x.i+"\" aria-label=\"Foto ansehen\"><img src=\""+imgQ(x.th)+"\" alt=\"\"></button>";
+      return "<button type=\"button\" class=\"chi-gc\" data-act=\"chphfull\" data-k=\""+k+"\" aria-label=\"Foto ansehen\">"+(x.ph.th ? "<img src=\""+imgQ(x.ph.th)+"\" alt=\"\">" : x.ph.ph ? "<img data-ph=\""+esc(x.ph.ph)+"\" alt=\"\">" : ic("camera"))+"</button>"; }).join("")+"</div>" : chiEmpty("Noch keine Fotos geteilt.");
   else if(tab==="pl") body = L.length ? "<div class=\"chi-isl\">"+L.map(function(x, i){ var inT = chMatch(x.pl);
       return "<button type=\"button\" class=\"chi-row\" data-act=\"chplsgo\" data-k=\""+esc(x.key)+"\"><span class=\"chi-ri n\">"+(i+1)+"</span><span class=\"chi-rt\">"+esc(x.pl.n)+"<small>"+esc(chiWho({from:x.from})+" · "+chTime(x.at))+(inT ? " · in deiner Reise" : "")+"</small></span><span class=\"chi-rv\">"+ic("chev")+"</span></button>"; }).join("")+"</div>" : chiEmpty("Noch keine Orte geteilt.");
   else if(tab==="ln") body = K.length ? "<div class=\"chi-isl\">"+K.map(function(x){ return "<a class=\"chi-row\" href=\""+esc(x.u)+"\" target=\"_blank\" rel=\"noopener noreferrer\"><span class=\"chi-ri\">"+ic("link")+"</span><span class=\"chi-rt\">"+esc(chiDomain(x.u))+"<small>"+esc(chiWho(x.m)+" · "+chTime(x.m.at))+"</small></span><span class=\"chi-rv\">"+ic("ext")+"</span></a>"; }).join("")+"</div>" : chiEmpty("Noch keine Links geteilt.");
@@ -248,7 +248,7 @@ function chLkPhUp(cid, d){ if(!cid || !d || !acct.user || !fbDb || CHLKUP[cid]==
 function chLkPhSync(cid){ if(!CFG_OK || !cid || CHLKUP[cid]) return; var p = CFG[cid] || {}, d = lsGet("rp-chbg-"+cid);
   if(d && !p.bgph && chLook(cid).bg==="foto") chLkPhUp(cid, d).catch(function(){}); }
 function chLkVars(lk, cid){ var b = chLkFind(CHLBG, lk.bg), m = chLkFind(CHLME, lk.me), ph = lk.bg==="foto" ? chLkPhoto(cid) : "", st = "";
-  if(b.c) st += "--chlbg:"+b.c+";"; if(ph) st += "--chlph:url('"+ph.replace(/'/g, "%27")+"');"; if(m.c) st += "--chlme:"+m.c+";"; return st; }
+  if(b.c) st += "--chlbg:"+b.c+";"; if(ph) st += "--chlph:url('"+imgQ(ph.replace(/'/g, "%27"))+"');"; if(m.c) st += "--chlme:"+m.c+";"; return st; }
 function chLkCls(lk, cid){ var ph = lk.bg==="foto" && chLkPhoto(cid);
   return [lk.bg && (lk.bg!=="foto" || ph) ? "chlk-bg" : "", chLkFind(CHLBG, lk.bg).dk ? "chlk-dk" : "", ph ? "chlk-ph" : "", lk.me ? "chlk-me" : "", lk.pat ? "chlk-pat" : "", lk.big ? "chlk-big" : ""].filter(Boolean); }
 /* Eigenes Foto vorab dekodieren (beim Zeichnen der Übersicht), damit es beim Öffnen des Chats sofort im ersten Bild steht */
@@ -261,7 +261,7 @@ var CHLKC = ["chlk-bg", "chlk-dk", "chlk-ph", "chlk-me", "chlk-pat", "chlk-big"]
 function chLookApply(){ var el = $("chView"); if(!el) return; CHLKC.forEach(function(k){ el.classList.remove(k); }); ["--chlbg", "--chlph", "--chlme"].forEach(function(k){ el.style.removeProperty(k); });
   if(!chOpen || chNewOn || !el.classList.contains("conv")) return; var lk = chLook(chOpen); if(lk.bg==="foto") chLkPhSync(chOpen);
   chLkCls(lk, chOpen).forEach(function(k){ el.classList.add(k); }); var b = chLkFind(CHLBG, lk.bg), m = chLkFind(CHLME, lk.me), ph = lk.bg==="foto" ? chLkPhoto(chOpen) : "";
-  if(b.c) el.style.setProperty("--chlbg", b.c); if(ph) el.style.setProperty("--chlph", "url('"+ph.replace(/'/g, "%27")+"')"); if(m.c) el.style.setProperty("--chlme", m.c); }
+  if(b.c) el.style.setProperty("--chlbg", b.c); if(ph) el.style.setProperty("--chlph", "url('"+imgQ(ph.replace(/'/g, "%27"))+"')"); if(m.c) el.style.setProperty("--chlme", m.c); }
 function chLookSet(patch){ var me = chMe(), cid = CHI && CHI.cid; if(!cid) return; var lk = Object.assign(chLook(cid), patch), def = !lk.bg && !lk.me && !lk.pat && !lk.big;
   var L = chLkLoc(); if(def) delete L[cid]; else L[cid] = lk; lsSet("rp-chlook", JSON.stringify(L));
   var c = CH.byId[cid]; if(c && me && c.look && c.look[me]!==undefined){ c.look = Object.assign({}, c.look); if(def) delete c.look[me]; else c.look[me] = lk; }
@@ -272,7 +272,7 @@ function chLookName(lk){ var b = chLkFind(CHLBG, lk.bg); return lk.bg || lk.me |
 function chiLookHTML(){ var cid = CHI.cid, lk = chLook(cid), ph = chLkPhoto(cid);
   var sw = function(L, key){ return "<div class=\"chl-sw\" role=\"radiogroup\">"+L.map(function(x){ var on = lk[key]===x.k, isPh = key==="bg" && x.k==="foto";
     return "<button type=\"button\" class=\"chl-s"+(on ? " on" : "")+(isPh ? " ph" : "")+(x.k ? "" : " std")+"\" data-act=\""+(isPh ? "chlookph" : "chlook")+"\" data-f=\""+key+"\" data-k=\""+x.k+"\" role=\"radio\" aria-checked=\""+on+"\" aria-label=\""+esc(x.n)+"\" title=\""+esc(x.n)+"\""+
-      " style=\""+(isPh && ph ? "background-image:url('"+ph.replace(/'/g, "%27")+"')" : x.c ? "background:"+x.c : key==="me" ? "background:var(--accent)" : "")+"\">"+(isPh && !ph ? ic("camera") : "")+"</button>"; }).join("")+"</div>"; };
+      " style=\""+(isPh && ph ? "background-image:url('"+imgQ(ph.replace(/'/g, "%27"))+"')" : x.c ? "background:"+x.c : key==="me" ? "background:var(--accent)" : "")+"\">"+(isPh && !ph ? ic("camera") : "")+"</button>"; }).join("")+"</div>"; };
   var tg = function(key, label){ return "<button type=\"button\" class=\"chi-row\" data-act=\"chlooktg\" data-f=\""+key+"\" role=\"switch\" aria-checked=\""+lk[key]+"\"><span class=\"chi-rt\">"+label+"</span><em class=\"sw-mini"+(lk[key] ? " on" : "")+"\" aria-hidden=\"true\"></em></button>"; };
   var cls = chLkCls(lk, cid).join(" "), st = chLkVars(lk, cid);
   return chiSubHead("Chat-Design")+
