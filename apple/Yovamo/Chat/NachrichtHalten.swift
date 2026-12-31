@@ -20,7 +20,27 @@ extension EnvironmentValues {
 }
 
 /// Lage einer Zeile ohne Neuzeichnen beim Scrollen merken (kein @Observable: Änderungen lösen nichts aus)
-final class RahmenSpeicher { var rahmen: CGRect = .zero }
+final class RahmenSpeicher {
+    var rahmen: CGRect = .zero
+    var cid = "", id = ""
+}
+
+/// Rahmen der gerade aufgebauten Nachrichten (schwach gehalten): der Tastatur-Folger misst daran, wo eine Nachricht WIRKLICH steht,
+/// statt es aus den geschätzten Höhen des LazyVStack zu rechnen (ChatTastaturFolgen.swift)
+@MainActor
+enum NachrichtRahmen {
+    private static let alle = NSHashTable<RahmenSpeicher>.weakObjects()
+
+    static func dazu(_ r: RahmenSpeicher, cid: String, id: String) {
+        r.cid = cid
+        r.id = id
+        alle.add(r)
+    }
+
+    static func im(_ cid: String) -> [RahmenSpeicher] {
+        alle.allObjects.filter { $0.cid == cid && $0.rahmen.height > 0 }
+    }
+}
 
 // MARK: - Standardreaktionen und Häufig verwendet (auf dem Gerät)
 

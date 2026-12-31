@@ -31,6 +31,13 @@ struct ChatTastaturAnkerTests {
         #expect(ChatTastaturAnker.ziel(y: 990, ende: 1300, restVorher: 10, zuwachs: 300, yVorher: 990) == 1300)
     }
 
+    @Test func nachrichtBehaeltDenAbstandZurEingabe() {
+        // vorher: Unterkante 780, Eingabe 790 → Abstand −10. Tastatur: Eingabe bei 490
+        #expect(ChatTastaturAnker.korrektur(unterkante: 855, eingabe: 490, abstand: -10) == 375)   // verdeckt → hoch
+        #expect(ChatTastaturAnker.korrektur(unterkante: 300, eingabe: 490, abstand: -10) == -180)  // zu weit gefahren → zurück
+        #expect(ChatTastaturAnker.korrektur(unterkante: 480.5, eingabe: 490, abstand: -10) == nil)
+    }
+
     @Test func systemHatSchonAusgeglichen() {
         // defaultScrollAnchor hat das Ende schon gehalten: nichts tun
         #expect(ChatTastaturAnker.ziel(y: 1300, ende: 1300, restVorher: 0, zuwachs: 300) == nil)

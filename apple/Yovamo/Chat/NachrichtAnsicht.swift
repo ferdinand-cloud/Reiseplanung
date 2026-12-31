@@ -227,6 +227,7 @@ struct NachrichtZeile: View, Equatable {
         .frame(maxWidth: .infinity, alignment: eigen ? .trailing : .leading)
         // Halten: eigene Ebene wie WhatsApp (NachrichtHalten.swift) statt contextMenu – Reaktionen als eigene Kapsel
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { rahmenSpeicher.rahmen = $0 }
+        .onAppear { NachrichtRahmen.dazu(rahmenSpeicher, cid: cid, id: m.id) }
         // gleichzeitig, damit auch Fotos, Karten und Zitate (eigene Knöpfe) gehalten werden können;
         // die Ebene erscheint mitten in der Berührung, dadurch löst der Knopf darunter nicht mehr aus
         .simultaneousGesture(LongPressGesture(minimumDuration: 0.35).onEnded { _ in halten?(m, rahmenSpeicher.rahmen) })

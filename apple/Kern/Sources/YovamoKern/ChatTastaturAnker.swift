@@ -32,4 +32,13 @@ public enum ChatTastaturAnker {
         else { z = ende - restVorher }
         return z - y > 0.5 ? z : nil
     }
+
+    /// Weiter oben im Verlauf, Tastatur steht: Wie weit muss der Verlauf noch fahren (+ nach oben), damit die Nachricht wieder denselben
+    /// Abstand zur Eingabe hat wie vorher? An der wirklichen Lage gemessen, darum unabhängig von geschätzten Höhen und davon, dass
+    /// iOS 26 die Tastatur in zwei Schritten doppelt zählt (Prüflauf 31.12.2026). nil = steht richtig (bis 1 pt).
+    /// - unterkante: Unterkante der Nachricht jetzt, eingabe: Oberkante der Eingabe jetzt, abstand: Unterkante minus Oberkante vorher
+    public static func korrektur(unterkante: Double, eingabe: Double, abstand: Double) -> Double? {
+        let d = unterkante - eingabe - abstand
+        return abs(d) > 1 ? d : nil
+    }
 }

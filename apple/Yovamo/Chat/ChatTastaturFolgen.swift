@@ -43,6 +43,15 @@ final class TastaturFolger {
     /// ans Ende, auch wenn das Schließen die Stelle ein Stück verschoben hat
     private var bleibtUnten = false
     private var nachpruefen: Task<Void, Never>?
+    /// Chat dieses Verlaufs (für `NachrichtRahmen`)
+    var cid = ""
+    /// Oberkante der Eingabe: jetzt und zuletzt in Ruhe (vor der Tastatur)
+    private var feld: CGFloat = 0
+    private var feldRuhig: CGFloat = 0
+    /// weiter oben im Verlauf: die Nachricht direkt über der Eingabe und ihr Abstand dazu, bevor die Tastatur kam
+    private struct Halt { let id: String; let abstand: CGFloat; let seit: Date; var gefahren = false }
+    private var halt: Halt?
+    private var haltFrisch: Bool { halt.map { Date().timeIntervalSince($0.seit) < 1.5 } ?? false }
     /// bis hierhin unten festhalten: war der Verlauf beim Öffnen der Tastatur unten und wächst danach der Inhalt (Bild lädt
     /// nach, Höhe ändert sich), bleibt das Ende über dem Feld (Koordinator 25.12.2026, Punkt 1)
     private var festBis: Date?
@@ -58,6 +67,34 @@ final class TastaturFolger {
 
     private func restUIKit(_ sv: UIScrollView) -> CGFloat { NachUntenGleiter.ende(sv) - sv.contentOffset.y }
 
+    /// Oberkante der Eingabe (global). Nach unten = Tastatur zu, gleich die neue Ruhelage; nach oben erst, wenn der Verlauf ruhig ist
+    func feldGemeldet(_ y: CGFloat) {
+        feld = y
+        if y > feldRuhig { feldRuhig = y }
+    }
+
+    /// Nachricht merken, deren Unterkante der Eingabe am nächsten steht
+    private func haltMerken() {
+        guard feldRuhig > 0 else { halt = nil; return }
+        // schon verschobene Stelle herausrechnen: gemessen wird die Lage in Ruhe
+        let versatz = sv.flatMap { s in yRuhig.map { s.contentOffset.y - $0 } } ?? 0
+        let nah = NachrichtRahmen.im(cid).map { ($0.id, $0.rahmen.maxY + versatz - feldRuhig) }.min { abs($0.1) < abs($1.1) }
+        halt = nah.map { Halt(id: $0.0, abstand: $0.1, seit: Date()) }
+        TastaturProtokoll.neu("h \(halt?.id ?? "-") ab \(Int(halt?.abstand ?? 0)) feld \(Int(feldRuhig)) v \(Int(versatz))")
+    }
+
+    /// Tastatur steht: gemerkte Nachricht wieder auf ihren Abstand zur Eingabe bringen
+    private func haltPruefen(_ wann: String) {
+        guard aktiv, let h = halt, let sv else { return }
+        guard !sv.isTracking, !sv.isDecelerating else { halt = nil; return }
+        guard let r = NachrichtRahmen.im(cid).first(where: { $0.id == h.id }) else { TastaturProtokoll.neu("\(wann) Zeile fehlt"); return }
+        let y = sv.contentOffset.y
+        let d = ChatTastaturAnker.korrektur(unterkante: r.rahmen.maxY, eingabe: feld, abstand: h.abstand)
+        TastaturProtokoll.neu("\(wann) y \(Int(y)) unten \(Int(r.rahmen.maxY)) feld \(Int(feld)) d \(d.map { String(Int($0)) } ?? "-")")
+        guard let d else { return }
+        gleiten(sv, nach: max(-sv.adjustedContentInset.top, min(NachUntenGleiter.ende(sv), y + CGFloat(d))), dauer: 0.2)
+    }
+
     /// Geometrie des Verlaufs hat sich geändert (onScrollGeometryChange)
     func geaendert(_ alt: VerlaufUnten, _ neu: VerlaufUnten, sv: UIScrollView?, aktiv: Bool) {
         if let sv { svGemeldet = sv }
@@ -65,17 +102,24 @@ final class TastaturFolger {
         restJetzt = neu.rest
         let flaeche = sv ?? self.sv
         if let f = flaeche, f.isTracking, restUIKit(f) > ChatTastaturAnker.nahAmEnde { bleibtUnten = false }
+        if let f = flaeche, f.isTracking { halt = nil }
         let kleiner = alt.sichtbar - neu.sichtbar
         if abs(kleiner) < 0.5 {
             restRuhig = neu.rest
+            if halt == nil { feldRuhig = feld }
             if let f = flaeche { restUIKitRuhig = restUIKit(f); yRuhig = f.contentOffset.y; if ruhigSeit == nil { ruhigSeit = Date() } }
             festhalten(alt, neu)
             return
         }
         // Fläche wächst deutlich: Tastatur geht zu (auch ohne keyboardWillHide)
-        if kleiner <= -ChatTastaturAnker.tastaturAb { offenSeit = nil; festBis = nil; nachpruefen?.cancel() }
+        if kleiner <= -ChatTastaturAnker.tastaturAb, !haltFrisch { offenSeit = nil; festBis = nil; nachpruefen?.cancel() }
         guard aktiv, let sv = flaeche, !sv.isTracking, kleiner > 0, alt.sichtbar > 0 else {
             TastaturProtokoll.neu("g \(Int(alt.sichtbar))→\(Int(neu.sichtbar)) rest \(Int(alt.rest))→\(Int(neu.rest)) übersprungen")
+            return
+        }
+        // iOS 26 zählt die Tastatur teils doppelt (Fläche UND Rand, 31.12.2026: 478 → 177 → −124): weiter oben nur einmal mitfahren
+        if haltFrisch, halt?.gefahren == true {
+            TastaturProtokoll.neu("g \(Int(alt.sichtbar))→\(Int(neu.sichtbar)) schon gefahren")
             return
         }
         let y = sv.contentOffset.y, ende = NachUntenGleiter.ende(sv)
@@ -86,6 +130,7 @@ final class TastaturFolger {
         if kleiner >= ChatTastaturAnker.tastaturAb, neu.sichtbar > 0, let r = ruhigSeit, Date().timeIntervalSince(r) > 0.8 {
             kommt("g", rest: restUIKitRuhig)
         }
+        if kleiner >= ChatTastaturAnker.tastaturAb { halt?.gefahren = true }
         if let z { gleiten(sv, nach: z, dauer: TastaturTakt.shared.dauer) }
     }
 
@@ -103,7 +148,23 @@ final class TastaturFolger {
         nachpruefen?.cancel()
         let unten = aktiv && (rest <= ChatTastaturAnker.nahAmEnde || bleibtUnten)
         TastaturProtokoll.neu("\(quelle)k rest \(Int(rest)) ruhig \(Int(restRuhig)) bleibt \(bleibtUnten) unten \(unten)")
-        guard unten else { bleibtUnten = false; return }
+        halt = nil
+        guard unten else {
+            bleibtUnten = false
+            guard aktiv else { return }
+            haltMerken()
+            nachpruefen = Task { @MainActor [weak self] in
+                for (i, warten) in [Int(TastaturTakt.shared.dauer * 1000) + 60, 300, 350].enumerated() {
+                    try? await Task.sleep(for: .milliseconds(warten))
+                    guard !Task.isCancelled, let self else { return }
+                    self.haltPruefen("h\(i)")
+                }
+                guard let self else { return }
+                self.halt = nil
+                self.feldRuhig = self.feld
+            }
+            return
+        }
         bleibtUnten = true
         festBis = Date().addingTimeInterval(3.5)
         let erst = Int(TastaturTakt.shared.dauer * 1000) + 60
@@ -121,6 +182,7 @@ final class TastaturFolger {
         nachpruefen?.cancel()
         offenSeit = nil
         festBis = nil
+        halt = nil
     }
 
     /// Ende rückt nach der Tastatur weg (Inhalt wuchs, Fläche gleich), Verlauf stand unten und der Finger ist nicht dran → ans Ende

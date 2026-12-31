@@ -302,6 +302,8 @@ struct GespraechAnsicht: View {
                 ChatSucheLeiste(suche: suche, springen: { sucheSpringen($0) }, zumTag: { sucheTag($0, c: c) })
             } else {
                 untenLeiste(c, sichtbar: sichtbar)
+                    // Oberkante der Eingabe für den Tastatur-Folger (Klasse, kein Neuzeichnen)
+                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { tastaturFolger.feldGemeldet($0) }
             }
         }
         .background {
@@ -619,6 +621,7 @@ struct GespraechAnsicht: View {
         .onAppear {
             haltenWeiche.ziel = { m, r in ohneAnimation { gehalten = GehalteneNachricht(nachricht: m, rahmen: r) } }
             tastaturFolger.flaeche = rollFlaeche
+            tastaturFolger.cid = cid
             tastaturFolger.ansEnde = { withAnimation(.smooth(duration: 0.25)) { position.scrollTo(edge: .bottom) } }
             // zweites Erscheinen ohne Verlassen = abgebrochenes Zurückwischen: stand der Verlauf unten, unten lassen
             if erschienen {
