@@ -629,10 +629,11 @@ function drawOverlay(){
   if(dl){ var pq = pt(dl); s += "<circle cx=\""+f1(pq[0])+"\" cy=\""+f1(pq[1])+"\" r=\"7\" fill=\"var(--land)\" stroke=\"var(--ink)\" stroke-width=\"2.5\" stroke-dasharray=\"3 3\"/>"; }
   s += lineVSvg() + drawMeRoute() + navSvg() + drawMe();
   if(sel==="poi" && poiSel){ var pq2 = pt(poiSel); s += "<circle cx=\""+f1(pq2[0])+"\" cy=\""+f1(pq2[1])+"\" r=\"11\" fill=\"none\" stroke=\"var(--ink)\" stroke-width=\"2.5\"/>"; }
+  var ew = mapEl.clientWidth, eh = mapEl.clientHeight;   // vor dem Schreiben messen – danach müsste der Browser die ganze Seite sofort neu berechnen (31.12.2026)
   ov.setAttribute("viewBox","0 0 "+W+" "+H);
   ov.innerHTML = s;
   // Kartenfläche hat sich ohne resize-Ereignis geändert (iOS-Leiste, Tastatur …): MapLibre folgt selbst, das Overlay würde gestreckt → nachführen und neu zeichnen
-  if(mapEl.clientWidth && (mapEl.clientWidth!==W || mapEl.clientHeight!==H)) requestAnimationFrame(resize);
+  if(ew && (ew!==W || eh!==H)) requestAnimationFrame(resize);
 }
 
 /* ---------- Ausschnitt ---------- */
