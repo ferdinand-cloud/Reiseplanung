@@ -36,6 +36,12 @@ final class ChatTastaturProbeTests: XCTestCase {
         return z
     }
 
+    /// Ablauf des Tastatur-Ankers (nur Vorschau), damit ein roter Nachtlauf die Ursache gleich nennt
+    @MainActor private var protokoll: String {
+        let p = app.staticTexts["tastatur-protokoll"].firstMatch
+        return p.exists ? p.label : "-"
+    }
+
     /// unterste ganz sichtbare „Lang …“-Nachricht über dem Feld
     @MainActor private func untersteLang() -> XCUIElement? {
         let feld = eingabe.frame.minY
@@ -55,7 +61,7 @@ final class ChatTastaturProbeTests: XCTestCase {
         sleep(1)
         bild("probe-\(fall)")
         XCTAssertTrue(ziel.exists && ziel.isHittable, "\(fall): Nachricht nach dem Öffnen der Tastatur nicht sichtbar")
-        XCTAssertLessThanOrEqual(ziel.frame.maxY, eingabe.frame.minY + 1, "\(fall): Nachricht liegt hinter dem Feld")
+        XCTAssertLessThanOrEqual(ziel.frame.maxY, eingabe.frame.minY + 1, "\(fall): Nachricht liegt hinter dem Feld · \(protokoll)")
     }
 
     /// Probe 1: Tipp ins Feld sofort nach dem Öffnen (Chat fährt noch von rechts herein, Verlauf baut sich auf)

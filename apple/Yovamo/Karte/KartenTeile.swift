@@ -234,7 +234,7 @@ struct ModusUmschalter: View {
     private func feld(_ s: String, an: Bool) -> some View {
         Image(systemName: s)
             .font(.system(size: 14, weight: .medium))
-            .foregroundStyle(an ? Color.white : Farbe.text)
+            .foregroundStyle(an ? Color(uiColor: .systemBackground) : Farbe.text)   // Kreis ist im Dunkelmodus hell: Weiß wäre unsichtbar
             .frame(width: 34, height: 34)
     }
 }
@@ -669,7 +669,7 @@ struct KompakterPlan: View {
                     NavigationModell.shared.vorschau(.init(id: o.id, name: o.name, lage: Lage(breite: la, laenge: lo), ortId: o.id))
                 } label: {
                     Image(systemName: "location.fill").font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(nx ? Color.white : Farbe.text)
+                        .foregroundStyle(nx ? Farbe.aufAkzent : Farbe.text)
                         .frame(width: 34, height: 34)
                         .background(nx ? AnyShapeStyle(Farbe.akzent) : AnyShapeStyle(Color(.tertiarySystemFill)), in: Circle())
                 }
@@ -1548,7 +1548,7 @@ struct KartenEbenenBlatt: View {
             } label: {
                 Image(systemName: aus.isEmpty ? "chevron.down" : "line.3.horizontal.decrease")
                     .font(.system(size: 10, weight: .bold))
-                    .foregroundStyle(aus.isEmpty ? Farbe.text : Color.white)
+                    .foregroundStyle(aus.isEmpty ? Farbe.text : Farbe.aufAkzent)
                     .frame(width: 22, height: 22)
                     .background(aus.isEmpty ? Color(.systemBackground) : Farbe.akzent, in: Circle())
                     .shadow(color: .black.opacity(0.15), radius: 2, y: 1)

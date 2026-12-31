@@ -127,7 +127,8 @@ private struct ChatHinweisSchicht: ViewModifier {
             .fullScreenCover(item: $h.offen) { o in
                 SeiteVonRechts { zu in
                     NavigationStack {
-                        GespraechAnsicht(cid: o.id, modell: modell, reisen: [])
+                        GespraechAnsicht(cid: o.id, modell: modell, reisen: []) { zu() }
+                            .profilZiele(uid: modell.ich)   // Kontaktkarte, Mitglieder: ohne Ziel tat der Tipp hier nichts
                             .navigationBarBackButtonHidden()
                             .toolbar {
                                 ToolbarItem(placement: .topBarLeading) {

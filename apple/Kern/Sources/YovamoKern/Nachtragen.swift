@@ -29,10 +29,10 @@ public enum Nachtragen {
 
         public init?(_ w: JSONWert?) {
             guard let o = w?.objekt else { return nil }
-            jahr = o["y"]?.zahl.map { Int($0) }
-            jahrBis = o["y2"]?.zahl.map { Int($0) }
+            jahr = o["y"]?.zahl.map { Int(sicher: $0) }
+            jahrBis = o["y2"]?.zahl.map { Int(sicher: $0) }
             jahreszeit = o["s"]?.text
-            monate = o["m"]?.liste?.compactMap { $0.zahl.map { Int($0) } } ?? []
+            monate = o["m"]?.liste?.compactMap { $0.zahl.map { Int(sicher: $0) } } ?? []
             von = o["a"]?.text.flatMap { $0.isEmpty ? nil : $0 }
             bis = o["b"]?.text.flatMap { $0.isEmpty ? nil : $0 }
             auto = o["auto"]?.istWahr ?? false

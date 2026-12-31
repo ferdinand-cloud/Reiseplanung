@@ -44,7 +44,7 @@ enum ReiseSpeicher {
                     let zeit = ReiseAbgleich.zeitstempel(jetzt: jetzt, reise: reiseZeit, privat: privZeit)
                     if case .objekt(var o) = m { o["updatedAt"] = .zahl(zeit); m = .objekt(o) }
                     let json = try m.jsonText()
-                    tx.setData(["json": json, "updatedAt": Int64(zeit)], forDocument: privRef)
+                    tx.setData(["json": json, "updatedAt": Int64(sicher: zeit)], forDocument: privRef)
                     return json
                 } catch {
                     fehler?.pointee = error as NSError
@@ -66,14 +66,28 @@ enum ReiseSpeicher {
         guard let id = roh["id"]?.text, !id.isEmpty, !uid.isEmpty else { throw ReiseSchreibFehler.unbekannt }
         let ref = Firestore.firestore().collection("trips").document(id)
         let jetzt = Int64(Date().timeIntervalSince1970 * 1000)
-        try await ref.setData([
+        let kurz: [String: Any] = [
             "json": try ReiseAnlegen.kurzJSON(roh).jsonText(),
             "deleted": false, "updatedAt": jetzt, "name": roh["name"]?.text ?? "",
             "owner": uid, "members": [uid], "memberEmails": [uid: mail.lowercased()], "invites": [String]()
-        ])
+        ]
         var voll = ReiseAbgleich.mitOrtszeit(roh, heute: heute, minutenOst: minutenOst)
         if case .objekt(var o) = voll { o["updatedAt"] = .zahl(Double(jetzt + 1)); voll = .objekt(o) }
-        try await ref.collection("priv").document("data").setData(["json": try voll.jsonText(), "updatedAt": jetzt + 1])
+        let privat: [String: Any] = ["json": try voll.jsonText(), "updatedAt": jetzt + 1]
+        // Beide Teile gleich nacheinander vormerken (Firestore sendet sie in dieser Reihenfolge) und erst dann warten: Wer nach dem
+        // ersten Teil wartet, verliert ohne Netz oder beim Beenden den zweiten – die Reise stünde dann ohne Ziele und Orte da.
+        let ohneNetz = await !Netz.shared.online
+        try await withCheckedThrowingContinuation { (fort: CheckedContinuation<Void, Error>) in
+            ref.setData(kurz, completion: nil)
+            if ohneNetz {   // liegt auf dem Gerät und wird später gesendet; auf die Antwort zu warten hieße „Wird angelegt …“ ohne Ende
+                ref.collection("priv").document("data").setData(privat, completion: nil)
+                fort.resume()
+            } else {
+                ref.collection("priv").document("data").setData(privat) { f in
+                    if let f { fort.resume(throwing: f) } else { fort.resume() }
+                }
+            }
+        }
         return id
     }
 }
@@ -102,7 +116,7 @@ extension ReiseModell {
             zeigen(a.anwenden(auf: r.roh))
             return nil
         }
-        guard ReiseSpeicher.freigegeben, darfSchreiben, let r = reise else { return "Ändern geht vorerst in der Web-App." }
+        guard ReiseSpeicher.freigegeben, darfSchreiben, let r = reise else { return "Ändern geht nur für Mitreisende." }
         let basis = r.roh
         if let f = ReiseBearbeiten.fehler(a, in: basis) { return f }
         let lokal = Nachtragen.freigabeBehalten(Aktivitaeten.erfassen(basis: basis, neu: a.anwenden(auf: basis), ich: ich, jetzt: Date().timeIntervalSince1970 * 1000), uid: ich)
@@ -114,7 +128,7 @@ extension ReiseModell {
             zeigen(m)
             return nil
         } catch {
-            zeigen(basis)
+            zuruecknehmen(basis)
             return (error as? LocalizedError)?.errorDescription ?? "Speichern hat nicht geklappt (\((error as NSError).code))."
         }
     }

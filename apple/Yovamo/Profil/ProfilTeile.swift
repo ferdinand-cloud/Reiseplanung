@@ -175,7 +175,7 @@ struct PillText: View {
             Text(text).lineLimit(1)
         }
         .font(.system(size: 14, weight: betont ? .semibold : .medium))
-        .foregroundStyle(betont ? Color.white : Farbe.text)
+        .foregroundStyle(betont ? Farbe.aufAkzent : Farbe.text)
         .frame(maxWidth: .infinity)
         .frame(height: 38)
         .glassEffect(betont ? .regular.tint(Farbe.akzent).interactive() : .regular.interactive(), in: Capsule())

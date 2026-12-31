@@ -234,6 +234,7 @@ struct VeroeffentlichenBereich: View {
                             .opacity(an ? 1 : 0.7)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel("Foto \((a.fotos.firstIndex(of: f) ?? 0) + 1) von \(a.fotos.count)")
                     .accessibilityAddTraits(an ? .isSelected : [])
                 }
             }
@@ -288,7 +289,7 @@ enum SichtbarkeitAbgleich {
         let fotos = Sichtbarkeit.fotosAlle(roh, ort: ort).map { ($0, Sichtbarkeit.fotoPrivat(roh, foto: $0), Sichtbarkeit.fotoTeilenMit(roh, foto: $0)) }
         await fotoDokumente(reise: reise, fotos: fotos)
         let pids = Sichtbarkeit.kommentarPids(roh, ort: ort)
-        let ziel = Dictionary(uniqueKeysWithValues: pids.map { ($0, Sichtbarkeit.kommentarSammlung(roh, pid: $0)) })
+        let ziel = Dictionary(pids.map { ($0, Sichtbarkeit.kommentarSammlung(roh, pid: $0)) }, uniquingKeysWith: { a, _ in a })
         await kommentareVerschieben(reise: reise, ziel: ziel)
         await kommentareFreigeben(reise: reise, teilen: kommentareTeilen)
         // Kopien freigegebener Kommentare am Ort (Freunde lesen die Kommentare der Reise nicht)

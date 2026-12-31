@@ -55,6 +55,8 @@ private struct MeldungAnzeige: ViewModifier {
                     .padding(.bottom, abstandUnten)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                     .task(id: m.id) {
+                        // VoiceOver liest die Meldung vor, sie steht außerhalb des Fokus (Web: `aria-live`, 31.12.2026)
+                        AccessibilityNotification.Announcement(m.text).post()
                         try? await Task.sleep(for: .seconds(m.dauer))
                         schliessen(m)
                     }

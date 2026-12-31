@@ -6,6 +6,9 @@ import YovamoKern
 // Reiter „Gemeinsam“ im Profil eines Freundes wie die Web-App (09b-profil-fremd.js `pfoGemHTML`):
 // „Gemeinsame Reisen“ (meine Reisen, in denen die Person Mitreisende ist) und „Ihr beide wart hier“.
 
+/// Eigenes Ziel statt `ReiseKopf`: das kennt nur ein Teil der Stapel, aus Chat und Entdecken tat der Tipp sonst nichts
+nonisolated struct GemeinsameReiseZiel: Hashable { let kopf: ReiseKopf }
+
 struct GemeinsamReiter: View {
     let uid: String
     let ich: String
@@ -24,7 +27,7 @@ struct GemeinsamReiter: View {
             } else {
                 VStack(spacing: 0) {
                     ForEach(reisen) { r in
-                        NavigationLink(value: r) {
+                        NavigationLink(value: GemeinsameReiseZiel(kopf: r)) {
                             HStack(spacing: 12) {
                                 Image(systemName: "suitcase").fein(17).foregroundStyle(Farbe.text)
                                     .frame(width: 32, height: 32).background(Farbe.feld, in: .circle)

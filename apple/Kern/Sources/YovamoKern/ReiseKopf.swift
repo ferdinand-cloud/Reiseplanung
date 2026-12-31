@@ -88,7 +88,7 @@ public struct ReiseKopf: Identifiable, Hashable, Sendable {
         let roh = JSONWert(beliebig: inhalt)
         var punkte: [OrtPunkt] = []
         for (pid, w) in (roh["places"]?.objekt ?? [:]).sorted(by: { $0.key < $1.key }) {
-            guard (w["of"]?.text ?? "").isEmpty, let la = w["la"]?.zahl, let lo = w["lo"]?.zahl else { continue }
+            guard (w["of"]?.text ?? "").isEmpty, let la = w["la"]?.alsBreite, let lo = w["lo"]?.alsLaenge else { continue }
             punkte.append(OrtPunkt(id: pid, name: w["n"]?.text ?? "", breite: la, laenge: lo))
         }
         self.ortPunkte = punkte
@@ -97,7 +97,7 @@ public struct ReiseKopf: Identifiable, Hashable, Sendable {
         self.ungefaehrJahr = pz?.von.map { String($0.prefix(4)) } ?? pz?.jahr.map(String.init) ?? ""
         var fs: [String] = []
         for (_, l) in (roh["photos"]?.objekt ?? [:]).sorted(by: { $0.key < $1.key }) {
-            for f in l.textListe ?? [] where !fs.contains(f) { fs.append(f) }
+            for f in l.textListe where !fs.contains(f) { fs.append(f) }
         }
         self.fotos = fs
         let cover = roh["cover"]

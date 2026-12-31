@@ -36,6 +36,12 @@ enum Vorladen {
         EntdeckenModell.shared.starten(ich: uid)
     }
 
+    /// Abgemeldet: nach dem nächsten Anmelden wieder vorladen, auch mit demselben Konto
+    static func zuruecksetzen() {
+        gestartet = nil
+        vorgeladen = [:]
+    }
+
     /// Messpunkt mit Zeit seit dem Start (in Xcode-Konsole/Console.app sichtbar, für Ferdinand unsichtbar)
     static func messpunkt(_ was: String) {
         let ms = Int(Date().timeIntervalSince(start) * 1000)

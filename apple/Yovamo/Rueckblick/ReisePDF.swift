@@ -97,6 +97,7 @@ struct ReisePDF {
         case zahlen
         case fluege([String])
         case station(nummer: Int, farbe: Int, ort: Ort, notiz: String?)
+        case notizWeiter(String)
         case tagebuch(String)
         case fotos([String])
         case liebling(Ort, stufe: Int, foto: String?, tag: Int?)
@@ -104,7 +105,7 @@ struct ReisePDF {
 
         /// geschätzte Höhe für den Umbruch
         func hoehe(_ breite: CGFloat) -> CGFloat {
-            let zeile: (String, CGFloat) -> CGFloat = { t, z in CGFloat(max(1, Int(ceil(Double(t.count) * 5.6 / Double(breite))))) * z }
+            let zeile: (String, CGFloat) -> CGFloat = { t, z in CGFloat(ReisePDF.zeilen(t, breite)) * z }
             switch self {
             case .titel: return .infinity
             case .kopf: return 50
@@ -112,6 +113,7 @@ struct ReisePDF {
             case .zahlen: return 128
             case .fluege(let l): return CGFloat(l.count) * 15 + 8
             case .station(_, _, _, let n): return 38 + (n.map { zeile($0, 13) } ?? 0)
+            case .notizWeiter(let t): return zeile(t, 13) + 10
             case .tagebuch(let t): return zeile(t, 15) + 24
             case .fotos(let f): return CGFloat((f.count + 1) / 2) * (breite / 2 * 0.75 + 6) + 6
             case .liebling: return 52
@@ -139,21 +141,25 @@ struct ReisePDF {
         seiten.append(ue)
         // Tage
         let n = viele ? 6 : 2
+        let platz = seite.height - 2 * rand
         for t in rb.tage {
             let liste = t.geplant ? [] : t.stationen.filter { okOrt($0.ort.id) }
             let ph = rb.tagFotos(t, n + 4).filter { okFoto($0.foto, $0.ort) }.prefix(n).map(\.foto)
             if liste.isEmpty && t.tagebuch == nil && ph.isEmpty { continue }
             var unter = ReiseRueckblick.tagTitel(t.tag.schluessel)
             if let z = reise.tagZiel[t.tag.schluessel].flatMap({ zid in reise.planZiele.first { $0.gespeicherteId == zid } }) { unter += " · " + z.name }
-            if let hl = t.highlight { unter += " · ★ " + hl }
+            // Der Name eines privaten Ortes stand als Highlight im PDF, auch ohne „Private … mitnehmen“ (31.12.2026)
+            if let hl = t.highlight, !t.stationen.contains(where: { $0.ort.name == hl && !okOrt($0.ort.id) }) { unter += " · ★ " + hl }
             var tb: [Block] = [.kopf("Tag \(t.tag.nummer)", unter: unter)]
             let pts = liste.compactMap { Lage.von($0.ort.roh) }
             if pts.count > 1 { tb.append(.route([(tag: t.tag, punkte: pts)], hoehe: b * 0.42)) }
             for (i, s) in liste.enumerated() {
                 let nz = s.notiz.flatMap { privat || !rb.privateNotiz(s.ort.id) ? $0 : nil }
-                tb.append(.station(nummer: i + 1, farbe: t.tag.nummer, ort: s.ort, notiz: nz))
+                let teile = nz.map { Self.stuecke($0, breite: b, zeilen: Int((platz - 100) / 13)) } ?? []
+                tb.append(.station(nummer: i + 1, farbe: t.tag.nummer, ort: s.ort, notiz: teile.first))
+                tb += teile.dropFirst().map(Block.notizWeiter)
             }
-            if let j = t.tagebuch { tb.append(.tagebuch(j)) }
+            if let j = t.tagebuch { tb += Self.stuecke(j, breite: b, zeilen: Int((platz - 100) / 15)).map(Block.tagebuch) }
             if !ph.isEmpty { tb.append(.fotos(Array(ph))) }
             seiten.append(contentsOf: umbrechen(tb, kopf: "Tag \(t.tag.nummer)", unter: unter, breite: b))
         }
@@ -171,6 +177,33 @@ struct ReisePDF {
             seiten[seiten.count - 1].append(.fuss)
         }
         return seiten
+    }
+
+    /// Geschätzte Zeilen eines Textes, eigene Zeilenumbrüche mitgezählt
+    nonisolated static func zeilen(_ t: String, _ breite: CGFloat) -> Int {
+        t.split(separator: "\n", omittingEmptySubsequences: false).reduce(0) { $0 + max(1, Int(ceil(Double($1.count) * 5.6 / Double(breite)))) }
+    }
+
+    /// Lange Texte in Stücke für je eine Seite teilen: ein Tagebuch, das nicht auf eine Seite passte, war unten abgeschnitten
+    nonisolated static func stuecke(_ t: String, breite: CGFloat, zeilen max: Int) -> [String] {
+        guard zeilen(t, breite) > max else { return [t] }
+        let jeZeile = Swift.max(1, Int(Double(breite) / 5.6))
+        // Absätze in Zeilen brechen, danach je `max` Zeilen zu einem Stück
+        var alle: [(text: String, absatzEnde: Bool)] = []
+        for absatz in t.split(separator: "\n", omittingEmptySubsequences: false) {
+            var rest = absatz
+            while rest.count > jeZeile {
+                let grenze = rest.index(rest.startIndex, offsetBy: jeZeile)
+                let schnitt = rest[..<grenze].lastIndex(of: " ").map { rest.index(after: $0) } ?? grenze
+                alle.append((String(rest[..<schnitt]), false))
+                rest = rest[schnitt...]
+            }
+            alle.append((String(rest), true))
+        }
+        return stride(from: 0, to: alle.count, by: max).map { i in
+            let z = alle[i..<Swift.min(i + max, alle.count)]
+            return z.map { $0.text + ($0.absatzEnde ? "\n" : "") }.joined().trimmingCharacters(in: .newlines)
+        }.filter { !$0.isEmpty }
     }
 
     /// Blöcke auf Seiten verteilen; Folgeseiten bekommen „(Fortsetzung)“
@@ -341,6 +374,8 @@ private struct PDFSeite: View {
                     if let notiz { Text(notiz).font(.system(size: 10)).padding(.top, 1) }
                 }
             }
+        case .notizWeiter(let t):
+            Text(t).font(.system(size: 10)).padding(.leading, 28)
         case .tagebuch(let t):
             Text(t).font(.system(size: 11)).italic()
                 .padding(10)

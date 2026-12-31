@@ -569,7 +569,7 @@ private struct RueckblickKarte: View {
                     .shadow(color: .black.opacity(0.25), radius: 3, y: 1)
             }
         } else {
-            Image(systemName: "bed.double.fill").font(.system(size: 12, weight: .semibold)).foregroundStyle(.white)
+            Image(systemName: "bed.double.fill").font(.system(size: 12, weight: .semibold)).foregroundStyle(Color(uiColor: .systemBackground))
                 .frame(width: 28, height: 28).background(Farbe.text, in: Circle())
                 .overlay(Circle().stroke(.white, lineWidth: 2))
         }

@@ -197,7 +197,7 @@ struct AbrechnungBlatt: View {
             let tage = gruppen.keys.sorted { a, b in a == 0 ? false : b == 0 ? true : a > b }
             ForEach(tage, id: \.self) { t in
                 let liste = gruppen[t] ?? []
-                let summe = liste.reduce(0) { $0 + Int((Double($1.betrag) * modell.konfig.kurs($1.waehrung)).rounded()) }
+                let summe = liste.reduce(0) { $0 + Int(sicher: (Double($1.betrag) * modell.konfig.kurs($1.waehrung)).rounded()) }
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 8) {
                         if t > 0 { TagKreis(nummer: t, groesse: 22) }
@@ -235,10 +235,10 @@ struct AbrechnungBlatt: View {
             Spacer(minLength: 6)
             VStack(alignment: .trailing, spacing: 1) {
                 if e.waehrung != kw { Text(Abrechnung.geld(e.betrag, e.waehrung)).font(.system(size: 13)).foregroundStyle(Farbe.leise) }
-                Text(r > 0 ? Abrechnung.geld(Int((Double(e.betrag) * r).rounded()), kw) : "Kurs fehlt")
+                Text(r > 0 ? Abrechnung.geld(Int(sicher: (Double(e.betrag) * r).rounded()), kw) : "Kurs fehlt")
                     .font(.system(size: 15.5, weight: .medium)).foregroundStyle(Farbe.text)
                 if mein > 0 && r > 0 {
-                    Text("Dein Anteil \(Abrechnung.geld(Int((Double(mein) * r).rounded()), kw))").font(.system(size: 13)).foregroundStyle(Farbe.leise)
+                    Text("Dein Anteil \(Abrechnung.geld(Int(sicher: (Double(mein) * r).rounded()), kw))").font(.system(size: 13)).foregroundStyle(Farbe.leise)
                 }
             }
         }

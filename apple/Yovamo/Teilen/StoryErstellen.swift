@@ -425,7 +425,7 @@ struct StoryErstellen: View {
                 Text(t).font(.subheadline)
             }
             .padding(.horizontal, 12).padding(.vertical, 7)
-            .foregroundStyle(an ? .white : Farbe.text)
+            .foregroundStyle(an ? Farbe.aufAkzent : Farbe.text)
             .background(Capsule().fill(an ? AnyShapeStyle(Farbe.akzent) : AnyShapeStyle(Farbe.feld)))
         }
         .buttonStyle(.plain)

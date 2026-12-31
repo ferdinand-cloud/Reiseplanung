@@ -53,10 +53,10 @@ final class ReiseModell {
         if self.ich != uid { self.ich = uid }
         self.beobachter = beobachter
         // Ohne Firebase (Vorschau/Oberflächentest) stürzt Firestore.firestore() ab: nichts laden (Fehler 20.12.2026)
-        guard FirebaseStart.an else { if laedt { laedt = false }; return }
+        guard FirebaseStart.an, Kennung.gueltig(id) else { if laedt { laedt = false }; return }
         laedt = true
         let ref = Firestore.firestore().collection("trips").document(id)
-        horcher.append(ref.addSnapshotListener { [weak self] s, f in
+        horcher.append(ref.dauerhaft { [weak self] s, f in
             MainActor.assumeIsolated {
                 guard let self else { return }
                 if let f { self.fehlerSetzen(f); return }
@@ -76,9 +76,11 @@ final class ReiseModell {
             }
         })
         let zusatzRef = beobachter ? ref.collection("share").document(uid) : ref.collection("priv").document("data")
-        horcher.append(zusatzRef.addSnapshotListener { [weak self] s, f in
+        horcher.append(zusatzRef.dauerhaft { [weak self] s, f in
             MainActor.assumeIsolated {
                 guard let self else { return }
+                // Als Mitreisende: ein Lesefehler nimmt den schon geladenen privaten Teil nicht weg, der Horcher meldet sich neu an
+                if f != nil, self.zusatzDa, !self.beobachter { return }
                 // Fehlt die Freigabe oder ist sie nicht lesbar, gilt der öffentliche Stand
                 let d = f == nil ? (s?.data() ?? [:]) : [:]
                 self.zusatz = (d["json"] as? String).flatMap { try? JSONWert(jsonText: $0) }
@@ -98,6 +100,14 @@ final class ReiseModell {
     func zeigen(_ roh: JSONWert) {
         guard !id.isEmpty else { return }
         setzen(roh)
+    }
+
+    /// Speichern gescheitert: zurück auf den letzten Server-Stand. Nicht auf den Stand vor der eigenen Änderung – kam währenddessen eine
+    /// Änderung von Mitreisenden an, verschwände sie sonst wieder, bis die nächste kommt
+    func zuruecknehmen(_ basis: JSONWert) {
+        guard !id.isEmpty else { return }
+        let neuer = max(oeffentlichZeit, zusatzZeit) > basis["updatedAt"]?.zahl ?? 0
+        if neuer, zusatzDa, oeffentlich != nil { zusammensetzen() } else { setzen(basis) }
     }
 
     /// Neuen Stand übernehmen. Gleicher Stand: nichts tun (kein neues Zeichnen). Geänderter Stand derselben Reise: mit Animation,

@@ -400,7 +400,7 @@ public enum Sichtbarkeit {
             guard o[ort] != nil else { continue }
             let w = wurzel(roh, ort), q = o[w] ?? o[ort]!
             let b = bewertung(roh, ort: w, ich: ich, besitzer: besitzer)
-            let code = b.text ?? b.zahl.map { String(Int($0)) } ?? ""
+            let code = b.text ?? b.zahl.map { String(Int(sicher: $0)) } ?? ""
             let name = q["n"]?.text ?? "Ort"
             for f in l.textListe {
                 r.append(ReiseFoto(ort: ort, foto: f, name: name, kategorie: q["c"]?.text ?? "sight",

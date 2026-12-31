@@ -410,7 +410,7 @@ struct PersonenListe: View {
         }
     }
 
-    private func name(_ u: String) -> String { u == ich ? "Du" : p.emails[u] ?? "Unbekannt" }
+    private func name(_ u: String) -> String { u == ich ? "Du" : (FirebaseStart.an ? ProfilLader.shared.profil(u)?.name : nil).flatMap { $0.isEmpty ? nil : $0 } ?? p.emails[u] ?? "Unbekannt" }
 
     private func rolle(_ u: String) -> String? {
         if u == p.besitzer { return "Besitzer" }

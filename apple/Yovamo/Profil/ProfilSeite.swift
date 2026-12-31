@@ -155,10 +155,7 @@ struct ProfilSeite: View {
     }
 
     private func abmelden() {
-        MitteilungenModell.shared.stoppen()
-        FreundeModell.shared.stoppen()
-        ProfilLader.shared.allesStoppen()
-        konto.abmelden()
+        konto.abmelden()   // Horcher und Daten räumt KontoAufraeumen, sobald Firebase die Abmeldung meldet
     }
 
     /// Einladungslink wie `invLink` (…/?freund=name), nil ohne Benutzernamen

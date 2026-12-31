@@ -160,7 +160,7 @@ public enum WegVorschlaege {
                 .replacingOccurrences(of: "_", with: " ")
             let n6 = String(Gemerkt.norm(name).prefix(6))
             let drin = orte.contains { $0.0 == n6 && $0.1.entfernung(q) < 80 }
-            aus.append(Eintrag(id: "osm|\(e["type"]?.text ?? "")|\(e["id"]?.zahl.map { String(Int64($0)) } ?? k)",
+            aus.append(Eintrag(id: "osm|\(e["type"]?.text ?? "")|\(e["id"]?.zahl.map { String(Int64(sicher: $0)) } ?? k)",
                                name: name, kategorie: kategorie(tg), lage: q, abstand: d,
                                unterzeile: [art, adr].filter { !$0.isEmpty }.joined(separator: " · "),
                                ortId: nil, adresse: adr, inReise: drin))

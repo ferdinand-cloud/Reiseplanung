@@ -309,6 +309,9 @@ struct GruppeBearbeiten: View {
     @State private var loeschenFrage = false
     @State private var fehler: String?
     @State private var geladen = false
+    @State private var arbeitet = false
+    /// Eine Kennung je geöffnetem Blatt: ein zweiter Tipp auf „Fertig“ (langsames Netz) legte sonst eine zweite Gruppe an
+    @State private var neueID = GruppenSpeicher.neueID()
     @FocusState private var nameFokus: Bool
     private var freunde: [String] { FreundeModell.shared.kreis.freunde }
 
@@ -374,7 +377,7 @@ struct GruppeBearbeiten: View {
             }
             .safeAreaInset(edge: .bottom) {
                 HauptAktion(titel: "Fertig") { Task { await fertig() } }
-                    .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || arbeitet)
                     .padding(.horizontal, 16).padding(.bottom, 8)
             }
             .confirmationDialog("Gruppe löschen?", isPresented: $loeschenFrage, titleVisibility: .visible) {
@@ -394,7 +397,8 @@ struct GruppeBearbeiten: View {
             geladen = true
             if let g = AnkuendigenModell.shared.gruppen.first(where: { $0.id == ziel.id }) {
                 name = g.name
-                mitglieder = g.mitglieder.filter { freunde.contains($0) }
+                // Freunde noch nicht geladen: niemanden herausnehmen, „Fertig“ schriebe sonst eine leere Gruppe
+                mitglieder = FreundeModell.shared.bereit ? g.mitglieder.filter { freunde.contains($0) } : g.mitglieder
             } else {
                 mitglieder = ziel.mit
                 nameFokus = true
@@ -405,7 +409,9 @@ struct GruppeBearbeiten: View {
     private func fertig() async {
         let n = name.trimmingCharacters(in: .whitespaces)
         guard !n.isEmpty else { return }
-        fehler = await GruppenSpeicher.speichern(ich: ich, id: ziel.id.isEmpty ? GruppenSpeicher.neueID() : ziel.id, name: n, mitglieder: mitglieder)
+        arbeitet = true
+        defer { arbeitet = false }
+        fehler = await GruppenSpeicher.speichern(ich: ich, id: ziel.id.isEmpty ? neueID : ziel.id, name: n, mitglieder: mitglieder)
         if fehler == nil { schliessen() }
     }
 }

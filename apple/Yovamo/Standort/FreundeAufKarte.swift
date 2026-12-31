@@ -110,7 +110,7 @@ struct FreundeWerkzeug: View {
                 if !m.aktiv { einstellungen = true } else { Task { await m.zeigen(!m.einstellung.zeigen) } }
             } label: {
                 Image(systemName: an ? "person.2.fill" : "person.2").fein(19)
-                    .foregroundStyle(an ? .white : Farbe.text)
+                    .foregroundStyle(an ? Farbe.aufAkzent : Farbe.text)
                     .frame(width: 46, height: 46)
                     .background(an ? AnyShapeStyle(Farbe.akzent) : AnyShapeStyle(Farbe.feld), in: Circle())
             }

@@ -318,7 +318,8 @@ struct ReiseStory: View {
                         .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                         .padding(.top, 8)
                     }
-                    knopf("Tag ansehen") { pause = true; tagOeffnen?(t.tag.schluessel) }
+                    // Ohne Ziel (Story auf der Beobachter-Karte) kein Knopf: er hielt sonst nur die Story an
+                    if let tagOeffnen { knopf("Tag ansehen") { pause = true; tagOeffnen(t.tag.schluessel) } }
                 }
                 .padding(.horizontal, 22).padding(.bottom, unten)
             }

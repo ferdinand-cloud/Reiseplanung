@@ -65,8 +65,8 @@ public struct Ort: Sendable, Equatable, Identifiable {
     public let id: String
     public let roh: JSONWert
     public var name: String { roh["n"]?.text ?? "" }
-    public var breite: Double? { roh["la"]?.zahl }
-    public var laenge: Double? { roh["lo"]?.zahl }
+    public var breite: Double? { roh["la"]?.alsBreite }
+    public var laenge: Double? { roh["lo"]?.alsLaenge }
     public var kategorie: String { roh["c"]?.text ?? "" }
     public var adresse: String? { roh["addr"]?.text.flatMap { $0.isEmpty ? nil : $0 } }
     /// Herkunft: `photo` Fotospot, `slot` Platzhalter, `own`/`spot` …
@@ -88,8 +88,8 @@ public struct Ziel: Sendable, Equatable {
     public var name: String { roh["n"]?.text ?? "" }
     public var von: String { roh["from"]?.text ?? "" }
     public var bis: String { roh["to"]?.text ?? "" }
-    public var breite: Double? { roh["la"]?.zahl }
-    public var laenge: Double? { roh["lo"]?.zahl }
+    public var breite: Double? { roh["la"]?.alsBreite }
+    public var laenge: Double? { roh["lo"]?.alsLaenge }
 }
 
 public struct Unterkunft: Sendable, Equatable {
@@ -97,8 +97,8 @@ public struct Unterkunft: Sendable, Equatable {
     public var name: String { roh["n"]?.text ?? "" }
     public var von: String { roh["from"]?.text ?? "" }
     public var bis: String { roh["to"]?.text ?? "" }
-    public var breite: Double? { roh["la"]?.zahl }
-    public var laenge: Double? { roh["lo"]?.zahl }
+    public var breite: Double? { roh["la"]?.alsBreite }
+    public var laenge: Double? { roh["lo"]?.alsLaenge }
 }
 
 public struct Tag: Sendable, Equatable, Identifiable, Hashable {

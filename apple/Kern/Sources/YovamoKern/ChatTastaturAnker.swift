@@ -21,10 +21,15 @@ public enum ChatTastaturAnker {
     /// Neue Stelle (contentOffset.y) oder nil, wenn nichts zu tun ist.
     /// - y: aktuelle Stelle, ende: Stelle ganz unten mit dem NEUEN Rand
     /// - restVorher: Abstand zum Ende vor dem Zuwachs (mit dem alten Rand), zuwachs: wie viel der untere Rand gewachsen ist
-    public static func ziel(y: Double, ende: Double, restVorher: Double, zuwachs: Double) -> Double? {
+    /// - yVorher: Stelle vor dem Zuwachs. Weiter oben im Verlauf zählt nur sie: das Ende rechnet SwiftUI beim Öffnen der Tastatur neu
+    ///   (LazyVStack schätzt die Höhen darunter), „Ende minus Rest“ lag dadurch bis zu Hunderte Punkte daneben und die Nachricht,
+    ///   auf die man antworten wollte, verschwand hinter dem Feld (Nachtlauf bis 31.12.2026, testProbeHochgeschoben)
+    public static func ziel(y: Double, ende: Double, restVorher: Double, zuwachs: Double, yVorher: Double? = nil) -> Double? {
         guard zuwachs >= tastaturAb else { return nil }
-        let rest = restVorher <= nahAmEnde ? 0 : restVorher
-        let z = min(ende, ende - rest)
+        let z: Double
+        if restVorher <= nahAmEnde { z = ende }
+        else if let yVorher { z = min(ende, yVorher + zuwachs) }
+        else { z = ende - restVorher }
         return z - y > 0.5 ? z : nil
     }
 }

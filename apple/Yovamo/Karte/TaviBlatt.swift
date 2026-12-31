@@ -302,7 +302,8 @@ struct TaviBlatt: View {
         let id = chat.id
         Task {
             try? await Task.sleep(for: .milliseconds(wenigBewegung ? 0 : 750))
-            guard chat.id == id else { arbeitet = false; return }
+            // Verlauf inzwischen geöffnet: `abschliessen` hat die Antwort schon ergänzt, sonst stünde sie doppelt da
+            guard chat.id == id, chat.nachrichten.last?.vonMir == true else { arbeitet = false; return }
             chat.nachrichten.append(TaviNachricht(vonMir: false, text: ""))
             await schreiben(antwort(t), index: chat.nachrichten.count - 1)
         }
@@ -320,7 +321,7 @@ struct TaviBlatt: View {
 
     /// Laufende Antwort sofort fertig zeigen (Web aiFinish)
     private func abschliessen() {
-        if let i = chat.nachrichten.indices.last, !chat.nachrichten[i].vonMir, chat.nachrichten[i].text.isEmpty, i > 0 {
+        if let i = chat.nachrichten.indices.last, !chat.nachrichten[i].vonMir, arbeitet || chat.nachrichten[i].text.isEmpty, i > 0, chat.nachrichten[i - 1].vonMir {
             chat.nachrichten[i].text = antwort(chat.nachrichten[i - 1].text)
         } else if chat.nachrichten.last?.vonMir == true {
             chat.nachrichten.append(TaviNachricht(vonMir: false, text: antwort(chat.nachrichten.last!.text)))

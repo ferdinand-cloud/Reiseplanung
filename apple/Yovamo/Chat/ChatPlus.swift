@@ -17,7 +17,7 @@ nonisolated enum PlusWahl: Sendable { case fotos, kamera, abstimmung, dokument }
 /// Vorschaubild ≤560 px als JPEG im Feld `th`. Auch für „Im Chat schicken“ der Foto-Ansicht (FotoAnChatSenden).
 enum ChatFotoNachricht {
     static func bauen(reise: String, foto: String) async -> (nachricht: [String: Any], vorschau: String)? {
-        guard FirebaseStart.an,
+        guard FirebaseStart.an, Kennung.gueltig(reise),
               let d = try? await Firestore.firestore().collection("trips").document(reise).getDocument(),
               let j = d.data()?["json"] as? String, let r = try? Reise(id: reise, jsonText: j),
               var p = ChatTeilen.foto(r, foto: foto) else { return nil }

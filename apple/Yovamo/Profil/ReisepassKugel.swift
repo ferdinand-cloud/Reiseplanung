@@ -156,7 +156,7 @@ struct PassLeiste: View {
             Button { offen = true } label: {
                 HStack(spacing: 10) {
                     PassKugel(laenge: siegel[0].laenge, breite: PassSiegel.drehung(breite: siegel[0].breite, laenge: 0, kappe: 50).breite,
-                              bereist: Set(siegel.map(\.cc)), klein: true)
+                              bereist: PassSiegel.bereist(siegel), klein: true)
                         .frame(width: 44, height: 44)
                     VStack(alignment: .leading, spacing: 1) {
                         Text("Reisepass").font(.system(size: 16, weight: .semibold)).foregroundStyle(Farbe.text)
@@ -207,7 +207,7 @@ struct ReisepassVoll: View {
     @State private var wisch: CGFloat = 0
 
     var body: some View {
-        let bereist = Set(siegel.map(\.cc))
+        let bereist = PassSiegel.bereist(siegel)
         VStack(spacing: 0) {
             kopfzeile
             ScrollView {

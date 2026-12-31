@@ -30,7 +30,7 @@ final class Sicherheit {
         guard FirebaseStart.an, !uid.isEmpty, uid != ich || horcher == nil else { return }
         horcher?.remove()
         ich = uid
-        horcher = db.collection("blocks").whereField("by", isEqualTo: uid).addSnapshotListener { [weak self] s, _ in
+        horcher = db.collection("blocks").whereField("by", isEqualTo: uid).dauerhaft { [weak self] s, _ in
             MainActor.assumeIsolated {
                 guard let self, let s else { return }
                 let l = s.documents.compactMap { d -> (String, String, Int64)? in

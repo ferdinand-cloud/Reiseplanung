@@ -43,7 +43,7 @@ struct BeobachterKarte: View {
             karte
             if let e = eigene, wahl.modus == .folge { eigeneZeile(e) }
         }
-        .sheet(item: $galerie) { g in
+        .fullScreenCover(item: $galerie) { g in // Vollbild wie überall; im Blatt stritten sich zwei Wegwisch-Gesten
             FotoGalerie(reise: kopf.id, fotos: g.fotos, aktuell: g.start)
         }
         .reisechatSeite($chat)

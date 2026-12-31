@@ -149,7 +149,6 @@ struct KartenBuendelTests {
         let kt = t.first { $0.schluessel == "k:a,b" }!
         #expect(!kt.neu && kt.nach == (0, 1) && kt.deckNach == 0)
         // Kreis teilt sich nur halb: a einzeln, b bleibt mit d zusammen → neuer Kreis kommt aus dem alten
-        let d = KartenBuendel.Merkmal(schluessel: "d", ids: ["d"], breite: 0, laenge: 3)
         let k3 = KartenBuendel.Merkmal(schluessel: "k:a,b,d", ids: ["a", "b", "d"], breite: 0, laenge: 1.5)
         let kbd = KartenBuendel.Merkmal(schluessel: "k:b,d", ids: ["b", "d"], breite: 0, laenge: 2.5)
         let h = KartenBuendel.uebergang(alt: [k3], neu: [a, kbd])

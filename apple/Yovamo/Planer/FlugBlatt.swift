@@ -143,6 +143,7 @@ struct FlugBlatt: View {
         .presentationDetents([.large])
         .blattGrund()
         .presentationDragIndicator(.visible)
+        .onChange(of: ab) { _, v in if an < v { an = v } } // Wähler zieht ein zu frühes Datum nicht nach
         .task { await FlughafenListe.shared.laden() }
     }
 

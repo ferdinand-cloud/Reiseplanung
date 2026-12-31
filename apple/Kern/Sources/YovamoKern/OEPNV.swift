@@ -48,6 +48,12 @@ public enum OEPNV {
 
         /// Nur Fahrten (ohne Fußwege)
         public var fahrten: [Abschnitt] { abschnitte.filter(\.istFahrt) }
+
+        /// Zeitzone am Anfang bzw. Ende (Web `l.f.tz`): Fahrplanzeiten sind Ortszeiten. Mit der Zeitzone des Geräts zeigte die App
+        /// beim Planen von zu Hause für New York 15:00 statt 09:00 (Analyse 31.12.2026).
+        public var startZone: TimeZone? { halte.lazy.compactMap(\.zone).first }
+        public var endZone: TimeZone? { halte.reversed().lazy.compactMap(\.zone).first }
+        private var halte: [Halt] { abschnitte.flatMap { [$0.von, $0.nach] } }
     }
 
     public struct Abschnitt: Sendable, Equatable {
@@ -75,6 +81,7 @@ public enum OEPNV {
         public let laenge: Double
         public let zeit: Date?
         public let gleis: String?
+        public var zone: TimeZone? = nil
     }
 
     public static let artNamen: [String: String] = [
@@ -130,7 +137,7 @@ public enum OEPNV {
     }
     struct Ort: Decodable {
         let name: String?; let lat: Double?; let lon: Double?
-        let arrival: String?; let departure: String?; let track: String?
+        let arrival: String?; let departure: String?; let track: String?; let tz: String?
     }
     struct Linie: Decodable { let points: String?; let precision: Int? }
 
@@ -184,24 +191,26 @@ extension OEPNV.Abschnitt {
 extension OEPNV.Halt {
     init(_ o: OEPNV.Ort?, zeit: Date?) {
         self.init(name: o?.name ?? "", breite: o?.lat ?? 0, laenge: o?.lon ?? 0, zeit: zeit,
-                  gleis: o?.track.flatMap { $0.isEmpty ? nil : $0 })
+                  gleis: o?.track.flatMap { $0.isEmpty ? nil : $0 }, zone: o?.tz.flatMap { TimeZone(identifier: $0) })
     }
 }
 
 public extension OEPNV {
     /// Abfragezeitpunkt wie `extWhen`: heute → jetzt (auf 10 min gerundet), sonst Tag + Uhrzeit (Standard 09:00)
     /// in grober Ortszeit nach Längengrad (Stunden = Längengrad / 15). Die Web-App rechnet in New York genauer.
-    static func zeitpunkt(tag: String, uhr: String?, laenge: Double, heute: String, jetzt: Date = Date()) -> Date {
+    /// Mit bekannter Zeitzone des Orts genau, sonst grob (Sommerzeit und Länder abseits ihres Längengrads lägen bis zu 2 Stunden daneben).
+    static func zeitpunkt(tag: String, uhr: String?, laenge: Double, zone: TimeZone? = nil, heute: String, jetzt: Date = Date()) -> Date {
         if tag == heute && (uhr ?? "").isEmpty {
             return Date(timeIntervalSince1970: (jetzt.timeIntervalSince1970 / 600).rounded(.down) * 600)
         }
         let u = (uhr?.isEmpty == false ? uhr! : "09:00").split(separator: ":").compactMap { Int($0) }
         let t = tag.split(separator: "-").compactMap { Int($0) }
         var k = Calendar(identifier: .gregorian)
-        k.timeZone = TimeZone(identifier: "UTC")!
+        k.timeZone = zone ?? TimeZone(identifier: "UTC")!
         guard t.count == 3, u.count >= 2,
               let basis = k.date(from: DateComponents(year: t[0], month: t[1], day: t[2], hour: u[0], minute: u[1]))
         else { return jetzt }
+        if zone != nil { return basis }
         return basis.addingTimeInterval(-Double(Int((laenge / 15).rounded())) * 3600)
     }
 }

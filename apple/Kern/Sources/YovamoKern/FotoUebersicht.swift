@@ -56,7 +56,7 @@ public struct FotoUebersicht: Sendable, Equatable {
         }
         for id in alleOrte.keys.sorted() { alle.append(contentsOf: nimm(id)) }
 
-        let platz = Dictionary(uniqueKeysWithValues: reihenfolge.enumerated().map { ($1, $0) })
+        let platz = Dictionary(reihenfolge.enumerated().map { ($1, $0) }, uniquingKeysWith: { a, _ in a })
         self.alle = alle
         self.tage = tage
         self.orte = reihenfolge

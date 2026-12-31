@@ -145,7 +145,7 @@ public enum Leihrad {
     static func zahl(_ w: JSONWert?) -> Double? { w?.zahl ?? w?.text.flatMap(Double.init) }
     static func text(_ w: JSONWert?) -> String? {
         if let t = w?.text { return t }
-        if let z = w?.zahl { return z == z.rounded() ? String(Int(z)) : String(z) }
+        if let z = w?.zahl { return z == z.rounded() ? String(Int(sicher: z)) : String(z) }
         return nil
     }
 
@@ -184,7 +184,7 @@ public enum Leihrad {
                   Geo.entfernung((b, l), (la, lo)) < radius + 4000 else { return nil }
             return Station(id: "\(system)~\(id)", name: String((name(x["name"]) ?? "Station").prefix(60)),
                            breite: (b * 1e6).rounded() / 1e6, laenge: (l * 1e6).rounded() / 1e6,
-                           plaetzeGesamt: Int(zahl(x["capacity"]) ?? 0), system: system)
+                           plaetzeGesamt: Int(sicher: zahl(x["capacity"]) ?? 0), system: system)
         }
     }
 
@@ -194,11 +194,11 @@ public enum Leihrad {
         for (i, s) in st.enumerated() where s.system == system { ix[s.id] = i }
         for x in j["data"]?["stations"]?.liste ?? [] {
             guard let id = text(x["station_id"]), let i = ix["\(system)~\(id)"] else { continue }
-            let alle = Int(zahl(x["num_bikes_available"]) ?? zahl(x["num_vehicles_available"]) ?? 0)
-            let e = min(alle, Int(zahl(x["num_ebikes_available"]) ?? 0))
+            let alle = Int(sicher: zahl(x["num_bikes_available"]) ?? zahl(x["num_vehicles_available"]) ?? 0)
+            let e = min(alle, Int(sicher: zahl(x["num_ebikes_available"]) ?? 0))
             st[i].raeder = alle - e
             st[i].ebikes = e
-            st[i].plaetze = Int(zahl(x["num_docks_available"]) ?? -1)
+            st[i].plaetze = Int(sicher: zahl(x["num_docks_available"]) ?? -1)
             func aus(_ k: String) -> Bool {
                 if case .wahr(false)? = x[k] { return true }
                 return x[k]?.zahl == 0

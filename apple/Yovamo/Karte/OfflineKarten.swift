@@ -94,6 +94,8 @@ final class OfflineKarten {
         guard !Beispielschutz.gesperrt() else { return }
         guard let g = reise.offlineGebiet, staende[reise.id]?.laeuft != true else { return }
         let id = reise.id, name = reise.name
+        // Aktualisieren löscht erst das alte Paket: ohne Netz stünde man danach ganz ohne Karte da
+        if staende[id]?.am != nil, !Netz.shared.online { return }
         staende[id] = Stand(laeuft: true, gesamt: g.kacheln, bisZoom: g.bisZoom, name: name)
         oepnvLaden(id: id, gebiet: g, ziele: reise.ziele.compactMap { z in
             guard let la = z.breite, let lo = z.laenge else { return nil }
@@ -327,11 +329,12 @@ struct OfflineKarteAbschnitt: View {
                 Button { karten.starten(reise) } label: {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Aktualisieren").foregroundStyle(Farbe.text)
-                        Text("\(s.kacheln) Kacheln" + (s.bisZoom > 0 ? " · bis Zoom \(s.bisZoom)" : "")
+                        Text(!Netz.shared.online ? "Geht nur mit Internet" : "\(s.kacheln) Kacheln" + (s.bisZoom > 0 ? " · bis Zoom \(s.bisZoom)" : "")
                              + (karten.oepnvText(reise.id).map { " · " + $0 } ?? ""))
                             .font(.system(size: 13.5)).foregroundStyle(Farbe.leise).lineLimit(1)
                     }
                 }
+                .disabled(!Netz.shared.online)
             }
         } header: {
             Text("Offline")

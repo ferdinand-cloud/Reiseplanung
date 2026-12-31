@@ -82,13 +82,13 @@ public enum ChatSenden {
 
     /// Sprachnachricht-Dauer „0:12“ (`vrFmt`)
     public static func dauerText(_ s: Double) -> String {
-        let t = max(0, Int(s.rounded()))
+        let t = max(0, Int(sicher: s.rounded()))
         return "\(t / 60):" + (t % 60 < 10 ? "0" : "") + "\(t % 60)"
     }
 
     /// Wellenform: n Balken (0–9) relativ zur lautesten Stelle; kurze Nachrichten weniger Balken (`vrWave`)
     public static func welle(_ pegel: [Double], dauer: Double) -> String {
-        let n = max(18, min(40, Int((12 + dauer * 1.5).rounded())))
+        let n = max(18, min(40, Int(sicher: (12 + dauer * 1.5).rounded())))
         let mx = max(0.02, pegel.max() ?? 0)
         var out = ""
         for i in 0..<n {
@@ -97,7 +97,7 @@ public enum ChatSenden {
             var m = 0.0
             var j = a
             while j < z && j < pegel.count { m = max(m, pegel[j]); j += 1 }
-            out += String(min(9, Int((m / mx * 9).rounded())))
+            out += String(min(9, Int(sicher: (m / mx * 9).rounded())))
         }
         return out
     }
