@@ -805,7 +805,21 @@ function fgClose(back){ clearInterval(fgTick); var m = PWF && PWF.mail; PWF = nu
   if(back && m){ var a = $("acMail"); if(a && !a.value.trim()) a.value = m; } }
 document.addEventListener("keydown", function(ev){ var el = $("fgPop"); if(ev.key==="Escape" && el && !el.hidden && !(PWF && PWF.busy)){ ev.stopPropagation(); fgClose(); } }, true);
 // lokale Kopie entfernen (Abmelden und Konto löschen)
-function acctLocalClear(msg){ chVsLeeren();   // gemerkter Text für die Chat-Suche
+/* Abmelden = Gerät freigeben (31.12.2026): Was vom Konto auf dem Gerät liegt, geht mit – Suchverlauf, Chat-Entwürfe, Reiseliste, Ordner, Highlights,
+   Chat-Hintergründe, Fotos und (beim nächsten Start) der Zwischenspeicher der Datenbank. Geräte-Einstellungen (Hell/Dunkel, Einheiten …) bleiben.
+   Noch nicht hochgeladene Fotos bleiben liegen, damit nichts verloren geht. */
+var ACWEG = /^rp-(sr-hist|sr-loc|chdr|meta|likes|zsel|last|vlink|vlinf|obsseen)$|^rp-(fg|hl|chbg)-/;
+function acctGeraetLeeren(){
+  try { Object.keys(localStorage).forEach(function(k){ if(ACWEG.test(k)) localStorage.removeItem(k); }); } catch(e){}
+  MYLK = null; SPOT = {};
+  if(!phQueue().up.length) idbDo("readwrite", function(st){ return st.clear(); }).catch(function(){});
+}
+// vor dem Abmelden: Ist alles übertragen (höchstens 2,5 s warten), wird der Datenbank-Speicher beim nächsten Start geleert (acctStart)
+function acctVorRaus(){
+  if(!fbDb || typeof fbDb.waitForPendingWrites!=="function") return Promise.resolve();
+  return Promise.race([fbDb.waitForPendingWrites().then(function(){ lsSet("rp-raus", "1"); }).catch(function(){}), new Promise(function(r){ setTimeout(r, 2500); })]);
+}
+function acctLocalClear(msg){ chVsLeeren(); acctGeraetLeeren();   // gemerkter Text für die Chat-Suche
  
   try { Object.keys(localStorage).forEach(function(k){ if(k===KEY || /^rp-(linked|pend)/.test(k)) localStorage.removeItem(k); }); } catch(e){}
   pend = {}; delPend = {}; S = fresh(); acctInitSigs(); pickDefaultDay(); renderAll(); acct.user = null; acct.msg = msg; renderGate();

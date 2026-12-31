@@ -6,6 +6,13 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 31.12.2026 · Web: Nach dem Abmelden blieben Daten des Kontos auf dem Gerät
+
+**Meldung:** Gesamtanalyse 31.12. (Teil Sicherheit), keine Meldung von Nutzern.
+**Ursache:** `acctLocalClear()` löschte nur die Reisen. Suchverlauf, Chat-Entwürfe, Reiseliste mit E-Mail-Adressen, Ordner, Highlights, Fotos in der Gerätedatenbank und der Zwischenspeicher von Firestore kamen später dazu und blieben liegen. Suchverlauf und „Gefällt mir“ hingen nicht am Konto und erschienen beim nächsten angemeldeten Konto.
+**Lösung:** `acctGeraetLeeren()` räumt beim Abmelden und beim Löschen auf; der Firestore-Speicher wird beim nächsten Start geleert (Merker `rp-raus`, nur wenn alles übertragen war). Geräte-Einstellungen und noch nicht hochgeladene Fotos bleiben.
+**Commit/Version:** vNEU. **Test:** „Abmelden gibt das Gerät frei …“.
+
 ## 31.12.2026 · Konto löschen ließ persönliche Daten stehen; Abend-Mitteilungen übersprangen die neuesten Reisen
 
 **Meldung:** Gesamtanalyse 31.12. (Teil Sicherheit und Daten), keine Meldung von Nutzern.

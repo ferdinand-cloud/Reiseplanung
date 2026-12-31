@@ -12135,6 +12135,13 @@ function acHdr(h){
   h = h || {}; if(!AC) return Promise.resolve(h);
   return window.rpAppCheck.getToken(AC, false).then(function(r){ if(r && r.token) h["X-Firebase-AppCheck"] = r.token; return h; }, function(){ return h; });
 }
+// Nach dem Abmelden (Merker rp-raus): Zwischenspeicher der Datenbank einmal leeren, geht nur vor dem ersten Zugriff. Höchstens 3 s, sonst normal weiter
+function fsNachRaus(){
+  var jetzt = {then:function(f){ f(); return jetzt; }};   // ohne Merker sofort und ohne Verzögerung weiter wie bisher
+  if(!lsGet("rp-raus")) return jetzt; try { localStorage.removeItem("rp-raus"); } catch(e){}
+  if(typeof fbDb.clearPersistence!=="function") return jetzt;
+  return Promise.race([fbDb.clearPersistence().catch(function(e){ blog("Speicher nicht geleert: "+(e && e.code)); }), new Promise(function(r){ setTimeout(r, 3000); })]);
+}
 function acctStart(){
   if(!FB_CFG){ acct.state = "unconf"; renderGate(); return; }
   renderGate();
@@ -12152,8 +12159,10 @@ function acctStart(){
     // Ein Fenster genügt (Home-Bildschirm-App hat nur eines): ohne Tab-Abgleich. Mit synchronizeTabs holt nur das „führende“ Fenster
     // Daten; bleibt ein altes, eingefrorenes Fenster führend (Neustart über eine Mitteilung, 12.12.2026), bekommt das neue nichts
     // (firebase-js-sdk 2555). Zweites Fenster am Rechner: Firestore läuft dort ohne Gerätespeicher weiter.
+    fsNachRaus().then(function(){
     try { FSK.pers = "?"; fbDb.enablePersistence({synchronizeTabs:false}).then(function(){ FSK.pers = "ok"; }, function(e){ FSK.pers = (e && e.code) || "fehler"; }); } catch(e){ FSK.pers = "wirft"; }
     window.firebase.auth().onAuthStateChanged(authApply);
+    });
   });
 }
 /* Gestaltete E-Mails von noreply@yovamo.com (Ferdinand 09.12.2026, Entwurf A, Versand über Brevo): die Server-Funktion
@@ -20908,7 +20917,21 @@ function fgClose(back){ clearInterval(fgTick); var m = PWF && PWF.mail; PWF = nu
   if(back && m){ var a = $("acMail"); if(a && !a.value.trim()) a.value = m; } }
 document.addEventListener("keydown", function(ev){ var el = $("fgPop"); if(ev.key==="Escape" && el && !el.hidden && !(PWF && PWF.busy)){ ev.stopPropagation(); fgClose(); } }, true);
 // lokale Kopie entfernen (Abmelden und Konto löschen)
-function acctLocalClear(msg){ chVsLeeren();   // gemerkter Text für die Chat-Suche
+/* Abmelden = Gerät freigeben (31.12.2026): Was vom Konto auf dem Gerät liegt, geht mit – Suchverlauf, Chat-Entwürfe, Reiseliste, Ordner, Highlights,
+   Chat-Hintergründe, Fotos und (beim nächsten Start) der Zwischenspeicher der Datenbank. Geräte-Einstellungen (Hell/Dunkel, Einheiten …) bleiben.
+   Noch nicht hochgeladene Fotos bleiben liegen, damit nichts verloren geht. */
+var ACWEG = /^rp-(sr-hist|sr-loc|chdr|meta|likes|zsel|last|vlink|vlinf|obsseen)$|^rp-(fg|hl|chbg)-/;
+function acctGeraetLeeren(){
+  try { Object.keys(localStorage).forEach(function(k){ if(ACWEG.test(k)) localStorage.removeItem(k); }); } catch(e){}
+  MYLK = null; SPOT = {};
+  if(!phQueue().up.length) idbDo("readwrite", function(st){ return st.clear(); }).catch(function(){});
+}
+// vor dem Abmelden: Ist alles übertragen (höchstens 2,5 s warten), wird der Datenbank-Speicher beim nächsten Start geleert (acctStart)
+function acctVorRaus(){
+  if(!fbDb || typeof fbDb.waitForPendingWrites!=="function") return Promise.resolve();
+  return Promise.race([fbDb.waitForPendingWrites().then(function(){ lsSet("rp-raus", "1"); }).catch(function(){}), new Promise(function(r){ setTimeout(r, 2500); })]);
+}
+function acctLocalClear(msg){ chVsLeeren(); acctGeraetLeeren();   // gemerkter Text für die Chat-Suche
  
   try { Object.keys(localStorage).forEach(function(k){ if(k===KEY || /^rp-(linked|pend)/.test(k)) localStorage.removeItem(k); }); } catch(e){}
   pend = {}; delPend = {}; S = fresh(); acctInitSigs(); pickDefaultDay(); renderAll(); acct.user = null; acct.msg = msg; renderGate();
@@ -38702,11 +38725,11 @@ document.addEventListener("click", function(e){
     case "tovia": var tvid = t.getAttribute("data-pid") || (jp && jp.pid) || sel; closeCatPop(); closeJpMore(); if(jp) closeJPop(); stopToVia(tvid); break;
     case "vcheck": acct.vmsg = "Prüfe …"; renderGate(true); verifyCheck(true); break;
     case "vresend": sendVerify().then(function(){ acct.vmsg = "Neue E-Mail ist unterwegs."; renderGate(true); }, function(e){ acct.vmsg = /too-many/.test(e && e.code || "") ? "Gerade erst gesendet – bitte ein paar Minuten warten." : acctErr(e); renderGate(true); }); break;
-    case "vout": pushAusDann(function(){ chVsLeeren(); window.firebase.auth().signOut(); }); break;
+    case "vout": pushAusDann(function(){ acctVorRaus().then(function(){ chVsLeeren(); acctGeraetLeeren(); window.firebase.auth().signOut(); }); }); break;
     case "akzu": akDone(); break;
     case "akeye": var akp = $("akPw"); if(akp){ var akz = akp.type==="password"; akp.type = akz ? "text" : "password"; if($("akPw2")) $("akPw2").type = akp.type; t.setAttribute("aria-pressed", akz ? "true" : "false"); t.setAttribute("aria-label", akz ? "Passwort verbergen" : "Passwort zeigen"); } break;
     case "acforgot": fgOpen(); break;   // eigener Bereich von unten (Entwurf A, 10.12.2026) statt kleinem Text
-    case "acout": closeSettings(); pushAusDann(function(){ window.firebase.auth().signOut().then(function(){
+    case "acout": closeSettings(); pushAusDann(function(){ acctVorRaus().then(function(){ return window.firebase.auth().signOut(); }).then(function(){
         // Gerät freigeben: lokale Kopie entfernen, sie liegt im Konto
         acctLocalClear("Abgemeldet.");
       }); }); break;

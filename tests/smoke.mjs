@@ -15958,6 +15958,33 @@ await test("Konto löschen: Web-App nutzt den Server (kontoLoeschen); nicht erre
   await rp(`acctWipe = __a0[0]; pushAllesWeg = __a0[1]; presWipe = __a0[2]; window.firebase.auth = __a0[3]; true`);
   await page.unroute(/cloudfunctions\.net\/kontoLoeschen/);
 });
+await test("Abmelden gibt das Gerät frei: Suchverlauf, Entwürfe, Reiseliste, Fotos weg; Einstellungen und wartende Fotos bleiben; Datenbank-Speicher beim nächsten Start geleert", async () => {
+  await seed();
+  await rp(`window.__m = [window.firebase.auth, pushAusDann, fbDb]; pushAusDann = function(f){ f(); };
+    window.firebase.auth = function(){ return {currentUser:null, signOut:function(){ window.__so = 1; return Promise.resolve(); }}; };
+    var nie = function(){ return new Promise(function(){}); }, q = {}; ["where", "orderBy", "limit", "collection", "doc", "startAfter"].forEach(function(k){ q[k] = function(){ return q; }; }); ["get", "set", "update", "delete"].forEach(function(k){ q[k] = nie; }); q.onSnapshot = function(){ return function(){}; };
+    window.__q = q; fbDb = {collection:q.collection, doc:q.doc, runTransaction:nie, waitForPendingWrites:function(){ return Promise.resolve(); }}; acct.user = {uid:"u_me", email:"me@test.de"};
+    ["rp-sr-hist", "rp-chdr", "rp-meta", "rp-likes", "rp-fg-u_me", "rp-hl-u_me", "rp-chbg-c1"].forEach(function(k){ lsSet(k, "{}"); }); lsSet("rp-theme", "dark"); lsSet("rp-unit", "mi"); true`);
+  await rp(`(function(){ window.__put = 0; idbDo("readwrite", function(st){ return st.put({id:"fx1", data:"x"}); }).then(function(){ window.__put = 1; }); return true; })()`);
+  await page.waitForFunction(() => window.__put===1, null, {timeout:4000});
+  await rp(`accView = "main"; openSettings(); true`); await click("#acctPop [data-act=acout]");
+  await page.waitForFunction(() => window.__rp(`acct.msg==="Abgemeldet."`), null, {timeout:4000});
+  const r = JSON.parse(await rp(`JSON.stringify({weg:Object.keys(localStorage).filter(function(k){ return ACWEG.test(k); }), th:lsGet("rp-theme"), un:lsGet("rp-unit"), raus:lsGet("rp-raus"), so:window.__so})`));
+  ok(!r.weg.length && r.th==="dark" && r.un==="mi" && r.so===1, "Gerät nicht freigegeben: "+JSON.stringify(r));
+  ok(r.raus==="1", "Merker für den Datenbank-Speicher fehlt");
+  const zahl = () => page.evaluate(() => new Promise(res => window.__rp(`idbDo("readonly", function(st){ return st.count(); }).then(function(n){ window.__cnt = n && n.result!==undefined ? n.result : n; }); true`) && setTimeout(() => res(window.__cnt), 300)));
+  ok((await zahl())===0, "Fotos bleiben auf dem Gerät: "+(await zahl()));
+  // nächster Start: erst leeren, dann Speicher einschalten; ohne Merker nichts
+  ok(await rp(`window.__f = []; fbDb.clearPersistence = function(){ __f.push("leer"); return Promise.resolve(); }; fsNachRaus().then(function(){ __f.push("weiter"); }); true`));
+  await page.waitForTimeout(50);
+  ok(await rp(`__f.join()==="leer,weiter" && lsGet("rp-raus")===null`), "Speicher nicht vor dem Einschalten geleert");
+  ok(await rp(`__f = []; fsNachRaus().then(function(){ __f.push("weiter"); }); __f.join()==="weiter"`), "ohne Merker nicht sofort weiter");
+  // wartendes Foto bleibt
+  await rp(`phSaveQ({up:["fx2"], del:[]}); window.__put = 0; idbDo("readwrite", function(st){ return st.put({id:"fx2", data:"x"}); }).then(function(){ acctGeraetLeeren(); window.__put = 1; }); true`);
+  await page.waitForFunction(() => window.__put===1, null, {timeout:4000}); await page.waitForTimeout(100);
+  ok((await zahl())===1, "wartendes Foto gelöscht");
+  await rp(`phSaveQ({up:[], del:[]}); acctGeraetLeeren(); window.firebase.auth = __m[0]; pushAusDann = __m[1]; fbDb = __m[2]; lsSet("rp-theme", ""); lsSet("rp-unit", ""); true`);
+});
 await test("Konto löschen: Bestätigung mit Passwort, Reisen übergeben/löschen/verlassen, Inhalte bleiben als „Gelöschter Nutzer“", async () => {
   await seed();
   await rp(`window.__upd = []; window.__udel = 0;
