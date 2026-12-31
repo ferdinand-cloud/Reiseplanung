@@ -6,12 +6,61 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 31.12.2026 · Web: Beobachter mit nur einer Reise konnten sie nicht verlassen
+
+**Meldung:** Beim Durchtesten gefunden: Meldung „Reise … verlassen“, die Reise blieb aber stehen, auf dem Server war die Person weiter dabei.
+**Ursache:** `leaveTrip` löschte die Reise und rief `save()`, während `S.cur` noch auf sie zeigte (keine andere Reise da). Der Schutz „Beobachter dürfen nichts ändern“ in `save()` hielt das Löschen für eine unerlaubte Änderung und stellte sie aus `BASE` wieder her. Betroffen waren gerade typische Beobachter: Sie haben oft keine eigene Reise.
+**Lösung:** Ist es die einzige Reise, wird zuerst der leere Ausgangsplan gesetzt, dann gespeichert.
+**Commit/Version:** v1282. **Test:** „Beobachter verlässt seine einzige Reise …“.
+
+## 31.12.2026 · Web: Abgleich dauerhaft „fehlgeschlagen“ nach dem Entfernen aus einer Reise; offenes Profil zog nach dem Annehmen nicht nach; „Angefragt“ unten abgeschnitten
+
+**Meldung:** Beim Durchtesten gefunden (zwei Personen, eine tippt eine Notiz, während die andere sie entfernt).
+**Ursache:** 1. `acctApply` behält Reisen mit wartender Änderung (`pend`), damit nichts verloren geht. Nach dem Entfernen lehnen die Regeln diese Änderung aber für immer ab: Die Reise blieb stehen, jeder Abgleich endete rot. 2. Das Profil anderer lud nach eigenen Aktionen neu (`pfoLater`), nicht nach der Antwort der anderen Person. 3. `.pfo-pl span` mit Zeilenhöhe 1 und `overflow:hidden`.
+**Lösung:** Fehlt die Reise in der Server-Liste und wird das Schreiben abgelehnt, geht sie auch auf dem Gerät weg (`acctRaus`), mit Hinweis „Du gehörst nicht mehr zur Reise …“ (auch ohne wartende Änderung); `pfoFrUpd` bei jeder Änderung der Freundschaft; Zeilenhöhe 1,35.
+**Commit/Version:** v1281. **Test:** „Aus der Reise entfernt …“, „Profil anderer Personen (D1) …“ (erweitert).
+
+## 31.12.2026 · Web: „Sicherung laden“ überschrieb neuere Änderungen aller Mitreisenden; fremde Sicherung legte den Abgleich lahm; „1 Mitglieder“
+
+**Meldung:** Beim Durchtesten gefunden (Sicherung erstellt, zweite Person ändert, Sicherung geladen).
+**Ursache:** `importPlan` setzte jede Reise aus der Datei ohne Rückfrage ein. Der Abgleich hielt den alten Stand für neue eigene Änderungen und spielte ihn allen auf. Gehörte die Kennung einer Reise auf dem Server jemand anderem (Datei von einer anderen Person, neues Konto), lehnten die Regeln das Schreiben dauerhaft ab: „Abgleich fehlgeschlagen“ bei jedem Start.
+**Lösung:** Gibt es die Reise schon und weicht sie ab, fragt die App mit Datum der Datei; Reisen, bei denen man nur zuschaut, bleiben unberührt; unbekannte Reisen bekommen eine neue Kennung, ohne Fotos (stecken nicht in der Datei) und ohne Veröffentlichung. Dieselbe Datei lässt sich zweimal wählen. Einzahl bei Gruppen.
+**Commit/Version:** v1280. **Test:** „Sicherung laden …“.
+
+## 31.12.2026 · Web: Menü „Suchen bei“ springt beim Schließen der Tastatur
+
+**Meldung:** Gesamtanalyse 31.12. (Teil Tempo), Klicktest „Tastatur überall flüssig“ auf einem Rechner rot.
+**Ursache:** Beim Verlassen des Suchfelds wird das Menü wieder normal hoch. Dadurch passte `MFRO` es neu ein, obwohl die sichtbare Höhe noch die mit Tastatur war: Das Menü schien nicht zu passen und sprang um 57 px nach oben, dort blieb es. Je nach Schriftmaß ändert sich die Höhe dabei nicht, darum war der Test auf GitHub grün.
+**Lösung:** Solange die Tastatur zufährt (`KBSHUT`), wird nicht neu eingepasst.
+**Version:** v1279 · **Test:** „Menü mit Suchfeld (31.12.)“.
+
+## 31.12.2026 · Abläufe: Stadtpaket Lissabon seit Wochen rot, Linienkarte einzelner Länder veraltet
+
+**Meldung:** Gesamtanalyse 31.12. (Teil Tempo), keine Meldung von Nutzern.
+**Ursache:** 1. Der Sammel-Fahrplan für Lissabon ist beim Anbieter gelöscht (404), der wöchentliche Lauf brach jedes Mal ab. Nach dem Wechsel auf einzelne Quellen (7d09de32) wurden am 31.12. zwischen 18:42 und dem Folgelauf **0 Buslinien und keine Carris-Straßenbahnen** veröffentlicht: Carris liefert `stop_times.txt` unsortiert, das Programm las jede Zeile als eigene Fahrt und verwarf sie. 2. Der Karten-Server lehnt Verbindungen zeitweise mehrere Minuten ab, der Lauf gab sofort auf. Niemand bekam eine Meldung, weil rote geplante Läufe nirgends auffallen.
+**Lösung:** 1. Metro, Fertagus und MTS einzeln laden; verstreute Fahrten vollständig sammeln (Gegenprobe Barcelona: sortiert Byte für Byte gleich, gemischt vorher 0, jetzt alle 113 Linien); `schutz()` lässt eine Stadt scheitern, wenn weniger als halb so viele Linien wie bisher herauskommen. 2. Download bis zu fünfmal im Abstand von einer Minute wiederholen. Eine Meldung bei roten Läufen ist als Verbesserung Q2 vorgeschlagen (`docs/analyse-2026-12-31/5-tempo-code.md`).
+**Commit:** 7d09de32 und Folge-Commit · **Test:** Lauf der Action.
+
+## 31.12.2026 · Web: zurückgenommene Veröffentlichung blieb öffentlich (ohne Netz oder während des Hochladens)
+
+**Meldung:** Beim Durchtesten gefunden (Prüfstand mit echten Regeln, Flugmodus).
+**Ursache:** `recSync` bricht ohne Netz oder bei laufendem Abgleich (`recBusy`) einfach ab und wird erst bei der nächsten Änderung der Reise wieder gestartet. Wer in dem Moment „Zurücknehmen“ oder „Privat“ wählte, dessen Ort stand weiter in `pub`/`recs`. Ebenso der Schalter „Veröffentlichte Orte teilen“: `recWipe` scheiterte ohne Netz still und ließ die Bilddateien in Storage liegen.
+**Lösung:** Merker je Konto (`rp-recoffen-…`), abgearbeitet nach dem laufenden Abgleich, bei Netz und nach dem Laden der Reisen; `recWipe` löscht auch die Bilddateien und sagt, wenn es noch nicht ging.
+**Commit/Version:** v1278. **Test:** „Öffentlich: Ort für alle freigeben …“ (erweitert).
+
+## 31.12.2026 · Web: private Orte im Listen-Link, Anfrage zum Mitverfolgen unsichtbar, technischer Fehlertext, Offline-Hinweis blass
+
+**Meldung:** Beim Durchtesten gefunden (vier Personen, echte Regeln im Prüfstand).
+**Ursache:** 1. `lkShare` nahm alle angezeigten Orte in den Link, auch als privat markierte (die Weltkarte filtert sie in `wmSharePl`, die Listen nicht). 2. `vlWatch` verwirft Anfragen zu Reisen, die noch nicht geladen sind; auf einem neuen Gerät kommen die Anfragen vor den Reisen an, der Horcher meldet sich danach nicht mehr. 3. Zweites Anfragen über denselben Link überschreibt die offene Anfrage, die Regel erlaubt nur Anlegen; angezeigt wurde „PERMISSION_DENIED: evaluation error“. 4. `.offline.isl small` erbte Grau auf Grau; `overflow-wrap` von v1273 trennte Knopftexte mitten im Wort.
+**Lösung:** Private Orte bleiben draußen, mit Hinweis; Anfragen werden nach dem Laden der Reisen neu ausgewertet (`VL.neu`); „Deine Anfrage ist schon da“; Farbe geerbt, Knöpfe ohne Trennung.
+**Commit/Version:** v1277. **Test:** „Liste per Link teilen: private Orte …“, „Mitverfolgen per Link …“ (erweitert).
+
 ## 31.12.2026 · Web: Geplante Orte einer neuen Reise fehlen auf anderen Geräten und bei Mitreisenden
 
 **Meldung:** Beim Durchtesten gefunden: Reise mit 130 Orten angelegt, nach dem Neuanmelden waren nur die 50 abgehakten da.
 **Ursache (mitgeschrieben):** Eine neue Reise mit privaten oder noch nicht besuchten Orten geht seit v1094 in zwei Schritten ins Konto: erst die Reise (ohne diese Orte), dann `priv/data` mit allem. Dazwischen kommt der Server-Stand zurück. `pvCombine` ergänzt ihn aus dem eigenen Gerät, er sieht dadurch gleich aus, und `acctMerge` strich die Vormerkung für Schritt 2. Die Orte standen nur auf diesem Gerät, bis man die Reise wieder änderte. Betroffen: Reisen, die schon Orte haben, wenn sie zum ersten Mal hochgeladen werden (ohne Netz geplant, kopiert).
 **Lösung:** Fehlt `priv/data` auf dem Server (Antwort da, kein Fehler) und hat die Reise private Teile, wird sie erneut vorgemerkt. Das holt auch ältere Reisen nach, solange ein Gerät sie noch vollständig hat.
-**Commit/Version:** v1271. **Test:** „Abgleich: neue Reise mit privaten Teilen …“ (erweitert).
+**Commit/Version:** v1273. **Test:** „Abgleich: neue Reise mit privaten Teilen …“ (erweitert).
 
 ## 31.12.2026 · Web: letzter Standort blieb in beendeten Reisen stehen; Text „Privat sieht nur du“ stimmte nicht
 
