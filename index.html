@@ -27461,9 +27461,15 @@ function polyDec(s, pr){
   }
   return out;
 }
+// Intl-Formatierer je Zeitzone nur einmal bauen: das Anlegen ist teuer und lief beim Verschieben der Karte je Etappe und Bild (halbe Zeit von drawOverlay, 31.12.2026)
+var TZF = {};
+function tzFmt(tz, tag){ var k = tz+(tag ? "|t" : ""); if(TZF[k]) return TZF[k];
+  var o = {timeZone:tz || undefined, hour:"2-digit", minute:"2-digit", second:"2-digit", hour12:false}; if(tag){ o.year = "numeric"; o.month = o.day = "2-digit"; }
+  var f = new Intl.DateTimeFormat(tag ? "en-CA" : "en-GB", o); if(tz) TZF[k] = f;   // ohne Zeitzone = Gerätezeit, kann sich auf Reisen ändern
+  return f; }
 // Ortszeit (Sekunden ab Mitternacht) eines Zeitpunkts in einer Zeitzone
 function tzSecs(ms, tz){
-  try { var o = {}; new Intl.DateTimeFormat("en-GB", {timeZone:tz || "America/New_York", hour:"2-digit", minute:"2-digit", second:"2-digit", hour12:false}).formatToParts(new Date(ms)).forEach(function(x){ o[x.type] = x.value; });
+  try { var o = {}; tzFmt(tz || "America/New_York").formatToParts(new Date(ms)).forEach(function(x){ o[x.type] = x.value; });
     return (+o.hour%24)*3600 + (+o.minute)*60 + (+o.second); } catch(e){ var d = new Date(ms); return d.getHours()*3600 + d.getMinutes()*60 + d.getSeconds(); }
 }
 /* Zeitzone am Ort (31.12.2026): New York in der Region, sonst aus Breite/Länge (tz-lookup.js, beim ersten Bedarf geladen).
@@ -27787,7 +27793,7 @@ function schInit(){
 function nyNow(){ return tzNow("America/New_York"); }
 function tzNow(tz){
   try {
-    var f = new Intl.DateTimeFormat("en-CA", {timeZone:tz || undefined, year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", second:"2-digit", hour12:false}).formatToParts(new Date()), o = {};
+    var f = tzFmt(tz || "", true).formatToParts(new Date()), o = {};
     f.forEach(function(x){ o[x.type] = x.value; });
     return {key:o.year+"-"+o.month+"-"+o.day, secs:(+o.hour%24)*3600 + (+o.minute)*60 + (+o.second)};
   } catch(e){ var n = new Date(); return {key:todayKey(), secs:n.getHours()*3600+n.getMinutes()*60+n.getSeconds()}; }
@@ -29983,10 +29989,11 @@ function drawOverlay(){
   if(dl){ var pq = pt(dl); s += "<circle cx=\""+f1(pq[0])+"\" cy=\""+f1(pq[1])+"\" r=\"7\" fill=\"var(--land)\" stroke=\"var(--ink)\" stroke-width=\"2.5\" stroke-dasharray=\"3 3\"/>"; }
   s += lineVSvg() + drawMeRoute() + navSvg() + drawMe();
   if(sel==="poi" && poiSel){ var pq2 = pt(poiSel); s += "<circle cx=\""+f1(pq2[0])+"\" cy=\""+f1(pq2[1])+"\" r=\"11\" fill=\"none\" stroke=\"var(--ink)\" stroke-width=\"2.5\"/>"; }
+  var ew = mapEl.clientWidth, eh = mapEl.clientHeight;   // vor dem Schreiben messen – danach müsste der Browser die ganze Seite sofort neu berechnen (31.12.2026)
   ov.setAttribute("viewBox","0 0 "+W+" "+H);
   ov.innerHTML = s;
   // Kartenfläche hat sich ohne resize-Ereignis geändert (iOS-Leiste, Tastatur …): MapLibre folgt selbst, das Overlay würde gestreckt → nachführen und neu zeichnen
-  if(mapEl.clientWidth && (mapEl.clientWidth!==W || mapEl.clientHeight!==H)) requestAnimationFrame(resize);
+  if(ew && (ew!==W || eh!==H)) requestAnimationFrame(resize);
 }
 
 /* ---------- Ausschnitt ---------- */
@@ -40673,8 +40680,9 @@ function sbSync(){
 (function(){
   var q = 0;
   // sofort (vor dem Zeichnen) nachziehen, sonst blitzt ein neuer Bereich einen Moment am unteren Rand auf
+  // #ov (Zeichnung über der Karte) und #gl (MapLibre) ändern sich beim Verschieben mit jedem Bild und enthalten nie einen Bereich: überspringen (31.12.2026)
   try { new MutationObserver(function(ms){
-    for(var i = 0; i < ms.length; i++){ var t = ms[i].target; if(t.nodeType===1 && (t.id==="tabbar" || t.id==="tbPill" || (t.closest && t.closest("#tabbar")))) continue; nbSync(); return; }
+    for(var i = 0; i < ms.length; i++){ var t = ms[i].target; if(t.nodeType===1 && (t.id==="ov" || t.id==="gl" || t.id==="tabbar" || t.id==="tbPill" || (t.closest && t.closest("#tabbar")))) continue; nbSync(); return; }
   }).observe(document.body, {subtree:true, attributes:true, attributeFilter:["hidden", "class"], childList:true}); } catch(e){}
   window.addEventListener("resize", function(){ if(!q) q = requestAnimationFrame(function(){ q = 0; nbSync(); }); });
   var bar = $("tabbar");

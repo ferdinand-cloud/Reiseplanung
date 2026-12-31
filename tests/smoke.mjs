@@ -17463,8 +17463,10 @@ await test("Globus: weit rausgezoomt ist die Karte eine Kugel, Punkte auf der R�
 /* Ferdinand 10.12.2026 (IMG_3414, „Beides“): In der Weltansicht (Globus) oben links die Kapsel „Welt“ – öffnet das Reise-Menü; Tag und Umschalter erst nach der Wahl, Umschalter nie als Beobachter */
 await test("Weltansicht: Kapsel „Welt“ oben links, Tag und Planen/Unterwegs erst nach der Wahl, Beobachter ohne Umschalter", async () => {
   await seed(); await rp(`setSheet("min"); GLOBE = true; globeSet(); map.jumpTo({center:[-40, 45], zoom:0, pitch:0, bearing:0}); true`);
-  await page.waitForFunction(() => window.__rp(`document.body.classList.contains("mapspace")`), null, {timeout:4000}).catch(() => {}); await page.waitForTimeout(300);
+  // Ausfahrt des Startausschnitts kann unter Last den Sprung überholen → erneut springen; dann auf die Kapsel warten statt fester Zeit
+  await page.waitForFunction(() => window.__rp(`(function(){ if(document.body.classList.contains("mapspace")) return true; map.stop(); map.jumpTo({center:[-40, 45], zoom:0, pitch:0, bearing:0}); return false; })()`), null, {timeout:8000, polling:200}).catch(() => {});
   ok(await rp(`document.body.classList.contains("mapspace")`), "Voraussetzung: Globus (mapspace) nicht aktiv");
+  await page.waitForFunction(() => { const e = document.getElementById("kvTrip"); return e && /^Welt/.test(e.innerText.trim()); }, null, {timeout:4000}).catch(() => {});
   ok(await visible("#kvTrip") && /^Welt/.test((await page.locator("#kvTrip").innerText()).trim()), "Weltansicht: Kapsel „Welt“ fehlt: "+await rp(`$("kvTop").innerHTML.slice(0, 200)`));
   ok(!(await visible("#kvTop .kv-day")) && !(await visible("#kvTop .kv-mode")), "Weltansicht: Tag oder Umschalter schon sichtbar");
   const r = await page.evaluate(() => { const e = document.getElementById("kvTrip").getBoundingClientRect(); return {l:e.left, t:e.top}; });
@@ -21203,6 +21205,18 @@ await test("Horcher 31.12.: Kommentare, Freunde und offener Chat melden sich nac
   ok(JSON.stringify(r)===JSON.stringify({nachFehler:[1, 1, 1, 15000, 1], wieder:[2, 2, 0], beendet:2}), "Neu anmelden falsch: "+JSON.stringify(r));
   const q = await page.evaluate(() => fetch("index.html").then(x => x.text()));
   ok(["cm:", "pcm:", "priv:", "profil", "folg-an", "folg-von", "msgs:"].every(k => q.includes('fbHorch("'+k)), "Horcher ohne Wiederanmeldung");
+});
+await test("Tempo 31.12.: Karte verschieben rechnet die Seite nicht je Bild neu (erst messen, dann zeichnen; Leisten-Prüfung ruht; Zeitzonen-Formatierer nur einmal)", async () => {
+  await seed(); await rp(`tab = "day"; setSheet("mid"); renderAll(); true`); await page.waitForTimeout(600);
+  const r = await rp(`(function(){ var log = [], ns = nbSync, nb = 0, IF = Intl.DateTimeFormat, fz = 0, d = Object.getOwnPropertyDescriptor(Element.prototype, "innerHTML"), C = map.getCenter();
+    Object.defineProperty(mapEl, "clientWidth", {configurable:true, get:function(){ log.push("m"); return Object.getOwnPropertyDescriptor(Element.prototype, "clientWidth").get.call(this); }});
+    Object.defineProperty(ov, "innerHTML", {configurable:true, get:function(){ return d.get.call(this); }, set:function(v){ log.push("s"); d.set.call(this, v); }});
+    nbSync = function(){ nb++; return ns(); }; tzNow("Asia/Tokyo"); Intl.DateTimeFormat = function(a, b){ fz++; return new IF(a, b); };
+    var z = 0; for(var i = 0; i < 5; i++){ tzNow("Asia/Tokyo"); tzSecs(Date.now(), "America/New_York"); }
+    drawOverlay(); var folge = log.join("");
+    return Promise.resolve().then(function(){ nb = 0; map.jumpTo({center:[C.lng + .002, C.lat]}); drawOverlay(); return new Promise(function(res){ setTimeout(res, 0); }); }).then(function(){
+      delete mapEl.clientWidth; delete ov.innerHTML; nbSync = ns; Intl.DateTimeFormat = IF; return {folge:folge, nb:nb, fz:fz}; }); })()`);
+  ok(/^m+s$/.test(r.folge), "Kartenfläche wird nach dem Zeichnen gemessen: "+r.folge); ok(r.nb===0, "Leisten-Prüfung läuft beim Verschieben mit: "+r.nb); ok(r.fz <= 1, "Zeitzonen-Formatierer mehrfach gebaut: "+r.fz);
 });
 srv.close();
 if(SHARD){ console.log("@@"+JSON.stringify(results)); process.exit(0); }
