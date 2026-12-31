@@ -35,7 +35,7 @@ Ursache, Lösung und Test je Punkt stehen in `docs/FEHLERPROTOKOLL.md`.
 
 ## 2. Wartet auf Freigabe
 
-### R1 – Verschärfte Datenbankregeln · hoch · klein
+### R1 – Verschärfte Datenbankregeln · hoch · klein · von Ferdinand am 31.12. entschieden
 - **Was:** Firestore-Regeln Stand 32 und Speicher-Regeln Stand 8. Schließen drei ernste und vier mittlere Lücken bei Rollen, Absendern, Namen und Blockierten.
 - **Beleg:** 805 von 805 Tests grün: 737 bisherige und 68 neue, die vorher durchkamen.
 - **Risiko ohne:** Mit Programmierkenntnissen und einer Einladung sind mehr Rechte möglich als vorgesehen.

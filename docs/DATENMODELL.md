@@ -158,7 +158,7 @@ Umzug der alten Base64-Daten: `tools/fotos-umzug/bilder.mjs` (Action „Firebase
 | Pfad | Felder | Rechte |
 |---|---|---|
 | `profiles/{uid}` | `name`, `nameLower` (= `name` klein, für die Suche), `photoSt` (Profilbild in Storage, `st:profiles/{uid}/av_{sha}`, seit 13.12.2026) bzw. alt `photo` (Base64), `creator` (bool), `hide` (bool), `pv` `{msg: 'f'\|'a', inv: 'f'\|'a', rd: bool, on: bool}`, `nFr`, `deleted`, `at`, `demo` (true = Beispielkonto ohne Anmeldung, nur vom Skript `tools/demo-konten` angelegt; Apps zeigen „Beispielkonto“), `off` (true = offizielles Konto der App ohne Anmeldung, nur uid `yovamo`, angelegt von `tools/yovamo`; Apps zeigen „Offiziell“, seit 24.12.2026), `bio`, `tos` (Version der akzeptierten Nutzungsbedingungen, Zahl), `tosAt` | alle Angemeldeten (außer Blockierte); schreiben nur die Person |
-| `usernames/{name}` | `uid` (Name klein, eindeutig) | alle Angemeldeten lesen; nur eigener Eintrag |
+| `usernames/{name}` | `uid` (Name klein, eindeutig) | alle Angemeldeten lesen; nur eigener Eintrag; `profiles.name` muss dazu passen, reservierte Namen gesperrt (seit Regeln (32), 31.12.2026) |
 | `follows/{von}_{an}` | `from`, `to`, `at`, `st` (`'req'` Anfrage, `'ok'`/fehlt = angenommen), `fromEmail` | nur die beiden |
 | `blocks/{ich}_{person}` | `by`, `to`, `at`, `name` | nur `by` |
 | `abos/{uid}` | `c` (abonnierte Creator), `off`, `cnt`, `at` | nur die Person (privat) |
