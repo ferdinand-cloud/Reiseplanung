@@ -167,7 +167,7 @@ final class AbrechnungModell {
 
     private func belegeLoeschen(_ l: [String]) {
         let r = reise
-        guard !l.isEmpty else { return }
+        guard !Beispielschutz.an, !l.isEmpty else { return }
         Task { for f in l { try? await Storage.storage().reference(withPath: "trips/\(r)/belege/\(f)").delete() } }
     }
 
