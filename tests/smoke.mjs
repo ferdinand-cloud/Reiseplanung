@@ -21040,7 +21040,7 @@ await test("Abrechnung (Entwurf A, 19.12.2026): Ausgabe in USD mit festem Betrag
   // Begleichen: zwei Zahlungen, alle abhaken → ausgeglichen → abschließen
   await click("#kstPop [data-act=kstbg]"); await page.waitForTimeout(600);
   ok(await page.locator("#kstBg .kst-z").count() === 2, "Begleichen zeigt nicht zwei Zahlungen");
-  for(const i of [0, 1]){ if(!(await rp(`!!KSTBG.sel[${i}]`))){ await click(`#kstBg .kst-z[data-i="${i}"]`); await page.waitForTimeout(120); } }
+  for(const i of [0, 1]){ if(!(await rp(`!!KSTBG.sel[kstZk(KSTBG.L[${i}])]`))){ await click(`#kstBg .kst-z[data-i="${i}"]`); await page.waitForTimeout(120); } }
   await shot("abrechnung-begleichen");
   await click("#kstBg [data-act=kstpaid]"); await page.waitForTimeout(400);
   ok(/Alles ausgeglichen/.test(await page.locator("#kstBg").innerText()), "Nach dem Abhaken nicht ausgeglichen");
@@ -21054,6 +21054,24 @@ await test("Abrechnung (Entwurf A, 19.12.2026): Ausgabe in USD mit festem Betrag
   // Beobachter: kein Zugang
   ok(await rp(`(function(){ META.t_test.viewers = ["u_me"]; var r = kstOkTrip("t_test"); META.t_test.viewers = ["u_clara"]; return r; })()`) === false, "Beobachter kommt in die Abrechnung");
 });
+await test("Abrechnung mit vielen Ausgaben: nichts abgeschnitten, Knopf unten deckt; ohne Netz schließt Speichern, Begleichen wählt nichts Neues vor; Kurse beim Währungswechsel (31.12.)", async () => {
+  await seed();
+  await rp(`(function(){ KSTMEM = {}; kstOpen(S.cur); KST.cfg.g = {g_a:{n:"Anna"}, g_b:{n:"Ben"}, g_c:{n:"Cem"}}; KST.L._cfg = KST.cfg; for(var i = 0; i < 12; i++) KST.L["k"+i] = {art:"a", t:"Ausgabe "+i, b:1000 + i*137, w:"EUR", p:i%2 ? "g_a" : kstMe(), s:{g_a:300, g_b:300, g_c:400 + i*137}, m:"b", d:Date.now(), cr:kstMe(), at:i}; kstRenderAll(); })()`);
+  await page.waitForFunction(() => { const c = document.querySelector("#kstPop .kst-card"), b = c.getBoundingClientRect().bottom, g = window.__kb===b; window.__kb = b; return g && !c.getAnimations().some(a => a.playState==="running"); }, null, {polling:250, timeout:8000});
+  const r = await page.evaluate(() => { const c = document.querySelector("#kstPop .kst-card"), k = c.getBoundingClientRect(), f = c.querySelector(".kst-foot"); c.scrollTop = 60;
+    const x = document.elementFromPoint(k.left + k.width/2, k.bottom - 6);
+    return {eng:[...c.querySelectorAll(".kst-isl")].filter(e => e.scrollHeight > e.clientHeight + 1).length, rollt:c.scrollHeight > c.clientHeight + 200, unten:!!x && (x===f || f.contains(x))}; });
+  ok(r.eng===0 && r.rollt, "Inseln gequetscht: "+JSON.stringify(r)); ok(r.unten, "Zeilen laufen unter dem Knopf durch: "+JSON.stringify(r));
+  const z = await rp(`(function(){ kstBgOpen(); var n = KSTBG.L.length; KSTBG.sel = {}; KSTBG.sel[kstZk(KSTBG.L[0])] = true; kstPaid(); kstPaid(); var o = {vor:n, nach:kstSettle(kstBal().B).length, sel:Object.keys(KSTBG.sel).length, z:kstEntries().filter(function(e){ return e.art==="z"; }).length}; kstBgClose(); return o; })()`);
+  ok(z.vor > 1 && z.z===1 && z.nach===z.vor-1 && z.sel===0, "Zweiter Tipp hakt die nächste Zahlung ab: "+JSON.stringify(z));
+  const o = await rp(`(function(){ var alt = kstCol, w = [], nie = function(){ return new Promise(function(){}); }; kstCol = function(){ return {doc:function(id){ return {set:function(d, m){ w.push([id, d, !!m]); return nie(); }, delete:nie}; }}; };
+    Object.defineProperty(navigator, "onLine", {get:function(){ return false; }, configurable:true}); kstEdOpen(""); KSTED.b = 500; $("kstT").value = "Kaffee"; kstEdSave();
+    return new Promise(function(r){ setTimeout(r, 400); }).then(function(){ delete navigator.onLine; var zu = !KSTED; kstCfgPatch({pp:{x_me:"anna"}}); kstCol = alt; return {zu:zu, t:w[0] && w[0][1].t, cfg:w[1] && w[1][1], merge:w[1] && w[1][2]}; }); })()`);
+  ok(o.zu && o.t==="Kaffee", "Ohne Netz bleibt „Speichert …“ stehen: "+JSON.stringify(o)); ok(o.merge && o.cfg.pp && !o.cfg.g, "Einstellungen anderer werden überschrieben: "+JSON.stringify(o));
+  const k = await rp(`(function(){ KSTMEM = {}; KST.L = {}; KST.cfg = {kw:"EUR", ku:{USD:0.8, CHF:1.6}}; kstSetOpen(); var s = $("kstKW"); s.value = "USD"; s.dispatchEvent(new Event("change", {bubbles:true})); var c = KST.cfg; kstSetClose(); kstClose(); return [c.kw, c.ku]; })()`);
+  ok(k[0]==="USD" && k[1].EUR===1.25 && k[1].CHF===2 && !k[1].USD, "Kurse nach Währungswechsel: "+JSON.stringify(k));
+});
+
 await test("Abrechnung: Plus auf der Karte › „Ausgabe hinzufügen“ öffnet die neue Ausgabe über der Abrechnung; Beobachter ohne Eintrag (20.12.2026)", async () => {
   await seed(); await rp(`(function(){ KSTMEM = {}; META.t_test = {owner:"u_me", members:["u_me","u_anna"], viewers:[], admins:[]}; setSheet("min"); return true; })()`);
   await page.waitForTimeout(400);

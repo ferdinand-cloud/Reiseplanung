@@ -6,6 +6,13 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 31.12.2026 · Web: Abrechnung mit mehreren Ausgaben abgeschnitten, hängt ohne Netz, hakt falsche Zahlung ab
+
+**Meldung:** Beim Durchtesten gefunden (drei Personen, zwei Gäste, USD, Flugmodus).
+**Ursache:** 1. `.kst-card` ist ein Flex-Behälter; die Inseln haben `overflow:hidden`, also Mindesthöhe 0, und wurden ab etwa fünf Ausgaben zusammengedrückt statt zu scrollen (Gesamtkosten halb weg). Unter dem Knopf liefen Zeilen durch den Innenabstand der Karte. 2. Firestore bestätigt Schreiben erst, wenn der Server antwortet: Ohne Netz blieb „Speichert …“ für immer stehen. 3. „Begleichen“ merkte sich die Zeilennummer. Nach „Als bezahlt markieren“ rückte die nächste Zahlung auf diese Nummer und war vorgewählt; ein zweiter Tipp hakte sie ab. 4. `kosten/_cfg` wurde ganz geschrieben: Kurs, Gast oder PayPal-Name von zwei Personen gleichzeitig überschrieben sich. 5. Kurse blieben beim Wechsel der Reisewährung stehen und galten dann für die falsche Währung. 6. Bei „Gleich“ stand „×“ statt der Währung hinter dem Betrag.
+**Lösung:** Inseln `flex:none`, Fläche unter dem Knopf gedeckt; `kstWeiter` wartet ohne Netz nicht auf den Server; Auswahl nach „wer|an wen|Betrag“ und sofort geleert; nur geänderte Felder mit `merge`; Kurse werden umgerechnet oder neu erfragt.
+**Commit/Version:** v1268. **Test:** „Abrechnung mit vielen Ausgaben …“.
+
 ## 31.12.2026 · Web: neue Fotos anderer als kaputtes Bild, offener Ort zeigt Änderungen anderer nicht, @-Liste „Niemand mit diesem Namen“
 
 **Meldung:** Beim Durchtesten mit zwei Personen und Beobachter gefunden.
