@@ -46,4 +46,9 @@ struct Pruefung1231Tests {
             #expect(!(try Self.quelle(f)).contains("vorerst in der Web-App"), "\(f)")
         }
     }
+
+    /// Begleichen: Auswahl nach Inhalt statt Platz in der Liste, sonst trifft „bezahlt“ nach einer fremden Änderung eine andere Zahlung.
+    @Test func begleichenWaehltNachInhalt() throws {
+        #expect(!(try Self.quelle("Abrechnung/BegleichenBlatt.swift")).contains("gewaehlt.contains($0.offset)"))
+    }
 }

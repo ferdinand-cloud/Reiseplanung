@@ -30,6 +30,7 @@ final class LeihradModell {
             return
         }
         fuer = schluessel
+        sucht = false   // die Suche des vorigen Orts meldet sich nicht mehr ab
         mitte = (la, lo)
         stand = nil
         statusZeit = nil
@@ -55,6 +56,7 @@ final class LeihradModell {
     func statusLaden() {
         guard let s = stand, !s.systeme.isEmpty, !holtStatus else { return }
         holtStatus = true
+        let mitte = mitte
         Task {
             var st = s.stationen
             var fehlt = 0, auftraege = 0
@@ -72,7 +74,8 @@ final class LeihradModell {
                 }
             }
             holtStatus = false
-            guard stand?.zeit == s.zeit else { return }
+            // inzwischen anderer Ort: dessen Abfrage wurde oben abgewiesen, jetzt nachholen
+            guard stand?.zeit == s.zeit else { statusLaden(); return }
             if fehlt == auftraege {
                 fehler = "\(systemName)-Daten gerade nicht erreichbar"
                 return

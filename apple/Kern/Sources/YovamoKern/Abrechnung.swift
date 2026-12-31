@@ -368,6 +368,8 @@ public enum Abrechnung {
         public var an: String
         public var cent: Int
         public init(von: String, an: String, cent: Int) { self.von = von; self.an = an; self.cent = cent }
+        /// Wer wem wie viel – bleibt gleich, wenn sich nur die Reihenfolge der Liste ändert
+        public var kennung: String { "\(von)>\(an)>\(cent)" }
     }
 
     /// Wer zahlt wem: größter Schuldner an größten Gläubiger (wie `kstSettle`, stabile Reihenfolge bei Gleichstand)

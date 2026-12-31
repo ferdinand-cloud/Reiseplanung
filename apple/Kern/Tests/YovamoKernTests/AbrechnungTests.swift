@@ -82,4 +82,12 @@ struct AbrechnungTests {
         #expect(Abrechnung.reisetag(d, start: "2026-12-14", ende: "2026-12-16", kalender: cal) == 0)
         #expect(Abrechnung.paypalLink(name: "anna", cent: 2760, waehrung: "EUR")?.absoluteString == "https://www.paypal.me/anna/27.60EUR")
     }
+
+    /// Neue Einträge anderer verschieben die Liste: Die gewählte Zahlung bleibt über ihre Kennung dieselbe, oder sie ist weg.
+    @Test func auswahlTrifftDieselbeZahlung() {
+        let a = Abrechnung.Ueberweisung(von: "x", an: "y", cent: 500), b = Abrechnung.Ueberweisung(von: "z", an: "y", cent: 900)
+        let gewaehlt: Set<String> = [a.kennung]
+        #expect([b, a].filter { gewaehlt.contains($0.kennung) } == [a])
+        #expect([b, .init(von: "x", an: "y", cent: 700)].filter { gewaehlt.contains($0.kennung) }.isEmpty)
+    }
 }
