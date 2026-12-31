@@ -21222,6 +21222,24 @@ await test("Horcher 31.12.: Kommentare, Freunde und offener Chat melden sich nac
   const q = await page.evaluate(() => fetch("index.html").then(x => x.text()));
   ok(["cm:", "pcm:", "priv:", "profil", "folg-an", "folg-von", "msgs:"].every(k => q.includes('fbHorch("'+k)), "Horcher ohne Wiederanmeldung");
 });
+await test("Konto löschen: Web-App nutzt den Server (kontoLoeschen); nicht erreichbar → räumt selbst ab", async () => {
+  await seed();
+  let anfragen = [], antwort = {status:200, body:JSON.stringify({result:{ok:true}})};
+  await page.route(/cloudfunctions\.net\/kontoLoeschen/, r => { if(r.request().method()==="OPTIONS") return r.fulfill({status:204, headers:{"access-control-allow-origin":"*", "access-control-allow-headers":"*"}});
+    anfragen.push([r.request().headers().authorization, r.request().postData()]); return r.fulfill({...antwort, headers:{"access-control-allow-origin":"*", "content-type":"application/json"}}); });
+  const lauf = () => rp(`window.__w = 0; window.__d = 0; window.__a0 = window.__a0 || [acctWipe, pushAllesWeg, presWipe, window.firebase.auth]; acctWipe = function(){ __w++; return Promise.resolve(); }; pushAllesWeg = presWipe = function(){ return Promise.resolve(); };
+    var fu = {uid:"u_me", email:"me@test.de", getIdToken:function(f){ return Promise.resolve(f ? "frisch" : "alt"); }, reauthenticateWithCredential:function(){ return Promise.resolve(); }, delete:function(){ __d++; return Promise.resolve(); }};
+    window.firebase.auth = Object.assign(function(){ return {currentUser:fu, signOut:function(){ return Promise.resolve(); }}; }, {EmailAuthProvider:{credential:function(e, p){ return {pw:p}; }}});
+    acct.user = {uid:"u_me", email:"me@test.de"}; acct.msg = ""; acctDelete("geheim"); true`);
+  await lauf(); await page.waitForFunction(() => window.__rp(`/gelöscht/.test(acct.msg)`), null, {timeout:5000});
+  ok(anfragen.length===1 && anfragen[0][0]==="Bearer frisch" && /"bestaetigt":true/.test(anfragen[0][1]), "Aufruf falsch: "+JSON.stringify(anfragen));
+  ok(await rp(`__w===0 && __d===0`), "App räumt zusätzlich selbst ab, obwohl der Server fertig ist");
+  antwort = {status:503, body:JSON.stringify({error:{status:"UNAVAILABLE", message:"x"}})};
+  await lauf(); await page.waitForFunction(() => window.__rp(`__d===1`), null, {timeout:5000});
+  ok(await rp(`__w===1`), "Ersatzweg räumt nicht ab");
+  await rp(`acctWipe = __a0[0]; pushAllesWeg = __a0[1]; presWipe = __a0[2]; window.firebase.auth = __a0[3]; true`);
+  await page.unroute(/cloudfunctions\.net\/kontoLoeschen/);
+});
 srv.close();
 if(SHARD){ console.log("@@"+JSON.stringify(results)); process.exit(0); }
 report(results);
