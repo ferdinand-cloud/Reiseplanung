@@ -3285,7 +3285,7 @@ await test("Platzhalter-Karte (Entwurf F, 11.12.2026): eigene Karte statt Ortska
   // neue Alternative kommt in die laufende Abstimmung (auch im Chat)
   await rp(`slotToggleAlt(__sid, "p9"); slotRender(); true`);
   ok(await rp(`chPollNorm(SLOTPV.mx).o.map(function(o){ return o.key; }).join()==="p6,p8,p9" && !!document.querySelector("#plhPop [data-act=slotvote][data-pid=p9]")`), "Neue Alternative fehlt in der laufenden Abstimmung");
-  ok(await rp(`var h = chPollHTML(SLOTPV.mx); h.includes("Xi'an") && h.includes('data-i="p9"')`), "Chat-Abstimmung zeigt die neue Alternative nicht");
+  ok(await rp(`var h = chPollHTML(SLOTPV.mx); /Xi(&#39;|')an/.test(h) && h.includes('data-i="p9"')`), "Chat-Abstimmung zeigt die neue Alternative nicht");
   await rp(`scheduleOverlay(); drawOverlay(); true`); await page.waitForTimeout(300);
   ok(await rp(`MKF.some(function(f){ return /^slp[|][hd][|]1[|]2[|]1[|]/.test(f.properties.i); })`), "Führende Alternative ohne blaues Schild mit Stimmenzahl: "+await rp(`MKF.map(function(f){ return f.properties.i; }).filter(function(x){ return /^slp/.test(x); }).join(" ; ")`));
   await shot("platzhalter-karte-f");
