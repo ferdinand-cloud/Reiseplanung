@@ -6,6 +6,20 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 31.12.2026 · Web: Menü „Suchen bei“ springt beim Schließen der Tastatur
+
+**Meldung:** Gesamtanalyse 31.12. (Teil Tempo), Klicktest „Tastatur überall flüssig“ auf einem Rechner rot.
+**Ursache:** Beim Verlassen des Suchfelds wird das Menü wieder normal hoch. Dadurch passte `MFRO` es neu ein, obwohl die sichtbare Höhe noch die mit Tastatur war: Das Menü schien nicht zu passen und sprang um 57 px nach oben, dort blieb es. Je nach Schriftmaß ändert sich die Höhe dabei nicht, darum war der Test auf GitHub grün.
+**Lösung:** Solange die Tastatur zufährt (`KBSHUT`), wird nicht neu eingepasst.
+**Version:** v1278 · **Test:** „Menü mit Suchfeld (31.12.)“.
+
+## 31.12.2026 · Abläufe: Stadtpaket Lissabon seit Wochen rot, Linienkarte einzelner Länder veraltet
+
+**Meldung:** Gesamtanalyse 31.12. (Teil Tempo), keine Meldung von Nutzern.
+**Ursache:** 1. Der Sammel-Fahrplan für Lissabon ist beim Anbieter gelöscht (404), der wöchentliche Lauf brach jedes Mal ab. 2. Der Karten-Server lehnt Verbindungen zeitweise mehrere Minuten ab, der Lauf gab sofort auf. Niemand bekam eine Meldung, weil rote geplante Läufe nirgends auffallen.
+**Lösung:** 1. Metro, Fertagus und MTS einzeln laden. 2. Download bis zu fünfmal im Abstand von einer Minute wiederholen. Eine Meldung bei roten Läufen ist als Verbesserung Q2 vorgeschlagen (`docs/analyse-2026-12-31/5-tempo-code.md`).
+**Commit:** 7d09de32 und Folge-Commit · **Test:** Lauf der Action.
+
 ## 31.12.2026 · Web: private Orte im Listen-Link, Anfrage zum Mitverfolgen unsichtbar, technischer Fehlertext, Offline-Hinweis blass
 
 **Meldung:** Beim Durchtesten gefunden (vier Personen, echte Regeln im Prüfstand).

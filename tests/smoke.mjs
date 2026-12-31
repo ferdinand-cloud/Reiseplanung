@@ -21459,6 +21459,15 @@ await test("Fehler nicht verschlucken (31.12.): Einladung ablehnen meldet, wenn 
     INVITES = [{id:"t_x"}]; invDecline("t_x"); tripRef = tr; window.firebase = fb; return true; })()`);
   await page.waitForFunction(() => /Ablehnen fehlgeschlagen/.test(document.body.innerText), null, {timeout:3000});
 });
+await test("Menü mit Suchfeld (31.12.): springt nicht, wenn es sich ändert, während die Tastatur noch zufährt", async () => {
+  await seed(); await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; closeMenus(); openSearch(); 1`); await page.waitForTimeout(300);
+  await click("#srchPop [data-act=srlocpick]"); await page.waitForSelector("#srLocQ"); await page.waitForTimeout(400); await page.locator("#srLocQ").last().tap(); await page.waitForTimeout(400);
+  const r = await page.evaluate(async () => { const w = ms => new Promise(f => setTimeout(f, ms)), m = document.getElementById("jpMenu"), vh = innerHeight - 336;
+    Object.defineProperty(visualViewport, "height", {configurable:true, get:() => vh}); visualViewport.dispatchEvent(new Event("resize")); await w(700);
+    const kb = document.body.classList.contains("kb"), t0 = m.dataset.kbt0; document.getElementById("srLocQ").blur(); await w(60); m.style.paddingBottom = "14px"; await w(150);
+    const zu = parseFloat(m.style.top); delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); await w(600); return {kb, t0:+t0, zu, ende:parseFloat(m.style.top)}; });
+  ok(r.kb && Math.abs(r.zu - r.t0) < 2 && Math.abs(r.ende - r.t0) < 2, "Menü springt beim Schließen der Tastatur: "+JSON.stringify(r));
+});
 srv.close();
 if(SHARD){ console.log("@@"+JSON.stringify(results)); process.exit(0); }
 report(results);
