@@ -56,9 +56,9 @@ const CITIES = {
       { u: ["https://opendata.tram.cat/GTFS/zip/TBX.zip", MDB("es-barcelona-tram-gtfs-1003")], opt: true }, { u: ["https://opendata.tram.cat/GTFS/zip/TBS.zip", MDB("es-barcelona-trambesos-gtfs-1004")], opt: true },
       { u: [MDB("es-unknown-renfe-cercanias-gtfs-2653")], opt: true }],
     bb: [2.05, 41.32, 2.25, 41.47], ext: [1.80, 41.20, 2.45, 41.65], bus: [2.07, 41.33, 2.23, 41.46], pbf: ["G/spain/cataluna-latest.osm.pbf"] },
-  lissabon: { n: "Lissabon", src: "Metro de Lisboa · Carris · Fertagus · MTS · CP · Transtejo", lic: "CC BY 4.0", type: "gtfs", tz: "Europe/Lisbon", need: ["metro"],
+  lissabon: { n: "Lissabon", src: "Metro de Lisboa · Carris · Carris Metropolitana · Fertagus · MTS · CP · Transtejo", lic: "CC BY 4.0", type: "gtfs", tz: "Europe/Lisbon", need: ["metro"],
     // Sammel-Fahrplan der TML (go.tmlmobilidade.pt/hub/api/v1/plans/gtfs) seit November 2026 weg (404) → Betreiber einzeln, Adressen laut go.tmlmobilidade.pt/hub/docs/coverage (31.12.2026)
-    feeds: [{ u: ["https://www.metrolisboa.pt/google_transit/googleTransit.zip"] }, { u: ["https://www.fertagus.pt/GTFSTMLzip/Fertagus_GTFS.zip"], opt: true }, { u: ["https://mts.pt/imt/MTS-20240129.zip", MDB("pt-lisboa-metro-transportes-do-sul-gtfs-2408")], opt: true }, { u: ["https://gateway.carris.pt/gateway/gtfs/api/v2.11/GTFS", MDB("pt-lisbon-carris-gtfs-2929")], opt: true },
+    feeds: [{ u: ["https://www.metrolisboa.pt/google_transit/googleTransit.zip"] }, { u: ["https://www.fertagus.pt/GTFSTMLzip/Fertagus_GTFS.zip"], opt: true }, { u: ["https://mts.pt/imt/MTS-20240129.zip", MDB("pt-lisboa-metro-transportes-do-sul-gtfs-2408")], opt: true }, { u: ["https://gateway.carris.pt/gateway/gtfs/api/v2.11/GTFS", MDB("pt-lisbon-carris-gtfs-2929")], opt: true }, { u: ["https://api.carrismetropolitana.pt/gtfs"], opt: true },
       { u: ["https://publico.cp.pt/gtfs/gtfs.zip", MDB("pt-unknown-cp---comboios-de-portugal-gtfs-2057")], opt: true }, { u: ["https://api.transtejo.pt/files/GTFS.zip", MDB("pt-lisbon-lisbon-transtejo-soflu-gtfs-2921")], opt: true }],
     bb: [-9.25, 38.68, -9.08, 38.80], ext: [-9.50, 38.50, -8.85, 38.95], bus: [-9.23, 38.69, -9.09, 38.79], pbf: ["G/portugal-latest.osm.pbf"] },
   prag: { n: "Prag", src: "PID", lic: "CC BY 4.0", type: "gtfs", tz: "Europe/Prague", need: ["metro", "tram"],
@@ -206,6 +206,18 @@ function modeOf(rt, k, ln, ag, city) {
   if (rt === 5 || rt === 6 || rt === 7 || (rt >= 1300 && rt < 1500)) return "funi";
   return "";
 }
+/* Lissabon: Carris meldet Straßenbahnen und Standseilbahnen (12E, 28E, 51E …) als Bus; CP nennt alle S-Bahnen nur noch „U“ statt „Linha de Sintra“ usw.
+   Die CP-Linie folgt aus den Endbahnhöfen in der Kennung (25-94_31039-94_61101), Farben wie im CP-Fahrplan bis Mitte 2026. */
+function lissabonLinie(k, rid) {
+  if (/^\d{1,2}E$/.test(k)) return { m: "tram", k };
+  const e = String(rid).match(/94_(\d{5})-94_(\d{5})/); if (k !== "U" || !e) return null;
+  const hat = (...x) => x.some((c) => e[1] === c || e[2] === c), L = (n, c) => ({ m: "sbahn", k: n, c, tc: "#FFFFFF" });
+  if (/^69/.test(e[1]) && /^69/.test(e[2])) return L("Linha de Cascais", "#FFA500");
+  if (hat("95000", "91058", "68122")) return L("Linha do Sado", "#0000FF");
+  if (hat("59006", "62042", "31039")) return L("Linha de Sintra", "#008000");
+  if (hat("31187", "33001", "31310", "67025", "30007", "61101")) return L("Linha da Azambuja", "#FF0000");
+  return null;
+}
 const RAILY = { metro: 1, light: 1, sbahn: 1, reg: 1, long: 1, train: 1, funi: 1, ferry: 1, tram: 1 };
 
 /* Tage: je ein typischer Werktag, Samstag, Sonntag im Gültigkeitszeitraum (der mit den meisten Fahrten unter den nächsten vier) */
@@ -244,6 +256,7 @@ async function buildGtfs(id, C, zip, opt) {
     let m = modeOf(f[H.route_type], k, ln, f[H.agency_id] || "", id);
     // Quelle mit festem Verkehrsmittel (Metro Madrid meldet ihre Linien als Zug)
     if (C.feeds && m && m !== "bus") { const r = String(f[H.route_id]), zi = Array.isArray(zip) ? +r.split("~")[0] : 0, fi = C._fis && C._fis.length ? C._fis[zi] : zi, fm = C.feeds[fi] && C.feeds[fi].m; if (fm) m = fm; }
+    const li = id === "lissabon" ? lissabonLinie(k, f[H.route_id]) : null; if (li) { m = li.m; if (li.k !== k) return void R.set(f[H.route_id], { m, k: li.k, n: "", c: li.c, tc: li.tc }); }
     if (!m || !k || (onlyBus && m !== "bus")) return;
     R.set(f[H.route_id], { m, k, n: ln && ln !== k ? ln.slice(0, 80) : "", c: okCol(f[H.route_color]), tc: okCol(f[H.route_text_color]) });
   });

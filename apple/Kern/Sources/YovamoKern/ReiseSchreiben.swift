@@ -296,13 +296,24 @@ public enum ReiseAenderung: Sendable, Equatable {
 
 /// Gründe, warum nicht gespeichert wurde (Meldung an die Person)
 public enum ReiseSchreibFehler: LocalizedError, Sendable {
-    case standUnklar, nichtGefunden, unbekannt
+    case standUnklar, nichtGefunden, unbekannt, zuGross
     public var errorDescription: String? {
         switch self {
         case .standUnklar: return "Die Reise wurde gerade woanders geändert. Nichts gespeichert, bitte noch einmal versuchen."
         case .nichtGefunden: return "Die Reise gibt es nicht mehr. Nichts gespeichert."
         case .unbekannt: return "Speichern hat nicht geklappt. Nichts gespeichert."
+        case .zuGross: return "Die Reise ist zu groß zum Speichern. Bitte lange Notizen kürzen oder die Reise aufteilen."
         }
+    }
+}
+
+/// Firestore nimmt höchstens 1 MiB je Dokument (D1, Ferdinand 19.12.2026): ab 950.000 Byte nicht mehr schreiben, sondern klar melden.
+/// Gleiche Grenze wie Web `TRG_MAX`. Fotos zählen nicht mit (eigene Dateien).
+public enum ReiseGroesse {
+    public static let hoechstens = 950_000
+    public static func geprueft(_ reise: JSONWert) throws -> JSONWert {
+        if try reise.jsonText().utf8.count > hoechstens { throw ReiseSchreibFehler.zuGross }
+        return reise
     }
 }
 

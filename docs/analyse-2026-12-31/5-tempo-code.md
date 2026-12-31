@@ -1,6 +1,6 @@
 # Teil 5 – Tempo, Offline und Code-Qualität (Web-App, Tests, Abläufe)
 
-Stand 31.12.2026, geprüft von v1258 bis v1271. Teil der Gesamtanalyse (sechs Teile, je Thread ein Bericht).
+Stand 31.12.2026, geprüft von v1258 bis v1280. Teil der Gesamtanalyse (sechs Teile, je Thread ein Bericht).
 
 **Gemessen:** Testbrowser (Chromium) im iPhone-Format, Prozessor normal und 4× gebremst, Firebase gesperrt. Große Datenmenge: 15 Reisen mit je 90 Orten, dazu Fotos in den 14 vergangenen Reisen und 60 Freunde.
 **Grenzen:** Der Testbrowser hat keinen Grafikchip und ist nicht Safari. Gemessen ist der Rechenanteil der App, nicht die Bildrate am iPhone. Die Zahlen „vorher/nachher“ stammen von derselben Maschine.
@@ -15,7 +15,7 @@ Stand 31.12.2026, geprüft von v1258 bis v1271. Teil der Gesamtanalyse (sechs Te
 
 ## 1. Behobene Fehler
 
-Ursache und Lösung stehen ausführlich in `docs/FEHLERPROTOKOLL.md` und `docs/FALLEN.md` (Einträge 31.12.2026). Zu jeder Zeile gibt es einen Klicktest, außer bei 13 und 14.
+Ursache und Lösung stehen ausführlich in `docs/FEHLERPROTOKOLL.md` und `docs/FALLEN.md` (Einträge 31.12.2026). Zu jeder Zeile gibt es einen Klicktest, außer bei 13 bis 15.
 
 | Nr. | Was war falsch | Wirkung (Messwert) | Commit |
 |---|---|---|---|
@@ -32,8 +32,10 @@ Ursache und Lösung stehen ausführlich in `docs/FEHLERPROTOKOLL.md` und `docs/F
 | 11 | Voller Gerätespeicher: nur ein Zwischenspeicher wurde geopfert, dann „Speichern fehlgeschlagen“ | drei weitere weichen vorher dem Plan | bbeda1fb (v1268) |
 | 12 | Einladung ablehnen, Anfrage zurückziehen, Abstimmung beenden: Fehler ohne jede Meldung | Meldung erscheint (Test für „Ablehnen“) | a2a9cc43 (v1271) |
 | 13 | ÖPNV-Daten Lissabon: Quelle seit November weg (404), der wöchentliche Lauf war mindestens fünf Wochen rot | LISSABON | 7d09de32 |
-| 14 | Linienkarte: Verbindungsfehler beim Download brach den Monatslauf für Frankreich ab | wiederholt jetzt bis zu fünfmal, wirkt ab dem nächsten Lauf | 7d09de32 |
-| 15 | Vier wackelige oder veraltete Klicktests (Foto-Kommentare, Weltansicht, Bildschleife, Platzhalter-Karte) | warten auf Zustände statt auf feste Zeiten | 7e9a3c6c, 1925b9fa |
+| 14 | Linienkarte: Verbindungsfehler beim Download brach einzelne Länder ab (03.12. Frankreich; am 31.12. trotz fünf Versuchen im Abstand von 20 s Italien, Dänemark, Griechenland, Finnland; deren letzter Stand blieb) | wiederholt jetzt fünfmal im Abstand von einer Minute; ob das reicht, zeigt der nächste Lauf | 7d09de32, 192ae815 |
+| 15 | Stadtpakete: unsortierte Fahrpläne wurden zerstückelt und verworfen; ein leeres Paket wurde ungeprüft veröffentlicht | Gegenprobe Barcelona gemischt: 0 → 113 Linien; sortiert unverändert. Ein Paket mit weniger als halb so vielen Linien wird nicht mehr veröffentlicht | b7c74085 |
+| 16 | Menü „Suchen bei“ in der Kartensuche sprang beim Schließen der Tastatur um 57 Punkte und blieb dort | bleibt an seiner Stelle | 192ae815 (v1279) |
+| 17 | Vier wackelige oder veraltete Klicktests (Foto-Kommentare, Weltansicht, Bildschleife, Platzhalter-Karte) | warten auf Zustände statt auf feste Zeiten | 7e9a3c6c, 1925b9fa |
 
 **Messung zu Nr. 1** (15 große Reisen, 4× gebremst, längste Blockade in ms):
 
