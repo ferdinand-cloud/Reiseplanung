@@ -32,6 +32,8 @@ final class TastaturFolger {
     /// Abstand zum Ende laut UIScrollView, zuletzt in Ruhe gemessen (SwiftUI-Ränder weichen davon ab: GitHub iOS 26 meldete
     /// 201 pt Rest, während die letzte Nachricht direkt über dem Feld stand)
     private var restUIKitRuhig: CGFloat = 0
+    /// Stelle (contentOffset) in Ruhe: weiter oben im Verlauf fährt genau sie um die Tastaturhöhe mit
+    private var yRuhig: CGFloat?
     /// erste ruhige Messung: Schrumpfen der Fläche gilt erst danach als Tastatur (beim Aufbau des Chats springen die Ränder)
     private var ruhigSeit: Date?
     /// Tastatur zuletzt aufgegangen (Meldung von iOS ODER schrumpfende Fläche – iOS 26 schickte beim zweiten Öffnen kein
@@ -66,7 +68,7 @@ final class TastaturFolger {
         let kleiner = alt.sichtbar - neu.sichtbar
         if abs(kleiner) < 0.5 {
             restRuhig = neu.rest
-            if let f = flaeche { restUIKitRuhig = restUIKit(f); if ruhigSeit == nil { ruhigSeit = Date() } }
+            if let f = flaeche { restUIKitRuhig = restUIKit(f); yRuhig = f.contentOffset.y; if ruhigSeit == nil { ruhigSeit = Date() } }
             festhalten(alt, neu)
             return
         }
@@ -77,8 +79,9 @@ final class TastaturFolger {
             return
         }
         let y = sv.contentOffset.y, ende = NachUntenGleiter.ende(sv)
-        let z = ChatTastaturAnker.ziel(y: y, ende: ende, restVorher: bleibtUnten && offenSeit != nil ? 0 : restUIKitRuhig, zuwachs: kleiner)
-        TastaturProtokoll.neu("g \(Int(alt.sichtbar))→\(Int(neu.sichtbar)) rest \(Int(alt.rest))→\(Int(neu.rest)) y \(Int(y)) ende \(Int(ende)) z \(z.map { String(Int($0)) } ?? "-") uk \(Int(restUIKitRuhig))")
+        let z = ChatTastaturAnker.ziel(y: y, ende: ende, restVorher: bleibtUnten && offenSeit != nil ? 0 : restUIKitRuhig, zuwachs: kleiner,
+                                       yVorher: yRuhig.map { Double($0) })
+        TastaturProtokoll.neu("g \(Int(alt.sichtbar))→\(Int(neu.sichtbar)) rest \(Int(alt.rest))→\(Int(neu.rest)) y \(Int(y)) ende \(Int(ende)) z \(z.map { String(Int($0)) } ?? "-") uk \(Int(restUIKitRuhig)) yr \(yRuhig.map { String(Int($0)) } ?? "-")")
         // Fläche schrumpft um Tastaturhöhe: als Öffnen werten, falls iOS keine Meldung schickt
         if kleiner >= ChatTastaturAnker.tastaturAb, neu.sichtbar > 0, let r = ruhigSeit, Date().timeIntervalSince(r) > 0.8 {
             kommt("g", rest: restUIKitRuhig)

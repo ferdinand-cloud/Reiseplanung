@@ -60,26 +60,26 @@ final class AnkuendigenModell {
         guard FirebaseStart.an, !ich.isEmpty, self.ich != ich else { return }
         stoppen()
         self.ich = ich
-        horcher.append(plaene().addSnapshotListener { [weak self] q, _ in
+        horcher.append(plaene().dauerhaft { [weak self] q, _ in
             MainActor.assumeIsolated {
                 guard let self, let q else { return }
                 self.eigene = q.documents.map { Ankuendigung(id: $0.documentID, felder: JSONWert(beliebig: $0.data()).objekt ?? [:]) }
                 self.abgleichenSpaeter()
             }
         })
-        horcher.append(eingangRef(ich).addSnapshotListener { [weak self] q, _ in
+        horcher.append(eingangRef(ich).dauerhaft { [weak self] q, _ in
             MainActor.assumeIsolated {
                 guard let self, let q else { return }
                 self.eingang = q.documents.map { FremdeAnkuendigung(schluessel: $0.documentID, felder: JSONWert(beliebig: $0.data()).objekt ?? [:]) }
             }
         })
-        horcher.append(tippsRef(ich).addSnapshotListener { [weak self] q, _ in
+        horcher.append(tippsRef(ich).dauerhaft { [weak self] q, _ in
             MainActor.assumeIsolated {
                 guard let self, let q else { return }
                 self.tipps = q.documents.map { Tipp(id: $0.documentID, felder: JSONWert(beliebig: $0.data()).objekt ?? [:]) }
             }
         })
-        horcher.append(fwRef(ich).addSnapshotListener { [weak self] q, _ in
+        horcher.append(fwRef(ich).dauerhaft { [weak self] q, _ in
             MainActor.assumeIsolated {
                 guard let self, let q else { return }
                 self.weitergeleitet = q.documents.map { d in
@@ -89,7 +89,7 @@ final class AnkuendigenModell {
                 }
             }
         })
-        horcher.append(db.collection("users").document(ich).collection("fgroups").addSnapshotListener { [weak self] q, _ in
+        horcher.append(db.collection("users").document(ich).collection("fgroups").dauerhaft { [weak self] q, _ in
             MainActor.assumeIsolated {
                 guard let self, let q else { return }
                 self.gruppen = q.documents.map { d in

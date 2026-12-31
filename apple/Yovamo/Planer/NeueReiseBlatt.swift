@@ -28,6 +28,8 @@ struct NeueReiseBlatt: View {
     @State private var suche = false
     @State private var laeuft = false
     @State private var meldung: String?
+    /// Reise steht schon, eine Einladung nicht: erst die Meldung zeigen, dann schließen (sonst verschwindet sie mit dem Bereich)
+    @State private var angelegt: String?
     /// Mitreisende (Web `d.inv`): Mail + uid der Freunde, eingeladen nach dem Anlegen
     @State private var eingeladen: [Mitreisend] = []
     @State private var freundeWahl = false
@@ -60,7 +62,7 @@ struct NeueReiseBlatt: View {
             nameFokus = name.isEmpty
         }
         .alert(meldung ?? "", isPresented: Binding(get: { meldung != nil }, set: { if !$0 { meldung = nil } })) {
-            Button("OK", role: .cancel) {}
+            Button("OK", role: .cancel) { if let id = angelegt { fertig(id) } }
         }
     }
 
@@ -433,11 +435,12 @@ struct NeueReiseBlatt: View {
                 for m in einladen {
                     do { try await PersonenVerwalten.einladen(reise: id, mail: m, alsBeobachter: false) } catch { offen += 1 }
                 }
-                fertig(id)
                 if offen > 0 {
+                    angelegt = id
                     meldung = offen == 1 ? "Reise angelegt, eine Einladung hat nicht geklappt. Lade unter Mitreisende erneut ein."
                                          : "Reise angelegt, \(offen) Einladungen haben nicht geklappt. Lade unter Mitreisende erneut ein."
                 } else {
+                    fertig(id)
                     schliessen()
                 }
             } catch {

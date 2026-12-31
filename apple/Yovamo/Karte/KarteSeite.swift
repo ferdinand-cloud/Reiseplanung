@@ -207,7 +207,7 @@ struct KarteSeite: View {
                     }
                     .ignoresSafeArea()
                 }
-                .sheet(item: $flugOffen) { f in
+                .sheet(item: $flugOffen, onDismiss: { bereichZurueckHolen() }) { f in
                     FlugKartenBlatt(flug: f, imPlan: modell.reise?.tage.contains { $0.schluessel == f.abTag } == true) {
                         flugOffen = nil
                         welt = false
@@ -216,7 +216,7 @@ struct KarteSeite: View {
                     .presentationDetents([.height(250)])
                     .blattGrund()
                 }
-                .sheet(item: $markiert) { p in
+                .sheet(item: $markiert, onDismiss: { bereichZurueckHolen() }) { p in
                     MarkierterPunktBlatt(punkt: p, modell: modell, tag: tag, nurAnsicht: unterwegs && !beobachter) { f in plusStand = f }
                 }
                 .sheet(isPresented: $ausgabeOffen) {
@@ -329,8 +329,8 @@ struct KarteSeite: View {
                           trefferOeffnen(OrtTreffer(id: "poi|\(la)|\(lo)", name: name, adresse: "", breite: la, laenge: lo, kategorie: kat))
                       },
                       haltestelleGetippt: { haltestelleOeffnen($0) },
-                      leihradGetippt: { leihradStation = LeihradWahl(id: $0) },
-                      bezirkGetippt: { bezirkOffen = LeihradWahl(id: $0) },
+                      leihradGetippt: { id in mitPlatz { leihradStation = LeihradWahl(id: id) } },
+                      bezirkGetippt: { id in mitPlatz { bezirkOffen = LeihradWahl(id: id) } },
                       kameraFertig: {
                           let b = steuerung.breiteMeter
                           // Globus wie Web (Zoom < log2(Höhe·π/512)+0,2 ≈ ganze Erdkugel sichtbar, ~5000 km Breite)
@@ -354,7 +354,7 @@ struct KarteSeite: View {
                               if d != mitteOffline { mitteOffline = d }
                           }
                       },
-                      langGedrueckt: welt || wegpunkte.etappe != nil ? nil : { la, lo in markiert = MarkierterPunkt(breite: la, laenge: lo) },
+                      langGedrueckt: welt || wegpunkte.etappe != nil ? nil : { la, lo in mitPlatz { markiert = MarkierterPunkt(breite: la, laenge: lo) } },
                       kartenTipp: wegpunkte.etappe == nil ? nil : { la, lo in wegpunktSetzen(la, lo) },
                       kannVerschieben: { id in kannZiehen(id) },
                       verschoben: { id, la, lo, p in
@@ -390,25 +390,26 @@ struct KarteSeite: View {
                     if leihradAn && oepnvZeigen && !weltAn { LeihradModell.shared.statusLaden() }
                 }
             }
-            .sheet(item: $bezirkOffen) { w in
+            .sheet(item: $bezirkOffen, onDismiss: { bereichZurueckHolen() }) { w in
                 BezirkBlatt(name: w.id, reise: modell.reise, beobachter: beobachter) { bs in
                     gemerktZeigen = true
                     steuerung.zeigen(bs.flatMap { $0.ringe.flatMap { $0 } }.map { CLLocationCoordinate2D(latitude: $0[1], longitude: $0[0]) })
                     // Web nbshow: Gemerkt-Liste (offen) nach diesem Bezirk gefiltert öffnen, nach dem Schließen des Blatts
                     gemerktBezirk = bs.first?.name
+                    bereichNachOrt = nil
                     Task { try? await Task.sleep(for: .milliseconds(350)); bereich = .gemerkt }
                 }
                 .presentationDetents([.height(220)])
                 .blattGrund()
             }
-            .sheet(item: $sammelListe) { l in
+            .sheet(item: $sammelListe, onDismiss: { bereichZurueckHolen() }) { l in
                 if let r = modell.reise {
                     SammelListeBlatt(reise: r, ids: l.ids) { id in
                         Task { try? await Task.sleep(for: .milliseconds(350)); stoppGetippt(id) }
                     }
                 }
             }
-            .sheet(item: $leihradStation) { w in
+            .sheet(item: $leihradStation, onDismiss: { bereichZurueckHolen() }) { w in
                 LeihradBlatt(id: w.id).presentationDetents([.height(330)]).blattGrund()
             }
             // Ort der Grundkarte oder Suchtreffer: Ortskarte wie Web poiCard
@@ -659,7 +660,7 @@ struct KarteSeite: View {
         if KartenBuendel.hineinzoomen(lagen) {
             steuerung.zeigen(lagen.map { CLLocationCoordinate2D(latitude: $0.breite, longitude: $0.laenge) }, minM: 1.2)
         } else {
-            sammelListe = SammelListe(ids: ids)
+            mitPlatz { sammelListe = SammelListe(ids: ids) }
         }
     }
 
@@ -708,7 +709,7 @@ struct KarteSeite: View {
             // Sammelkreis (Web 15-welt): weißer Kreis, Ring in Akzentfarbe, Anzahl
             return AnyView(Text(teile.count > 1 ? teile[1] : "")
                 .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(Farbe.text)
+                .foregroundStyle(Color(hex: 0x1C1C1E))   // Kreis bleibt auch im Dunkelmodus weiß
                 .frame(width: 34, height: 34)
                 .background(Color.white, in: Circle())
                 .overlay(Circle().stroke(Farbe.akzent, lineWidth: 2.5))
@@ -744,7 +745,7 @@ struct KarteSeite: View {
             // Gemerktes am Weg (Web navNear): kleines Lesezeichen
             return AnyView(Image(systemName: "bookmark.fill")
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(Farbe.aufAkzent)
                 .frame(width: 26, height: 26)
                 .background(Farbe.akzent.opacity(0.85), in: Circle())
                 .overlay(Circle().stroke(.white, lineWidth: 2))
@@ -813,7 +814,7 @@ struct KarteSeite: View {
             }
         case "p":
             let fid = teile.count > 2 ? teile[2] : ""
-            flugOffen = modell.reise?.fluege.first { $0.id == fid }
+            if let f = modell.reise?.fluege.first(where: { $0.id == fid }) { mitPlatz { flugOffen = f } }
         case "v":
             wegpunktGetippt(mk.id)
         case "h":
@@ -844,7 +845,7 @@ struct KarteSeite: View {
                 if weltAn { steuerung.fliegen(zu: CLLocationCoordinate2D(latitude: g.breite, longitude: g.laenge), meter: 20_000) }
                 else {
                     let auch = (l.extra[Self.freundKennung(g)] ?? []).map { p in let n = ProfilLader.shared.name(p.uid); return n.isEmpty ? p.name : n }
-                    FreundeStandort.shared.offen = FreundeStandort.Offen(hier: g.mitglieder.map(\.uid), auch: auch)
+                    mitPlatz { FreundeStandort.shared.offen = FreundeStandort.Offen(hier: g.mitglieder.map(\.uid), auch: auch) }
                 }
             }
         default: break
@@ -872,11 +873,24 @@ struct KarteSeite: View {
     /// Menü ging nicht auf – zwei Blätter an derselben Ansicht gehen nicht). Bereich fährt weg, beim Schließen kommt er zurück.
     fileprivate func blattOeffnen(_ b: KartenBlatt) { mitPlatz { blatt = b } }
 
-    /// Offener Kartenbereich fährt zuerst weg (zwei Blätter gleichzeitig gehen nicht), danach öffnet das neue Blatt
+    /// Blätter, bei denen die Karte dahinter bedienbar bleibt (Ortskarte, Treffer, Haltestelle, markierter Punkt …)
+    private var kleinesBlattOffen: Bool {
+        ortBlatt != nil || suchZiel != nil || haltestelle != nil || markiert != nil || leihradStation != nil || bezirkOffen != nil
+            || sammelListe != nil || flugOffen != nil || etappe != nil || FreundeStandort.shared.offen != nil
+    }
+    private func kleineBlaetterZu() {
+        ortBlatt = nil; suchZiel = nil; haltestelle = nil; markiert = nil; leihradStation = nil; bezirkOffen = nil
+        sammelListe = nil; flugOffen = nil; etappe = nil
+        if FreundeStandort.shared.offen != nil { FreundeStandort.shared.offen = nil }
+    }
+
+    /// Offener Kartenbereich fährt zuerst weg (zwei Blätter gleichzeitig gehen nicht), danach öffnet das neue Blatt.
+    /// Gilt für jeden Tipp auf die Karte: SwiftUI hebt ein zweites Blatt sonst auf und zeigt es erst, wenn das erste geschlossen wird
     private func mitPlatz(_ oeffnen: @escaping () -> Void) {
-        guard let b = bereich else { oeffnen(); return }
-        bereichNachOrt = b
+        guard bereich != nil || kleinesBlattOffen else { oeffnen(); return }
+        if let b = bereich { bereichNachOrt = b }
         bereich = nil
+        kleineBlaetterZu()
         Task {
             try? await Task.sleep(for: .milliseconds(350))
             oeffnen()
@@ -889,11 +903,8 @@ struct KarteSeite: View {
         bereichNachOrt = nil
         blatt = nil
         bereich = nil
-        ortBlatt = nil
-        etappe = nil
+        kleineBlaetterZu()
         auswahl = nil
-        markiert = nil
-        suchZiel = nil
         withAnimation(Bewegung.bereich) {
             planOffen = false
         }
@@ -1380,7 +1391,9 @@ extension KarteSeite {
         bereichNachOrt = nil
         Task {
             try? await Task.sleep(for: .milliseconds(300))
-            guard ortBlatt == nil, bereich == nil, blatt == nil, suchZiel == nil, haltestelle == nil, pfad.isEmpty else { return }
+            // schon das nächste Blatt offen: der Bereich kommt nach diesem zurück
+            if kleinesBlattOffen { if bereichNachOrt == nil { bereichNachOrt = b }; return }
+            guard bereich == nil, blatt == nil, pfad.isEmpty else { return }
             bereichZurueck = true
             bereich = b
         }
@@ -1572,7 +1585,7 @@ extension KarteSeite {
             for g in z.roh["orte"]?.liste ?? [] {
                 if let bb = g["bb"]?.liste?.compactMap(\.zahl), bb.count == 4 {
                     p += [CLLocationCoordinate2D(latitude: bb[1], longitude: bb[0]), CLLocationCoordinate2D(latitude: bb[3], longitude: bb[2])]
-                } else if let la = g["la"]?.zahl, let lo = g["lo"]?.zahl {
+                } else if let la = g["la"]?.alsBreite, let lo = g["lo"]?.alsLaenge {
                     let d = (g["r"]?.zahl ?? 30_000) / 111_000
                     p += [CLLocationCoordinate2D(latitude: la - d, longitude: lo - d), CLLocationCoordinate2D(latitude: la + d, longitude: lo + d)]
                 }
@@ -1691,9 +1704,10 @@ extension KarteSeite {
     fileprivate func navAngefordert(_ z: NavigationModell.Ziel?) {
         guard let z else { navZiel = nil; return }
         let offen = blatt != nil || bereich != nil || ortBlatt != nil || etappe != nil || suchZiel != nil || haltestelle != nil
-            || leihradStation != nil || bezirkOffen != nil || markiert != nil
+            || leihradStation != nil || bezirkOffen != nil || markiert != nil || sammelListe != nil || flugOffen != nil
+        bereichNachOrt = nil
         blatt = nil; bereich = nil; ortBlatt = nil; etappe = nil; suchZiel = nil; haltestelle = nil
-        leihradStation = nil; bezirkOffen = nil; markiert = nil
+        leihradStation = nil; bezirkOffen = nil; markiert = nil; sammelListe = nil; flugOffen = nil
         menueZurueck = false
         if !pfad.isEmpty { pfad = NavigationPath() }
         Task {
@@ -1873,6 +1887,12 @@ extension KarteSeite {
             .onChange(of: weg?.id) { if let w = weg { steuerung.zeigen(w.abschnitte.flatMap(\.verlauf).map { CLLocationCoordinate2D(latitude: $0.breite, longitude: $0.laenge) }) } }
     }
 
+    /// Neu laden, wenn sich die Etappen ändern oder das Netz wiederkommt (eigene Funktion: der Ausdruck war dem Übersetzer zu groß)
+    private func wegeKennung<E: Identifiable>(_ l: [E]) -> String where E.ID == String {
+        let ids: String = l.map(\.id).joined(separator: ",")
+        return Netz.shared.online ? ids : ids + "|ohne Netz"
+    }
+
     fileprivate func beobachterB<V: View>(_ v: V) -> some View {
         v
             .onChange(of: modell.reise?.id) { allesZeigen() }
@@ -1897,8 +1917,8 @@ extension KarteSeite {
                 ortBlattOeffnen(OrtAuswahl(ort: o, tag: tag ?? r.tag(von: id) ?? ""))
             }
             .onChange(of: bereich) { _, neu in bereichGeaendert(neu) }
-            .task(id: tagesWege.map(\.id).joined(separator: ",")) { wegeModell.laden(tagesWege) }
-            .task(id: beobachterEtappen.map(\.id).joined(separator: ",")) { wegeModell.beobachterLaden(beobachterEtappen) }
+            .task(id: wegeKennung(tagesWege)) { wegeModell.laden(tagesWege) }
+            .task(id: wegeKennung(beobachterEtappen)) { wegeModell.beobachterLaden(beobachterEtappen) }
             // Zurück aus einer Seite des Reise-Menüs: Menü wieder öffnen, nachdem die Seite ausgefahren ist
             .onChange(of: pfad.isEmpty) { _, leer in
                 guard leer, menueZurueck else { return }

@@ -68,6 +68,13 @@ final class MitverfolgenAnfragen {
         }
     }
 
+    func stoppen() {
+        horcher?.remove()
+        horcher = nil
+        uid = ""
+        liste = []
+    }
+
     func fuer(_ reise: String) -> [MitverfolgenAnfrage] { liste.filter { $0.reise == reise } }
 
     /// sofort aus der Liste nehmen (der Horcher bestätigt es danach)

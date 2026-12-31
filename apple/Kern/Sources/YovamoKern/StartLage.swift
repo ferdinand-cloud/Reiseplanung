@@ -199,7 +199,7 @@ public enum Beobachten {
 
     /// „gerade aktiv“, „vor 5 Min. aktiv“, „vor 3 Std. aktiv“, „vor 2 Tagen aktiv“
     public static func aktivText(_ at: Double, jetzt: Double) -> String {
-        let m = Int(((jetzt - at) / 60_000).rounded())
+        let m = Int(sicher: ((jetzt - at) / 60_000).rounded())
         if m < 2 { return "gerade aktiv" }
         if m < 60 { return "vor \(m) Min. aktiv" }
         if m < 48 * 60 { return "vor \(Int((Double(m) / 60).rounded())) Std. aktiv" }
@@ -244,7 +244,7 @@ public enum MetWetter {
         let t = ((d["instant"] as? [String: Any])?["details"] as? [String: Any])?["air_temperature"] as? NSNumber
         let n = (d["next_1_hours"] ?? d["next_6_hours"]) as? [String: Any]
         let s = (n?["summary"] as? [String: Any])?["symbol_code"] as? String ?? ""
-        return Jetzt(temperatur: t.map { Int($0.doubleValue.rounded()) }, symbol: s)
+        return Jetzt(temperatur: t.map { Int(sicher: $0.doubleValue.rounded()) }, symbol: s)
     }
 
     /// Symbolcode → deutscher Text (`obsWxTxt`)

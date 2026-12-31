@@ -25,7 +25,7 @@ final class ChatPersonen {
 
     func beobachten(_ uids: some Sequence<String>) {
         guard FirebaseStart.an else { return }
-        for u in uids where !u.isEmpty && horcher[u] == nil {
+        for u in uids where Kennung.gueltig(u) && horcher[u] == nil {
             horcher[u] = Firestore.firestore().collection("profiles").document(u).addSnapshotListener { [weak self] d, f in
                 MainActor.assumeIsolated {
                     // Fehler: Name und Bild behalten (vorher wurden sie gelöscht, die Person hieß „Freund“), Horcher freigeben

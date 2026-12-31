@@ -82,4 +82,42 @@ struct AbrechnungTests {
         #expect(Abrechnung.reisetag(d, start: "2026-12-14", ende: "2026-12-16", kalender: cal) == 0)
         #expect(Abrechnung.paypalLink(name: "anna", cent: 2760, waehrung: "EUR")?.absoluteString == "https://www.paypal.me/anna/27.60EUR")
     }
+
+    /// Neue Einträge anderer verschieben die Liste: Die gewählte Zahlung bleibt über ihre Kennung dieselbe, oder sie ist weg.
+    @Test func auswahlTrifftDieselbeZahlung() {
+        let a = Abrechnung.Ueberweisung(von: "x", an: "y", cent: 500), b = Abrechnung.Ueberweisung(von: "z", an: "y", cent: 900)
+        let gewaehlt: Set<String> = [a.kennung]
+        #expect([b, a].filter { gewaehlt.contains($0.kennung) } == [a])
+        #expect([b, .init(von: "x", an: "y", cent: 700)].filter { gewaehlt.contains($0.kennung) }.isEmpty)
+    }
+
+    /// Zwei Personen ändern gleichzeitig Einstellungen: geschrieben wird nur das eigene Geänderte
+    @Test func einstellungenNurGeaendertes() {
+        var alt = Abrechnung.Konfig()
+        alt.kurse = ["USD": 0.9, "GBP": 1.1]; alt.gaeste = ["g_1": "Tom"]; alt.paypal = ["a": "anna"]
+        var neu = alt
+        neu.kurse["USD"] = 0.95; neu.kurse["GBP"] = nil; neu.gaeste["g_2"] = "Eva"
+        let d = neu.aenderungen(gegen: alt, weg: "WEG")
+        #expect(Set(d.keys) == ["ku", "g"])
+        let ku = d["ku"] as? [String: Any] ?? [:]
+        #expect(ku["USD"] as? Double == 0.95 && ku["GBP"] as? String == "WEG")
+        #expect((d["g"] as? [String: Any])?.keys.sorted() == ["g_2"])
+        #expect(alt.aenderungen(gegen: alt, weg: "WEG").isEmpty)
+    }
+
+    /// Kurse gelten je Reisewährung
+    @Test func waehrungWechselRechnetUm() {
+        var k = Abrechnung.Konfig()
+        k.kurse = ["USD": 0.8, "GBP": 1.2]
+        k.waehrungWechseln(auf: "USD")
+        #expect(k.waehrung == "USD" && k.kurse == ["EUR": 1.25, "GBP": 1.5])
+        k.waehrungWechseln(auf: "JPY")
+        #expect(k.waehrung == "JPY" && k.kurse.isEmpty)
+    }
+
+    @Test func paypalNameAusAdresse() {
+        #expect(Abrechnung.paypalName("https://www.paypal.me/Anna.M/25") == "Anna.M")
+        #expect(Abrechnung.paypalName(" anna ") == "anna")
+        #expect(Abrechnung.paypalName("paypal.me/") == "")
+    }
 }

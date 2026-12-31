@@ -14,10 +14,10 @@ enum ChatFeld {
         if let s = v as? String, let d = Double(s) { return d }
         return nil
     }
-    static func ms(_ v: Any?) -> Int64 { zahl(v).map { Int64($0) } ?? 0 }
+    static func ms(_ v: Any?) -> Int64 { zahl(v).map { Int64(sicher: $0) } ?? 0 }
     static func text(_ v: Any?) -> String {
         if let s = v as? String { return s }
-        if let d = zahl(v) { return d == d.rounded() ? String(Int64(d)) : String(d) }
+        if let d = zahl(v) { return d == d.rounded() ? String(Int64(sicher: d)) : String(d) }
         return ""
     }
     static func wahr(_ v: Any?) -> Bool {
@@ -110,7 +110,7 @@ public struct Chat: Identifiable, Sendable, Hashable {
 
     public init(id: String, felder d: [String: Any], ich: String) {
         self.id = id
-        mitglieder = ChatFeld.texte(d["members"])
+        mitglieder = ChatFeld.texte(d["members"]).filter(Kennung.gueltig)
         var n: [String: String] = [:]
         for (k, v) in ChatFeld.karte(d["names"]) { if let s = v as? String, !s.isEmpty { n[k] = s } }
         namen = n
@@ -127,7 +127,7 @@ public struct Chat: Identifiable, Sendable, Hashable {
         // eigener Eintrag weg: das eigene „schreibt …“ (alle 4 s beim Tippen) ändert so den Chat nicht und
         // zeichnet Übersicht und Verlauf nicht neu (Fehlerprotokoll 16.12.2026 „Emojis kommen verzögert an“)
         tippt = ChatFeld.zeiten(d["typ"]).filter { $0.key != ich }
-        if let p = d["pin"] as? [String: Any], let pid = p["id"] as? String, !pid.isEmpty {
+        if let p = d["pin"] as? [String: Any], let pid = Kennung.aus(p["id"]) {
             fixiert = FixierteNachricht(id: pid, text: ChatFeld.text(p["t"]), von: ChatFeld.text(p["from"]), at: ChatFeld.ms(p["at"]))
         } else {
             fixiert = nil
@@ -377,7 +377,7 @@ public struct AlbumBild: Sendable, Hashable, Identifiable {
     }
 
     init?(_ v: Any) {
-        guard let d = v as? [String: Any], let id = d["id"] as? String, !id.isEmpty else { return nil }
+        guard let d = v as? [String: Any], let id = Kennung.aus(d["id"]) else { return nil }
         self.id = id
         vorschau = ChatFeld.text(d["th"])
         breite = ChatFeld.zahl(d["w"]) ?? 0
@@ -441,8 +441,8 @@ public struct GeteilterOrt: Sendable, Hashable, Identifiable {
         name = ChatFeld.text(d["n"])
         kategorie = ChatFeld.text(d["c"])
         adresse = ChatFeld.text(d["addr"])
-        breite = ChatFeld.zahl(d["la"])
-        laenge = ChatFeld.zahl(d["lo"])
+        breite = Lage.gueltig(ChatFeld.zahl(d["la"]), bis: 90)
+        laenge = Lage.gueltig(ChatFeld.zahl(d["lo"]), bis: 180)
         let ph = ChatFeld.text(d["ph"])
         vorschau = ph.hasPrefix("data:") ? ph : ""
         bewertung = ChatFeld.text(d["rating"])
@@ -472,7 +472,7 @@ public struct GeteilterTag: Sendable, Hashable {
 
     init?(_ v: Any?) {
         guard let d = v as? [String: Any], !d.isEmpty else { return nil }
-        nummer = Int(ChatFeld.zahl(d["dn"]) ?? 1)
+        nummer = Int(sicher: ChatFeld.zahl(d["dn"]) ?? 1)
         titel = ChatFeld.text(d["dt"])
         reiseName = ChatFeld.text(d["trip"])
         km = ChatFeld.zahl(d["km"]) ?? 0
@@ -561,10 +561,10 @@ public struct Sprachnachricht: Sendable, Hashable {
     public let imSpeicher: Bool
 
     init?(_ v: Any?) {
-        guard let d = v as? [String: Any], let id = d["id"] as? String, !id.isEmpty else { return nil }
+        guard let d = v as? [String: Any], let id = Kennung.aus(d["id"]) else { return nil }
         self.id = id
         imSpeicher = ChatFeld.wahr(d["st"])
-        teile = max(1, Int(ChatFeld.zahl(d["n"]) ?? 1))
+        teile = min(200, max(1, Int(sicher: ChatFeld.zahl(d["n"]) ?? 1)))
         dauer = ChatFeld.zahl(d["d"]) ?? 0
         mime = ChatFeld.text(d["mt"])
         let w = ChatFeld.text(d["wv"]).compactMap { $0.wholeNumberValue }
@@ -622,9 +622,9 @@ public struct GeteilteReise: Sendable, Hashable {
 
     init?(_ v: Any?) {
         guard let d = v as? [String: Any], !d.isEmpty else { return nil }
-        id = ChatFeld.text(d["id"]); name = ChatFeld.text(d["n"]); rolle = ChatFeld.text(d["role"]); zeitraum = ChatFeld.text(d["rg"])
-        tage = Int(ChatFeld.zahl(d["nd"]) ?? 0); ziele = ChatFeld.texte(d["ot"]); vorschau = ChatFeld.text(d["th"])
-        orteAnzahl = Int(ChatFeld.zahl(d["np"]) ?? 0)
+        id = Kennung.aus(d["id"]) ?? ""; name = ChatFeld.text(d["n"]); rolle = ChatFeld.text(d["role"]); zeitraum = ChatFeld.text(d["rg"])
+        tage = Int(sicher: ChatFeld.zahl(d["nd"]) ?? 0); ziele = ChatFeld.texte(d["ot"]); vorschau = ChatFeld.text(d["th"])
+        orteAnzahl = Int(sicher: ChatFeld.zahl(d["np"]) ?? 0)
         momentTage = ((d["dy"] as? [Any]) ?? []).compactMap { x in
             guard let t = x as? [String: Any] else { return nil }
             let orte = ((t["p"] as? [Any]) ?? []).compactMap { p -> MomentOrt? in
@@ -651,8 +651,8 @@ public struct ChatDokument: Sendable, Hashable, Identifiable {
     public let name: String
     public let groesse: Int
     init?(_ v: Any?) {
-        guard let d = v as? [String: Any], let id = d["id"] as? String, !id.isEmpty else { return nil }
-        self.id = id; name = ChatFeld.text(d["n"]); groesse = Int(ChatFeld.zahl(d["sz"]) ?? 0)
+        guard let d = v as? [String: Any], let id = Kennung.aus(d["id"]) else { return nil }
+        self.id = id; name = ChatFeld.text(d["n"]); groesse = Int(sicher: ChatFeld.zahl(d["sz"]) ?? 0)
     }
 }
 
@@ -673,7 +673,7 @@ public struct Zitat: Sendable, Hashable {
     public let von: String
     public let text: String
     init?(_ v: Any?) {
-        guard let d = v as? [String: Any], let id = d["id"] as? String, !id.isEmpty else { return nil }
+        guard let d = v as? [String: Any], let id = Kennung.aus(d["id"]) else { return nil }
         self.id = id; von = ChatFeld.text(d["from"]); text = ChatFeld.text(d["t"])
     }
 }

@@ -142,7 +142,7 @@ struct OrtTrefferBlatt: View {
 
     /// Web fmtDist: unter 1 km in 10-m-Schritten, sonst km mit einer Stelle
     static func entfernung(_ m: Double) -> String {
-        m < 1000 ? "\(Int((m / 10).rounded()) * 10) m" : String(format: "%.1f km", m / 1000).replacingOccurrences(of: ".", with: ",")
+        Einheiten.meilen ? Einheiten.meilenText(m) : m < 1000 ? "\(Int((m / 10).rounded()) * 10) m" : String(format: "%.1f km", m / 1000).replacingOccurrences(of: ".", with: ",")
     }
 
     /// Link „In Google Maps öffnen“ (Entscheidung E5: nur Link, keine Google-Inhalte)
@@ -161,7 +161,7 @@ struct OrtTrefferBlatt: View {
     private func inhalt(_ s: String, _ t: String, haupt: Bool) -> some View {
         VStack(spacing: 6) {
             Image(systemName: s).fein(19)
-                .foregroundStyle(haupt ? .white : Farbe.text)
+                .foregroundStyle(haupt ? Farbe.aufAkzent : Farbe.text)
                 .frame(width: 50, height: 50)
                 .background(haupt ? AnyShapeStyle(Farbe.akzent) : AnyShapeStyle(Color(uiColor: .secondarySystemGroupedBackground)), in: Circle())
             Text(t).font(.footnote).foregroundStyle(Farbe.text).lineLimit(1)

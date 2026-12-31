@@ -31,7 +31,7 @@ final class AboModell {
         guard ich != uid, FirebaseStart.an else { return }
         stoppen()
         ich = uid
-        horcher = Firestore.firestore().collection("abos").document(uid).addSnapshotListener { [weak self] d, f in
+        horcher = Firestore.firestore().collection("abos").document(uid).dauerhaft { [weak self] d, f in
             let felder = d?.data()
             let ok = f == nil
             MainActor.assumeIsolated {

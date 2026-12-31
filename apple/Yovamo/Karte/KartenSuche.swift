@@ -361,6 +361,6 @@ struct KartenSuche: View {
     private func abstand(_ t: OrtTreffer) -> String? {
         guard let m = mitte else { return nil }
         let d = CLLocation(latitude: m.latitude, longitude: m.longitude).distance(from: CLLocation(latitude: t.breite, longitude: t.laenge))
-        return d < 1000 ? "\(Int((d / 10).rounded()) * 10) m" : String(format: "%.1f km", d / 1000).replacingOccurrences(of: ".", with: ",")
+        return Einheiten.meilen ? Einheiten.meilenText(d) : d < 1000 ? "\(Int((d / 10).rounded()) * 10) m" : String(format: "%.1f km", d / 1000).replacingOccurrences(of: ".", with: ",")
     }
 }

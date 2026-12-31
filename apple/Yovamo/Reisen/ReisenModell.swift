@@ -24,7 +24,7 @@ final class ReisenModell {
         laedt = true
         horcher = Firestore.firestore().collection("trips")
             .whereField("members", arrayContains: uid)
-            .addSnapshotListener { [weak self] schnappschuss, fehler in
+            .dauerhaft { [weak self] schnappschuss, fehler in
                 MainActor.assumeIsolated {
                     guard let self else { return }
                     self.laedt = false

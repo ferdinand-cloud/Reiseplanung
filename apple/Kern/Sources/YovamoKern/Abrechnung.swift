@@ -55,7 +55,7 @@ public enum Abrechnung {
     public static func eingabeText(_ art: Art, _ v: Double) -> String {
         switch art {
         case .betraege, .gleich:
-            return zahl(Int(v.rounded()), "EUR").replacingOccurrences(of: ".", with: "")
+            return zahl(Int(sicher: v.rounded()), "EUR").replacingOccurrences(of: ".", with: "")
         case .prozent:
             return kurz(v / 100)
         case .anteile:
@@ -98,10 +98,18 @@ public enum Abrechnung {
             else { return nil }
             summe += vz * x
         }
-        return Int((summe * 100).rounded(.toNearestOrAwayFromZero))
+        return Int(sicher: (summe * 100).rounded(.toNearestOrAwayFromZero))
     }
 
     /// Zahl mit Komma oder Punkt („0,92“) – wie `kstNum`
+    /// PayPal.me-Name aus dem Feld, auch wenn die ganze Adresse eingefügt wurde (wie Web `kstPP`)
+    public static func paypalName(_ text: String) -> String {
+        var t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let r = t.range(of: "paypal.me/", options: [.caseInsensitive, .backwards]) { t = String(t[r.upperBound...]) }
+        t = String(t.prefix { $0 != "/" && $0 != "?" })
+        return String(t.filter { $0.isASCII && ($0.isLetter || $0.isNumber || "._-".contains($0)) }.prefix(60))
+    }
+
     public static func zahlLesen(_ text: String) -> Double? {
         let s = text.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")
         guard !s.isEmpty, let x = Double(s), x.isFinite else { return nil }
@@ -138,7 +146,7 @@ public enum Abrechnung {
     private static func gleichVerteilen(_ rest: Int, _ ps: [String], _ s: inout [String: Int]) {
         guard !ps.isEmpty else { return }
         let n = ps.count
-        let basis = Int((Double(rest) / Double(n)).rounded(.down))
+        let basis = Int(sicher: (Double(rest) / Double(n)).rounded(.down))
         let r = rest - basis * n
         for (i, p) in ps.enumerated() { s[p, default: 0] += basis + (i < r ? 1 : 0) }
     }
@@ -159,7 +167,7 @@ public enum Abrechnung {
             for p in ps { let x = v[p].flatMap { $0 >= 0 ? $0 : nil } ?? 1; w[p] = x; tot += x }
             guard tot > 0 else { return Ergebnis(anteile: s, offen: b) }
             var used = 0
-            for p in ps { let c = Int((Double(b) * w[p]! / tot).rounded(.down)); s[p] = c; used += c }
+            for p in ps { let c = Int(sicher: (Double(b) * w[p]! / tot).rounded(.down)); s[p] = c; used += c }
             var r = b - used
             let wp = ps.filter { w[$0]! > 0 }
             var i = 0
@@ -171,8 +179,8 @@ public enum Abrechnung {
             for p in ps { if let x = v[p], x.isFinite { fx.append(p) } else { fr.append(p) } }
             var summe = 0
             for p in fx {
-                let c = art == .prozent ? Int((Double(b) * v[p]! / 10000).rounded(.toNearestOrAwayFromZero))
-                                        : Int(v[p]!.rounded(.toNearestOrAwayFromZero))
+                let c = art == .prozent ? Int(sicher: (Double(b) * v[p]! / 10000).rounded(.toNearestOrAwayFromZero))
+                                        : Int(sicher: v[p]!.rounded(.toNearestOrAwayFromZero))
                 s[p] = c; summe += c
             }
             var rest = b - summe
@@ -293,6 +301,49 @@ public enum Abrechnung {
             zuAm = (d["zuAt"] as? NSNumber)?.intValue ?? 0
         }
 
+        /// Nur das Geänderte gegenüber `alt`, für `setData(merge: true)` (Web `kstCfgPatch`, 31.12.2026): Kurs, Gast und PayPal-Name,
+        /// die zwei Personen gleichzeitig eintragen, bleiben so beide. `weg` = Löschmarke von Firestore.
+        public func aenderungen(gegen alt: Konfig, weg: Any) -> [String: Any] {
+            var d: [String: Any] = [:]
+            if waehrung != alt.waehrung { d["kw"] = waehrung }
+            func teil<W: Equatable>(_ feld: String, _ neu: [String: W], _ vorher: [String: W], _ wert: (W) -> Any) {
+                var m: [String: Any] = [:]
+                for (k, v) in neu where vorher[k] != v { m[k] = wert(v) }
+                for k in vorher.keys where neu[k] == nil { m[k] = weg }
+                if !m.isEmpty { d[feld] = m }
+            }
+            teil("ku", kurse, alt.kurse) { $0 }
+            teil("pp", paypal, alt.paypal) { $0 }
+            func mitKonto(_ k: Konfig) -> [String: [String]] {
+                Dictionary(uniqueKeysWithValues: k.gaeste.map { ($0.key, [$0.value, k.gaesteKonto[$0.key] ?? ""]) })
+            }
+            teil("g", mitKonto(self), mitKonto(alt)) { x in x[1].isEmpty ? ["n": x[0]] : ["n": x[0], "u": x[1]] }
+            if zu != alt.zu { d["zu"] = zu ? true : weg }
+            if zuVon != alt.zuVon { d["zuBy"] = zuVon.isEmpty ? weg : zuVon }
+            if zuAm != alt.zuAm { d["zuAt"] = zuAm > 0 ? zuAm : weg }
+            return d
+        }
+
+        /// sechs gültige Stellen (Web `toPrecision(6)`)
+        private func sechsStellen(_ x: Double) -> Double {
+            guard x > 0, x.isFinite else { return x }
+            let f = pow(10, 5 - floor(log10(x)))
+            return (x * f).rounded() / f
+        }
+
+        /// Reisewährung wechseln: Kurse gelten je Reisewährung. Bekannter Kurs → umrechnen, sonst neu erfragen (leer)
+        public mutating func waehrungWechseln(auf neu: String) {
+            guard neu != waehrung else { return }
+            let alt = waehrung, um = kurse[neu] ?? 0
+            var k: [String: Double] = [:]
+            if um > 0 {
+                for (w, r) in kurse where w != neu { k[w] = sechsStellen(r / um) }
+                k[alt] = sechsStellen(1 / um)
+            }
+            kurse = k
+            waehrung = neu
+        }
+
         /// Firestore-Felder (nur erlaubte Schlüssel kw, ku, g, pp, zu, zuBy, zuAt)
         public var felder: [String: Any] {
             var d: [String: Any] = ["kw": waehrung]
@@ -347,13 +398,13 @@ public enum Abrechnung {
             let r = konfig.kurs(e.waehrung)
             guard r > 0 else { continue }
             if e.zahlung {
-                let c = Int((Double(e.betrag) * r).rounded(.toNearestOrAwayFromZero))
+                let c = Int(sicher: (Double(e.betrag) * r).rounded(.toNearestOrAwayFromZero))
                 add(e.zahler, c); add(e.an, -c)
                 continue
             }
             var summe = 0
             for p in e.anteile.keys.sorted() {
-                let c = Int((Double(e.anteile[p]!) * r).rounded(.toNearestOrAwayFromZero))
+                let c = Int(sicher: (Double(e.anteile[p]!) * r).rounded(.toNearestOrAwayFromZero))
                 add(p, -c); summe += c
                 if p == ich { meins += c }
             }
@@ -368,6 +419,8 @@ public enum Abrechnung {
         public var an: String
         public var cent: Int
         public init(von: String, an: String, cent: Int) { self.von = von; self.an = an; self.cent = cent }
+        /// Wer wem wie viel – bleibt gleich, wenn sich nur die Reihenfolge der Liste ändert
+        public var kennung: String { "\(von)>\(an)>\(cent)" }
     }
 
     /// Wer zahlt wem: größter Schuldner an größten Gläubiger (wie `kstSettle`, stabile Reihenfolge bei Gleichstand)
@@ -418,7 +471,7 @@ public enum Abrechnung {
             return utc.date(from: DateComponents(year: p[0], month: p[1], day: p[2]))
         }
         guard let a = f(start), let b = f(key) else { return 0 }
-        return Int((b.timeIntervalSince(a) / 86400).rounded()) + 1
+        return Int(sicher: (b.timeIntervalSince(a) / 86400).rounded()) + 1
     }
 
     /// jetzt in ms als Ganzzahl (Firestore-Regeln: `d`/`at` sind int)

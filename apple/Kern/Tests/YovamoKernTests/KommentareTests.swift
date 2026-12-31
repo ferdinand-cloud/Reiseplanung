@@ -48,6 +48,9 @@ import Testing
     @Test func zeitraum() {
         #expect(ChatTeilen.zeitraum("2026-12-03", "2026-12-07") == "3.–7. Dez.")
         #expect(ChatTeilen.zeitraum("2026-11-28", "2026-12-02") == "28.11.–2.12.")
+        #expect(ChatTeilen.zeitraum("2026-12-31", "2026-12-31") == "31. Dez.")
+        #expect(ChatTeilen.zeitraum("2026-12-30", "2027-12-02") == "30.12.–2.12.")
+        #expect(ChatTeilen.zeitraum("2026-05-03", "2026-05-07") == "3.–7. Mai")
     }
     @Test func ansehen() throws {
         let r = try Reise(id: "t", jsonText: #"{"name":"Rom","start":"2026-12-03","end":"2026-12-04","orte":[{"n":"Rom"}],"places":{"a":{"n":"Pantheon","c":"sight"},"h":{"n":"Hotel","k":"hotel"}},"order":{"2026-12-03":["a"]}}"#)

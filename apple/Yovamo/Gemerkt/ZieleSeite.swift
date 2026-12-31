@@ -620,7 +620,7 @@ private struct ZielRundKnopfInhalt: View {
     var body: some View {
         VStack(spacing: 6) {
             Image(systemName: symbol).fein(20)
-                .foregroundStyle(haupt ? .white : Farbe.text)
+                .foregroundStyle(haupt ? Farbe.aufAkzent : Farbe.text)
                 .frame(width: 52, height: 52)
                 .background(haupt ? AnyShapeStyle(Farbe.akzent) : AnyShapeStyle(Color.clear), in: Circle())
                 .glassEffect(haupt ? .identity : .regular.interactive(), in: Circle())

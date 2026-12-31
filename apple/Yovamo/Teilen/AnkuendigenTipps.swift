@@ -484,7 +484,7 @@ struct TippSchicken: View {
             return MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: (bb[1] + bb[3]) / 2, longitude: (bb[0] + bb[2]) / 2),
                                       span: MKCoordinateSpan(latitudeDelta: max(0.05, bb[3] - bb[1]), longitudeDelta: max(0.05, bb[2] - bb[0])))
         }
-        guard let la = o["la"]?.zahl, let lo = o["lo"]?.zahl else { return nil }
+        guard let la = o["la"]?.alsBreite, let lo = o["lo"]?.alsLaenge else { return nil }
         let r = (o["r"]?.zahl ?? Ankuendigen.umkreis) / 111_000 * 2
         return MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: la, longitude: lo), span: MKCoordinateSpan(latitudeDelta: r, longitudeDelta: r))
     }

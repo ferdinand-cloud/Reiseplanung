@@ -63,7 +63,7 @@ struct PlatzhalterBlatt: View {
     private var alternativenListe: [Ort] {
         let alt = reise.alternativen(platzhalter.id)
         guard let a = abstimmung, a.laeuft else { return alt }
-        let nachId = Dictionary(uniqueKeysWithValues: alt.map { ($0.id, $0) })
+        let nachId = Dictionary(alt.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         return a.sortiert(alt.map(\.id)).compactMap { nachId[$0] }
     }
 
@@ -206,7 +206,7 @@ struct PlatzhalterBlatt: View {
                 HStack(spacing: 12) {
                     Text("\(nummer)")
                         .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(vorne ? .white : Farbe.leise)
+                        .foregroundStyle(vorne ? Farbe.aufAkzent : Farbe.leise)
                         .frame(width: 30, height: 30)
                         .background(vorne ? AnyShapeStyle(Farbe.akzent) : AnyShapeStyle(Farbe.feld), in: Circle())
                     VStack(alignment: .leading, spacing: 2) {

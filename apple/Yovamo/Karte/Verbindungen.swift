@@ -19,6 +19,8 @@ final class VerbindungenModell {
     enum Zustand: Equatable { case laedt, fertig([OEPNV.Verbindung]), fehler(String) }
     private(set) var zustand: Zustand = .laedt
     @ObservationIgnored private var speicher: [String: [OEPNV.Verbindung]] = [:]
+    /// Zeitzone je Gradfeld aus früheren Antworten
+    @ObservationIgnored private static var zonen: [String: TimeZone] = [:]
 
     func laden(_ e: Etappe) async {
         let schluessel = "\(e.id)|\(e.optionen.zeit.rawValue)\(e.optionen.uhr)|\(e.optionen.bevorzugt.joined(separator: ","))"
@@ -29,17 +31,33 @@ final class VerbindungenModell {
         zustand = .laedt
         // Feste Abfahrt/Ankunft aus den Routenoptionen (`legXq`), sonst wie geplant bzw. jetzt
         let fest = e.optionen.festeZeit
-        let zeit = OEPNV.zeitpunkt(tag: e.tag, uhr: fest?.uhr ?? e.uhr, laenge: ao, heute: heuteSchluessel())
-        let url = OEPNV.anfrage(von: .init(breite: a, laenge: ao), nach: .init(breite: b, laenge: bo), zeit: zeit, ankunft: fest?.ankunft ?? false)
-        do {
+        let ort = "\(Int(a.rounded(.down))),\(Int(ao.rounded(.down)))"
+        func zeitpunkt(_ zone: TimeZone?) -> Date {
+            OEPNV.zeitpunkt(tag: e.tag, uhr: fest?.uhr ?? e.uhr, laenge: ao, zone: zone, heute: heuteSchluessel())
+        }
+        func holen(_ zeit: Date) async throws -> [OEPNV.Verbindung]? {
+            let url = OEPNV.anfrage(von: .init(breite: a, laenge: ao), nach: .init(breite: b, laenge: bo), zeit: zeit, ankunft: fest?.ankunft ?? false)
             let (daten, antwort) = try await URLSession.shared.data(from: url)
-            guard (antwort as? HTTPURLResponse)?.statusCode == 200 else {
+            guard (antwort as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+            return try OEPNV.verbindungen(aus: daten)
+        }
+        do {
+            let gefragt = zeitpunkt(Self.zonen[ort])
+            guard var liste = try await holen(gefragt) else {
                 zustand = .fehler("Fahrplan gerade nicht erreichbar."); return
             }
-            let v = e.optionen.ordnen(try OEPNV.verbindungen(aus: daten))
+            // Die Zeitzone des Orts steht erst in der Antwort: lag die grobe Uhrzeit daneben, einmal mit der genauen fragen
+            if let zone = liste.first?.startZone {
+                Self.zonen[ort] = zone
+                let genau = zeitpunkt(zone)
+                if abs(genau.timeIntervalSince(gefragt)) > 600, let neu = try await holen(genau) { liste = neu }
+            }
+            if Task.isCancelled { return }
+            let v = e.optionen.ordnen(liste)
             speicher[schluessel] = v
             zustand = .fertig(v)
         } catch {
+            if Task.isCancelled { return }
             zustand = .fehler("Fahrplan gerade nicht erreichbar.")
         }
     }
@@ -140,7 +158,6 @@ struct VerbindungZeile: View {
     var route: ((OEPNV.Abschnitt) -> Void)? = nil
     /// Fahrt auf der Karte zeigen (Web lnmenu › lineVshow)
     var fahrt: ((OEPNV.Abschnitt) -> Void)? = nil
-    private static let uhr = Date.FormatStyle(date: .omitted, time: .shortened)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -188,7 +205,7 @@ struct VerbindungZeile: View {
 
     private var zeiten: String {
         guard let s = v.start, let e = v.ende else { return "" }
-        return "\(s.formatted(Self.uhr)) – \(e.formatted(Self.uhr))"
+        return "\(FahrplanZeit.text(s, v.startZone)) – \(FahrplanZeit.text(e, v.endZone))"
     }
 }
 
@@ -210,7 +227,6 @@ struct AbschnittZeile: View {
     var route: (() -> Void)? = nil
     /// Menü an der Linie: „Fahrt … zeigen“ (Web lnmenu)
     var fahrt: (() -> Void)? = nil
-    private static let uhr = Date.FormatStyle(date: .omitted, time: .shortened)
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
@@ -226,14 +242,14 @@ struct AbschnittZeile: View {
             else { Image(systemName: "figure.walk").frame(width: 36).foregroundStyle(Farbe.leise) }
             VStack(alignment: .leading, spacing: 2) {
                 if a.istFahrt {
-                    Text("\(zeit(a.von.zeit)) \(a.von.name)\(a.von.gleis.map { " · Gleis \($0)" } ?? "")")
+                    Text("\(zeit(a.von)) \(a.von.name)\(a.von.gleis.map { " · Gleis \($0)" } ?? "")")
                     if !a.richtung.isEmpty {
                         Text("Richtung \(a.richtung) · \(a.zwischenhalte.count + 1) Halte")
                             .foregroundStyle(Farbe.leise)
                     }
-                    Text("\(zeit(a.nach.zeit)) \(a.nach.name)")
+                    Text("\(zeit(a.nach)) \(a.nach.name)")
                 } else {
-                    Text("\(max(1, a.dauer / 60)) min zu Fuß\(a.strecke > 0 ? " · \(Int(a.strecke)) m" : "")")
+                    Text("\(max(1, a.dauer / 60)) min zu Fuß\(a.strecke > 0 ? " · \(Navigation.strecke(a.strecke))" : "")")
                         .foregroundStyle(Farbe.leise)
                 }
             }
@@ -254,7 +270,14 @@ struct AbschnittZeile: View {
         }
     }
 
-    private func zeit(_ d: Date?) -> String { d?.formatted(Self.uhr) ?? "" }
+    private func zeit(_ h: OEPNV.Halt) -> String { h.zeit.map { FahrplanZeit.text($0, h.zone ?? a.von.zone ?? a.nach.zone) } ?? "" }
+}
+
+/// Fahrplanzeit in der Ortszeit der Haltestelle (Zeitzone unbekannt = Gerät)
+enum FahrplanZeit {
+    static func text(_ d: Date, _ zone: TimeZone?) -> String {
+        d.formatted(Date.FormatStyle(date: .omitted, time: .shortened, timeZone: zone ?? .current))
+    }
 }
 
 enum Dauer {

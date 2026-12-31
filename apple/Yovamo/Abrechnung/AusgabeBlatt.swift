@@ -157,7 +157,7 @@ struct AusgabeBlatt: View {
         let kw = modell.konfig.waehrung
         if waehrung != kw, let b = betrag, b > 0 {
             let r = modell.konfig.kurs(waehrung)
-            t.append(r > 0 ? "≈ \(Abrechnung.geld(Int((Double(b) * r).rounded()), kw)) · Kurs \(Abrechnung.kurzText(r))"
+            t.append(r > 0 ? "≈ \(Abrechnung.geld(Int(sicher: (Double(b) * r).rounded()), kw)) · Kurs \(Abrechnung.kurzText(r))"
                            : "Kurs für \(waehrung) fehlt – beim Speichern eintragen")
         }
         return t.isEmpty ? nil : t.joined(separator: " · ")
@@ -170,11 +170,12 @@ struct AusgabeBlatt: View {
             HStack {
                 Text("Bezahlt von").font(.system(size: 15.5, weight: .medium)).foregroundStyle(Farbe.text)
                 Spacer()
-                Picker("Bezahlt von", selection: $zahler) {
+                // Wer zahlt, nimmt teil – aber nur beim Umstellen. `onChange` griff auch beim Öffnen und nahm den Zahler
+                // einer gespeicherten Ausgabe ungefragt in die Aufteilung (Analyse 31.12.2026).
+                Picker("Bezahlt von", selection: Binding(get: { zahler }, set: { zahler = $0; _ = dabei.insert($0) })) {
                     ForEach(modell.personen, id: \.self) { p in Text(modell.name(p)).tag(p) }
                 }
                 .tint(Farbe.leise)
-                .onChange(of: zahler) { _, p in _ = dabei.insert(p) }
             }
             .padding(.leading, 16).padding(.trailing, 8).frame(minHeight: 52)
             InselLinie(einzug: 16)
@@ -267,11 +268,16 @@ struct AusgabeBlatt: View {
                 Text("\(teilnehmer.count) von \(modell.personen.count) Personen").font(.system(size: 13)).foregroundStyle(Farbe.leise).padding(.top, 6)
                     .fixedSize()
             }
-            Picker("Aufteilung", selection: $art) {
+            // Eingaben nur beim Umschalten leeren, fixiert wird erst durch Eintippen (wie `kstEdMode`). `onChange` griff auch
+            // beim Öffnen: gespeicherte Beträge, Prozente und Anteile waren weg (Analyse 31.12.2026).
+            Picker("Aufteilung", selection: Binding(get: { art }, set: { neu in
+                guard neu != art else { return }
+                art = neu
+                eingaben = [:]
+            })) {
                 ForEach(Abrechnung.Art.allCases, id: \.self) { a in Text(a.titel).tag(a) }
             }
             .pickerStyle(.segmented)
-            .onChange(of: art) { _, _ in eingaben = [:] } // fixiert wird erst durch Eintippen (wie `kstEdMode`)
             Insel {
                 let r = ergebnis
                 ForEach(Array(modell.personen.enumerated()), id: \.element) { i, p in
@@ -393,7 +399,6 @@ struct AusgabeBlatt: View {
             var t: [String: String] = [:]
             for (p, v) in e.werte where art != .gleich { t[p] = Abrechnung.eingabeText(art, v) }
             eingaben = t
-            if !ps.contains(zahler) { _ = dabei.insert(zahler) }
         } else {
             waehrung = modell.konfig.waehrung
             zahler = modell.ich

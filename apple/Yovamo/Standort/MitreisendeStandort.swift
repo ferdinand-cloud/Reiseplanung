@@ -79,7 +79,7 @@ final class MitreisendeStandort {
     func aktualisieren(uid: String, reisen: [ReiseKopf], aktuell: String?) {
         guard FirebaseStart.an, !uid.isEmpty else { return }
         if self.uid != uid {
-            beenden()
+            stoppen()
             self.uid = uid
             geist = Self.geistAn(uid)
             takt = Task { [weak self] in
@@ -95,11 +95,11 @@ final class MitreisendeStandort {
         ortung()
     }
 
-    private func beenden() {
+    func stoppen() {
         horcher?.remove(); horcher = nil; lesenId = nil
         takt?.cancel(); takt = nil
         quelle.stoppen()
-        liste = []; ich = nil; uid = nil
+        liste = []; ich = nil; uid = nil; reisen = []; hinweis = false
         stand = MitreisendeLogik.Stand()
     }
 

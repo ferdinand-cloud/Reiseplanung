@@ -36,7 +36,8 @@ public struct Lage: Sendable, Equatable, Hashable {
 
     /// Nur echte Zahlen gelten (wie `hasLoc`: typeof number)
     public static func aus(_ roh: JSONWert) -> Lage? {
-        guard case .zahl(let la)? = roh["la"], case .zahl(let lo)? = roh["lo"] else { return nil }
+        guard case .zahl(let la)? = roh["la"], case .zahl(let lo)? = roh["lo"],
+              gueltig(la, bis: 90) != nil, gueltig(lo, bis: 180) != nil else { return nil }
         return Lage(breite: la, laenge: lo)
     }
 }

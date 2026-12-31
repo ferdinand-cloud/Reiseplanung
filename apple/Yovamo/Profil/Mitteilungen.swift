@@ -46,12 +46,12 @@ final class MitteilungenModell {
         let db = Firestore.firestore()
         // Einladungen zu Reisen (invites enthält meine E-Mail)
         if !self.email.isEmpty {
-            horcher.append(db.collection("trips").whereField("invites", arrayContains: self.email).addSnapshotListener { [weak self] s, _ in
+            horcher.append(db.collection("trips").whereField("invites", arrayContains: self.email).dauerhaft { [weak self] s, _ in
                 MainActor.assumeIsolated { self?.einladungen(s?.documents.map { ($0.documentID, JSONWert(beliebig: $0.data())) } ?? []) }
             })
         }
         // Anfragen, eigene Reisen mitzuverfolgen
-        horcher.append(db.collection("vreqs").whereField("owner", isEqualTo: uid).addSnapshotListener { [weak self] s, _ in
+        horcher.append(db.collection("vreqs").whereField("owner", isEqualTo: uid).dauerhaft { [weak self] s, _ in
             MainActor.assumeIsolated { self?.mitverfolgen(s?.documents.map { ($0.documentID, JSONWert(beliebig: $0.data())) } ?? []) }
         })
         // Markierungen, Ankündigungen, Tipps (je nur Neues seit dem ersten Start)
@@ -151,7 +151,7 @@ final class MitteilungenModell {
         for k in gemeinsam where reiseHorcher[k.id] == nil {
             let since = seit("ntcm-\(k.id)")
             let ref = t.document(k.id)
-            var h = [ref.collection("comments").whereField("at", isGreaterThan: since).addSnapshotListener { [weak self] s, _ in
+            var h = [ref.collection("comments").whereField("at", isGreaterThan: since).dauerhaft { [weak self] s, _ in
                 MainActor.assumeIsolated { self?.kommentare(k.id, s) }
             }]
             if !k.istBeobachter(uid) {
@@ -168,6 +168,7 @@ final class MitteilungenModell {
 
     private func kommentare(_ reise: String, _ s: QuerySnapshot?) {
         guard let s, let k = gemeinsame[reise] else { return }
+        if !s.metadata.isFromCache { merkerZiehen("ntcm-\(reise)", s.documents.map { JSONWert(beliebig: $0.data())["at"]?.zahl ?? 0 }) }
         let neue = s.documentChanges.filter { $0.type == .added }
             .map { (id: $0.document.documentID, felder: JSONWert(beliebig: $0.document.data()).objekt ?? [:]) }
         guard !neue.isEmpty else { return }
@@ -291,7 +292,7 @@ final class MitteilungenModell {
     }
     func rueckgaengig() {
         guard let m = zuletztEntfernt else { return }
-        liste.hinzu(m); zuletztEntfernt = nil; sichern()
+        liste.zurueckholen(m); zuletztEntfernt = nil; sichern()
     }
     func rueckgaengigVerwerfen() { zuletztEntfernt = nil }
     func alleEntfernen() { liste.alleEntfernen(); sichern() }
@@ -309,6 +310,15 @@ final class MitteilungenModell {
         let jetzt = Date().timeIntervalSince1970 * 1000 - zurueck
         UserDefaults.standard.set(jetzt, forKey: key)
         return jetzt
+    }
+
+    /// Merker mitziehen (wie Web v1261): Er blieb beim ersten Start stehen, jeder Start las alle Kommentare seither neu.
+    /// Ein Tag Reserve, weil `at` die Uhr des Absenders ist und ohne Netz Geschriebenes später ankommt.
+    private func merkerZiehen(_ k: String, _ zeiten: [Double]) {
+        guard !uid.isEmpty else { return }
+        let jetzt = Date().timeIntervalSince1970 * 1000
+        guard let neu = zeiten.filter({ $0 <= jetzt }).max().map({ $0 - 86_400_000 }) else { return }
+        if neu > UserDefaults.standard.double(forKey: merker(k)) { UserDefaults.standard.set(neu, forKey: merker(k)) }
     }
 
     private static func aktiv(_ v: JSONWert) -> Bool {
@@ -624,6 +634,7 @@ struct MitteilungenSeite: View {
 
     /// Herz an eigener Story: die Story öffnen, solange es sie gibt (auch abgelaufen, wie das Story-Archiv)
     private func eigeneStory(_ sid: String) async {
+        guard Kennung.gueltig(sid) else { return }
         let d = try? await Firestore.firestore().collection("stories").document(uid).collection("items").document(sid).getDocument()
         guard let v = d?.data() else {
             meldung = UntenMeldung("Diese Story ist nicht mehr da", symbol: "circle.dashed")

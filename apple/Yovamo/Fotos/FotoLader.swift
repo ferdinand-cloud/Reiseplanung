@@ -2,6 +2,7 @@ import SwiftUI
 import UIKit
 import ImageIO
 import FirebaseFirestore
+import YovamoKern
 import FirebaseStorage
 
 // Zuständig: Thread „Fotos und Profil in der iPhone-App bauen“ (apple/ZUSTAENDIGKEIT.md).
@@ -23,6 +24,16 @@ nonisolated enum FotoQuelle: Hashable, Sendable, Identifiable {
         case let .reise(r, f): return "r|\(r)|\(f)"
         case let .story(u, s): return "s|\(u)|\(s)"
         case let .daten(d): return "d|\(d.count)|\(d.hashValue)|\(d.suffix(24))"
+        }
+    }
+
+    /// Kann beim nächsten Versuch da sein (Datei wird vielleicht gerade hochgeladen); Motive und Beispielfotos nicht
+    @MainActor var kommtVomServer: Bool {
+        guard FirebaseStart.an else { return false }
+        switch self {
+        case let .reise(_, f): return !f.hasPrefix("mo:") && !f.hasPrefix("bsp:")
+        case let .daten(d): return d.hasPrefix("st:")
+        case .story: return true
         }
     }
 }
@@ -178,6 +189,7 @@ final class FotoLader {
 
     /// Story: Dokument lesen; `st: 1` → Storage, sonst alt img/0. Unbekannt → erst img/0, dann Storage.
     nonisolated private static func story(von: String, story: String, ordner: URL) async -> Data? {
+        guard Kennung.gueltig(von), Kennung.gueltig(story) else { return nil }
         let item = Firestore.firestore().collection("stories").document(von).collection("items").document(story)
         let v = (try? await item.getDocument())?.data()
         if v?["st"] != nil {
@@ -191,7 +203,7 @@ final class FotoLader {
     nonisolated private static func daten(reise: String, foto: String, ordner: URL, netz: Bool) async -> Data? {
         let datei = ordner.appendingPathComponent(foto.replacingOccurrences(of: "/", with: "_") + ".jpg")
         if let d = try? Data(contentsOf: datei) { return d }
-        guard netz else { return nil }
+        guard netz, Kennung.gueltig(reise), Kennung.gueltig(foto) else { return nil }
         do {
             let dok = try await Firestore.firestore().collection("trips").document(reise)
                 .collection("photos").document(foto).getDocument()
@@ -230,6 +242,8 @@ struct FotoFlaeche: View {
     var kante: CGFloat? = 64
     @State private var bild: UIImage?
     @State private var fehlt = false
+    /// Sekunden bis zum nächsten Versuch
+    private static let nachsehen: [Double] = [0, 5, 10, 20, 40, 60, 60]
 
     var body: some View {
         Rectangle().fill(Farbe.feld)
@@ -248,9 +262,20 @@ struct FotoFlaeche: View {
             .contentShape(Rectangle())
             .task(id: quelle) {
                 if let b = FotoLader.shared.sofort(quelle, kante: kante) { bild = b; return }
-                let b = await FotoLader.shared.bild(quelle, kante: kante)
-                withAnimation(.easeOut(duration: 0.25)) { bild = b }
-                fehlt = b == nil
+                // Neues Foto anderer: Die Reise nennt es schon, die Datei kommt erst nach dem Hochladen an. Solange die Fläche
+                // zu sehen ist, selbst noch einmal nachsehen statt für immer „fehlt“ zu zeigen (Web `phSpaeter`, 31.12.2026)
+                for warten in Self.nachsehen {
+                    if warten > 0 {
+                        try? await Task.sleep(for: .seconds(warten))
+                        guard !Task.isCancelled else { return }
+                        if !Netz.shared.online { continue }
+                    }
+                    let b = await FotoLader.shared.bild(quelle, kante: kante)
+                    guard !Task.isCancelled else { return }
+                    withAnimation(.easeOut(duration: 0.25)) { bild = b }
+                    fehlt = b == nil
+                    if b != nil || !quelle.kommtVomServer { return }
+                }
             }
     }
 }

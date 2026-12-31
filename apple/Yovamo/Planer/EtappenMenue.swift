@@ -286,9 +286,9 @@ struct EtappenMenue: View {
             }
             // Web: kein Hinweis für Mitreisende (Tipp auf ein Verkehrsmittel legt es fest); Navigation über den Stopp (eigene Vorschau)
             if !kannAendern, let g = gespeichert, g != art {
-                NurLesenHinweis(text: "Im Plan steht „\(g.name)“. Ändern geht vorerst in der Web-App.")
+                NurLesenHinweis(text: "Im Plan steht „\(g.name)“. Ändern geht nur für Mitreisende.")
             } else if !kannAendern && gespeichert == nil {
-                NurLesenHinweis(text: "Vorschlag nach Entfernung. Festlegen geht vorerst in der Web-App.")
+                NurLesenHinweis(text: "Vorschlag nach Entfernung. Festlegen geht nur für Mitreisende.")
             }
         } else {
             ContentUnavailableView("Ohne Lage", systemImage: "mappin.slash",

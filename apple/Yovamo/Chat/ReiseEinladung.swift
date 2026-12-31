@@ -11,7 +11,7 @@ enum ReiseEinladung {
 
     /// Offene Einladung an mich? nil = keine (mehr); sonst true = als Beobachter
     static func offen(_ id: String) async -> Bool? {
-        guard FirebaseStart.an, !mail.isEmpty, let d = try? await ref(id).getDocument(), let v = d.data() else { return nil }
+        guard FirebaseStart.an, Kennung.gueltig(id), !mail.isEmpty, let d = try? await ref(id).getDocument(), let v = d.data() else { return nil }
         let inv = (v["invites"] as? [String] ?? []).map { $0.lowercased() }
         guard inv.contains(mail) else { return nil }
         return (v["viewInvites"] as? [String] ?? []).map { $0.lowercased() }.contains(mail)

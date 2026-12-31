@@ -173,12 +173,12 @@ struct MitteilungenEinstellungen: View {
     var body: some View {
         List {
             Section {
-                // Erlaubnis fragt die App selbst (PushErlaubnis); Push vom Server kommt erst mit dem Apple-Entwicklerkonto
+                // Erlaubnis fragt die App selbst (PushErlaubnis), Push schickt der Server über Apple (seit 24.12.2026)
                 PushErlaubnisZeilen()
             } header: {
                 Text("Push")
             } footer: {
-                Text("Push aufs iPhone, wenn Yovamo geschlossen ist, kommt mit dem Apple-Entwicklerkonto. Die Erlaubnis gilt dann schon.")
+                Text("Push kommt aufs iPhone, wenn Yovamo geschlossen ist. Welche Arten Push schicken, stellst du vorerst in der Web-App ein.")
             }
             // Eigener Ton (nur iPhone-App; iOS erlaubt in den iPhone-Einstellungen nur Töne an/aus), Standard Esel
             Section {
@@ -279,7 +279,7 @@ nonisolated struct MitteilungsArt: Identifiable, Hashable {
     }
 }
 
-/// Bereich von unten je Art (Web #ntkPop): Schalter „Hinweis in der App“, Push mit dem Apple-Konto, was dazugehört
+/// Bereich von unten je Art (Web #ntkPop): Schalter „Hinweis in der App“, Hinweis auf Push, was dazugehört
 struct MitteilungsArtBlatt: View {
     let art: MitteilungsArt
     @State private var an = true
@@ -294,8 +294,7 @@ struct MitteilungsArtBlatt: View {
                             EinstellungsZeile(titel: "Hinweis in der App", symbol: "iphone", unter: "Oben, solange Yovamo offen ist")
                         }
                     }
-                    EinstellungsZeile(titel: "Push aufs iPhone", symbol: "bell", unter: "Noch nicht verfügbar – kommt mit dem Apple-Entwicklerkonto")
-                        .opacity(0.55)
+                    EinstellungsZeile(titel: "Push aufs iPhone", symbol: "bell", unter: "Wenn Yovamo geschlossen ist · an/aus vorerst in der Web-App")
                 } footer: {
                     Text(art.enthaelt)
                 }

@@ -28,7 +28,7 @@ struct FeedbackSeite: View {
                 TextField(platzhalter, text: $text, axis: .vertical)
                     .lineLimit(6...12)
                     .focused($feld)
-                    .onChange(of: text) { if text.count > 3000 { text = String(text.prefix(3000)) }; meldung = nil }
+                    .onChange(of: text) { if text.count > 3000 { text = String(text.prefix(3000)) }; if !text.isEmpty { meldung = nil } } // leer = gerade gesendet: „Danke!“ stehen lassen
             }
             if let m = meldung {
                 Text(m.text).font(.footnote).foregroundStyle(m.ok ? Color.green : Farbe.loeschen)

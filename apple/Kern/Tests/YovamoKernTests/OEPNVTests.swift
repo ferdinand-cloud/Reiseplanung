@@ -82,4 +82,16 @@ struct OEPNVZeitTests {
         let d = OEPNV.zeitpunkt(tag: "2026-12-13", uhr: nil, laenge: 13.4, heute: "2026-12-13", jetzt: jetzt)
         #expect(d.timeIntervalSince1970 == 1_765_702_800)
     }
+
+    /// Fahrplanzeiten sind Ortszeiten (Analyse 31.12.2026): 09:00 in New York bleibt 09:00, auch wenn das iPhone in Berlin steht
+    @Test func ortszeit() throws {
+        let ny = TimeZone(identifier: "America/New_York")!, berlin = TimeZone(identifier: "Europe/Berlin")!
+        let a = OEPNV.zeitpunkt(tag: "2026-12-20", uhr: "09:00", laenge: -74, zone: ny, heute: "2026-12-13")
+        #expect(a == OEPNV.datum("2026-12-20T14:00:00Z"))
+        // Sommerzeit: grob nach Längengrad läge Berlin eine Stunde daneben
+        #expect(OEPNV.zeitpunkt(tag: "2026-07-20", uhr: "09:00", laenge: 13.4, zone: berlin, heute: "2026-12-13") == OEPNV.datum("2026-07-20T07:00:00Z"))
+        let json = #"{"itineraries":[{"duration":600,"legs":[{"mode":"WALK","from":{"name":"START"},"to":{"name":"A","tz":"America/New_York"}},{"mode":"SUBWAY","from":{"name":"A","tz":"America/New_York"},"to":{"name":"B","tz":"America/New_York"}}]}]}"#
+        let v = try #require(try OEPNV.verbindungen(aus: Data(json.utf8)).first)
+        #expect(v.startZone == ny && v.endZone == ny)
+    }
 }

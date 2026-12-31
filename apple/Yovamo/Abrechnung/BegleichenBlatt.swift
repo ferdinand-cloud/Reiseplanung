@@ -7,7 +7,9 @@ import YovamoKern
 
 struct BegleichenBlatt: View {
     @Environment(AbrechnungModell.self) private var modell
-    @State private var gewaehlt: Set<Int> = []
+    /// Gewählte Zahlungen nach Inhalt, nicht nach Platz: Trägt jemand anderes gerade etwas ein, ändert sich die Liste,
+    /// und die Wahl träfe sonst eine fremde Zahlung.
+    @State private var gewaehlt: Set<String> = []
     @State private var bereit = false
     @State private var speichert = false
     @State private var abschliessenFragen = false
@@ -41,7 +43,7 @@ struct BegleichenBlatt: View {
                             Insel {
                                 ForEach(Array(liste.enumerated()), id: \.offset) { i, u in
                                     if i > 0 { InselLinie() }
-                                    zeile(i, u, kw: kw, ich: ich, zu: zu)
+                                    zeile(u, kw: kw, ich: ich, zu: zu)
                                 }
                             }
                         }
@@ -59,14 +61,14 @@ struct BegleichenBlatt: View {
         .hauptAktionUnten {
             if !liste.isEmpty && !zu {
                 HauptAktion(titel: speichert ? "Speichert …" : "Als bezahlt markieren") {
-                    let sel = liste.enumerated().filter { gewaehlt.contains($0.offset) }.map(\.element)
+                    let sel = liste.filter { gewaehlt.contains($0.kennung) }
                     speichert = true
                     Task {
                         if await modell.bezahlt(sel) { gewaehlt = [] }
                         speichert = false
                     }
                 }
-                .disabled(gewaehlt.isEmpty || speichert)
+                .disabled(!liste.contains { gewaehlt.contains($0.kennung) } || speichert)
             } else if liste.isEmpty && modell.admin && !modell.eintraege.isEmpty {
                 if zu {
                     HauptAktion(titel: "Abrechnung wieder öffnen") { Task { await modell.abschliessen(false) } }
@@ -84,7 +86,7 @@ struct BegleichenBlatt: View {
             guard !bereit else { return }
             bereit = true
             // eigene Zahlung vorwählen (wie `kstBgOpen`)
-            if let i = liste.firstIndex(where: { $0.von == ich || $0.an == ich }) { gewaehlt = [i] }
+            if let u = liste.first(where: { $0.von == ich || $0.an == ich }) { gewaehlt = [u.kennung] }
         }
         .confirmationDialog("Abrechnung abschließen?", isPresented: $abschliessenFragen, titleVisibility: .visible) {
             Button("Abschließen") { Task { await modell.abschliessen(true) } }
@@ -94,11 +96,11 @@ struct BegleichenBlatt: View {
         .sheet(isPresented: $einstellungen) { AbrechnungEinstellungen().environment(modell) }
     }
 
-    private func zeile(_ i: Int, _ u: Abrechnung.Ueberweisung, kw: String, ich: String, zu: Bool) -> some View {
-        let an = gewaehlt.contains(i)
+    private func zeile(_ u: Abrechnung.Ueberweisung, kw: String, ich: String, zu: Bool) -> some View {
+        let an = gewaehlt.contains(u.kennung)
         return Button {
             guard !zu else { return }
-            if an { gewaehlt.remove(i) } else { gewaehlt.insert(i) }
+            if an { gewaehlt.remove(u.kennung) } else { gewaehlt.insert(u.kennung) }
         } label: {
             HStack(spacing: 10) {
                 HStack(spacing: 2) {
@@ -128,7 +130,7 @@ struct BegleichenBlatt: View {
 
     @ViewBuilder private func paypal(_ liste: [Abrechnung.Ueberweisung], kw: String, ich: String) -> some View {
         let pp = modell.konfig.paypal
-        let zahlen = liste.enumerated().filter { gewaehlt.contains($0.offset) && $0.element.von == ich && pp[$0.element.an] != nil }.map(\.element)
+        let zahlen = liste.filter { gewaehlt.contains($0.kennung) && $0.von == ich && pp[$0.an] != nil }
         VStack(alignment: .leading, spacing: 8) {
             InselTitel(text: "Außerhalb der App bezahlen")
             Insel {

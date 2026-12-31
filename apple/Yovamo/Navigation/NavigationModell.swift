@@ -66,6 +66,9 @@ final class NavigationModell {
     @ObservationIgnored private var gesagt: [Int: Int] = [:]
     @ObservationIgnored private var ankunftGesagt = false
     @ObservationIgnored private let sprecher = AVSpeechSynthesizer()
+    @ObservationIgnored private let ansageEnde = AnsageEnde()
+    /// Ansagen, die noch auf die Ton-Sitzung warten
+    @ObservationIgnored private var ansagenOffen = 0
 
     @ObservationIgnored private let quelle = StandortQuelle()
     @ObservationIgnored private var letzteAnfrage = Date.distantPast
@@ -76,6 +79,8 @@ final class NavigationModell {
 
     private init() {
         optionenLesen()
+        ansageEnde.fertig = { [weak self] in self?.ansageFertig() }
+        sprecher.delegate = ansageEnde
         quelle.neu = { [weak self] l in
             guard let self else { return }
             let erst = self.start == nil
@@ -196,8 +201,8 @@ final class NavigationModell {
 
     /// Valhalla, sonst OSRM (Web navRoutes)
     private func holen(_ a: Navigation.Art, punkte: [Lage], optionen: Navigation.Optionen, meiden m: String? = nil) async -> [Navigation.Weg] {
-        // ohne Angabe: Routenoptionen der Etappe zum aktuellen Ziel (nur Auto)
-        let meiden = m ?? (a == .auto ? ziel.flatMap { z in meidenFuer?(z.id) } ?? "" : "")
+        // ohne Angabe: Routenoptionen der Etappe zum aktuellen Ziel (nur Auto); unterwegs ist die Vorschau zu, dann gilt das Ziel der Führung
+        let meiden = m ?? (a == .auto ? (ziel ?? fuehrungsZiel).flatMap { z in meidenFuer?(z.id) } ?? "" : "")
         if Date() >= pauseBis, let u = Navigation.valhallaAdresse(art: a, punkte: punkte, optionen: optionen, meiden: meiden) {
             await abstand()
             if let d = await abrufen(u, zeit: 7) {
@@ -215,9 +220,10 @@ final class NavigationModell {
     }
 
     private func abstand() async {
-        let warten = 1.1 - Date().timeIntervalSince(letzteAnfrage)
-        if warten > 0 { try? await Task.sleep(for: .seconds(warten)) }
-        letzteAnfrage = Date()
+        // Platz vor dem Warten belegen: sonst warten zwei Anfragen gleich lang und gehen zusammen hinaus
+        let jetzt = Date(), dran = max(jetzt, letzteAnfrage.addingTimeInterval(1.1))
+        letzteAnfrage = dran
+        if dran > jetzt { try? await Task.sleep(for: .seconds(dran.timeIntervalSince(jetzt))) }
     }
 
     private func abrufen(_ u: URL, zeit: Double) async -> (Data, Int)? {
@@ -312,11 +318,12 @@ final class NavigationModell {
             if abseitsSeit == nil { abseitsSeit = Date() }
             if let a = abseitsSeit, Date().timeIntervalSince(a) > 8, Date().timeIntervalSince(neuBerechnet) > 20, let z = fuehrungsZiel {
                 neuBerechnet = Date()
-                let o = optionen, art = self.art
+                let o = optionen, art = self.art, stopps = zwischen
                 Task { [weak self] in
                     guard let self else { return }
-                    let neu = await self.holen(art, punkte: [s] + self.zwischen + [z.lage], optionen: o)
-                    guard self.laeuft, let n = neu.first else { return }
+                    let neu = await self.holen(art, punkte: [s] + stopps + [z.lage], optionen: o)
+                    // inzwischen anderes Ziel, beendet oder Zwischenstopp dazu: dieser Weg gilt nicht mehr
+                    guard self.laeuft, self.fuehrungsZiel == z, self.zwischen.allSatisfy({ stopps.contains($0) }), let n = neu.first else { return }
                     self.fuehrung = n; self.ab = 0; self.abseitsSeit = nil; self.gesagt = [:]
                     self.amWegSuchen()
                     self.weiter()
@@ -350,7 +357,7 @@ final class NavigationModell {
         Task { [weak self] in
             guard let self else { return }
             let neu = await self.holen(a, punkte: pts, optionen: o2)
-            guard self.laeuft, let n = neu.first else { return }
+            guard self.laeuft, self.fuehrungsZiel == z, let n = neu.first else { return }
             self.fuehrung = n; self.ab = 0; self.gesagt = [:]
             self.amWegSuchen()
             self.weiter()
@@ -391,12 +398,21 @@ final class NavigationModell {
     private func sprechen(_ text: String) {
         sprecher.stopSpeaking(at: .immediate)
         // Sitzung nicht auf dem Hauptthread (Xcode „AVAudioSession Hang Risk“, Leistung/TonSitzung.swift), dann sprechen
+        ansagenOffen += 1
         Task {
+            defer { ansagenOffen -= 1 }
             try? await TonSitzung.aktivieren(.playback, modus: .voicePrompt, optionen: [.duckOthers, .interruptSpokenAudioAndMixWithOthers])
             let u = AVSpeechUtterance(string: text)
             u.voice = AVSpeechSynthesisVoice(language: "de-DE")
             sprecher.speak(u)
         }
+    }
+
+    /// Nach jeder Ansage die Ton-Sitzung freigeben: Solange sie aktiv ist, bleibt Musik leise (`duckOthers`) und ein Podcast angehalten
+    /// (`interruptSpokenAudioAndMixWithOthers`) – vorher von der ersten Ansage bis zum Ende der Navigation
+    private func ansageFertig() {
+        guard ansagenOffen == 0, !sprecher.isSpeaking, !SprachSpieler.shared.spielt else { return }
+        TonSitzung.beenden()
     }
 
     // MARK: Optionen (Web rp-navopt)
@@ -426,4 +442,12 @@ final class NavigationModell {
         if oepnv { modus = MKLaunchOptionsDirectionsModeTransit }
         _ = item.openInMaps(launchOptions: [MKLaunchOptionsDirectionsModeKey: modus])
     }
+}
+
+/// Meldet das Ende jeder Ansage (gesprochen oder abgebrochen)
+private final class AnsageEnde: NSObject, AVSpeechSynthesizerDelegate {
+    var fertig: (() -> Void)?
+    nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, didFinish u: AVSpeechUtterance) { melden() }
+    nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, didCancel u: AVSpeechUtterance) { melden() }
+    nonisolated private func melden() { Task { @MainActor in self.fertig?() } }
 }

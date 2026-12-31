@@ -106,6 +106,7 @@ final class FotoKommentarQuelle {
                     .addSnapshotListener { [weak self] s, _ in
                         MainActor.assumeIsolated {
                             guard let self else { return }
+                            if s == nil, self.teile[schluessel] != nil { return }   // Fehler: letzten Stand behalten
                             self.teile[schluessel] = s?.documents.map { FotoKommentar(id: $0.documentID, felder: $0.data(), sammlung: sammlung) } ?? []
                             self.melden(self.teile.values.flatMap { $0 }.sorted { $0.um < $1.um })
                         }
@@ -470,7 +471,7 @@ private struct KommentarZeile: View {
     /// wie `cmAgo`: Jetzt, Min., Std., T., sonst Datum
     static func vor(_ ms: Double) -> String {
         guard ms > 0 else { return "" }
-        let m = max(0, Int(((Date().timeIntervalSince1970 * 1000) - ms) / 60000))
+        let m = max(0, Int(sicher: ((Date().timeIntervalSince1970 * 1000) - ms) / 60000))
         if m < 1 { return "Jetzt" }
         if m < 60 { return "\(m) Min." }
         if m < 1440 { return "\(Int((Double(m) / 60).rounded())) Std." }

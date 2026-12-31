@@ -316,6 +316,25 @@ final class KarteAblaufTests: XCTestCase {
         bild("wegpunkt-1-geloescht")
     }
 
+    /// Analyse 31.12.2026: Karte hinter einem offenen Bereich gedrückt halten tat nichts, „Markierter Punkt“ kam erst nach dem Schließen.
+    /// Jetzt macht der Bereich Platz und kommt danach zurück
+    @MainActor func testMarkierenBeiOffenemBereich() {
+        app = XCUIApplication()
+        app.launchArguments = ["-vorschau", "karte-gemerkt"]
+        app.launch()
+        let gemerkt = app.buttons["Gemerkt"].firstMatch
+        XCTAssertTrue(gemerkt.waitForExistence(timeout: 15), "Bereich „Gemerkt“ öffnet nicht")
+        sleep(3)
+        // freie Kartenstellen oben; trifft das Halten einen eigenen Punkt, die nächste nehmen
+        let titel = app.staticTexts["Markierter Punkt"].firstMatch
+        for (x, y) in [(0.62, 0.22), (0.8, 0.3), (0.45, 0.17)] where !titel.exists {
+            app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)).press(forDuration: 1.1)
+            _ = titel.waitForExistence(timeout: 4)
+        }
+        bild("markieren-bei-bereich")
+        XCTAssertTrue(titel.exists, "Halten auf der Karte zeigt bei offenem Bereich keinen markierten Punkt")
+    }
+
     /// Ferdinand 20.12.2026: Ort in der Tagesleiste antippen öffnet die Ortskarte, die Karte zoomt aber nicht hin.
     /// Jetzt: mindestens Zoom 16 und der Punkt liegt frei über der Ortskarte (Mac-Prüfung: vorher y 437 unter Oberkante 415, Zoom 15,64)
     @MainActor func testOrtAusTagesleisteZoomtUndBleibtSichtbar() {

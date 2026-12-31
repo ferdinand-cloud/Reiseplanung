@@ -76,6 +76,8 @@ struct UnterkunftBlatt: View {
             }
             .environment(\.timeZone, Self.utc)
             .environment(\.locale, Locale(identifier: "de_DE"))
+            // Wähler zieht ein zu frühes Check-out nicht nach
+            .onChange(of: von) { _, v in if bis < v.addingTimeInterval(86_400) { bis = v.addingTimeInterval(86_400) } }
             .navigationTitle(e.hotelId == nil ? "Unterkunft einplanen" : "Aufenthalt")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }.tint(Farbe.text) } }

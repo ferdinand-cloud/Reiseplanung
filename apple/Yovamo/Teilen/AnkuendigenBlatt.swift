@@ -63,6 +63,8 @@ struct AnkuendigenBlatt: View {
                         }
                         .labelsHidden()
                         .environment(\.locale, Locale(identifier: "de_DE"))
+                        // Der Wähler zieht ein zu frühes „Bis“ nicht nach: gespeichert würde ein Ende vor dem Anfang
+                        .onChange(of: von) { _, v in if bis < v { bis = v } }
                     }
                     ueberschrift("Nachricht")
                     TextField("Wo soll ich unbedingt hin? Hast du Tipps?", text: $nachricht, axis: .vertical)
@@ -185,7 +187,7 @@ struct AnkuendigenBlatt: View {
                 Image(systemName: symbol)
                     .font(.system(size: 19, weight: .regular))
                     .frame(width: 56, height: 56)
-                    .foregroundStyle(an ? .white : Farbe.text)
+                    .foregroundStyle(an ? Farbe.aufAkzent : Farbe.text)
                     .background(Circle().fill(an ? AnyShapeStyle(Farbe.akzent) : AnyShapeStyle(Farbe.feld)))
                 Text(titel).font(.caption).foregroundStyle(Farbe.text).lineLimit(1).fixedSize()
             }
@@ -355,7 +357,7 @@ struct AnkuendigenAuswahl: View {
                                         Text(g.name)
                                     }
                                     .padding(.horizontal, 14).frame(height: 34)
-                                    .foregroundStyle(an ? .white : Farbe.text)
+                                    .foregroundStyle(an ? Farbe.aufAkzent : Farbe.text)
                                     .background(Capsule().fill(an ? AnyShapeStyle(Farbe.akzent) : AnyShapeStyle(Farbe.feld)))
                                 }
                                 .buttonStyle(.plain)

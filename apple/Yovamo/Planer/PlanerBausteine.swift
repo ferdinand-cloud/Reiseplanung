@@ -127,7 +127,7 @@ struct BeschrifteterKnopf: View {
         VStack(spacing: 6) {
             Image(systemName: symbol)
                 .font(.system(size: 19, weight: .regular))
-                .foregroundStyle(haupt ? .white : Farbe.text)
+                .foregroundStyle(haupt ? Farbe.aufAkzent : Farbe.text)
                 .frame(width: 54, height: 54)
                 .background(haupt ? AnyShapeStyle(Farbe.akzent) : AnyShapeStyle(Color(uiColor: .secondarySystemGroupedBackground)), in: Circle())
                 .overlay(alignment: .topTrailing) {
@@ -159,7 +159,7 @@ struct RundBeschriftetStil: LabelStyle {
         VStack(spacing: 6) {
             configuration.icon
                 .font(.system(size: 19, weight: .regular))
-                .foregroundStyle(haupt ? .white : Farbe.text)
+                .foregroundStyle(haupt ? Farbe.aufAkzent : Farbe.text)
                 .frame(width: 54, height: 54)
                 .background(haupt ? AnyShapeStyle(Farbe.akzent) : AnyShapeStyle(Color(uiColor: .secondarySystemGroupedBackground)), in: Circle())
             configuration.title
@@ -181,7 +181,7 @@ struct InselBeschriftetStil: LabelStyle {
         HStack(spacing: 12) {
             configuration.icon
                 .font(.system(size: 14, weight: .regular))
-                .foregroundStyle(akzent ? .white : Farbe.leise)
+                .foregroundStyle(akzent ? Farbe.aufAkzent : Farbe.leise)
                 .frame(width: 32, height: 32)
                 .background(akzent ? AnyShapeStyle(Farbe.akzent) : AnyShapeStyle(Farbe.feld), in: Circle())
             VStack(alignment: .leading, spacing: 2) {
@@ -250,7 +250,7 @@ enum KategorieName {
 
 /// Hinweis für Bearbeiten-Funktionen, solange die App nur liest
 struct NurLesenHinweis: View {
-    var text = "Ändern geht vorerst in der Web-App. Die iPhone-App liest Reisen, bis der Privatsphäre-Filter auf dem Server läuft."
+    var text = "Ändern geht nur für Mitreisende."
     var body: some View {
         Label {
             Text(text).font(.system(size: 12.5)).foregroundStyle(Farbe.leise)

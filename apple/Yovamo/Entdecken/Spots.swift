@@ -38,6 +38,14 @@ final class SpotModell {
         return SpotStand(ich: Self.meineLikes.contains(id))
     }
 
+    /// Abmelden: „Gefällt mir“ und „gemerkt“ gehören zum Konto
+    func stoppen() {
+        staende = [:]
+        geladen = [:]
+        laeuft = []
+        UserDefaults.standard.removeObject(forKey: Self.likesSchluessel)
+    }
+
     /// Zähler und eigene Merker laden, höchstens alle 90 s je Ort
     func laden(_ b: Beitrag) {
         guard FirebaseStart.an, let me = Auth.auth().currentUser?.uid, let id = Self.kennung(b),
@@ -108,14 +116,15 @@ final class SpotModell {
         }
     }
 
+    private static let likesSchluessel = "rp-likes"
     private static var meineLikes: Set<String> {
-        Set((UserDefaults.standard.dictionary(forKey: "rp-likes") ?? [:]).keys)
+        Set((UserDefaults.standard.dictionary(forKey: likesSchluessel) ?? [:]).keys)
     }
 
     private static func meinLike(_ id: String, _ an: Bool) {
-        var d = UserDefaults.standard.dictionary(forKey: "rp-likes") ?? [:]
+        var d = UserDefaults.standard.dictionary(forKey: likesSchluessel) ?? [:]
         d[id] = an ? 1 : nil
-        UserDefaults.standard.set(d, forKey: "rp-likes")
+        UserDefaults.standard.set(d, forKey: likesSchluessel)
     }
 
     /// Zahl wie `dcCnt`: leer ohne Wert, ab 1000 „1,2k“, ab 10000 „12k“

@@ -33,17 +33,22 @@ final class HighlightsModell {
         if uid == ich {
             horcher = db.collection("users").document(ich).collection("hls").addSnapshotListener { [weak self] q, _ in
                 MainActor.assumeIsolated {
-                    self?.setzen((q?.documents ?? []).compactMap { Self.eigenes($0.documentID, $0.data(), ich: ich) })
+                    self?.antwort(q?.documents.compactMap { Self.eigenes($0.documentID, $0.data(), ich: ich) })
                 }
             }
         } else {
             horcher = db.collection("hls").document(uid).collection("items").whereField("lv", isEqualTo: freund ? "f" : "a")
                 .addSnapshotListener { [weak self] q, _ in
                     MainActor.assumeIsolated {
-                        self?.setzen((q?.documents ?? []).compactMap { Self.veroeffentlicht($0.documentID, $0.data()) })
+                        self?.antwort(q?.documents.compactMap { Self.veroeffentlicht($0.documentID, $0.data()) })
                     }
                 }
         }
+    }
+
+    /// Fehler (nil): letzten Stand behalten, aber nicht endlos laden
+    private func antwort(_ l: [Highlight]?) {
+        if let l { setzen(l) } else if !geladen { geladen = true }
     }
 
     private func setzen(_ l: [Highlight]) {
