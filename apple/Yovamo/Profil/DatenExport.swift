@@ -99,48 +99,6 @@ enum DatenExport {
         if let m = try? JSONEncoder().encode(MitteilungenModell.shared.liste), let j = try? JSONSerialization.jsonObject(with: m) {
             out["mitteilungen"] = j
         }
-        // Rest, der zu dir gehört (Auskunft und Mitnahme nach DSGVO Art. 15/20): gleiche Schlüssel wie die Web-App (`dlAllData`, v1269)
-        func alle(_ q: Query, _ was: String) async -> [[String: Any]] {
-            guard let s = try? await q.getDocuments() else { fehlt.append(was); return [] }
-            return s.documents.map { d in
-                var v = (jsonSicher(d.data()) as? [String: Any]) ?? [:]
-                v["id"] = d.documentID
-                return v
-            }
-        }
-        var kommentare: [String: Any] = [:], ausgaben: [String: Any] = [:], weitere: [String: Any] = [:]
-        for k in reisen where !k.geloescht {
-            let ref = db.collection("trips").document(k.id)
-            var l = await alle(ref.collection("comments").whereField("by", isEqualTo: ich), "Kommentare „\(k.name)“")
-            l += await alle(ref.collection("pcomments").whereField("by", isEqualTo: ich), "Kommentare „\(k.name)“")
-            if !l.isEmpty { kommentare[k.id] = l }
-            let a = await alle(ref.collection("kosten").whereField("cr", isEqualTo: ich), "Ausgaben „\(k.name)“")
-            if !a.isEmpty { ausgaben[k.id] = a }
-        }
-        for (sammlung, unter, schluessel, was) in [("recs", "items", "empfehlungen", "Empfehlungen"), ("stories", "items", "stories", "Stories"),
-                                                   ("users", "hls", "highlights", "Highlights"), ("users", "fgroups", "freundesgruppen", "Freundesgruppen"),
-                                                   ("users", "plans", "ankuendigungen", "Ankündigungen"), ("planTips", "items", "tipps", "Tipps"),
-                                                   ("tagIn", "items", "fotosMitMir", "Fotos mit mir"), ("chcfg", "c", "chatEinstellungen", "Chat-Einstellungen")] {
-            let l = await alle(db.collection(sammlung).document(ich).collection(unter), was)
-            if !l.isEmpty { weitere[schluessel] = l }
-        }
-        for (q, schluessel, was) in [(db.collection("pub").whereField("by", isEqualTo: ich), "oeffentlich", "Öffentliche Orte"),
-                                     (db.collection("blocks").whereField("by", isEqualTo: ich), "blockiert", "Blockierte"),
-                                     (db.collection("follows").whereField("from", isEqualTo: ich), "folgeIch", "Freundschaften"),
-                                     (db.collection("follows").whereField("to", isEqualTo: ich), "folgenMir", "Freundschaften")] {
-            let l = await alle(q, was)
-            if !l.isEmpty { weitere[schluessel] = l }
-        }
-        for (sammlung, schluessel, was) in [("abos", "abos", "Abos"), ("flcfg", "standortFreunde", "Standort-Einstellungen"),
-                                            ("push", "mitteilungsEinstellungen", "Mitteilungs-Einstellungen")] {
-            if let d = try? await db.collection(sammlung).document(ich).getDocument() {
-                if let v = d.data() { weitere[schluessel] = jsonSicher(v) }
-            } else { fehlt.append(was) }
-        }
-        out["kommentare"] = kommentare
-        out["ausgaben"] = ausgaben
-        out["weitere"] = weitere
-
         // Einstellungen dieses Geräts (rp-…, ohne Schlüssel)
         var e: [String: Any] = [:]
         for (k, v) in UserDefaults.standard.dictionaryRepresentation() where k.hasPrefix("rp-") && k.range(of: "key|token", options: [.regularExpression, .caseInsensitive]) == nil {

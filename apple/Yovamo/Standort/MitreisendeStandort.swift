@@ -143,13 +143,11 @@ final class MitreisendeStandort {
         FreundeStandort.shared.privatsphaereGeaendert()
     }
 
-    /// Eigenen Standort in ALLEN geteilten Reisen löschen, auch in beendeten (Web locWipe, 31.12.2026):
-    /// vorher nur in laufenden, der letzte genaue Punkt blieb sonst in der alten Reise liegen
+    /// Eigene Einträge in allen Zielreisen löschen (Web locWipe)
     private func loeschen() {
         guard !Beispielschutz.an else { return }
         guard let u = uid else { return }
-        let alle = Set(ziele).union(reisen.filter { $0.gemeinsamMitBeobachtern && !$0.beobachter.contains(u) }.map(\.id))
-        for g in alle { db.collection("trips").document(g).collection("loc").document(u).delete() }
+        for g in ziele { db.collection("trips").document(g).collection("loc").document(u).delete() }
         stand = MitreisendeLogik.Stand()
     }
 
