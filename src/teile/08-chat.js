@@ -631,7 +631,7 @@ function chPartner(cid){ var me = acct.user && acct.user.uid, c = CH.byId[cid]; 
 // Kopf: im neuen Chat das Empfängerfeld („An:“), sonst Bild und Name
 function chHeadIn(u){ return chHeadIn0(u)+"<button type=\"button\" class=\"ch-selx\" data-act=\"chselx\" aria-label=\"Auswahl beenden\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M5 5l10 10M15 5 5 15\"/></svg></button>"; }
 function chHeadIn0(u){ var gc = !chNewOn && chOpen && chIsGrp(chOpen) ? (CH.byId[chOpen] || {id:chOpen, grp:true, members:[]}) : null;
-  if(gc) return CHBACK+"<button type=\"button\" class=\"ch-gh\" data-act=\"chinfo\" aria-label=\"Chat-Info: Mitglieder, Geteiltes, Suche\">"+chGrpAv(gc, "ch-av sm")+"<span><b>"+esc(chGrpName(gc))+"</b><small>"+(gc.trip ? "Reisechat · " : "")+(gc.members||[]).length+" Mitglieder</small></span></button>"+CHKMORE;   // Tavi steht jetzt im ⋯-Menü (08q)
+  if(gc) return CHBACK+"<button type=\"button\" class=\"ch-gh\" data-act=\"chinfo\" aria-label=\"Chat-Info: Mitglieder, Geteiltes, Suche\">"+chGrpAv(gc, "ch-av sm")+"<span><b>"+esc(chGrpName(gc))+"</b><small>"+(gc.trip ? "Reisechat · " : "")+(gc.members||[]).length+((gc.members||[]).length===1 ? " Mitglied" : " Mitglieder")+"</small></span></button>"+CHKMORE;   // Tavi steht jetzt im ⋯-Menü (08q)
   return CHBACK+(chNewOn ? "<div class=\"ch-to\"><label for=\"chNewIn\">An:</label><input type=\"text\" id=\"chNewIn\" placeholder=\"Name\" autocomplete=\"off\" autocapitalize=\"off\" autocorrect=\"off\" spellcheck=\"false\" enterkeyhint=\"next\" value=\""+esc(chNewQ)+"\"></div>" : "<button type=\"button\" class=\"ch-gh\" data-act=\"chinfo\" aria-label=\"Chat-Info: Geteiltes, Suche, Einstellungen\">"+chAv(u, "ch-av sm")+"<span><b>"+esc(chName(u))+"</b>"+presHeadHTML(u)+"</span></button>"+CHKMORE); }
 /* Neuer Chat: wer infrage kommt – Freunde und alle, mit denen es schon einen Chat gibt */
 function chCands(){ var seen = {}, out = [];
@@ -969,7 +969,7 @@ function rcPollStop(id){ var m = chMsgById(id); if(!m || !m.poll || !m.poll.ph) 
   if(m.from===(acct.user && acct.user.uid)) m.poll = Object.assign({}, m.poll, {end:true});
   renderAll(); renderChMsgs(false); }
 function chPollEnd(id){ var m = chMsgById(id); if(!m || !m.poll || !chOpen || !fbDb) return; m.poll = Object.assign({}, m.poll, {end:true}); renderChMsgs(false);
-  fbDb.collection("chats").doc(chOpen).collection("msgs").doc(id).update({"poll.end":true}).catch(function(){}); }
+  fbDb.collection("chats").doc(chOpen).collection("msgs").doc(id).update({"poll.end":true}).catch(function(){ toast("Beenden fehlgeschlagen", false); }); }
 /* ---------- Gruppenchats (selbst erstellt, nie automatisch) ----------
    chats/{g…} = {grp:true, name, members, admin (Ersteller), names, at, last, read}. Kennung „g“ + Zufall ohne „_“ (Zweier-Chats: „uidA_uidB“).
    Mitglieder: nur Freunde des Erstellers (beim Erstellen/Hinzufügen), höchstens 32. Hinzufügen/Entfernen: Ersteller; Verlassen: jeder; Name: jedes Mitglied.

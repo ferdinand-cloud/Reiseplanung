@@ -56,8 +56,9 @@ const CITIES = {
       { u: ["https://opendata.tram.cat/GTFS/zip/TBX.zip", MDB("es-barcelona-tram-gtfs-1003")], opt: true }, { u: ["https://opendata.tram.cat/GTFS/zip/TBS.zip", MDB("es-barcelona-trambesos-gtfs-1004")], opt: true },
       { u: [MDB("es-unknown-renfe-cercanias-gtfs-2653")], opt: true }],
     bb: [2.05, 41.32, 2.25, 41.47], ext: [1.80, 41.20, 2.45, 41.65], bus: [2.07, 41.33, 2.23, 41.46], pbf: ["G/spain/cataluna-latest.osm.pbf"] },
-  lissabon: { n: "Lissabon", src: "TML · Carris · CP · Transtejo", lic: "CC BY 4.0", type: "gtfs", tz: "Europe/Lisbon", need: ["metro"],
-    feeds: [{ u: ["https://go.tmlmobilidade.pt/hub/api/v1/plans/gtfs"], opt: true }, { u: ["https://gateway.carris.pt/gateway/gtfs/api/v2.11/GTFS", MDB("pt-lisbon-carris-gtfs-2929")], opt: true },
+  lissabon: { n: "Lissabon", src: "Metro de Lisboa · Carris · Carris Metropolitana · Fertagus · MTS · CP · Transtejo", lic: "CC BY 4.0", type: "gtfs", tz: "Europe/Lisbon", need: ["metro"],
+    // Sammel-Fahrplan der TML (go.tmlmobilidade.pt/hub/api/v1/plans/gtfs) seit November 2026 weg (404) → Betreiber einzeln, Adressen laut go.tmlmobilidade.pt/hub/docs/coverage (31.12.2026)
+    feeds: [{ u: ["https://www.metrolisboa.pt/google_transit/googleTransit.zip"] }, { u: ["https://www.fertagus.pt/GTFSTMLzip/Fertagus_GTFS.zip"], opt: true }, { u: ["https://mts.pt/imt/MTS-20240129.zip", MDB("pt-lisboa-metro-transportes-do-sul-gtfs-2408")], opt: true }, { u: ["https://gateway.carris.pt/gateway/gtfs/api/v2.11/GTFS", MDB("pt-lisbon-carris-gtfs-2929")], opt: true }, { u: ["https://api.carrismetropolitana.pt/gtfs"], opt: true },
       { u: ["https://publico.cp.pt/gtfs/gtfs.zip", MDB("pt-unknown-cp---comboios-de-portugal-gtfs-2057")], opt: true }, { u: ["https://api.transtejo.pt/files/GTFS.zip", MDB("pt-lisbon-lisbon-transtejo-soflu-gtfs-2921")], opt: true }],
     bb: [-9.25, 38.68, -9.08, 38.80], ext: [-9.50, 38.50, -8.85, 38.95], bus: [-9.23, 38.69, -9.09, 38.79], pbf: ["G/portugal-latest.osm.pbf"] },
   prag: { n: "Prag", src: "PID", lic: "CC BY 4.0", type: "gtfs", tz: "Europe/Prague", need: ["metro", "tram"],
@@ -205,6 +206,18 @@ function modeOf(rt, k, ln, ag, city) {
   if (rt === 5 || rt === 6 || rt === 7 || (rt >= 1300 && rt < 1500)) return "funi";
   return "";
 }
+/* Lissabon: Carris meldet Straßenbahnen und Standseilbahnen (12E, 28E, 51E …) als Bus; CP nennt alle S-Bahnen nur noch „U“ statt „Linha de Sintra“ usw.
+   Die CP-Linie folgt aus den Endbahnhöfen in der Kennung (25-94_31039-94_61101), Farben wie im CP-Fahrplan bis Mitte 2026. */
+function lissabonLinie(k, rid) {
+  if (/^\d{1,2}E$/.test(k)) return { m: "tram", k };
+  const e = String(rid).match(/94_(\d{5})-94_(\d{5})/); if (k !== "U" || !e) return null;
+  const hat = (...x) => x.some((c) => e[1] === c || e[2] === c), L = (n, c) => ({ m: "sbahn", k: n, c, tc: "#FFFFFF" });
+  if (/^69/.test(e[1]) && /^69/.test(e[2])) return L("Linha de Cascais", "#FFA500");
+  if (hat("95000", "91058", "68122")) return L("Linha do Sado", "#0000FF");
+  if (hat("59006", "62042", "31039")) return L("Linha de Sintra", "#008000");
+  if (hat("31187", "33001", "31310", "67025", "30007", "61101")) return L("Linha da Azambuja", "#FF0000");
+  return null;
+}
 const RAILY = { metro: 1, light: 1, sbahn: 1, reg: 1, long: 1, train: 1, funi: 1, ferry: 1, tram: 1 };
 
 /* Tage: je ein typischer Werktag, Samstag, Sonntag im Gültigkeitszeitraum (der mit den meisten Fahrten unter den nächsten vier) */
@@ -243,6 +256,7 @@ async function buildGtfs(id, C, zip, opt) {
     let m = modeOf(f[H.route_type], k, ln, f[H.agency_id] || "", id);
     // Quelle mit festem Verkehrsmittel (Metro Madrid meldet ihre Linien als Zug)
     if (C.feeds && m && m !== "bus") { const r = String(f[H.route_id]), zi = Array.isArray(zip) ? +r.split("~")[0] : 0, fi = C._fis && C._fis.length ? C._fis[zi] : zi, fm = C.feeds[fi] && C.feeds[fi].m; if (fm) m = fm; }
+    const li = id === "lissabon" ? lissabonLinie(k, f[H.route_id]) : null; if (li) { m = li.m; if (li.k !== k) return void R.set(f[H.route_id], { m, k: li.k, n: "", c: li.c, tc: li.tc }); }
     if (!m || !k || (onlyBus && m !== "bus")) return;
     R.set(f[H.route_id], { m, k, n: ln && ln !== k ? ln.slice(0, 80) : "", c: okCol(f[H.route_color]), tc: okCol(f[H.route_text_color]) });
   });
@@ -313,7 +327,7 @@ async function buildGtfs(id, C, zip, opt) {
   });
   if (FQ.size) log(id, "Takt-Fahrten", FQ.size);
   // Fahrzeiten: je Fahrtmuster (Linie, Richtung, Haltfolge) Takt und mittlere Fahrzeit je Abschnitt
-  const PAT = new Map(); let curT = null, buf = [], seen = new Set(), warned = new Set(), rows = 0;
+  const PAT = new Map(); let curT = null, buf = [], rows = 0;
   const flush = () => {
     if (!curT) return;
     const fq = FQ.get(curT), t = T.get(curT); curT = null; if (!t || buf.length < 2) { buf = []; return; }
@@ -337,13 +351,20 @@ async function buildGtfs(id, C, zip, opt) {
     if (t.h) P.h.set(t.h, (P.h.get(t.h) || 0) + 1);
     if (t.sh) P.sh.set(t.sh, (P.sh.get(t.sh) || 0) + 1);
   };
+  // Zeilen einer Fahrt stehen meist beisammen. Tun sie es nicht (Carris seit Ende 2026 unsortiert, CTA teilweise), würde jede Fahrt in Bruchstücke
+  // zerfallen und die Linie verschwinden → erst feststellen, welche Fahrten verstreut sind, diese dann vollständig sammeln.
+  const seen = new Set(), split = new Map(); let last = null;
+  await eachRow(zip, "stop_times.txt", (f, H) => { const tid = f[H.trip_id]; if (tid === last) return; last = tid; if (!T.has(tid)) return; if (seen.has(tid)) split.set(tid, []); else seen.add(tid); });
+  if (split.size) log(id, "Fahrten mit verstreuten Halten", split.size, "von", seen.size);
+  seen.clear();
   await eachRow(zip, "stop_times.txt", (f, H) => {
-    const tid = f[H.trip_id];
-    if (tid !== curT) { flush(); if (!T.has(tid)) { curT = null; return; } if (seen.has(tid) && !warned.has(tid)) { warned.add(tid); if (warned.size <= 20) log("  Warnung: Fahrt nicht zusammenhängend", tid); } /* je Fahrt einmal, höchstens 20 (CTA: sonst 600 000 Zeilen Log) */ seen.add(tid); curT = tid; }
-    if (!curT) return;
-    buf.push([+f[H.stop_sequence], f[H.stop_id], tSec(f[H.arrival_time]), tSec(f[H.departure_time])]); rows++;
+    const tid = f[H.trip_id], own = split.get(tid);
+    if (!own && tid !== curT) { flush(); curT = T.has(tid) ? tid : null; }
+    if (!own && !curT) return;
+    (own || buf).push([+f[H.stop_sequence], f[H.stop_id], tSec(f[H.arrival_time]), tSec(f[H.departure_time])]); rows++;
   });
   flush();
+  for (const [tid, l] of split) { curT = tid; buf = l; flush(); split.set(tid, null); }
   log(id, "Halte", rows, "Muster", PAT.size, "Stationen", ST.length);
   return { R, T, PAT, ST, DAYS, start, end, SP };
 }
@@ -431,6 +452,15 @@ async function shapesFromZip(zip, need) {
   return SH;
 }
 
+/* Schutz vor Datenverlust: hat das neue Paket weniger als halb so viele Linien wie das veröffentlichte, scheitert die Stadt und ihr letzter Stand
+   bleibt (Lissabon 31.12.2026: unsortierte Quelle → 0 Buslinien veröffentlicht). Gewollt kleiner: OHNE_SCHUTZ=1. */
+async function schutz(id, part, d) {
+  if (ZIP[id] || process.env.OHNE_SCHUTZ) return;
+  let alt = null; const f = id + (part === "bus" ? "-bus" : "") + ".json";
+  try { const r = await fetch("https://raw.githubusercontent.com/ferdinand-cloud/Reiseplanung/stadtpakete/" + f, { signal: AbortSignal.timeout(60000) }); if (r.ok) alt = await r.json(); } catch (e) { log("  Schutz: letzter Stand nicht lesbar:", e.message); }
+  const a = alt && alt.L ? alt.L.length : 0, n = d.L.length; log("  Schutz", f, "Linien bisher", a, "neu", n);
+  if (n < a * 0.5) throw new Error(f + ": nur noch " + n + " statt " + a + " Linien – letzter Stand bleibt");
+}
 function write(id, part, meta, d) {
   if (part === "rail") log("  Bündel: gemeinsame Grundlinie für", buendel(d), "Linien");
   const o = Object.assign({ v: V, id, part }, meta, d); delete o._st;
@@ -461,8 +491,10 @@ async function gtfsCity(id, C) {
   catch (e) { log("  OSM-Verläufe Bahn fehlgeschlagen:", e.message); }
   const have = new Set(rail.L.map((l) => l[0])), miss = (C.need || []).filter((m) => !have.has(m));
   if (miss.length) throw new Error("es fehlen Verkehrsmittel: " + miss.join(", ") + " (vorhanden: " + [...have].join(", ") + ")");
-  write(id, "rail", meta, rail);
+  await schutz(id, "rail", rail);
   const bus = await assemble(id, C, net, true, zip, sh);
+  await schutz(id, "bus", bus);
+  write(id, "rail", meta, rail);
   try { const O = await osmRoutes(C.bus, "bus|trolleybus", 2, C.pbf); osmFill(bus, O, true); osmBus(bus, O); } catch (e) { log("  OSM-Verläufe Bus fehlgeschlagen:", e.message); }
   write(id, "bus", meta, bus);
   if (!ZIP[id]) [].concat(zip).forEach((z) => fs.rmSync(z, { force: true }));

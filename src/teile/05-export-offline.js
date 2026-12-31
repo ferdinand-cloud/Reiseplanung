@@ -378,7 +378,7 @@ function invAccept(id){
   if(!(iv && iv.viewer)) akJoinMark(id); // Beitritt als Aktivität festhalten, sobald die Reise da ist
   tripRef(id).update(u).then(function(){ toast("Einladung angenommen", false); if(iv && iv.viewer) setTimeout(function(){ obsAsk(id); }, 1500); if(!(iv && iv.ziel)){ S.cur = id; lsSet(KEY, JSON.stringify(S)); } acctPull(); closeSettings(); if(iv && iv.ziel) setTimeout(function(){ openZiele(S.trips[id] ? id : ""); }, 600); }, function(e){ toast("Annehmen fehlgeschlagen: "+(e && e.message), false); });
 }
-function invDecline(id){ var FV = window.firebase.firestore.FieldValue, iv = INVITES.filter(function(x){ return x.id===id; })[0], u = {invites:FV.arrayRemove(myMail())}; if(iv && iv.viewer) u.viewInvites = FV.arrayRemove(myMail()); tripRef(id).update(u).then(function(){ toast("Einladung abgelehnt", false); }, function(){}); }
+function invDecline(id){ var FV = window.firebase.firestore.FieldValue, iv = INVITES.filter(function(x){ return x.id===id; })[0], u = {invites:FV.arrayRemove(myMail())}; if(iv && iv.viewer) u.viewInvites = FV.arrayRemove(myMail()); tripRef(id).update(u).then(function(){ toast("Einladung abgelehnt", false); }, function(){ toast("Ablehnen fehlgeschlagen", false); }); }
 var invRole = "member";
 function invLocal(mail){ var m = META[S.cur]; if(!m) return; if(m.invites.indexOf(mail)<0) m.invites.push(mail); m.viewInvites = (m.viewInvites||[]).filter(function(x){ return x!==mail; }); if(invRole==="viewer") m.viewInvites.push(mail); }
 function invUpd(mail){ var FV = window.firebase.firestore.FieldValue, u = {invites:FV.arrayUnion(mail)}; u.viewInvites = invRole==="viewer" ? FV.arrayUnion(mail) : FV.arrayRemove(mail); return u; }
@@ -621,6 +621,7 @@ function memberRemove(id, u){
   askConfirm(atn(nm)+" entfernen?", "Die Person verliert den Zugang zur Reise. Ihre Fotos und Kommentare bleiben in der Reise.", "Entfernen", function(){
     var FV = window.firebase.firestore.FieldValue, up = {members:FV.arrayRemove(u), viewers:FV.arrayRemove(u)}; up["memberEmails."+u] = FV.delete();
     if((m.admins||[]).indexOf(u) > -1) up.admins = FV.arrayRemove(u);
+    if(m.owner===(acct.user && acct.user.uid)) locWeg(id, u); // letzter Standort der Person geht mit
     tripRef(id).update(up).then(function(){ var x = function(a){ return (a||[]).filter(function(v){ return v!==u; }); };
       m.members = x(m.members); m.viewers = x(m.viewers); m.admins = x(m.admins); toast(atn(nm)+" entfernt", false); shRefresh(); }, shErr("Entfernen"));
   });
@@ -646,8 +647,12 @@ function leaveTrip(id, wipe){
   if(LEAVING) return; var t = S.trips[id]; if(!t) return; var nm = t.name || "Reise";
   var go = function(n){
     LEAVING = null; closePl(); shClose();
-    delete S.trips[id]; if(S.cur===id) S.cur = Object.keys(S.trips)[0] || S.cur; save();
-    if(!Object.keys(S.trips).length){ S = fresh(); acctInitSigs(); }
+    delete S.trips[id];
+    // einzige Reise: erst der leere Ausgangsplan, dann speichern. Zeigte S.cur noch auf die verlassene Reise, holte der Schutz für Beobachter in save()
+    // sie sofort zurück, und das Verlassen kam nie auf dem Server an (31.12.2026)
+    if(!Object.keys(S.trips).length){ S = fresh(); Object.keys(S.trips).forEach(function(k){ lastLocal[k] = tripSig(S.trips[k]); }); }
+    else if(S.cur===id) S.cur = liveIds(true)[0] || Object.keys(S.trips)[0];
+    save();
     tdraft = null; if(tab==="trip") tab = "day"; pickDefaultDay(); renderAll(); if(profOpen) renderProfile();
     toast("Reise „"+nm+"“ verlassen"+(n ? " – "+n+(n===1 ? " Beitrag" : " Beiträge")+" gelöscht" : ""), false);
   };

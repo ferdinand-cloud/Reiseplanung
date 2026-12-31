@@ -3,6 +3,8 @@
 name: Android-Test-APK
 on:
   workflow_dispatch:
+permissions:
+  contents: read   # nur lesen: der Lauf ändert nichts am Repo
 jobs:
   apk:
     runs-on: ubuntu-latest

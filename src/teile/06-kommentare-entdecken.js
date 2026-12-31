@@ -32,7 +32,9 @@ function cmResync(){
   Object.keys(CMTS).forEach(function(pid){ (CMTS[pid]||[]).forEach(function(c){
     var want = cmCol(c.pid); if(!c.col || c.col===want || c.moving) return; c.moving = true;
     var from = tripRef(S.cur).collection(c.col).doc(c.id), to = tripRef(S.cur).collection(want).doc(c.id);
-    to.set({pid:c.pid, text:c.text||"", by:c.by||"", email:c.email||"", at:c.at||Date.now(), mentions:c.mentions||[], replyTo:c.replyTo||"", replyToUid:c.replyToUid||"", share:c.share===undefined ? null : c.share}).then(function(){ return from.delete(); }).catch(function(){ c.moving = false; });
+    var ko = {pid:c.pid, text:c.text||"", by:c.by||"", email:c.email||"", at:c.at||Date.now(), mentions:c.mentions||[], replyTo:c.replyTo||"", replyToUid:c.replyToUid||"", share:c.share===undefined ? null : c.share};
+    if(c.cby) ko.cby = c.cby; if(c.on) ko.on = c.on; // Herz am Kommentar: an wen und woran, sonst fehlt der Mitteilung der Bezug
+    to.set(ko).then(function(){ return from.delete(); }).catch(function(){ c.moving = false; });
   }); });
 }
 /* ---------- Kommentare: @Erwähnungen von Mitreisenden, Antworten ---------- */
@@ -304,7 +306,7 @@ function ntUndoDel(){
 })();
 function notifsHTML(){
   var h = "<div class=\"ag-card nt-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Mitteilungen\"><button type=\"button\" class=\"ag-x\" data-act=\"acctclose\" aria-label=\"Schließen\">×</button><h3 class=\"ag-title\">Mitteilungen</h3>";
-  if(!NT.items.length) return h+"<p class=\"note nt-empty\">"+emIc("bell")+"Noch keine Mitteilungen. Hier erscheinen Kommentare in gemeinsamen Reisen, neue Follower, Einladungen und neue Mitreisende.</p></div>";
+  if(!NT.items.length) return h+"<p class=\"note nt-empty\">"+emIc("bell")+"Noch keine Mitteilungen. Hier erscheinen Kommentare und Likes in gemeinsamen Reisen, neue Freunde, Einladungen und neue Mitreisende.</p></div>";
   h += "<div class=\"ag-grp nt-list\">";
   NT.items.forEach(function(x){ h += ntRow(x, ""); });
   h += "</div><div class=\"nt-foot\">"+(ntUnread() ? "<button type=\"button\" class=\"btn g s\" data-act=\"ntread\">Alle als gelesen markieren</button>" : "")+"<button type=\"button\" class=\"btn g s\" data-act=\"ntclear\">Alle entfernen</button></div></div>";
@@ -313,6 +315,10 @@ function notifsHTML(){
 /* ---------- Empfehlungen: eigene gut bewertete Orte für Freunde veröffentlichen (recs/{uid}/items) ---------- */
 var recShare = lsGet("rp-recshare")!=="0", recT = null, recBusy = false;
 function recSyncSoon(){ if(!recShare) return; clearTimeout(recT); recT = setTimeout(recSync, 4000); }
+/* Offen gebliebener Abgleich der Empfehlungen (31.12.2026): Wer ohne Netz oder während des Hochladens „Zurücknehmen“ wählt, dessen Ort blieb
+   sonst öffentlich bis zur nächsten Änderung. Merker je Konto auf dem Gerät, abgearbeitet nach dem laufenden Abgleich, bei Netz und beim Start. */
+function recOffen(v){ var u = acct.user && acct.user.uid; if(!u) return false; var k = "rp-recoffen-"+u; if(v===undefined) return lsGet(k)==="1"; if(v) lsSet(k, "1"); else { try { localStorage.removeItem(k); } catch(e){} } return !!v; }
+function recNach(){ if(!acct.user || !fbDb || recBusy || !navigator.onLine || !recOffen()) return; if(recShare) recSyncSoon(); else recWipe(); }
 function recCol(uid0){ return fbDb.collection("recs").doc(uid0).collection("items"); }
 function recThumb(ph){ return phGet(ph).then(function(d){ if(!d) return null; return new Promise(function(res){ var im = new Image(); im.onload = function(){ var m = 560, k = Math.min(1, m/Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas");
   c.width = Math.round(im.naturalWidth*k); c.height = Math.round(im.naturalHeight*k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL("image/jpeg", .72)); }; im.onerror = function(){ res(null); }; im.src = d; }); }).catch(function(){ return null; }); }
@@ -372,8 +378,9 @@ function pubDoc(r, th){
   return {by:r.by, name:(PROF && PROF.name)||"", n:r.n, c:r.c, la:r.la, lo:r.lo, gh:geohash(r.la, r.lo, 7), addr:r.addr, rating:r.rating, hl:r.hl, note:r.note, photos:ph, at:Date.now()};
 }
 function recSync(){
-  if(!recShare || recBusy || !fbDb || !acct.user || !navigator.onLine) return;
-  recBusy = true;
+  if(!recShare || !fbDb || !acct.user) return;
+  if(recBusy || !navigator.onLine){ recOffen(true); return; }
+  recBusy = true; recOffen(false);
   var me = acct.user.uid, want = recCollect(), SK = "rp-recs-"+me, prev = {}; try { prev = JSON.parse(lsGet(SK)||"{}") || {}; } catch(e){}
   var jobs = [], next = {};
   Object.keys(want).forEach(function(k){
@@ -393,11 +400,15 @@ function recSync(){
     }).catch(function(){ delete next[k]; }));
   });
   Object.keys(prev).forEach(function(k){ if(!want[k]) jobs.push(recCol(me).doc(k).get().then(function(d){ recStGone((d.exists && d.data().photos) || [], []); }, function(){}).then(function(){ return recCol(me).doc(k).delete(); }).then(function(){ return pubCol().doc(me+"_"+k).delete().catch(function(){}); }).catch(function(){ next[k] = prev[k]; })); });
-  Promise.all(jobs).then(function(){ lsSet(SK, JSON.stringify(next)); recBusy = false; }, function(){ recBusy = false; });
+  Promise.all(jobs).then(function(){ if(acct.user && acct.user.uid===me) lsSet(SK, JSON.stringify(next)); recBusy = false; recNach(); }, function(){ recBusy = false; recNach(); });
 }
 function recWipe(){ if(!fbDb || !acct.user) return; var me = acct.user.uid;
-  pubCol().where("by", "==", me).get().then(function(qs){ qs.docs.forEach(function(d){ d.ref.delete(); }); }, function(){});
-  recCol(me).get().then(function(qs){ qs.docs.forEach(function(d){ d.ref.delete(); }); lsSet("rp-recs-"+me, "{}"); toast("Deine Empfehlungen sind nicht mehr für Freunde sichtbar.", false); }, function(){}); }
+  recOffen(true);   // erst weg, wenn wirklich gelöscht
+  if(recBusy || !navigator.onLine){ if(!navigator.onLine) toast("Ohne Internet: Deine Empfehlungen verschwinden, sobald du wieder online bist.", false); return; }
+  recBusy = true; var weg = function(d){ recStGone((d.data()||{}).photos || [], []); return d.ref.delete(); };
+  Promise.all([pubCol().where("by", "==", me).get(), recCol(me).get()]).then(function(R){ return Promise.all(R[0].docs.concat(R[1].docs).map(weg)); })
+    .then(function(){ recBusy = false; if(recShare){ recOffen(false); lsSet("rp-recs-"+me, "{}"); recSyncSoon(); return; } recOffen(false); lsSet("rp-recs-"+me, "{}"); toast("Deine Empfehlungen sind nicht mehr für andere sichtbar.", false); },
+      function(){ recBusy = false; toast("Deine Empfehlungen konnten noch nicht entfernt werden. Yovamo versucht es beim nächsten Start noch einmal.", false); }); }
 
 /* ---------- Entdecken: Empfehlungen von Freunden am Reiseziel ---------- */
 var dcPage = false, dcScope = lsGet("rp-dcscope") || "here", dcSrc = /^(abos|friends|all)$/.test(lsGet("rp-dcsrc") || "") ? lsGet("rp-dcsrc") : "all", dcCat = dcCatLoad(), DC = {items:[], byKey:{}, at:0, busy:false, err:""};

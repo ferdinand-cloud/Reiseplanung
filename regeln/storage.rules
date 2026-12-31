@@ -1,4 +1,5 @@
 rules_version = '2';
+// Stand (8) 31.12.2026: (8) Stories – wen die Person blockiert hat, der sieht sie weder als Abonnent noch als Markierter oder ausgewähltes Konto.
 // Stand (7) 25.12.2026: NEU (7) Fotos zur Einmalansicht chats/{chatId}/eo/{nachricht} (Datei-ID = Nachrichten-ID) – hochladen wie Chat-Fotos; laden nur andere Mitglieder (nie der Absender) und nur, solange sie in der Nachricht noch kein ev.{uid} haben; löschen der Absender oder, wer es geöffnet hat (Gruppe: erst wenn alle anderen Mitglieder es geöffnet haben).
 // Stand (6) 20.12.2026: NEU (6) Titelbild aus der Mediathek trips/{reise}/titel/{datei} – lesen alle der Reise (auch Beobachter), hochladen/löschen nur Mitreisende, JPEG < 2 MB, metadata.by = eigene uid, Überschreiben verboten.
 // Stand (5) 19.12.2026: NEU (5) Belegfotos der Abrechnung trips/{reise}/belege/{datei} – lesen, hochladen, löschen nur Mitreisende (keine Beobachter), JPEG < 2 MB, metadata.by = eigene uid, Überschreiben verboten.
@@ -132,12 +133,13 @@ service firebase.storage {
       function fol(a, b)  { return firestore.exists(/databases/(default)/documents/follows/$(a + '_' + b))
                               && firestore.get(/databases/(default)/documents/follows/$(a + '_' + b)).data.get('st', 'ok') == 'ok'; }
       function sub()      { return firestore.exists(/databases/(default)/documents/subs/$(owner)/by/$(me())); }
+      function blk()      { return firestore.exists(/databases/(default)/documents/blocks/$(owner + '_' + me())); }
       function md()       { return resource.metadata; }
       function see()      { return md().exp.matches('[0-9]{1,15}') && int(md().exp) > request.time.toMillis() && (
-                                 me() in md().get('tg', '').split(',')
-                              || (md().lv == 'g' && me() in md().get('to', '').split(','))
+                                 (me() in md().get('tg', '').split(',') && !blk())
+                              || (md().lv == 'g' && me() in md().get('to', '').split(',') && !blk())
                               || (md().lv == 'f' && fol(me(), owner) && fol(owner, me()))
-                              || (md().lv == 'a' && (sub() || fol(owner, me())))); }
+                              || (md().lv == 'a' && ((sub() && !blk()) || fol(owner, me())))); }
       function okFile()   { let m = request.resource.metadata;
                             return sid.matches('[A-Za-z0-9_-]{1,80}')
                               && request.resource.contentType == 'image/jpeg' && request.resource.size > 0 && request.resource.size < 2 * 1024 * 1024
