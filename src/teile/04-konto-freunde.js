@@ -437,6 +437,16 @@ function tripGross(id, name, texte){
 }
 // Abgleich-Fehler auch ins Fehlerprotokoll (Einstellungen › Daten), mit Code und Reise – sonst war nur „fehlgeschlagen“ zu sehen
 function syncErr(e, wo){ if(!navigator.onLine) return; try { errNote("Abgleich: "+(e && (e.code || e.message) || e)+(wo ? " ("+wo+")" : ""), e && e.stack, "sync"); } catch(x){} }
+/* Aus einer Reise entfernt, während hier noch eine Änderung wartete (31.12.2026): Der Server lehnt sie für immer ab, die Reise blieb trotzdem stehen und der
+   Abgleich meldete dauerhaft „fehlgeschlagen“. Fehlt sie in der Liste des Servers und lehnt er das Schreiben ab, geht sie auch hier weg. */
+var acctSeen = null;
+function acctRaus(id, e){ if(!e || e.code!=="permission-denied" || !KNOWN[id] || !acctSeen || acctSeen[id] || !S.trips[id]) return false;
+  var nm = S.trips[id].name || "Reise", offen = S.cur===id;
+  if(offen && jp && !$("jPop").hidden) closeJPop();   // braucht die Reise noch
+  delete S.trips[id]; delete lastLocal[id]; delete pend[id]; setBase(id, null); delete KNOWN[id]; delete META[id]; saveKnown();
+  if(!Object.keys(S.trips).length){ var f = fresh(); Object.keys(f.trips).forEach(function(k){ S.trips[k] = f.trips[k]; lastLocal[k] = tripSig(f.trips[k]); }); }
+  if(offen){ S.cur = liveIds(true)[0] || Object.keys(S.trips)[0]; }
+  toast("Du gehörst nicht mehr zur Reise „"+nm+"“", false); return true; }
 function acctPush(){
   if(!fbDb || !acct.user || pushing || !navigator.onLine) return;
   Object.keys(pend).forEach(function(id){ if(isViewerOf(id) || (S.trips[id] && S.trips[id].seed)) delete pend[id]; }); // Platzhalter nie ins Konto
@@ -489,7 +499,7 @@ function acctPush(){
         lastLocal[id] = tripSig(S.trips[id]); pend[id] = 1;
       }
       if(pvLater[id]) pend[id] = 1; // private Teile im nächsten Durchgang (Reise ist jetzt angelegt)
-    }, function(e){ if(e && e.code==="reise-zu-gross"){ if(TRGSAG[id]!==3){ TRGSAG[id] = 3; toast("Nicht gespeichert: Reise zu groß", false, e.message); } } else syncErr(e, "Reise "+id); throw e; });
+    }, function(e){ if(acctRaus(id, e)){ changedLocal = true; return; } if(e && e.code==="reise-zu-gross"){ if(TRGSAG[id]!==3){ TRGSAG[id] = 3; toast("Nicht gespeichert: Reise zu groß", false, e.message); } } else syncErr(e, "Reise "+id); throw e; });
   }).concat(dels.map(function(id){
     var m = META[id], FV = window.firebase.firestore.FieldValue;
     // Besitzer löscht die Reise für alle; Mitreisende verlassen sie nur
@@ -533,12 +543,12 @@ var metaSig = "";
 function acctApply(rows){
   blog("Übernehme "+rows.length+" Reisen ("+rows.filter(function(r){ return !r.deleted; }).length+" gültig)");
   var lk = "rp-linked-"+acct.user.uid, first = lsGet(lk)!=="1";
-  var m = acctMerge(rows, first);
+  var m = acctMerge(rows, first); acctSeen = m.seen;
   var cloud = rows.filter(function(r){ return !r.deleted; }).length;
   Object.keys(S.trips).forEach(function(id){
     if(m.seen[id]) { KNOWN[id] = 1; return; }
     var t = S.trips[id];
-    if(KNOWN[id] && !pend[id]){ delete S.trips[id]; delete lastLocal[id]; setBase(id, null); delete KNOWN[id]; m.changed = true; return; } // nicht mehr Mitglied oder entfernt
+    if(KNOWN[id] && !pend[id]){ if(S.cur===id && !acct.boot) toast("Du gehörst nicht mehr zur Reise „"+(t.name||"Reise")+"“", false); delete S.trips[id]; delete lastLocal[id]; setBase(id, null); delete KNOWN[id]; m.changed = true; return; } // nicht mehr Mitglied oder entfernt
     if(t.seed){ if(cloud){ delete S.trips[id]; delete lastLocal[id]; m.changed = true; } return; }       // unveränderter Ausgangsplan
     pend[id] = 1;
   });
@@ -856,7 +866,7 @@ function frWatch(){
     FRREADY = gotI && gotO; folMail(); aboSync(); stSync(); if(DC.live) dcLoad(); if(FRREADY && typeof anSync==="function") setTimeout(anSync, 1500);
     setNavDot(INVITES.length > 0 || frUnread() > 0);
     var fb = $("frBadge"), un = frUnread(); if(fb){ fb.hidden = !un; fb.textContent = un; }
-    frNotify(); stsRedo(); pfoMyCount(folOk!==false); if(typeof frlFriends==="function") frlFriends();
+    frNotify(); stsRedo(); pfoMyCount(folOk!==false); pfoFrUpd(); if(typeof frlFriends==="function") frlFriends();
     refreshSettings(); if(FRPOP==="req") frPopRender(); if(tab==="trip") renderSheet();
     var sig = [FR.friends.length, ABO.c.length, un].join(); if(profOpen && sig!==frSig) renderProfile(); frSig = sig;
   };

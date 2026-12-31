@@ -5789,7 +5789,7 @@ body.mapspace .k2dock .k2t small{color:#6e6e73}
 .pfo-pl{all:unset;box-sizing:border-box;flex:1;min-width:0;height:38px;border-radius:19px;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 12px;
   font:500 14px/1 var(--f-body);color:var(--ink);background:var(--pg-btn,var(--fill));-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 0 0 .5px rgba(0,0,0,.06);cursor:pointer;white-space:nowrap}
 .pfo-pl svg{width:17px;height:17px;flex:none}
-.pfo-pl span{overflow:hidden;text-overflow:ellipsis}
+.pfo-pl span{overflow:hidden;text-overflow:ellipsis;line-height:1.35}   /* sonst fehlen die Unterlängen („Angefragt“) */
 .pfo-pl.ic{flex:0 0 38px;padding:0}
 .pfo-pl.on{background:var(--acglas),var(--accent);color:var(--onac)}
 .pfo-pl.dim{color:var(--muted)}

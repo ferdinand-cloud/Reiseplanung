@@ -6,6 +6,13 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 31.12.2026 · Web: Abgleich dauerhaft „fehlgeschlagen“ nach dem Entfernen aus einer Reise; offenes Profil zog nach dem Annehmen nicht nach; „Angefragt“ unten abgeschnitten
+
+**Meldung:** Beim Durchtesten gefunden (zwei Personen, eine tippt eine Notiz, während die andere sie entfernt).
+**Ursache:** 1. `acctApply` behält Reisen mit wartender Änderung (`pend`), damit nichts verloren geht. Nach dem Entfernen lehnen die Regeln diese Änderung aber für immer ab: Die Reise blieb stehen, jeder Abgleich endete rot. 2. Das Profil anderer lud nach eigenen Aktionen neu (`pfoLater`), nicht nach der Antwort der anderen Person. 3. `.pfo-pl span` mit Zeilenhöhe 1 und `overflow:hidden`.
+**Lösung:** Fehlt die Reise in der Server-Liste und wird das Schreiben abgelehnt, geht sie auch auf dem Gerät weg (`acctRaus`), mit Hinweis „Du gehörst nicht mehr zur Reise …“ (auch ohne wartende Änderung); `pfoFrUpd` bei jeder Änderung der Freundschaft; Zeilenhöhe 1,35.
+**Commit/Version:** v1281. **Test:** „Aus der Reise entfernt …“, „Profil anderer Personen (D1) …“ (erweitert).
+
 ## 31.12.2026 · Web: „Sicherung laden“ überschrieb neuere Änderungen aller Mitreisenden; fremde Sicherung legte den Abgleich lahm; „1 Mitglieder“
 
 **Meldung:** Beim Durchtesten gefunden (Sicherung erstellt, zweite Person ändert, Sicherung geladen).
