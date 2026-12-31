@@ -222,7 +222,7 @@ struct FotosZuordnenBlatt: View {
         schritt = .speichern
         let ich = Auth.auth().currentUser?.uid ?? ""
         let neuPrivat = GeraeteEinstellung.neuPrivat
-        var ok = 0, schlecht = 0
+        var ok = 0, schlecht = 0, ungesichert = 0
         var meldung: String?
         for z in ziele {
             // Ziel-Ort: vorhandener Fotospot der Stadt oder neuer
@@ -239,7 +239,7 @@ struct FotosZuordnenBlatt: View {
                     FotoLader.shared.vormerken(reise: r.id, foto: id, jpeg: datei.jpeg)
                     ids.append(id)
                 } catch {
-                    schlecht += 1
+                    ungesichert += 1   // lesbar, aber nicht hochgeladen
                 }
             }
             guard !ids.isEmpty else { continue }   // leerer Fotospot wird gar nicht erst angelegt
@@ -268,8 +268,9 @@ struct FotosZuordnenBlatt: View {
         }
         let text: String
         if let meldung { text = meldung }
-        else if ok == 0 { text = "Fotos konnten nicht gelesen werden" }
-        else { text = (ok == 1 ? "1 Foto zugeordnet" : "\(ok) Fotos zugeordnet") + (schlecht > 0 ? ", \(schlecht) nicht lesbar" : "") }
+        else if ok == 0 { text = ungesichert > 0 ? "Fotos konnten nicht hochgeladen werden" : "Fotos konnten nicht gelesen werden" }
+        else { text = (ok == 1 ? "1 Foto zugeordnet" : "\(ok) Fotos zugeordnet") + (schlecht > 0 ? ", \(schlecht) nicht lesbar" : "")
+            + (ungesichert > 0 ? ", \(ungesichert) nicht hochgeladen" : "") }
         fertig(text, meldung != nil || ok == 0)
         schliessen()
     }

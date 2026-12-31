@@ -556,8 +556,7 @@ struct WeiterleitenBlatt: View {
                     Task {
                         let r = await m.weiterleiten(ankuendigung, an: Array(gewaehlt))
                         arbeitet = false
-                        fertig(r.ok > 0 ? "An \(r.ok) \(r.ok == 1 ? "Freund" : "Freunde") weitergeleitet" + (r.ok < r.n ? " · \(r.n - r.ok) hatten sie schon" : "")
-                                        : "Die gewählten Freunde haben sie schon")
+                        fertig(AnkuendigenModell.weiterleitText(ok: r.ok, schon: r.schon, fehler: r.fehler))
                         schliessen()
                     }
                 }

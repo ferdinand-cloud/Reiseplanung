@@ -51,4 +51,19 @@ struct Pruefung1231Tests {
     @Test func begleichenWaehltNachInhalt() throws {
         #expect(!(try Self.quelle("Abrechnung/BegleichenBlatt.swift")).contains("gewaehlt.contains($0.offset)"))
     }
+
+    /// Meldungen sagen, was wirklich geschah: Fehler beim Weiterleiten ist nicht „hatten sie schon“.
+    @Test func weiterleitenSagtWasGeschah() {
+        #expect(AnkuendigenModell.weiterleitText(ok: 2, schon: 1, fehler: 0) == "An 2 Freunde weitergeleitet · 1 hatte sie schon")
+        #expect(AnkuendigenModell.weiterleitText(ok: 1, schon: 0, fehler: 2) == "An 1 Freund weitergeleitet · 2 nicht gesendet")
+        #expect(AnkuendigenModell.weiterleitText(ok: 0, schon: 2, fehler: 0) == "Die gewählten Freunde haben sie schon")
+        #expect(AnkuendigenModell.weiterleitText(ok: 0, schon: 0, fehler: 1) == "Weiterleiten hat nicht geklappt")
+    }
+
+    /// „gelöscht“ und „eingeplant“ erst zeigen, wenn das Speichern geklappt hat.
+    @Test func erfolgErstNachDemSpeichern() throws {
+        let q = try Self.quelle("Planer/PlanerBausteine.swift")
+        #expect(q.contains("if f == nil { danach?() }"))
+        #expect(!(try Self.quelle("Planer/TagesplanSeite.swift")).contains("meldung: $meldung)\n        withAnimation"))
+    }
 }

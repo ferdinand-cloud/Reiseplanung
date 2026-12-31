@@ -325,21 +325,37 @@ final class AnkuendigenModell {
     /// je Freund eine Kopie mit via + Eintrag im Verzeichnis des Reisenden; einzeln (Regel-Nachschlagungen je Kopie).
     /// Schlägt fehl, wenn der Freund sie schon hat (Regel legt nur neu an) – zählt dann als „hatte sie schon“.
     @discardableResult
-    func weiterleiten(_ x: FremdeAnkuendigung, an liste: [String]) async -> (ok: Int, n: Int) {
-        guard !Beispielschutz.gesperrt() else { return (0, 0) }
-        guard x.teilbar, !ich.isEmpty else { return (0, liste.count) }
+    func weiterleiten(_ x: FremdeAnkuendigung, an liste: [String]) async -> (ok: Int, schon: Int, fehler: Int) {
+        guard !Beispielschutz.gesperrt() else { return (0, 0, 0) }
+        guard x.teilbar, !ich.isEmpty else { return (0, 0, liste.count) }
         let me = ich
         let d = x.weiterleitKopie(ich: me, name: meinName).mapValues(\.firestore)
         let jetzt = Int64(Date().timeIntervalSince1970 * 1000)
-        var ok = 0
+        var ok = 0, schon = 0, fehler = 0
         for u in liste {
             let b = db.batch()
             b.setData(d, forDocument: eingangRef(u).document(x.schluessel))
             b.setData(["via": me, "vian": String(meinName.prefix(80)), "rcp": u, "pid": x.pid, "at": jetzt], forDocument: fwRef(x.von).document("\(x.pid)_\(u)"))
-            if (try? await b.commit()) != nil { ok += 1 }
+            do {
+                try await b.commit()
+                ok += 1
+            } catch let e as NSError where e.domain == FirestoreErrorDomain && e.code == FirestoreErrorCode.Code.permissionDenied.rawValue {
+                schon += 1   // die Regel lässt eine Ankündigung je Person nur einmal zu
+            } catch {
+                fehler += 1  // z. B. Netz weg: nicht als „Gesendet“ merken, sonst ließe es sich nicht wiederholen
+                continue
+            }
             weitergeleitetAn[x.schluessel, default: []].insert(u)
         }
-        return (ok, liste.count)
+        return (ok, schon, fehler)
+    }
+
+    nonisolated static func weiterleitText(ok: Int, schon: Int, fehler: Int) -> String {
+        var t: [String] = []
+        if ok > 0 { t.append("An \(ok) \(ok == 1 ? "Freund" : "Freunde") weitergeleitet") }
+        if schon > 0 { t.append(ok == 0 && fehler == 0 ? "Die gewählten Freunde haben sie schon" : "\(schon) \(schon == 1 ? "hatte" : "hatten") sie schon") }
+        if fehler > 0 { t.append(ok == 0 && schon == 0 ? "Weiterleiten hat nicht geklappt" : "\(fehler) nicht gesendet") }
+        return t.isEmpty ? "Weiterleiten hat nicht geklappt" : t.joined(separator: " · ")
     }
 
     /// In meiner Story teilen: an alle eigenen Freunde weiterleiten (damit sie Tipps schicken können) + eigene Story mit der Ankündigung

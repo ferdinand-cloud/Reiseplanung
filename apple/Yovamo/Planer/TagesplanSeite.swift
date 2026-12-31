@@ -141,11 +141,13 @@ struct TagesplanSeite: View {
         }
         .sheet(isPresented: $gemerktOffen) {
             GemerktBlatt(reise: reise, tag: tag, dazwischen: { o, i in dazwischenEinplanen(o, i) }) { o in
-                reiseAendern(.einplanen(ort: o.id, tag: tag), modell, frage: $frage, meldung: $meldung)
-                geschlossenPruefen(o, tag)
-                // Web: Meldung mit Rückgängig nach dem Einplanen
-                withAnimation(.smooth) {
-                    rueckgaengig = AlteReihenfolge(tag: tag, ids: [], text: "„\(o.name)“ eingeplant", wiederEntfernen: o.id)
+                let t = tag
+                reiseAendern(.einplanen(ort: o.id, tag: t), modell, frage: $frage, meldung: $meldung) {
+                    geschlossenPruefen(o, t)
+                    // Web: Meldung mit Rückgängig nach dem Einplanen
+                    withAnimation(.smooth) {
+                        rueckgaengig = AlteReihenfolge(tag: t, ids: [], text: "„\(o.name)“ eingeplant", wiederEntfernen: o.id)
+                    }
                 }
             }
         }
@@ -328,8 +330,9 @@ struct TagesplanSeite: View {
 
     private func neueReihenfolge(_ n: [String], alt: [String], _ t: Tag) {
         withAnimation(.smooth) {
-            reiseAendern(.reihenfolge(tag: t.schluessel, ids: n), modell, frage: $frage, meldung: $meldung)
-            rueckgaengig = AlteReihenfolge(tag: t.schluessel, ids: alt)
+            reiseAendern(.reihenfolge(tag: t.schluessel, ids: n), modell, frage: $frage, meldung: $meldung) {
+                withAnimation(.smooth) { rueckgaengig = AlteReihenfolge(tag: t.schluessel, ids: alt) }
+            }
         }
     }
 
@@ -682,19 +685,21 @@ struct TagesplanSeite: View {
     private func sofortLoeschen(_ o: Ort) {
         let vorher = reise.roh
         reiseAendern(o.istPlatzhalter ? ReiseAenderung.platzhalterLoeschen(platzhalter: o.id) : ReiseAenderung.gemerkt(.loeschen(ort: o.id)),
-                     modell, frage: $frage, meldung: $meldung)
-        withAnimation(.smooth) {
-            rueckgaengig = AlteReihenfolge(tag: "", ids: [], text: "„\(o.name)“ gelöscht", zurueckholen: o.id, aus: vorher)
+                     modell, frage: $frage, meldung: $meldung) {
+            withAnimation(.smooth) {
+                rueckgaengig = AlteReihenfolge(tag: "", ids: [], text: "„\(o.name)“ gelöscht", zurueckholen: o.id, aus: vorher)
+            }
         }
     }
 
     /// Wischen links→rechts (Web `unplan`): zurück zu Gemerkt, danach „Rückgängig“ (wieder an derselben Stelle einplanen)
     private func zuGemerkt(_ o: Ort, _ t: Tag) {
         let alt = reise.roh["order"]?[t.schluessel]?.textListe ?? []
-        reiseAendern(.stoppEntfernen(ort: o.id), modell, frage: $frage, meldung: $meldung)
-        guard o.unterortVon == nil else { return }   // weiterer Besuch ist danach ganz weg
-        withAnimation(.smooth) {
-            rueckgaengig = AlteReihenfolge(tag: t.schluessel, ids: alt, text: "„\(o.name)“ zurück in Gemerkt", wiederEinplanen: o.id)
+        reiseAendern(.stoppEntfernen(ort: o.id), modell, frage: $frage, meldung: $meldung) {
+            guard o.unterortVon == nil else { return }   // weiterer Besuch ist danach ganz weg
+            withAnimation(.smooth) {
+                rueckgaengig = AlteReihenfolge(tag: t.schluessel, ids: alt, text: "„\(o.name)“ zurück in Gemerkt", wiederEinplanen: o.id)
+            }
         }
     }
 

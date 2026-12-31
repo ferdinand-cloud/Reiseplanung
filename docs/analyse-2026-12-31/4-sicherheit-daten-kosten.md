@@ -9,7 +9,7 @@ Stand 31.12.2026. Teil der Gesamtanalyse (sechs Teile, je Thread ein Bericht). B
 
 ## Das Wichtigste
 
-1. **Drei ernste Lücken in den Datenbankregeln** sind gefunden, geschlossen und getestet. Live wirksam erst nach Freigabe (R1).
+1. **Drei ernste Lücken in den Datenbankregeln** sind gefunden, geschlossen, getestet und seit dem 31.12.2026 live (R1).
 2. **Es gibt keine Sicherung der Datenbank**, und die Notbremse bei 5 € trennt die Abrechnung. Google warnt, dass dabei Daten endgültig verloren gehen können (B1, B2).
 3. **Vor einem öffentlichen Start** fehlen die fertige Datenschutzerklärung und ein Mindestalter in der App (G1). Mehrere Kartendienste erlauben die geplante Nutzung nicht (L1).
 4. **Kosten:** heute rechnerisch 0 €. Bei 1.000 Nutzern grob 15–95 $, bei 10.000 grob 300–1.100 $, bei 100.000 grob 3.200–11.000 $ im Monat. Größter Posten ist das Laden der Bilder.
@@ -35,12 +35,10 @@ Ursache, Lösung und Test je Punkt stehen in `docs/FEHLERPROTOKOLL.md`.
 
 ## 2. Wartet auf Freigabe
 
-### R1 – Verschärfte Datenbankregeln · hoch · klein · von Ferdinand am 31.12. entschieden
-- **Was:** Firestore-Regeln Stand 32 und Speicher-Regeln Stand 8. Schließen drei ernste und vier mittlere Lücken bei Rollen, Absendern, Namen und Blockierten.
-- **Beleg:** 805 von 805 Tests grün: 737 bisherige und 68 neue, die vorher durchkamen.
-- **Risiko ohne:** Mit Programmierkenntnissen und einer Einladung sind mehr Rechte möglich als vorgesehen.
-- **Folge:** Der Name „ferdinand“ ist danach fest vergeben, weil die Verwalter-Rechte daran hängen.
-- **Empfehlung:** sofort veröffentlichen.
+### R1 – Verschärfte Datenbankregeln · erledigt am 31.12.2026
+- **Was:** Firestore-Regeln Stand 32 und Speicher-Regeln Stand 8 sind veröffentlicht (Lauf 53023240071, Freigabe Ferdinand). Sie schließen drei ernste und vier mittlere Lücken bei Rollen, Absendern, Namen und Blockierten.
+- **Beleg:** 805 von 805 Tests grün, davon 68 neue.
+- **Folge:** Der Name „ferdinand“ ist fest vergeben, weil die Verwalter-Rechte daran hängen.
 
 ### R2 – Serverfunktionen hochladen · mittel · klein
 - **Was:** die Server-Teile aus Abschnitt 1. **Beleg:** 79 von 79 Servertests grün, Löschen zusätzlich im Emulator.
@@ -192,7 +190,7 @@ Nachgelesen am 31.12.2026. Für den privaten Test ist der Stand vertretbar, mit 
 
 ## 9. Vorgeschlagene Reihenfolge
 
-1. **Sofort:** R1, R2, dann B1.
+1. **Sofort:** R2, dann B1.
 2. **Vor TestFlight mit Fremden:** B2, G2, G4, S8, K2, K5.
 3. **Vor dem öffentlichen Start:** G1, G3, G5, L1, K1, B3, S1, S4–S6, S10, S11.
 4. **Danach:** K3, K4, K6, S2, G6–G8.
