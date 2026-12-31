@@ -13,6 +13,20 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 **Lösung:** Gibt es die Reise schon und weicht sie ab, fragt die App mit Datum der Datei; Reisen, bei denen man nur zuschaut, bleiben unberührt; unbekannte Reisen bekommen eine neue Kennung, ohne Fotos (stecken nicht in der Datei) und ohne Veröffentlichung. Dieselbe Datei lässt sich zweimal wählen. Einzahl bei Gruppen.
 **Commit/Version:** v1279. **Test:** „Sicherung laden …“.
 
+## 31.12.2026 · Web: Menü „Suchen bei“ springt beim Schließen der Tastatur
+
+**Meldung:** Gesamtanalyse 31.12. (Teil Tempo), Klicktest „Tastatur überall flüssig“ auf einem Rechner rot.
+**Ursache:** Beim Verlassen des Suchfelds wird das Menü wieder normal hoch. Dadurch passte `MFRO` es neu ein, obwohl die sichtbare Höhe noch die mit Tastatur war: Das Menü schien nicht zu passen und sprang um 57 px nach oben, dort blieb es. Je nach Schriftmaß ändert sich die Höhe dabei nicht, darum war der Test auf GitHub grün.
+**Lösung:** Solange die Tastatur zufährt (`KBSHUT`), wird nicht neu eingepasst.
+**Version:** v1279 · **Test:** „Menü mit Suchfeld (31.12.)“.
+
+## 31.12.2026 · Abläufe: Stadtpaket Lissabon seit Wochen rot, Linienkarte einzelner Länder veraltet
+
+**Meldung:** Gesamtanalyse 31.12. (Teil Tempo), keine Meldung von Nutzern.
+**Ursache:** 1. Der Sammel-Fahrplan für Lissabon ist beim Anbieter gelöscht (404), der wöchentliche Lauf brach jedes Mal ab. Nach dem Wechsel auf einzelne Quellen (7d09de32) wurden am 31.12. zwischen 18:42 und dem Folgelauf **0 Buslinien und keine Carris-Straßenbahnen** veröffentlicht: Carris liefert `stop_times.txt` unsortiert, das Programm las jede Zeile als eigene Fahrt und verwarf sie. 2. Der Karten-Server lehnt Verbindungen zeitweise mehrere Minuten ab, der Lauf gab sofort auf. Niemand bekam eine Meldung, weil rote geplante Läufe nirgends auffallen.
+**Lösung:** 1. Metro, Fertagus und MTS einzeln laden; verstreute Fahrten vollständig sammeln (Gegenprobe Barcelona: sortiert Byte für Byte gleich, gemischt vorher 0, jetzt alle 113 Linien); `schutz()` lässt eine Stadt scheitern, wenn weniger als halb so viele Linien wie bisher herauskommen. 2. Download bis zu fünfmal im Abstand von einer Minute wiederholen. Eine Meldung bei roten Läufen ist als Verbesserung Q2 vorgeschlagen (`docs/analyse-2026-12-31/5-tempo-code.md`).
+**Commit:** 7d09de32 und Folge-Commit · **Test:** Lauf der Action.
+
 ## 31.12.2026 · Web: zurückgenommene Veröffentlichung blieb öffentlich (ohne Netz oder während des Hochladens)
 
 **Meldung:** Beim Durchtesten gefunden (Prüfstand mit echten Regeln, Flugmodus).
