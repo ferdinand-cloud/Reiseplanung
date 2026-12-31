@@ -21097,6 +21097,7 @@ await test("Fremde Inhalte: Bildadressen, Reaktionen, Kennungen und Farben brech
   const n = await page.evaluate(h => { const d = new DOMParser().parseFromString(h, "text/html"); return [d.querySelectorAll("[onerror]").length, d.querySelectorAll(".boese").length, d.querySelectorAll("img").length]; }, h);
   ok(n[0]===0 && n[1]===0 && n[2] > 0, "Chat-Inhalt bricht aus: "+n);
   await rp(`CH.list = []; CH.byId = {}; chOpen = null; chMsgs = []; true`);
+});
 await test("Tempo 31.12.: Symbole erst alle messen, dann alle schreiben – sonst rechnet der Browser je Symbol die ganze Seite neu", async () => {
   await seed();
   const r = await page.evaluate(async () => {
