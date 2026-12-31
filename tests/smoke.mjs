@@ -13670,6 +13670,12 @@ await test("Profil anderer Personen (D1): aus Chat-Info › Profil von rechts, K
   await page.waitForFunction(() => window.__rp(`document.querySelectorAll("#pfoView .pfo-hc").length===1`), null, {timeout:3000});
   ok(await rp(`document.querySelector("#pfoView .pfo-hc").textContent==="Strände"`), "Nicht-Freund sieht Highlights, die nur für Freunde sind");
   await page.waitForTimeout(600); await shot("profil-fremd-oeffentlich");
+  // 31.12.: Anfrage wird angenommen, während das Profil offen ist → Profil zieht nach (Knöpfe, Quelle recs); Knopftext nicht unten abgeschnitten
+  await rp(`FR.out = [{uid:"u1", name:"Anna"}]; pfoFrUpd(); pfoRender(true); true`);
+  ok(await rp(`(function(){ var b = document.querySelector("#pfoView .pfo-pl span"); return /Angefragt/.test(b.textContent) && b.scrollHeight<=b.clientHeight; })()`), "„Angefragt“ fehlt oder ist unten abgeschnitten");
+  await rp(`FR.out = []; __asked = []; FR.friends = [{uid:"u1", name:"Anna"}]; pfoFrUpd(); true`);
+  await page.waitForFunction(() => window.__rp(`__asked.indexOf("recs") > -1 && /Freunde/.test(document.querySelector("#pfoView .pfo-pl").textContent)`), null, {timeout:4000});
+  await rp(`FR.friends = []; PFO.fst = ""; true`); await page.waitForTimeout(1200);
   // Überall, wo eine Person steht: Kommentar (Bild + Name), Entdecken-Autor, Chat-Info-Bild tragen den Profil-Link
   ok(await rp(`var h = cmIgOne({id:"c1", by:"u1", text:"Hi", at:1}); (h.match(/data-act="pfoopen" data-uid="u1"/g)||[]).length===2 && dcInfoHTML({by:"u1", fname:"Anna", n:"X", c:"essen", photos:[], also:[], cm:[]}).indexOf('data-act="pfoopen" data-uid="u1"') > -1`), "Profil-Links in Kommentaren/Entdecken fehlen");
   // Suche: Person antippen öffnet ihr Profil; der Knopf in der Zeile bleibt eigener Knopf
@@ -21134,6 +21140,17 @@ await test("Liste per Link teilen: private Orte kommen nie in den Link; Offline-
   ok(await page.evaluate(() => window.__sh.length===1), "Nur private Orte: trotzdem geteilt");
   const css = await page.evaluate(() => { const d = document.createElement("div"); d.className = "offline isl"; d.innerHTML = "<b>x</b><small>y</small><button>z</button>"; document.body.appendChild(d); const s = getComputedStyle(d.querySelector("small")); const r = {a:s.color, b:getComputedStyle(d).color, o:s.opacity, w:getComputedStyle(d.querySelector("button")).overflowWrap}; d.remove(); return r; });
   ok(css.a===css.b && css.o==="1", "Zweite Zeile des Offline-Hinweises blass: "+JSON.stringify(css)); ok(css.w==="normal", "Knopftext bricht im Wort");
+});
+
+await test("Aus der Reise entfernt, während eine Änderung wartet: Reise geht weg, Abgleich hängt nicht im Fehler (31.12.)", async () => {
+  await seed();
+  await rp(`window.__u0 = acct.user; acct.user = {uid:"u_me", email:"me@test.de"}; KNOWN.t_test = 1; pend.t_test = 1; META.t_test = {owner:"u_x", members:["u_x"]}; true`);
+  ok(await rp(`acctSeen = {t_test:1}; acctRaus("t_test", {code:"permission-denied"})===false && acctRaus("t_test", {code:"unavailable"})===false && !!S.trips.t_test`), "Reise verschwindet, obwohl man noch dazugehört");
+  ok(await rp(`acctSeen = {}; acctRaus("t_test", {code:"unavailable"})===false && !!S.trips.t_test`), "Reise verschwindet bei einem Netzfehler");
+  ok(await rp(`var id = ord(cur)[0]; openJPop(id, cur); acctRaus("t_test", {code:"permission-denied"})===true && !S.trips.t_test && !pend.t_test && !KNOWN.t_test && !!S.trips[S.cur] && $("jPop").hidden`), "Reise bleibt nach dem Entfernen stehen");
+  await rp(`dirty(); pickDefaultDay(); renderAll(); true`);
+  await page.waitForFunction(() => /gehörst nicht mehr zur Reise/.test(document.body.innerText), null, {timeout:4000});
+  await rp(`acct.user = __u0; true`);
 });
 
 await test("Sicherung laden: vorhandene Reisen nur nach Rückfrage ersetzen, fremde oder gelöschte als neue Reise anlegen (31.12.)", async () => {

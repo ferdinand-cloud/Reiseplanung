@@ -5810,7 +5810,7 @@ body.mapspace .k2dock .k2t small{color:#6e6e73}
 .pfo-pl{all:unset;box-sizing:border-box;flex:1;min-width:0;height:38px;border-radius:19px;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 12px;
   font:500 14px/1 var(--f-body);color:var(--ink);background:var(--pg-btn,var(--fill));-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 0 0 .5px rgba(0,0,0,.06);cursor:pointer;white-space:nowrap}
 .pfo-pl svg{width:17px;height:17px;flex:none}
-.pfo-pl span{overflow:hidden;text-overflow:ellipsis}
+.pfo-pl span{overflow:hidden;text-overflow:ellipsis;line-height:1.35}   /* sonst fehlen die Unterlängen („Angefragt“) */
 .pfo-pl.ic{flex:0 0 38px;padding:0}
 .pfo-pl.on{background:var(--acglas),var(--accent);color:var(--onac)}
 .pfo-pl.dim{color:var(--muted)}
@@ -11948,6 +11948,16 @@ function tripGross(id, name, texte){
 }
 // Abgleich-Fehler auch ins Fehlerprotokoll (Einstellungen › Daten), mit Code und Reise – sonst war nur „fehlgeschlagen“ zu sehen
 function syncErr(e, wo){ if(!navigator.onLine) return; try { errNote("Abgleich: "+(e && (e.code || e.message) || e)+(wo ? " ("+wo+")" : ""), e && e.stack, "sync"); } catch(x){} }
+/* Aus einer Reise entfernt, während hier noch eine Änderung wartete (31.12.2026): Der Server lehnt sie für immer ab, die Reise blieb trotzdem stehen und der
+   Abgleich meldete dauerhaft „fehlgeschlagen“. Fehlt sie in der Liste des Servers und lehnt er das Schreiben ab, geht sie auch hier weg. */
+var acctSeen = null;
+function acctRaus(id, e){ if(!e || e.code!=="permission-denied" || !KNOWN[id] || !acctSeen || acctSeen[id] || !S.trips[id]) return false;
+  var nm = S.trips[id].name || "Reise", offen = S.cur===id;
+  if(offen && jp && !$("jPop").hidden) closeJPop();   // braucht die Reise noch
+  delete S.trips[id]; delete lastLocal[id]; delete pend[id]; setBase(id, null); delete KNOWN[id]; delete META[id]; saveKnown();
+  if(!Object.keys(S.trips).length){ var f = fresh(); Object.keys(f.trips).forEach(function(k){ S.trips[k] = f.trips[k]; lastLocal[k] = tripSig(f.trips[k]); }); }
+  if(offen){ S.cur = liveIds(true)[0] || Object.keys(S.trips)[0]; }
+  toast("Du gehörst nicht mehr zur Reise „"+nm+"“", false); return true; }
 function acctPush(){
   if(!fbDb || !acct.user || pushing || !navigator.onLine) return;
   Object.keys(pend).forEach(function(id){ if(isViewerOf(id) || (S.trips[id] && S.trips[id].seed)) delete pend[id]; }); // Platzhalter nie ins Konto
@@ -12000,7 +12010,7 @@ function acctPush(){
         lastLocal[id] = tripSig(S.trips[id]); pend[id] = 1;
       }
       if(pvLater[id]) pend[id] = 1; // private Teile im nächsten Durchgang (Reise ist jetzt angelegt)
-    }, function(e){ if(e && e.code==="reise-zu-gross"){ if(TRGSAG[id]!==3){ TRGSAG[id] = 3; toast("Nicht gespeichert: Reise zu groß", false, e.message); } } else syncErr(e, "Reise "+id); throw e; });
+    }, function(e){ if(acctRaus(id, e)){ changedLocal = true; return; } if(e && e.code==="reise-zu-gross"){ if(TRGSAG[id]!==3){ TRGSAG[id] = 3; toast("Nicht gespeichert: Reise zu groß", false, e.message); } } else syncErr(e, "Reise "+id); throw e; });
   }).concat(dels.map(function(id){
     var m = META[id], FV = window.firebase.firestore.FieldValue;
     // Besitzer löscht die Reise für alle; Mitreisende verlassen sie nur
@@ -12044,12 +12054,12 @@ var metaSig = "";
 function acctApply(rows){
   blog("Übernehme "+rows.length+" Reisen ("+rows.filter(function(r){ return !r.deleted; }).length+" gültig)");
   var lk = "rp-linked-"+acct.user.uid, first = lsGet(lk)!=="1";
-  var m = acctMerge(rows, first);
+  var m = acctMerge(rows, first); acctSeen = m.seen;
   var cloud = rows.filter(function(r){ return !r.deleted; }).length;
   Object.keys(S.trips).forEach(function(id){
     if(m.seen[id]) { KNOWN[id] = 1; return; }
     var t = S.trips[id];
-    if(KNOWN[id] && !pend[id]){ delete S.trips[id]; delete lastLocal[id]; setBase(id, null); delete KNOWN[id]; m.changed = true; return; } // nicht mehr Mitglied oder entfernt
+    if(KNOWN[id] && !pend[id]){ if(S.cur===id && !acct.boot) toast("Du gehörst nicht mehr zur Reise „"+(t.name||"Reise")+"“", false); delete S.trips[id]; delete lastLocal[id]; setBase(id, null); delete KNOWN[id]; m.changed = true; return; } // nicht mehr Mitglied oder entfernt
     if(t.seed){ if(cloud){ delete S.trips[id]; delete lastLocal[id]; m.changed = true; } return; }       // unveränderter Ausgangsplan
     pend[id] = 1;
   });
@@ -12367,7 +12377,7 @@ function frWatch(){
     FRREADY = gotI && gotO; folMail(); aboSync(); stSync(); if(DC.live) dcLoad(); if(FRREADY && typeof anSync==="function") setTimeout(anSync, 1500);
     setNavDot(INVITES.length > 0 || frUnread() > 0);
     var fb = $("frBadge"), un = frUnread(); if(fb){ fb.hidden = !un; fb.textContent = un; }
-    frNotify(); stsRedo(); pfoMyCount(folOk!==false); if(typeof frlFriends==="function") frlFriends();
+    frNotify(); stsRedo(); pfoMyCount(folOk!==false); pfoFrUpd(); if(typeof frlFriends==="function") frlFriends();
     refreshSettings(); if(FRPOP==="req") frPopRender(); if(tab==="trip") renderSheet();
     var sig = [FR.friends.length, ABO.c.length, un].join(); if(profOpen && sig!==frSig) renderProfile(); frSig = sig;
   };
@@ -22356,7 +22366,7 @@ IC.grid = IC.grid || "<rect x=\"3\" y=\"3\" width=\"6\" height=\"6\" rx=\"1.2\"/
 function pfoEl(){ var el = $("pfoView"); if(!el){ el = document.createElement("div"); el.id = "pfoView"; el.hidden = true; document.body.appendChild(el); } return el; }
 function pfoOpen(u){ if(!u || !acct.user) return; if(u===acct.user.uid){ chiClose(true); closeChPage(); openProfile(); return; }
   var el = pfoEl(); if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); closeCatPop();
-  PFO = {uid:u, tab:"trips", trip:null, cat:"", items:[], busy:true, err:"", src:"", prof:CHPROF[u] || {}, subs:null};
+  PFO = {uid:u, tab:"trips", trip:null, cat:"", items:[], busy:true, err:"", src:"", prof:CHPROF[u] || {}, subs:null, fst:frState(u)};
   el.hidden = false; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Profil"); pfoRender(); el.scrollTop = 0;
   clearTimeout(el.__t); void el.offsetWidth; el.classList.add("on"); pfoLoad(); }
 function pfoClose(now){ pfCardOff(); var el = $("pfoView"); pfoMapStop(); hlFUnwatch(); if(!PFO && (!el || el.hidden)) return; PFO = null; if(!el) return; el.classList.remove("on"); clearTimeout(el.__t);
@@ -22525,6 +22535,8 @@ function pfoUnf(){ var u = PFO && PFO.uid, st = u && frState(u); if(!u) return; 
   if(st==="friend") askConfirm("Freundschaft mit "+atn(chName(u))+" beenden?", "Kein Chat, keine Einladungen und keine „Freunde“-Inhalte mehr. Gemeinsame Reisen bleiben.", "Beenden", function(){ folUnfollow(u); pfoLater(u); });
   else { folUnfollow(u); pfoLater(u); } }
 function pfoLater(u){ [700, 1800].forEach(function(ms){ setTimeout(function(){ if(PFO && PFO.uid===u){ var want = pfoIsFriend(u) ? "recs" : "pub"; if(!PFO.busy && PFO.src && PFO.src!==want){ PFO.busy = true; pfoLoad(); } pfoRender(true); } }, ms); }); }
+// Offenes Profil zieht nach, wenn die andere Person die Anfrage annimmt, ablehnt oder die Freundschaft beendet (31.12.2026)
+function pfoFrUpd(){ if(!PFO || !PFO.uid) return; var st = frState(PFO.uid); if(PFO.fst===undefined || PFO.fst===st){ PFO.fst = st; return; } PFO.fst = st; pfoLater(PFO.uid); }
 function pfoAct(a, t){ var u = PFO && PFO.uid;
   if(!u){ // eigenes Profil (Reiter Tipps/Fotos nutzen dieselben Bausteine)
     if(a==="pfocat" && PFME){ PFME.cat = t.getAttribute("data-v"); renderProfile(); }
