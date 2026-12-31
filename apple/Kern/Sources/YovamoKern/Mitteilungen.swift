@@ -70,6 +70,9 @@ public struct Mitteilung: Codable, Sendable, Equatable, Identifiable {
 
 public struct MitteilungenListe: Codable, Sendable, Equatable {
     public private(set) var items: [Mitteilung] = []
+    /// Kennungen gelöschter Mitteilungen (Web `NT.del`, höchstens 300): Die Beobachter liefern beim nächsten Start dieselben
+    /// Ereignisse noch einmal, ohne diesen Merker kämen gelöschte als ungelesen zurück. Optional, weil ältere Stände ihn nicht haben.
+    private var geloescht: [String]?
     public init(items: [Mitteilung] = []) { self.items = items }
 
     public var ungelesen: Int { items.filter { !$0.gelesen }.count }
@@ -77,7 +80,9 @@ public struct MitteilungenListe: Codable, Sendable, Equatable {
     /// neu hinzufügen (`ntAdd`): jede Kennung nur einmal, neueste zuerst, höchstens 100
     @discardableResult
     public mutating func hinzu(_ m: Mitteilung) -> Bool {
-        guard !items.contains(where: { $0.id == m.id }) else { return false }
+        guard !items.contains(where: { $0.id == m.id }), geloescht?.contains(m.id) != true else { return false }
+        // älter als die 100 behaltenen: nicht wieder aufnehmen
+        if items.count >= 100, let letzte = items.last, m.at < letzte.at { return false }
         items.append(m)
         items.sort { $0.at > $1.at }
         if items.count > 100 { items.removeLast(items.count - 100) }
@@ -89,8 +94,11 @@ public struct MitteilungenListe: Codable, Sendable, Equatable {
     }
 
     public mutating func alleGelesen() { for i in items.indices { items[i].gelesen = true } }
-    public mutating func entfernen(_ id: String) { items.removeAll { $0.id == id } }
-    public mutating func alleEntfernen() { items = [] }
+    public mutating func entfernen(_ id: String) { merken([id]); items.removeAll { $0.id == id } }
+    public mutating func alleEntfernen() { merken(items.map(\.id)); items = [] }
+    /// „Rückgängig“ nach dem Löschen
+    public mutating func zurueckholen(_ m: Mitteilung) { geloescht?.removeAll { $0 == m.id }; hinzu(m) }
+    private mutating func merken(_ ids: [String]) { geloescht = Array(((geloescht ?? []) + ids).suffix(300)) }
 }
 
 /// Texte der Mitteilungen (gleiche Wortwahl wie die Web-App)

@@ -22,6 +22,25 @@ struct MitteilungenTests {
         l.entfernen("n119"); #expect(l.items.first?.id == "n118")
     }
 
+    /// Beim nächsten Start melden die Beobachter dasselbe noch einmal: Gelöschtes bleibt weg, auch nach Speichern und Laden.
+    @Test func geloeschteKommenNichtWieder() throws {
+        let a = Mitteilung(id: "a", art: .comment, von: "u", rest: "", at: 1), b = Mitteilung(id: "b", art: .like, von: "u", rest: "", at: 2)
+        var l = MitteilungenListe(items: [b, a])
+        l.entfernen("a")
+        l = try JSONDecoder().decode(MitteilungenListe.self, from: JSONEncoder().encode(l))
+        #expect(l.hinzu(a) == false)
+        l.zurueckholen(a); #expect(l.items.map(\.id) == ["b", "a"])
+        l.alleEntfernen()
+        #expect(l.hinzu(a) == false && l.hinzu(b) == false && l.items.isEmpty)
+        // Stand einer älteren Fassung ohne den Merker bleibt lesbar
+        let alt = try JSONDecoder().decode(MitteilungenListe.self, from: Data(#"{"items":[]}"#.utf8))
+        #expect(alt.items.isEmpty)
+        // älter als die 100 behaltenen: nicht wieder als neu
+        var voll = MitteilungenListe()
+        for i in 0..<100 { voll.hinzu(Mitteilung(id: "n\(i)", art: .tag, von: "", rest: "", at: Double(100 + i))) }
+        #expect(voll.hinzu(a) == false)
+    }
+
     @Test func textMitName() {
         let m = Mitteilung(id: "a", art: .friend, von: "u", ersatz: "a@b.de", rest: " möchte mit dir befreundet sein", at: 1)
         #expect(m.text(name: "anna") == "@anna möchte mit dir befreundet sein")

@@ -168,6 +168,7 @@ final class MitteilungenModell {
 
     private func kommentare(_ reise: String, _ s: QuerySnapshot?) {
         guard let s, let k = gemeinsame[reise] else { return }
+        if !s.metadata.isFromCache { merkerZiehen("ntcm-\(reise)", s.documents.map { JSONWert(beliebig: $0.data())["at"]?.zahl ?? 0 }) }
         let neue = s.documentChanges.filter { $0.type == .added }
             .map { (id: $0.document.documentID, felder: JSONWert(beliebig: $0.document.data()).objekt ?? [:]) }
         guard !neue.isEmpty else { return }
@@ -291,7 +292,7 @@ final class MitteilungenModell {
     }
     func rueckgaengig() {
         guard let m = zuletztEntfernt else { return }
-        liste.hinzu(m); zuletztEntfernt = nil; sichern()
+        liste.zurueckholen(m); zuletztEntfernt = nil; sichern()
     }
     func rueckgaengigVerwerfen() { zuletztEntfernt = nil }
     func alleEntfernen() { liste.alleEntfernen(); sichern() }
@@ -309,6 +310,15 @@ final class MitteilungenModell {
         let jetzt = Date().timeIntervalSince1970 * 1000 - zurueck
         UserDefaults.standard.set(jetzt, forKey: key)
         return jetzt
+    }
+
+    /// Merker mitziehen (wie Web v1261): Er blieb beim ersten Start stehen, jeder Start las alle Kommentare seither neu.
+    /// Ein Tag Reserve, weil `at` die Uhr des Absenders ist und ohne Netz Geschriebenes später ankommt.
+    private func merkerZiehen(_ k: String, _ zeiten: [Double]) {
+        guard !uid.isEmpty else { return }
+        let jetzt = Date().timeIntervalSince1970 * 1000
+        guard let neu = zeiten.filter({ $0 <= jetzt }).max().map({ $0 - 86_400_000 }) else { return }
+        if neu > UserDefaults.standard.double(forKey: merker(k)) { UserDefaults.standard.set(neu, forKey: merker(k)) }
     }
 
     private static func aktiv(_ v: JSONWert) -> Bool {
