@@ -143,3 +143,4 @@ Aufwand: klein = bis ein halber Tag, mittel = ein bis zwei Tage, groß = mehr (g
 ## 6 Offen und nicht nachgestellt
 
 - Der Klicktest „Reisepass mit Weltkugel“ schlug lokal einmal fehl und lief danach. Vermutlich Last auf dem Prüfrechner, nicht belegt.
+- Volltest v1282: ein Test rot („Doppeltipp auf Ort/Foto im Plus“). Kein App-Fehler: Gesendet wurde genau einmal, der Test sah zu früh nach. Er wartet jetzt auf das Senden.
