@@ -234,6 +234,7 @@ struct VeroeffentlichenBereich: View {
                             .opacity(an ? 1 : 0.7)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel("Foto \((a.fotos.firstIndex(of: f) ?? 0) + 1) von \(a.fotos.count)")
                     .accessibilityAddTraits(an ? .isSelected : [])
                 }
             }
