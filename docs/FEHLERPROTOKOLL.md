@@ -6,6 +6,13 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 31.12.2026 · Web: Bildadressen und Kennungen anderer Personen ungeprüft in der Darstellung
+
+**Meldung:** Gesamtanalyse 31.12. (Teil Sicherheit), keine Meldung von Nutzern.
+**Ursache:** Texte liefen überall durch `esc()`, Bildadressen, Reaktionen, Kennungen, Farben und die Währung dagegen nicht: Sie galten als „von der App erzeugt“, kommen aber aus Dokumenten, die andere Personen schreiben.
+**Lösung:** Neue Funktion `imgQ()` für jede Bildadresse (`src`, `href`, `url(…)`): Sonderzeichen entschärft, fremde Internet-Adressen werden nicht geladen. `tripRein()` bereinigt Kennungen und Farben einer Reise beim Einlesen (`normTrip`), Freitext bleibt unverändert. `cvPastel()` nimmt nur Farbwerte, `kstRein()` prüft Währung und Tag, `esc()` entschärft auch `'`.
+**Commit/Version:** v1259. **Test:** „Fremde Inhalte: Bildadressen, Reaktionen, Kennungen und Farben brechen nie aus der Darstellung aus“; dazu ein Suchlauf mit präparierten Daten über alle Anzeigefunktionen.
+
 ## 25.12.2026 · iPhone: Story nach „Teilen“ nicht zu sehen, dadurch doppelt hochgeladen
 
 **Meldung:** Ferdinand 25.12. (Build 1005), Wortlaut im Eintrag „Teil Web“ darunter.

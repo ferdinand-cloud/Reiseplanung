@@ -72,7 +72,7 @@ function rnPhHTML(){ var P = RN.ph, t = S.trips[RN.newId];
     h += rnLb(esc(g.n), g.l.length+(g.l.length===1 ? " Foto" : " Fotos"))+(g.sub ? "<p class=\"rn-phsub\">"+esc(g.sub)+"</p>" : "");
     h += "<div class=\"rn-phg"+(g.k==="x" ? " rn-phx" : "")+"\">"+g.l.map(function(x){ var k = P.items.indexOf(x);
       return "<button type=\"button\" class=\"rn-ph"+(x.on ? " on" : "")+"\" data-act=\"rnphtg\" data-i=\""+k+"\" aria-pressed=\""+x.on+"\" aria-label=\"Foto"+(x.when ? " vom "+x.when.toLocaleDateString("de-DE") : "")+(x.on ? ", ausgewählt" : "")+"\">"+
-        (x.th ? "<img src=\""+x.th+"\" alt=\"\" decoding=\"async\" loading=\"lazy\">" : "<span class=\"rn-ph0\">"+ic("camera")+"</span>")+"<i class=\"rn-phck\" aria-hidden=\"true\">"+ic("ok")+"</i></button>"; }).join("")+"</div>"; });
+        (x.th ? "<img src=\""+imgQ(x.th)+"\" alt=\"\" decoding=\"async\" loading=\"lazy\">" : "<span class=\"rn-ph0\">"+ic("camera")+"</span>")+"<i class=\"rn-phck\" aria-hidden=\"true\">"+ic("ok")+"</i></button>"; }).join("")+"</div>"; });
   h += "<p class=\"rn-note\">"+(gps ? gps+" von "+P.items.length+" mit Aufnahmeort. " : "")+"Zugeordnet wird nach Aufnahmezeit"+(gps < P.items.length ? " – Safari gibt den Aufnahmeort beim Auswählen oft nicht weiter" : "")+". Antippen wählt ein Foto ab oder an."+(P.cut ? " Höchstens "+RNPH_MAX+" Fotos auf einmal." : "")+"</p>";
   h += "<button type=\"button\" class=\"an-main rn-main\" data-act=\"rnphok\""+(on ? "" : " disabled")+">"+(on===1 ? "1 Foto übernehmen" : on+" Fotos übernehmen")+"</button></div>";
   return h; }

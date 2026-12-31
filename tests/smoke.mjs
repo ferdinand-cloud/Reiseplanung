@@ -21013,6 +21013,24 @@ await test("Chat: Foto zur Einmalansicht – Web zeigt nur die Blase mit der 1, 
   ok(await rp(`var ok1 = false, alt = toast; toast = function(m){ ok1 = /nur in der iPhone-App/.test(m); }; chEoTap("e1"); var ok2 = false; toast = function(m){ ok2 = /schon geöffnet/.test(m); }; chEoTap("e2"); toast = alt; ok1 && ok2`), "Antippen zeigt keinen Hinweis");
   await rp(`CH.list = []; CH.byId = {}; chOpen = null; chMsgs = []; true`);
 });
+await test("Fremde Inhalte: Bildadressen, Reaktionen, Kennungen und Farben brechen nie aus der Darstellung aus", async () => {
+  await seed();
+  ok(await rp(`imgQ('x" onerror="1')==="x&quot; onerror=&quot;1" && imgQ("st:recs/u/a.jpg")==="st:recs/u/a.jpg" && imgQ("data:image/png;base64,AA==")==="data:image/png;base64,AA=="`), "imgQ verändert eigene Bilder oder lässt Anführungszeichen durch");
+  ok(await rp(`["https://x.example/a.png", "//x.example/a.png", " HTTP://x.example/a", "/\\\\x.example/a", "\\\\\\\\x.example/a"].every(function(u){ return imgQ(u)===SP_PX; })`), "fremde Internet-Adresse wird geladen");
+  ok(await rp(`esc("a'b")==="a&#39;b"`), "esc lässt ' durch");
+  const t = await rp(`var B = 'p"><b>', o = {name:'Mit "Zitat" <3', places:{}, photos:{}, cover:{col:'red" x="'}, orte:[{id:B, n:'„A“ "B"'}]}; o.places[B] = {n:'Ort "X"', la:1, lo:2, of:B}; o.photos[B] = ['a"b']; tripRein(o); JSON.stringify(o)`);
+  const o = JSON.parse(t);
+  ok(Object.keys(o.places)[0]==="pb" && o.places.pb.of==="pb" && o.photos.pb[0]==="ab" && o.orte[0].id==="pb" && !/"/.test(o.cover.col), "Kennungen nicht bereinigt: "+t);
+  ok(o.name==='Mit "Zitat" <3' && o.places.pb.n==='Ort "X"' && o.orte[0].n==='„A“ "B"', "Freitext darf nicht verändert werden: "+t);
+  ok(await rp(`cvPastel('red" onclick="1')==="" && cvPastel("#abcdef")!==""`), "Titelfarbe ungeprüft");
+  ok(await rp(`var k = kstRein({w:'E"<', kw:"USD", tag:'1"'}); k.w==="EUR" && k.kw==="USD" && k.tag===undefined && kstRein({tag:3}).tag===3`), "Kosten ungeprüft");
+  // echter Weg: Chat-Nachricht mit manipuliertem Vorschaubild und Reaktion
+  const h = await rp(`CH.list = [{id:"u1_u_me", members:["u1","u_me"], at:3000}]; CH.byId = {u1_u_me:CH.list[0]}; chOpen = "u1_u_me";
+    chMsgs = [{id:"m1", from:"u1", at:1000, t:"Hallo", rx:{u1:'<i class="boese">'}, photo:{id:"x", n:"F", th:'x" onerror="window.__boese=1', w:8, h:6}}]; chMsgsHTML()`);
+  const n = await page.evaluate(h => { const d = new DOMParser().parseFromString(h, "text/html"); return [d.querySelectorAll("[onerror]").length, d.querySelectorAll(".boese").length, d.querySelectorAll("img").length]; }, h);
+  ok(n[0]===0 && n[1]===0 && n[2] > 0, "Chat-Inhalt bricht aus: "+n);
+  await rp(`CH.list = []; CH.byId = {}; chOpen = null; chMsgs = []; true`);
+});
 srv.close();
 if(SHARD){ console.log("@@"+JSON.stringify(results)); process.exit(0); }
 report(results);
