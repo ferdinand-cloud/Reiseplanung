@@ -6,6 +6,16 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 31.12.2026 · iPhone: Gesamtanalyse, im Code gefundene Fehler
+
+**Meldung:** Analyse-Auftrag Ferdinand 31.12. (Bericht `docs/analyse-2026-12-31/2-iphone-app.md`). Am Gerät nicht nachgestellt, wo nicht anders vermerkt.
+1. **Nach Abmelden und Anmelden mit demselben Konto blieben Freunde, Stories, Mitteilungen, Ziele, Ankündigungen und die Liste blockierter Personen stehen; die Ortung für Mitreisende lief weiter.** Ursache: Firestore beendet Horcher beim Abmelden, die Modelle starteten für dasselbe Konto nicht neu; aufgeräumt wurde nur auf einem von mehreren Wegen. Lösung: `Konto/KontoAufraeumen.swift` am Auth-Horcher. Test `KontoAufraeumenTests`.
+2. **Chat etwas hochgeschoben, Tastatur auf: Nachricht hinter dem Feld** (Nachtlauf 26.–31.12. rot, `testProbeHochgeschoben`). Ursache: Ziel aus dem geschätzten Ende gerechnet. Lösung: Stelle plus Tastaturhöhe. Test `ChatTastaturAnkerTests`.
+3. **Reisen des alten Kontos konnten nach dem Abmelden wieder ins Widget geschrieben werden** (abgebrochene Aufgabe schrieb trotzdem). Lösung: vor dem Schreiben auf Abbruch prüfen (`UnterwegsModell.widgetAblegen`).
+4. **Profil einer Person lud nach einem Lesefehler nie wieder; Stories, Highlights, Empfehlungen und Abos verschwanden bei einem Lesefehler.** Lösung: Horcher freigeben und nach 1 Minute neu versuchen (`ProfilLader`), sonst letzten Stand behalten.
+5. **Speichern gescheitert: Änderung von Mitreisenden, die währenddessen ankam, verschwand wieder.** Lösung: zurück auf den Server-Stand (`ReiseModell.zuruecknehmen`).
+**Commit/Version:** Zweig `iphone/pruefung-1231`.
+
 ## 25.12.2026 · iPhone: Story nach „Teilen“ nicht zu sehen, dadurch doppelt hochgeladen
 
 **Meldung:** Ferdinand 25.12. (Build 1005), Wortlaut im Eintrag „Teil Web“ darunter.

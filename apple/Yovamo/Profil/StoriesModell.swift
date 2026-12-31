@@ -107,7 +107,10 @@ final class StoriesModell {
         let db = Firestore.firestore()
         for u in uids where horcher[u] == nil && u != ich {
             horcher[u] = db.collection("stidx").document(u).addSnapshotListener { [weak self] d, _ in
-                MainActor.assumeIsolated { self?.index(u, d?.data()?["l"] as? [[String: Any]] ?? []) }
+                MainActor.assumeIsolated {
+                    guard let d else { return }   // Fehler: letzten Stand behalten
+                    self?.index(u, d.data()?["l"] as? [[String: Any]] ?? [])
+                }
             }
         }
         for (u, h) in horcher where !uids.contains(u) {

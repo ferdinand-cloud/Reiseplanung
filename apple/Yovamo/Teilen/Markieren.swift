@@ -81,6 +81,8 @@ final class MarkierenModell {
         ich = ""
         meine = []
         aufFoto = [:]
+        privat = []
+        meldung = nil
         geladen = false
     }
 

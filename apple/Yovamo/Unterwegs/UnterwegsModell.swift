@@ -84,6 +84,8 @@ final class UnterwegsModell {
             if Task.isCancelled { return }
             try? daten?.write(to: ziel, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
         }
+        // abgebrochen (abgemeldet, neuere Liste): sonst lägen die Reisen des alten Kontos wieder im Widget
+        guard !Task.isCancelled else { return }
         WidgetAblage.schreiben(l)
         WidgetAblage.aufraeumen(behalten: l.filter { $0.titelbild != nil }.map(\.id))
         if fertig { abgelegt = l }   // fehlt ein Foto (offline), beim nächsten Mal erneut

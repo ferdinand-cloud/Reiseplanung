@@ -114,7 +114,7 @@ extension ReiseModell {
             zeigen(m)
             return nil
         } catch {
-            zeigen(basis)
+            zuruecknehmen(basis)
             return (error as? LocalizedError)?.errorDescription ?? "Speichern hat nicht geklappt (\((error as NSError).code))."
         }
     }

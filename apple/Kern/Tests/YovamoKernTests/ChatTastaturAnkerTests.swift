@@ -21,6 +21,16 @@ struct ChatTastaturAnkerTests {
         #expect(ChatTastaturAnker.ziel(y: 500, ende: 1300, restVorher: 500, zuwachs: 300) == 800)
     }
 
+    @Test func weiterObenZaehltDieStelleNichtDasGeschaetzteEnde() {
+        // Ende beim Öffnen neu geschätzt: 1300 → 1270 bzw. 2000. Die Zeilen fahren trotzdem genau um die Tastatur mit
+        #expect(ChatTastaturAnker.ziel(y: 500, ende: 1270, restVorher: 500, zuwachs: 300, yVorher: 500) == 800)
+        #expect(ChatTastaturAnker.ziel(y: 500, ende: 2000, restVorher: 500, zuwachs: 300, yVorher: 500) == 800)
+        // schon mitgefahren: nichts tun; nie über das Ende; ganz unten gilt weiter das Ende
+        #expect(ChatTastaturAnker.ziel(y: 800, ende: 2000, restVorher: 500, zuwachs: 300, yVorher: 500) == nil)
+        #expect(ChatTastaturAnker.ziel(y: 500, ende: 700, restVorher: 500, zuwachs: 300, yVorher: 500) == 700)
+        #expect(ChatTastaturAnker.ziel(y: 990, ende: 1300, restVorher: 10, zuwachs: 300, yVorher: 990) == 1300)
+    }
+
     @Test func systemHatSchonAusgeglichen() {
         // defaultScrollAnchor hat das Ende schon gehalten: nichts tun
         #expect(ChatTastaturAnker.ziel(y: 1300, ende: 1300, restVorher: 0, zuwachs: 300) == nil)

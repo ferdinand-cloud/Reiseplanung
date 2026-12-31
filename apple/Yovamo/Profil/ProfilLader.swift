@@ -54,6 +54,7 @@ final class ProfilLader {
     @ObservationIgnored private var horcher: [String: ListenerRegistration] = [:]
     @ObservationIgnored private var zuletzt: [String: Int] = [:]
     @ObservationIgnored private var zaehler = 0
+    @ObservationIgnored private var gesperrtBis: [String: Date] = [:]
     private let hoechstens = 80
 
     private init() {}
@@ -78,11 +79,18 @@ final class ProfilLader {
         guard !uid.isEmpty, uid != "_", FirebaseStart.an else { return }
         zaehler += 1
         zuletzt[uid] = zaehler
-        guard horcher[uid] == nil else { return }
+        guard horcher[uid] == nil, Date() >= gesperrtBis[uid] ?? .distantPast else { return }
         horcher[uid] = Firestore.firestore().collection("profiles").document(uid)
             .addSnapshotListener { [weak self] d, _ in
                 MainActor.assumeIsolated {
-                    guard let self, let d else { return }
+                    guard let self else { return }
+                    // Ein Horcher ist nach einem Fehler tot (z. B. blockiert): Platz freigeben, frühestens nach 1 Minute neu versuchen
+                    guard let d else {
+                        self.horcher[uid]?.remove()
+                        self.horcher[uid] = nil
+                        self.gesperrtBis[uid] = Date().addingTimeInterval(60)
+                        return
+                    }
                     let neu = d.exists ? Profil(felder: d.data() ?? [:]) : Profil()
                     if self.profile[uid] != neu { self.profile[uid] = neu }
                 }
@@ -104,6 +112,7 @@ final class ProfilLader {
     func allesStoppen() {
         horcher.values.forEach { $0.remove() }
         horcher = [:]
+        gesperrtBis = [:]
         profile = [:]
     }
 }

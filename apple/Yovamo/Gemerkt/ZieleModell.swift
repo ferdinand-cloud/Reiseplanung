@@ -57,6 +57,7 @@ final class ZieleModell {
         horcher = nil
         modelle.values.forEach { $0.stoppen() }
         modelle = [:]
+        reisen = []
         uid = ""
     }
 

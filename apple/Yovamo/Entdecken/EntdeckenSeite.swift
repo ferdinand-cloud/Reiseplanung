@@ -54,8 +54,9 @@ final class EntdeckenModell {
         self.ich = ich
         let db = Firestore.firestore()
         if aboDok == nil {
-            aboDok = db.collection("abos").document(ich).addSnapshotListener { [weak self] d, _ in
+            aboDok = db.collection("abos").document(ich).addSnapshotListener { [weak self] d, f in
                 MainActor.assumeIsolated {
+                    guard f == nil else { return }   // Fehler: letzten Stand behalten
                     let v = d?.data() ?? [:]
                     self?.aboCreator = (v["c"] as? [String] ?? []).filter { !$0.isEmpty }
                     self?.aboAus = Set(v["off"] as? [String] ?? [])
@@ -110,6 +111,8 @@ final class EntdeckenModell {
                 .order(by: "at", descending: true).limit(to: 150)
                 .addSnapshotListener { [weak self] q, _ in
                     MainActor.assumeIsolated {
+                        // Fehler: letzten Stand behalten; noch keiner da → leer (sonst lädt die Seite endlos)
+                        if q == nil, self?.freunde[u] != nil { return }
                         self?.freunde[u] = (q?.documents ?? []).map { Beitrag(id: $0.documentID, von: u, roh: JSONWert(beliebig: $0.data())) }
                     }
                 }
@@ -134,7 +137,8 @@ final class EntdeckenModell {
         aboHorcher = Firestore.firestore().collection("pub").whereField("by", in: Array(us.prefix(30))).limit(to: 150)
             .addSnapshotListener { [weak self] q, _ in
                 MainActor.assumeIsolated {
-                    self?.abos = (q?.documents ?? []).compactMap(Self.ausPub)
+                    guard let q else { return }
+                    self?.abos = q.documents.compactMap(Self.ausPub)
                 }
             }
     }
@@ -156,6 +160,7 @@ final class EntdeckenModell {
         aboHorcher = nil; aboDok = nil
         aboSchluessel = ""
         freunde = [:]; oeffentlich = []; abos = []
+        aboCreator = []; aboAus = []; oeffentlichBereit = false; fehler = nil
     }
 }
 

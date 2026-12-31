@@ -100,6 +100,14 @@ final class ReiseModell {
         setzen(roh)
     }
 
+    /// Speichern gescheitert: zurück auf den letzten Server-Stand. Nicht auf den Stand vor der eigenen Änderung – kam währenddessen eine
+    /// Änderung von Mitreisenden an, verschwände sie sonst wieder, bis die nächste kommt
+    func zuruecknehmen(_ basis: JSONWert) {
+        guard !id.isEmpty else { return }
+        let neuer = max(oeffentlichZeit, zusatzZeit) > basis["updatedAt"]?.zahl ?? 0
+        if neuer, zusatzDa, oeffentlich != nil { zusammensetzen() } else { setzen(basis) }
+    }
+
     /// Neuen Stand übernehmen. Gleicher Stand: nichts tun (kein neues Zeichnen). Geänderter Stand derselben Reise: mit Animation,
     /// damit Listen Zeilen einblenden, verschieben und entfernen statt zu springen. Die Änderungen kommen aus `Task`s
     /// (Speichern) bzw. Firestore-Horchern – ein `withAnimation` beim Antippen erreicht sie nicht (Fehler 16.12.2026).

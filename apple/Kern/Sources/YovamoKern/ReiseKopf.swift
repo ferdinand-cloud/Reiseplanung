@@ -97,7 +97,7 @@ public struct ReiseKopf: Identifiable, Hashable, Sendable {
         self.ungefaehrJahr = pz?.von.map { String($0.prefix(4)) } ?? pz?.jahr.map(String.init) ?? ""
         var fs: [String] = []
         for (_, l) in (roh["photos"]?.objekt ?? [:]).sorted(by: { $0.key < $1.key }) {
-            for f in l.textListe ?? [] where !fs.contains(f) { fs.append(f) }
+            for f in l.textListe where !fs.contains(f) { fs.append(f) }
         }
         self.fotos = fs
         let cover = roh["cover"]
