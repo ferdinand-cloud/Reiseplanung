@@ -6,6 +6,40 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 31.12.2026 · Web: neue Fotos anderer als kaputtes Bild, offener Ort zeigt Änderungen anderer nicht, @-Liste „Niemand mit diesem Namen“
+
+**Meldung:** Beim Durchtesten mit zwei Personen und Beobachter gefunden.
+**Ursache:** 1. Die Reise nennt ein neues Foto sofort, die Datei folgt erst nach dem Hochladen und nach dem Bereich „Text zu den Fotos“. Wer in dieser Zeit hinsah, bekam ein gestreiftes Bild mit „liegt nur auf dem Gerät“ und musste „Erneut laden“ antippen; auch das Titelbild in der Kopfzeile blieb leer. 2. `acctApply` zeichnete nach einem neuen Stand alles neu, nur den offenen Bereich des Orts nicht. 3. `personName` lädt Namen beim ersten Bedarf nach; war die @-Liste schon offen, blieb sie auf dem leeren Stand.
+**Lösung:** 1. `phSpaeter`: Fotos von heute sieht die App nach 5 s bis 1 min selbst noch einmal nach (höchstens achtmal), der Hinweis heißt solange „wird gerade hochgeladen“. 2. `jpFremd` zeichnet den offenen Ort neu, wartet aber, solange jemand tippt oder ein Menü offen ist; angefangener Kommentar bleibt. 3. Liste zeigt „Namen werden geladen …“ und füllt sich, sobald der Name da ist.
+**Commit/Version:** v1267. **Test:** „Fotos anderer laden von selbst …“.
+
+## 31.12.2026 · Web: Nach dem Abmelden blieben Daten des Kontos auf dem Gerät
+
+**Meldung:** Gesamtanalyse 31.12. (Teil Sicherheit), keine Meldung von Nutzern.
+**Ursache:** `acctLocalClear()` löschte nur die Reisen. Suchverlauf, Chat-Entwürfe, Reiseliste mit E-Mail-Adressen, Ordner, Highlights, Fotos in der Gerätedatenbank und der Zwischenspeicher von Firestore kamen später dazu und blieben liegen. Suchverlauf und „Gefällt mir“ hingen nicht am Konto und erschienen beim nächsten angemeldeten Konto.
+**Lösung:** `acctGeraetLeeren()` räumt beim Abmelden und beim Löschen auf; der Firestore-Speicher wird beim nächsten Start geleert (Merker `rp-raus`, nur wenn alles übertragen war). Geräte-Einstellungen und noch nicht hochgeladene Fotos bleiben.
+**Commit/Version:** v1266. **Test:** „Abmelden gibt das Gerät frei …“.
+
+## 31.12.2026 · Konto löschen ließ persönliche Daten stehen; Abend-Mitteilungen übersprangen die neuesten Reisen
+
+**Meldung:** Gesamtanalyse 31.12. (Teil Sicherheit und Daten), keine Meldung von Nutzern.
+**Ursache:** 1. `abraeumen()` und `acctWipe()` kannten nur die Sammlungen vom Oktober. Lesestände, Chat-Einstellungen, „Fotos mit mir“, Blockierliste, Stories, Highlights und die private Sammlung `users/{ich}` kamen später dazu und blieben stehen. 2. `beobachterAbend` fragte mit `limit(500)` ohne Sortierung, Firestore liefert dann die ältesten zuerst. 3. Push bei Ankündigung und Tipp nahm den Namen aus dem Eintrag statt aus dem Profil.
+**Lösung:** 1. Der Server räumt alles ab, die Web-App ruft jetzt dieselbe Function wie die iPhone-App auf und räumt nur noch selbst ab, wenn der Server nicht erreichbar ist. Fremde Einladungen zieht der Server nur bei bestätigter Adresse zurück. 2. Seitenweise, neueste zuerst. 3. Name aus dem Profil; Push nur an echte Push-Dienste und höchstens 8 s Wartezeit. Dazu `pubVergleich` nur noch bei etwa jeder 20. Speicherung (Ferdinand 19.12., D2).
+**Commit/Version:** v1265, Server nach der nächsten Freigabe. **Test:** Servertests „Abräumen …“, „Stichprobe …“, Push-Dienste; Klicktest „Konto löschen: Web-App nutzt den Server“; Abräumen zusätzlich im Firestore-Emulator gelaufen.
+
+## 31.12.2026 · Web: Bildadressen und Kennungen anderer Personen ungeprüft in der Darstellung
+
+**Meldung:** Gesamtanalyse 31.12. (Teil Sicherheit), keine Meldung von Nutzern.
+**Ursache:** Texte liefen überall durch `esc()`, Bildadressen, Reaktionen, Kennungen, Farben und die Währung dagegen nicht: Sie galten als „von der App erzeugt“, kommen aber aus Dokumenten, die andere Personen schreiben.
+**Lösung:** Neue Funktion `imgQ()` für jede Bildadresse (`src`, `href`, `url(…)`): Sonderzeichen entschärft, fremde Internet-Adressen werden nicht geladen. `tripRein()` bereinigt Kennungen und Farben einer Reise beim Einlesen (`normTrip`), Freitext bleibt unverändert. `cvPastel()` nimmt nur Farbwerte, `kstRein()` prüft Währung und Tag, `esc()` entschärft auch `'`.
+**Commit/Version:** v1263. **Test:** „Fremde Inhalte: Bildadressen, Reaktionen, Kennungen und Farben brechen nie aus der Darstellung aus“; dazu ein Suchlauf mit präparierten Daten über alle Anzeigefunktionen.
+
+## 31.12.2026 · Beobachter-Hinweis unter Griff und ×, Reisepass zählt zu wenige Länder, „@“ als Anfangsbuchstabe
+
+**Meldung:** Beim Durchtesten gefunden.
+**Ursache und Lösung:** 1. Auf dem Telefon stand „Du beobachtest diese Reise …“ als Kasten vor der ersten Zeile des Tagesplans; diese hält den Platz für Griff und × frei, der Kasten nicht. Jetzt steht „Nur ansehen und kommentieren“ in dieser ersten Zeile (Laptop unverändert). 2. `ppTrips` nahm je Reise nur das Land des ersten Ziels, der Profilkopf alle: Bei einer Rundreise standen auf derselben Seite zwei verschiedene Zahlen. Jetzt zählen alle Ziele; solange die Länder laden, steht keine „0“. 3. `kstInit` nahm das erste Zeichen von „@name“.
+**Commit/Version:** v1262. **Test:** „Beobachter-Hinweis liegt neben dem × …“.
+
 ## 31.12.2026 · Web: Fehlerseite des Servers ersetzt die App, totes Netz lässt sie weiß
 **Meldung:** Gesamtanalyse Teil 5.
 **Ursache (nachgestellt mit echtem Service Worker):** `sw.js` speicherte jede Antwort auf die App-Seite, auch eine Fehlerseite (503). Sie erschien statt der App und blieb auch offline stehen. Antwortete der Server gar nicht (volles, aber totes Netz), wartete die Seite ohne Grenze weiß. Neue Versionen übernahmen bis zu 10 Minuten alte Dateien aus dem Browser-Speicher; `tz-lookup.js` und die PDF-Anzeige fehlten offline auch nach Benutzung.
@@ -2068,7 +2102,7 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Zweiter Fehler, im Code gefunden: Ohne Chat zählt der Tipp nur `MitteilungenModell.oeffnen` hoch. War die App beendet oder das Profil noch nie offen, gab es die Profilseite noch nicht und die Mitteilungen gingen nicht auf.
 - Lösung: Fassung mit `completionHandler`, Meldung immer auf dem MainActor (`PushAppDelegate.verarbeiten`); das Öffnen bleibt vorgemerkt, bis das Profil es abholt (`seiteOeffnen`/`oeffnenAbholen`). Tests: `PushAntippenTests`, Oberflächentest `PushAblaufTests`.
 
-## 31.12.2026 – Analyse Gestaltung und Bedienbarkeit: neun eindeutige Fehler (v1262)
+## 31.12.2026 – Analyse Gestaltung und Bedienbarkeit: neun eindeutige Fehler (v1268)
 - Gefunden beim Rundgang durch 131 Ansichten in sechs Formaten (Bericht `docs/analyse-2026-12-31/3-gestaltung.md`).
 - Einladen: Umschalter Mitreisende | Beobachter ohne Gestaltung. Ursache: Klassen `pl-stseg`/`pl-stb` ohne CSS. Lösung: graue Kapsel, gewählt hell.
 - Abrechnung: zweite Zeilen („dein Anteil“, „ausgeglichen“, Währung) abgeschnitten. Ursache: Inseln in der Flex-Spalte zusammengedrückt. Lösung: `flex-shrink:0`.

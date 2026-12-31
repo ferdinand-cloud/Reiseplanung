@@ -543,7 +543,7 @@ function acctApply(rows){
   if(!S.trips[S.cur]){ var lv = liveIds(true); S.cur = lv.filter(function(k){ return !S.trips[k].seed; })[0] || lv[0] || Object.keys(S.trips)[0]; }
   if(cleaned) acctTrack();
   lsSet(KEY, JSON.stringify(S));
-  if(m.changed){ dirty(); if(!dayByKey(cur)) pickDefaultDay(); renderAll(); }
+  if(m.changed){ dirty(); if(!dayByKey(cur)) pickDefaultDay(); renderAll(); jpFremd(); }
   else { var ms = JSON.stringify(META); if(ms!==metaSig){ metaSig = ms; renderAll(); rcSyncAll(); } } // Mitglieder/Rollen geändert: auch Reise-Menü, Modus und Leseschutz neu
   acct.at = Date.now(); setAcct("ok"); acctPush();
   // Ladeanzeige erst weg, wenn Reisen da sind; meldet der Server (noch) keine, kurz auf einen weiteren Stand warten (neues Konto: dann „Noch keine Reise“)
@@ -648,6 +648,13 @@ function acHdr(h){
   h = h || {}; if(!AC) return Promise.resolve(h);
   return window.rpAppCheck.getToken(AC, false).then(function(r){ if(r && r.token) h["X-Firebase-AppCheck"] = r.token; return h; }, function(){ return h; });
 }
+// Nach dem Abmelden (Merker rp-raus): Zwischenspeicher der Datenbank einmal leeren, geht nur vor dem ersten Zugriff. Höchstens 3 s, sonst normal weiter
+function fsNachRaus(){
+  var jetzt = {then:function(f){ f(); return jetzt; }};   // ohne Merker sofort und ohne Verzögerung weiter wie bisher
+  if(!lsGet("rp-raus")) return jetzt; try { localStorage.removeItem("rp-raus"); } catch(e){}
+  if(typeof fbDb.clearPersistence!=="function") return jetzt;
+  return Promise.race([fbDb.clearPersistence().catch(function(e){ blog("Speicher nicht geleert: "+(e && e.code)); }), new Promise(function(r){ setTimeout(r, 3000); })]);
+}
 function acctStart(){
   if(!FB_CFG){ acct.state = "unconf"; renderGate(); return; }
   renderGate();
@@ -665,8 +672,10 @@ function acctStart(){
     // Ein Fenster genügt (Home-Bildschirm-App hat nur eines): ohne Tab-Abgleich. Mit synchronizeTabs holt nur das „führende“ Fenster
     // Daten; bleibt ein altes, eingefrorenes Fenster führend (Neustart über eine Mitteilung, 12.12.2026), bekommt das neue nichts
     // (firebase-js-sdk 2555). Zweites Fenster am Rechner: Firestore läuft dort ohne Gerätespeicher weiter.
+    fsNachRaus().then(function(){
     try { FSK.pers = "?"; fbDb.enablePersistence({synchronizeTabs:false}).then(function(){ FSK.pers = "ok"; }, function(e){ FSK.pers = (e && e.code) || "fehler"; }); } catch(e){ FSK.pers = "wirft"; }
     window.firebase.auth().onAuthStateChanged(authApply);
+    });
   });
 }
 /* Gestaltete E-Mails von noreply@yovamo.com (Ferdinand 09.12.2026, Entwurf A, Versand über Brevo): die Server-Funktion
@@ -674,9 +683,9 @@ function acctStart(){
    und verschickt die Mail. Ist sie noch nicht eingerichtet oder nicht erreichbar, nimmt die App wie bisher die Firebase-Mail.
    Nur „zu viele“ (Ratenbremse) wird nicht umgangen. */
 var MAILFN = "https://europe-west1-reiseplan-849ef.cloudfunctions.net/";
-function mailFn(name, data, tok){
+function mailFn(name, data, tok, warte){
   var h = {"Content-Type":"application/json"}; if(tok) h.Authorization = "Bearer "+tok;
-  var ctl = window.AbortController ? new AbortController() : null, tm = ctl ? setTimeout(function(){ ctl.abort(); }, 15000) : 0;
+  var ctl = window.AbortController ? new AbortController() : null, tm = ctl ? setTimeout(function(){ ctl.abort(); }, warte || 15000) : 0;
   return acHdr(h).then(function(h2){ return fetch(MAILFN+name, {method:"POST", headers:h2, body:JSON.stringify({data:data||{}}), signal: ctl ? ctl.signal : undefined}); }).then(function(r){
     clearTimeout(tm);
     return r.json().catch(function(){ return {}; }).then(function(j){

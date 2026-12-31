@@ -459,7 +459,8 @@ function renderDay(){
   if(!k2() && dayMoreItems(cur, sIds.length).length) h += "<button type=\"button\" class=\"dhi dmore\" data-act=\"daymore\" data-day=\""+cur+"\" aria-haspopup=\"menu\" title=\"Mehr\" aria-label=\"Mehr zu diesem Tag\">"+ic("more")+"</button>";
   h += "</div>";
   h += dayKbs(D, "day");
-  if(isViewerOf(S.cur)) h += "<p class=\"note rolenote\">"+ic("eye", "ii")+" Du beobachtest diese Reise – ansehen und kommentieren, aber nichts ändern.</p>";
+  if(isViewerOf(S.cur) && !k2()) h += "<p class=\"note rolenote\">"+   // Telefon: in der ersten Zeile neben dem × (dayFlow), hier läge es unter Griff und ×
+    ic("eye", "ii")+" Du beobachtest diese Reise – ansehen und kommentieren, aber nichts ändern.</p>";
   if(RO) return h + dayFlow(D); // Ansicht: ein Tagesablauf statt Plan/Tagebuch
   if(dv==="j") return h + journalBlock(D, true); // Ansicht Tagebuch: nur die Einträge, immer offen
   var K2P = k2() && !RO; // Telefon beim Bearbeiten: Planungsmodus „Reiter oben“
@@ -683,7 +684,7 @@ function dayFlow(D){
   var h = "<div class=\"sec jsolo jflow\">";
   // Telefon (Kartenansicht V1, Entwurf A 08.12.2026): erste Zeile neben dem × – Stopps und erledigt, wie im Plan
   if(k2()){ var jst = ids.filter(function(x){ return P(x).k!=="hotel"; }), jdn = jst.filter(function(x){ return T().done[x]; }).length;
-    h += "<p class=\"k2meta\"><span>"+(jst.length ? jst.length+(jst.length===1 ? " Stopp" : " Stopps") : "Noch leer")+"</span>"+(jst.length && !isViewer() ? "<span>"+jdn+" von "+jst.length+" erledigt</span>" : "")+"</p>"; }
+    h += "<p class=\"k2meta\"><span>"+(jst.length ? jst.length+(jst.length===1 ? " Stopp" : " Stopps") : "Noch leer")+"</span>"+(jst.length && !isViewer() ? "<span>"+jdn+" von "+jst.length+" erledigt</span>" : isViewer() ? "<span>Nur ansehen und kommentieren</span>" : "")+"</p>"; }
   flOn(dk).forEach(function(f){ if(f.ad===dk && f.dd!==dk) return; h += "<p class=\"jfl\">"+ic("plane", "ii")+"<b>"+esc((f.a.ci || f.a.c)+" → "+(f.b.ci || f.b.c))+"</b><span class=\"sub\">"+esc(flSub(f))+"</span></p>"; });
   if(J.hl) h += "<p class=\"jhl\"><span class=\"star\">★</span> Highlight: <b>"+esc(J.hl)+"</b></p>";
   var flush = function(){ if(run.length) h += jItems(run, dk); run = []; };
@@ -946,12 +947,12 @@ function cmIgOne(c, re){
   var me = acct.user && acct.user.uid, mine = c.by===me, nm = personName(c.by) || (CHPROF[c.by] && CHPROF[c.by].name) || "", who = nm || c.email || "Jemand";
   var L = cmLikes(c.id), on = L.some(function(x){ return x.by===me; });
   var HP = "<path d=\"M10 17s-6.5-4-6.5-8.6A3.6 3.6 0 0 1 10 6.3a3.6 3.6 0 0 1 6.5 2.1C16.5 13 10 17 10 17z\"/>";
-  return "<div class=\"cm ig"+(re ? " re" : "")+(mine ? " mine" : "")+"\" data-cid=\""+c.id+"\"><span class=\"pfo-lk\""+pfoA(c.by)+">"+cmAv(c.by, re ? "cmav s" : "cmav")+"</span>"+
+  return "<div class=\"cm ig"+(re ? " re" : "")+(mine ? " mine" : "")+"\" data-cid=\""+esc(c.id)+"\"><span class=\"pfo-lk\""+pfoA(c.by)+">"+cmAv(c.by, re ? "cmav s" : "cmav")+"</span>"+
     "<div class=\"cm-b\"><p><b"+pfoA(c.by)+">"+esc(who)+"</b> "+cmText(c.text)+"</p><div class=\"cm-m\"><span>"+cmAgo(c.at)+"</span>"+(L.length ? "<span>"+L.length+" „Gefällt mir“</span>" : "")+
-    (me ? "<button type=\"button\" data-act=\"cmreply\" data-cid=\""+c.id+"\" data-by=\""+esc(c.by||"")+"\" data-name=\""+esc(nm)+"\">Antworten</button>" : "")+
-    (mine ? "<button type=\"button\" class=\"cm-del\" data-act=\"cmdel\" data-cid=\""+c.id+"\">Löschen</button>" : me && c.by ? "<button type=\"button\" class=\"cm-rep\" data-act=\"cmrep\" data-cid=\""+c.id+"\">Melden</button>" : "")+
-    (cmShareable(c) ? (mine && !isROc() ? "<button type=\"button\" class=\"cmsh"+(c.share===true?" on":"")+"\" data-act=\"cmsharetog\" data-cid=\""+c.id+"\" aria-pressed=\""+(c.share===true)+"\">"+(c.share===true ? "Auch für Freunde" : "Nur Reise")+"</button>" : (c.share===true ? "<span class=\"cmsh on\">Auch für Freunde</span>" : "")) : "")+"</div></div>"+
-    (me ? "<button type=\"button\" class=\"cm-hrt"+(on ? " on" : "")+"\" data-act=\"cmlike\" data-cid=\""+c.id+"\" aria-pressed=\""+on+"\" aria-label=\""+(on ? "Gefällt mir nicht mehr" : "Gefällt mir")+"\"><svg viewBox=\"0 0 20 20\" fill=\""+(on ? "currentColor" : "none")+"\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\">"+HP+"</svg><span>"+(L.length || "")+"</span></button>" : "")+"</div>";
+    (me ? "<button type=\"button\" data-act=\"cmreply\" data-cid=\""+esc(c.id)+"\" data-by=\""+esc(c.by||"")+"\" data-name=\""+esc(nm)+"\">Antworten</button>" : "")+
+    (mine ? "<button type=\"button\" class=\"cm-del\" data-act=\"cmdel\" data-cid=\""+esc(c.id)+"\">Löschen</button>" : me && c.by ? "<button type=\"button\" class=\"cm-rep\" data-act=\"cmrep\" data-cid=\""+esc(c.id)+"\">Melden</button>" : "")+
+    (cmShareable(c) ? (mine && !isROc() ? "<button type=\"button\" class=\"cmsh"+(c.share===true?" on":"")+"\" data-act=\"cmsharetog\" data-cid=\""+esc(c.id)+"\" aria-pressed=\""+(c.share===true)+"\">"+(c.share===true ? "Auch für Freunde" : "Nur Reise")+"</button>" : (c.share===true ? "<span class=\"cmsh on\">Auch für Freunde</span>" : "")) : "")+"</div></div>"+
+    (me ? "<button type=\"button\" class=\"cm-hrt"+(on ? " on" : "")+"\" data-act=\"cmlike\" data-cid=\""+esc(c.id)+"\" aria-pressed=\""+on+"\" aria-label=\""+(on ? "Gefällt mir nicht mehr" : "Gefällt mir")+"\"><svg viewBox=\"0 0 20 20\" fill=\""+(on ? "currentColor" : "none")+"\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\">"+HP+"</svg><span>"+(L.length || "")+"</span></button>" : "")+"</div>";
 }
 function cmIgHTML(pid){
   var list = (CMTS[pid] || []).filter(function(c){ return !isBlocked(c.by); }), tops = [], kids = {};   // Blockierte: Kommentare ausgeblendet (Apple 1.2)
@@ -963,7 +964,7 @@ function cmIgHTML(pid){
   return tops.map(function(c){ var k = (kids[c.id] || []).slice().sort(function(a, b){ return (a.at || 0) - (b.at || 0); }), open = !!CMOPEN[c.id] && k.length > 0;
     var keep = own && k.length && k[0].by===own ? 1 : 0, shown = open ? k : k.slice(0, keep), rest = k.length - keep;
     return "<div class=\"cm-th\">"+cmIgOne(c, false)+shown.map(function(x){ return cmIgOne(x, true); }).join("")+
-      (rest > 0 ? "<button type=\"button\" class=\"cm-more\" data-act=\"cmmore\" data-cid=\""+c.id+"\" aria-expanded=\""+open+"\">"+(open ? "Antworten ausblenden" : keep ? (rest===1 ? "1 weitere Antwort ansehen" : rest+" weitere Antworten ansehen") : rest===1 ? "1 Antwort ansehen" : rest+" Antworten ansehen")+"</button>" : "")+"</div>"; }).join("");
+      (rest > 0 ? "<button type=\"button\" class=\"cm-more\" data-act=\"cmmore\" data-cid=\""+esc(c.id)+"\" aria-expanded=\""+open+"\">"+(open ? "Antworten ausblenden" : keep ? (rest===1 ? "1 weitere Antwort ansehen" : rest+" weitere Antworten ansehen") : rest===1 ? "1 Antwort ansehen" : rest+" Antworten ansehen")+"</button>" : "")+"</div>"; }).join("");
 }
 /* Wer hat das Foto gepostet (photos/{id}.by)? Steht nur im Foto-Dokument: beim Laden merken, sonst einmal nachlesen und die Kommentare neu zeichnen. */
 var PHBY = {};
@@ -979,7 +980,7 @@ function cmLike(cid){
   var me = acct.user.uid, key = "lc:"+cid, mine = cmLikes(cid).some(function(x){ return x.by===me; }), ref = tripRef(S.cur).collection(c.col || cmCol(c.pid)).doc("lc_"+cid+"_"+me);
   var L = CMTS[key] = (CMTS[key] || []).filter(function(x){ return x.by!==me; });
   if(!mine) L.push({id:"lc_"+cid+"_"+me, pid:key, by:me, at:Date.now(), text:"❤", col:c.col});
-  phMetaRefresh(); cmListRefresh(); if(!mine && !FX.off()){ var hb = document.querySelector("#pvCm .cm[data-cid=\""+cid+"\"] .cm-hrt svg, #cmList .cm[data-cid=\""+cid+"\"] .cm-hrt svg"); if(hb && hb.animate) hb.animate([{transform:"scale(1)"}, {transform:"scale(1.35)"}, {transform:"scale(1)"}], {duration:320, easing:"cubic-bezier(.2,.9,.3,1.3)"}); }
+  phMetaRefresh(); cmListRefresh(); if(!mine && !FX.off()){ var hb = document.querySelector("#pvCm .cm[data-cid=\""+esc(cid)+"\"] .cm-hrt svg, #cmList .cm[data-cid=\""+esc(cid)+"\"] .cm-hrt svg"); if(hb && hb.animate) hb.animate([{transform:"scale(1)"}, {transform:"scale(1.35)"}, {transform:"scale(1)"}], {duration:320, easing:"cubic-bezier(.2,.9,.3,1.3)"}); }
   (mine ? ref.delete() : ref.set({pid:key, text:"❤", by:me, email:myMail(), at:Date.now(), cby:c.by||"", on:c.pid||""})).catch(function(e){ toast("Gefällt mir nicht gespeichert: "+(e && e.message), false); });
 }
 // Griff/Kopf des Kommentarbereichs ziehen: runter = schließen. Nur EINE Höhe, darin scrollen (Ferdinand 21.12.2026: „keine zwei Größen“)
@@ -1285,7 +1286,7 @@ function phGet0(id){
     var tids = phReisen(id);
     var denied = false;
     var tryAt = function(i){
-      if(i >= tids.length){ PHERR[id] = denied ? "Kein Zugriff auf das Foto (Anmeldung/Regeln prüfen)." : "Das Foto ist nicht im Konto – es liegt nur auf dem Gerät, auf dem es aufgenommen wurde, und wurde noch nicht hochgeladen."; return null; }
+      if(i >= tids.length){ if(phSpaeter(id)){ PHERR[id] = "Das Foto wird gerade hochgeladen."; return null; } PHERR[id] = denied ? "Kein Zugriff auf das Foto (Anmeldung/Regeln prüfen)." : "Das Foto ist nicht im Konto – es liegt nur auf dem Gerät, auf dem es aufgenommen wurde, und wurde noch nicht hochgeladen."; return null; }
       var miss = function(e){ if(/permission|unauthorized/i.test((e && (e.code||e.message))||"")) denied = true; return tryAt(i+1); };
       return phCol(tids[i]).doc(id).get().then(function(d){ var v = d.exists && d.data(); if(!v || (!v.data && !v.st)) return tryAt(i+1);
         // st = Datei liegt in Storage (Laden über die Regeln, kein öffentlicher Link)
@@ -1296,7 +1297,28 @@ function phGet0(id){
     return tryAt(0);
   }).catch(function(e){ PHERR[id] = "Fehler: "+(e && e.message || e); return null; });
 }
-function fillPhotos(root){ (root||document).querySelectorAll("img[data-ph]").forEach(function(im){ if(im.getAttribute("src")) return; var id = im.getAttribute("data-ph"); im.classList.add("loading"); phGet(id).then(function(d){ im.classList.remove("loading"); if(d){ im.src = d; im.classList.remove("missing"); } else { im.classList.add("missing"); im.title = PHERR[id] || ""; var jn = $("jpPhErr"); if(jn && root && root.id==="jPop"){ jn.hidden = false; jn.querySelector("span").textContent = PHERR[id] || "Foto konnte nicht geladen werden."; } } }); }); }
+function fillPhotos(root){ (root||document).querySelectorAll("img[data-ph]").forEach(function(im){ if(im.getAttribute("src")) return; var id = im.getAttribute("data-ph"); im.classList.add("loading"); phGet(id).then(function(d){ im.classList.remove("loading"); if(d){ im.src = d; im.classList.remove("missing"); } else { im.classList.add("missing"); im.title = PHERR[id] || ""; var jn = $("jpPhErr"); if(jn && root && root.id==="jPop"){ jn.hidden = false; jn.querySelector("span").textContent = PHERR[id] || "Foto konnte nicht geladen werden."; } }
+    var jb = $("jpPhErr"); if(d && jb && !jb.hidden && !document.querySelector("#jPop img.missing[data-ph]")) jb.hidden = true; }); }); }
+/* Fotos anderer (31.12.2026): Die Reise nennt ein neues Foto schon, während es noch hochlädt oder beim anderen der Bereich „Text zu den Fotos“ offen ist.
+   Dann einige Male selbst nachsehen (5 s bis 1 min Abstand, rund 5 min lang) statt ein kaputtes Bild stehen zu lassen. */
+var PHSP = {}, phSpT = null, phSpR = 0, PHSPW = [5, 10, 20, 40, 60, 60, 60, 60];
+function phSpaeter(id){
+  var at = akIdAt(id, "ph"); if(!at || Date.now() - at > 864e5) return false;   // ältere fehlende Fotos nicht ständig neu anfragen; „Kein Zugriff“ meldet der Server Beobachtern auch, solange das Foto noch fehlt
+  var q = PHSP[id] = PHSP[id] || {n:0, r:-1}; if(q.r!==phSpR){ q.n++; q.r = phSpR; }   // dasselbe Foto steht oft mehrfach auf der Seite: je Runde einmal zählen
+  if(q.n > PHSPW.length) return false;
+  var lauf = function(){ if(document.hidden){ phSpT = setTimeout(lauf, 15000); return; } phSpT = null; phSpR++; phRetry(); };
+  if(!phSpT) phSpT = setTimeout(lauf, PHSPW[q.n-1]*1000);
+  return true;
+}
+/* Änderungen anderer im offenen Bereich eines Orts zeigen (Fotos, erledigt, Notiz, Uhrzeit), nicht mitten in eine Eingabe oder ein offenes Menü hinein */
+var jpFrT = null;
+function jpFremd(){
+  clearTimeout(jpFrT); jpFrT = null;
+  if(!jp || $("jPop").hidden || jp.view) return;
+  var a = document.activeElement, ci = $("cmIn");
+  if((a && $("jPop").contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName)) || $("jpMenu") || !$("catPop").hidden || ($("capPop") && !$("capPop").hidden) || OG || REPLY){ jpFrT = setTimeout(jpFremd, 1500); return; }
+  var tx = ci && ci.value; renderJPop(); if(tx && $("cmIn")) $("cmIn").value = tx;
+}
 function phRetry(){ Object.keys(PHERR).forEach(function(k){ delete PHERR[k]; }); document.querySelectorAll("img.missing[data-ph]").forEach(function(im){ im.classList.remove("missing"); im.removeAttribute("src"); }); fillPhotos(document); }
 function shrink(file){
   return new Promise(function(res, rej){

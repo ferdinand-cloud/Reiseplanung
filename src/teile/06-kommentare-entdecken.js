@@ -47,7 +47,7 @@ function personName(uid0){
   if(acct.user && uid0===acct.user.uid) return PROF && PROF.name || "";
   var f = FR.friends.filter(function(x){ return x.uid===uid0; })[0]; if(f && f.name) return f.name;
   if(INVN[uid0]) return INVN[uid0];
-  if(uid0 && !PNASK[uid0] && fbDb){ PNASK[uid0] = 1; fbDb.collection("profiles").doc(uid0).get().then(function(d){ var v = d.exists && d.data(); if(v && v.name){ INVN[uid0] = v.name; if(jp) { if(jp.view) phMetaRefresh(); else if(!$("jPop").hidden && !(document.activeElement && /^(cmIn|phcIn)$/.test(document.activeElement.id))) renderJPop(); } } }, function(){}); }
+  if(uid0 && !PNASK[uid0] && fbDb){ PNASK[uid0] = 1; fbDb.collection("profiles").doc(uid0).get().then(function(d){ var v = d.exists && d.data(); if(v && v.name){ INVN[uid0] = v.name; var af = document.activeElement; if(af && /^(cmIn|phcIn)$/.test(af.id)) mnUpdate(af); if(jp) { if(jp.view) phMetaRefresh(); else if(!$("jPop").hidden && !(document.activeElement && /^(cmIn|phcIn)$/.test(document.activeElement.id))) renderJPop(); } } }, function(){ delete PNASK[uid0]; }); }
   return "";
 }
 function mentionUids(text){
@@ -113,7 +113,7 @@ function mnUpdate(inp){
   var pos = inp.selectionStart || inp.value.length, m = /(^|\s)@([A-Za-z0-9._-]{0,20})$/.exec(inp.value.slice(0, pos));
   if(!m){ box.hidden = true; return; }
   var q = m[2].toLowerCase(), ppl = tripPeople().filter(function(x){ return x.name.toLowerCase().indexOf(q)===0; });
-  if(!ppl.length){ box.innerHTML = "<p class=\"note\">"+(tripPeople().length ? "Niemand mit diesem Namen in der Reise." : "Erwähnen kannst du Mitreisende und Beobachter dieser Reise.")+"</p>"; box.hidden = false; return; }
+  if(!ppl.length){ box.innerHTML = "<p class=\"note\">"+(((META[S.cur]||{}).members||[]).some(function(u){ return u!==(acct.user && acct.user.uid) && !personName(u); }) ? "Namen werden geladen …" : tripPeople().length ? "Niemand mit diesem Namen in der Reise." : "Erwähnen kannst du Mitreisende und Beobachter dieser Reise.")+"</p>"; box.hidden = false; return; }
   box.innerHTML = ppl.slice(0, 6).map(function(x){ return "<button type=\"button\" data-mn=\""+esc(x.name)+"\" role=\"option\">"+esc(atn(x.name))+"</button>"; }).join(""); box.hidden = false;
 }
 document.addEventListener("input", function(e){ if(e.target && /^(cmIn|phcIn)$/.test(e.target.id)) mnUpdate(e.target); });
@@ -710,7 +710,7 @@ function dcTxtHTML(r){
 // „mehr anzeigen“ auch dann, wenn der Text auf dem Gerät über 2 Zeilen hinausgeht
 function dcClampChk(el){ var n = el && el.querySelector(".dc-info:not(.open) .dc-note"), b = el && el.querySelector(".dc-more"); if(n && b && b.hidden && n.scrollHeight > n.clientHeight + 2) b.hidden = false; }
 function dcToggleX(key){ DCX[key] = !DCX[key]; var el = dcReelEl(key); if(el) el.querySelector(".dc-info").classList.toggle("open", !!DCX[key]); dcReelRefresh(key); }
-function dcPhHTML(r){ return (r.video ? dcVidHTML(r) : "")+(r.photos||[]).slice(r.video ? -5 : -6).map(function(u, i, a){ return "<img src=\""+u+"\" alt=\"\" decoding=\"async\" draggable=\"false\">"; }).join(""); }
+function dcPhHTML(r){ return (r.video ? dcVidHTML(r) : "")+(r.photos||[]).slice(r.video ? -5 : -6).map(function(u, i, a){ return "<img src=\""+imgQ(u)+"\" alt=\"\" decoding=\"async\" draggable=\"false\">"; }).join(""); }
 /* Videos im Entdecken (Punkt 8, Ferdinand 09.12.2026): Tippen pausiert/startet, in der Mitte kurz ein dezentes Play-/Pause-Symbol,
    darunter der Ton-Knopf. iOS: nur stumm + playsinline startet von selbst; Ton erst nach Tippen auf den Knopf (Nutzergeste), gilt dann für alle Videos.
    Nur das Video des sichtbaren Beitrags läuft (dcVidSync), alle anderen stehen; weit entfernte Beiträge tragen gar kein Video (dcFill). */

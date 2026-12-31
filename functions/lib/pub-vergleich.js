@@ -3,6 +3,11 @@
    Er schreibt dabei NICHTS an der Reise. Erst wenn beide eine Woche gleich sind, übernimmt der Server (Phase 2, eigene Freigabe). */
 import { pubOf, mitHeute } from "./pub-logik.js";
 
+// Nur etwa jede 20. Speicherung vergleichen (Ferdinand 19.12.2026, D2): spart Lesen, Schreiben und den Engpass srv/pubvergleich.
+// Aus der Ereignis-Kennung statt Zufall: eine wiederholte Zustellung entscheidet gleich.
+export const STICHPROBE = 20;
+export function stichprobe(id, n = STICHPROBE){ let h = 0; for(const c of String(id || "")) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % n === 0; }
+
 // JSON mit sortierten Schlüsseln (Reihenfolge der Schlüssel ist egal, Reihenfolge in Listen nicht)
 export function kanon(v){
   if(Array.isArray(v)) return "[" + v.map(kanon).join(",") + "]";

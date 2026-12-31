@@ -457,7 +457,7 @@ function zielsHTML(){
 function zRow(zid, p, st){
   return "<div class=\"ls-row zrow\"><button type=\"button\" class=\"zrow-main\" data-act=\"zshow\" data-z=\""+esc(zid)+"\" data-pid=\""+esc(p.id)+"\"><span class=\"ls-th ico\" style=\"--cc:"+catCol(p.c)+"\">"+icon(p.c)+"</span><span class=\"ls-t\"><b>"+esc(p.n)+"</b><small>"+
     [zStatusText(st) || esc(CATNAME[p.c]||""), p.rec && p.rec.name ? "von "+esc(atn(p.rec.name)) : (p.by && acct.user && p.by!==acct.user.uid && p.byn ? "Tipp von "+esc(atn(p.byn)) : (p.imp ? "aus "+esc(p.imp.split(" · ")[0]) : ""))].filter(Boolean).join(" · ")+"</small></span></button>"+
-    (p.src ? "<a class=\"zrow-x zsrc\" href=\""+esc(p.src)+"\" target=\"_blank\" rel=\"noopener\" aria-label=\"Quelle öffnen\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8.5 11.5l3-3M7 9.5l-1.5 1.5a2.5 2.5 0 0 0 3.5 3.5L10.5 13M13 10.5l1.5-1.5a2.5 2.5 0 0 0-3.5-3.5L9.5 7\"/></svg></a>" : "")+
+    (/^https?:\/\//i.test(p.src || "") ? "<a class=\"zrow-x zsrc\" href=\""+esc(p.src)+"\" target=\"_blank\" rel=\"noopener\" aria-label=\"Quelle öffnen\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8.5 11.5l3-3M7 9.5l-1.5 1.5a2.5 2.5 0 0 0 3.5 3.5L10.5 13M13 10.5l1.5-1.5a2.5 2.5 0 0 0-3.5-3.5L9.5 7\"/></svg></a>" : "")+
     "<button type=\"button\" class=\"zrow-x\" data-act=\"zpldel\" data-z=\""+esc(zid)+"\" data-pid=\""+esc(p.id)+"\" aria-label=\"„"+esc(p.n)+"“ entfernen\">×</button></div>";
 }
 /* Kategorie-Filter der Ziel-Ansicht (wie in der Wunschliste, mehrere möglich): wirkt auf „Gemerkt“ und „Besucht auf Reisen“ */
@@ -840,7 +840,7 @@ function dcFull(key, i){
   i = Math.max(0, Math.min(r.photos.length-1, +i || 0)); DCV = {key:key, i:i, cm:false};
   var n = r.photos.length, L = pvLayer();
   L.innerHTML = "<img class=\"pv-amb\" alt=\"\" aria-hidden=\"true\"><div class=\"pv-wrap full\" id=\"pvWrap\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Foto\"><div class=\"pv-track\" id=\"pvTrack\">"+
-    r.photos.map(function(u){ return "<div class=\"pv-slide\"><img src=\""+u+"\" alt=\"Foto\" draggable=\"false\"></div>"; }).join("")+"</div>"+
+    r.photos.map(function(u){ return "<div class=\"pv-slide\"><img src=\""+imgQ(u)+"\" alt=\"Foto\" draggable=\"false\"></div>"; }).join("")+"</div>"+
     (n > 1 ? "<button type=\"button\" class=\"pv-arr l\" data-act=\"phstep\" data-v=\"-1\" aria-label=\"Vorheriges Foto\">‹</button><button type=\"button\" class=\"pv-arr r\" data-act=\"phstep\" data-v=\"1\" aria-label=\"Nächstes Foto\">›</button>" : "")+
     "<div class=\"pv-head\"><span class=\"pv-ttl\">"+esc(r.n)+"<small class=\"dcv-by\""+pfoA(r.by)+">"+esc(atn(r.fname||"Freund"))+"</small></span><button type=\"button\" class=\"pv-fs\" data-act=\"dcvclose\" aria-label=\"Vollbild schließen\">"+PVX+"</button></div>"+
     pvBarsHTML(i, n)+"<div id=\"dcvMeta\">"+dcvMeta()+"</div></div>";
@@ -900,7 +900,7 @@ function renderGs(full){
     var recs = DC.items.filter(function(r){ return hit([r.n, r.addr, r.note, r.fname, r.trip, CATNAME[r.c]].join(" ")); });
     var sec = function(title, n, body){ return n ? "<div class=\"nt-sec\">"+title+" · "+n+"</div><div class=\"ag-grp ls-list\">"+body+"</div>" : ""; };
     res += sec("Personen", ppl.length, ppl.map(function(x){ var st = frState(x.uid);
-      return "<div class=\"ls-row\" data-act=\"pfoopen\" data-uid=\""+esc(x.uid)+"\"><span class=\"ls-th gsav\">"+(x.photo ? "<img src=\""+x.photo+"\" alt=\"\">" : esc((x.name[0]||"?").toUpperCase()))+"</span><span class=\"ls-t\"><b>"+esc(atn(x.name))+"</b><small>"+esc([frStLbl(st, x.uid), CREATOR[x.uid] && SUBN[x.uid] ? fmtCount(SUBN[x.uid].n)+(SUBN[x.uid].n===1 ? " Abonnent" : " Abonnenten") : ""].filter(Boolean).join(" · "))+"</small></span>"+folBtn(st, x.uid, x.name)+"</div>"; }).join(""));
+      return "<div class=\"ls-row\" data-act=\"pfoopen\" data-uid=\""+esc(x.uid)+"\"><span class=\"ls-th gsav\">"+(x.photo ? "<img src=\""+imgQ(x.photo)+"\" alt=\"\">" : esc((x.name[0]||"?").toUpperCase()))+"</span><span class=\"ls-t\"><b>"+esc(atn(x.name))+"</b><small>"+esc([frStLbl(st, x.uid), CREATOR[x.uid] && SUBN[x.uid] ? fmtCount(SUBN[x.uid].n)+(SUBN[x.uid].n===1 ? " Abonnent" : " Abonnenten") : ""].filter(Boolean).join(" · "))+"</small></span>"+folBtn(st, x.uid, x.name)+"</div>"; }).join(""));
     res += sec("Reisen", trips.length, trips.map(function(id){ var t = S.trips[id], cov = tripCover(id);
       return "<button type=\"button\" class=\"ls-row\" data-act=\"gstrip\" data-trip=\""+esc(id)+"\">"+(cov ? "<img class=\"ls-th\" data-ph=\""+cov+"\" alt=\"\">" : "<span class=\"ls-th gsav\">"+esc(((t.name||"?")[0]).toUpperCase())+"</span>")+"<span class=\"ls-t\"><b>"+esc(t.name)+"</b><small>"+esc([rangeLabel(t.start, t.end), isViewerOf(id) ? "beobachtet" : ""].filter(Boolean).join(" · "))+"</small></span></button>"; }).join(""));
     res += sec("Ziele", zls.length, zls.map(function(id){ var z = S.trips[id]; return "<button type=\"button\" class=\"ls-row\" data-act=\"zopen\" data-z=\""+esc(id)+"\"><span class=\"ls-th ico zic\" style=\"--cc:"+tripColor(id)+"\">"+ZBM+"</span><span class=\"ls-t\"><b>"+esc(z.name)+"</b><small>"+zOpenPl(id).length+" gemerkt</small></span></button>"; }).join(""));
@@ -909,7 +909,7 @@ function renderGs(full){
       return "<button type=\"button\" class=\"ls-row\" data-act=\"gsplace\" data-trip=\""+esc(x.tid)+"\" data-pid=\""+esc(p.id)+"\">"+(ph.length ? "<img class=\"ls-th\" data-ph=\""+ph[ph.length-1]+"\" alt=\"\">" : "<span class=\"ls-th ico\" style=\"--cc:"+catCol(p.c)+"\">"+icon(p.c)+"</span>")+
         "<span class=\"ls-t\"><b>"+esc(p.n)+"</b><small>"+esc([S.trips[x.tid].name, CATNAME[p.c], x.done ? "besucht" : ""].filter(Boolean).join(" · "))+"</small></span><span class=\"ls-go\">"+MAPGO+"</span></button>"; }).join(""));
     res += sec("Empfehlungen von Freunden", recs.length, recs.slice(0, 30).map(function(r){ var RR = RATES.filter(function(x){ return x[0]===r.rating; })[0];
-      return "<button type=\"button\" class=\"ls-row\" data-act=\"gsrec\">"+(r.photos && r.photos.length ? "<img class=\"ls-th\" src=\""+r.photos[0]+"\" alt=\"\">" : "<span class=\"ls-th ico\" style=\"--cc:"+catCol(r.c)+"\">"+icon(r.c)+"</span>")+
+      return "<button type=\"button\" class=\"ls-row\" data-act=\"gsrec\">"+(r.photos && r.photos.length ? "<img class=\"ls-th\" src=\""+imgQ(r.photos[0])+"\" alt=\"\">" : "<span class=\"ls-th ico\" style=\"--cc:"+catCol(r.c)+"\">"+icon(r.c)+"</span>")+
         "<span class=\"ls-t\"><b>"+esc(r.n)+"</b><small>"+esc(atn(r.fname||""))+(RR ? " · <i style=\"color:"+RR[2]+"\">"+RR[1]+"</i>" : "")+(r.trip ? " · "+esc(r.trip) : "")+"</small></span></button>"; }).join(""));
     if(!res) res = "<p class=\"note nt-empty\">"+(gsBusy ? "Suche …" : "Nichts gefunden.")+"</p>";
   }
@@ -1001,7 +1001,7 @@ function drawLocs(){
     var v = c.m[0].v, nm = c.m[0].nm, z = [c.x, c.y], ph = CHPROF[v.uid] && CHPROF[v.uid].photo, old = now - v.at > 10*60000, cid = "lc"+v.uid.replace(/[^A-Za-z0-9]/g, ""), n = c.m.length;
     s += "<g class=\"locmk\" opacity=\""+(old ? .6 : 1)+"\"><circle cx=\""+f1(z[0])+"\" cy=\""+f1(z[1])+"\" r=\"17\" fill=\"#AF52DE\" opacity=\".18\"/>"+
       "<circle cx=\""+f1(z[0])+"\" cy=\""+f1(z[1])+"\" r=\"13\" fill=\"#AF52DE\" stroke=\"#fff\" stroke-width=\"2.5\"/>"+
-      (ph ? "<clipPath id=\""+cid+"\"><circle cx=\""+f1(z[0])+"\" cy=\""+f1(z[1])+"\" r=\"10.5\"/></clipPath><image href=\""+ph+"\" x=\""+f1(z[0]-10.5)+"\" y=\""+f1(z[1]-10.5)+"\" width=\"21\" height=\"21\" clip-path=\"url(#"+cid+")\" preserveAspectRatio=\"xMidYMid slice\"/>"
+      (ph ? "<clipPath id=\""+cid+"\"><circle cx=\""+f1(z[0])+"\" cy=\""+f1(z[1])+"\" r=\"10.5\"/></clipPath><image href=\""+imgQ(ph)+"\" x=\""+f1(z[0]-10.5)+"\" y=\""+f1(z[1]-10.5)+"\" width=\"21\" height=\"21\" clip-path=\"url(#"+cid+")\" preserveAspectRatio=\"xMidYMid slice\"/>"
           : "<text x=\""+f1(z[0])+"\" y=\""+f1(z[1]+4.5)+"\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"700\" fill=\"#fff\" font-family=\"-apple-system,system-ui,sans-serif\">"+esc((nm[0]||"?").toUpperCase())+"</text>")+
       (n > 1 ? "<circle cx=\""+f1(z[0]+13)+"\" cy=\""+f1(z[1]-13)+"\" r=\"9\" fill=\"var(--accent,#467B95)\" stroke=\"#fff\" stroke-width=\"2\"/><text x=\""+f1(z[0]+13)+"\" y=\""+f1(z[1]-9.3)+"\" text-anchor=\"middle\" font-size=\"11\" font-weight=\"600\" fill=\"#fff\" font-family=\"Inter,-apple-system,system-ui,sans-serif\">"+n+"</text>" : "")+"</g>";
     mkLabel(z[0] + 19, z[1], atn(nm)+(n > 1 ? " +"+(n - 1) : ""), true, 3);

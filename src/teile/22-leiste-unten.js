@@ -81,8 +81,9 @@ function sbSync(){
 (function(){
   var q = 0;
   // sofort (vor dem Zeichnen) nachziehen, sonst blitzt ein neuer Bereich einen Moment am unteren Rand auf
+  // #ov (Zeichnung über der Karte) und #gl (MapLibre) ändern sich beim Verschieben mit jedem Bild und enthalten nie einen Bereich: überspringen (31.12.2026)
   try { new MutationObserver(function(ms){
-    for(var i = 0; i < ms.length; i++){ var t = ms[i].target; if(t.nodeType===1 && (t.id==="tabbar" || t.id==="tbPill" || (t.closest && t.closest("#tabbar")))) continue; nbSync(); return; }
+    for(var i = 0; i < ms.length; i++){ var t = ms[i].target; if(t.nodeType===1 && (t.id==="ov" || t.id==="gl" || t.id==="tabbar" || t.id==="tbPill" || (t.closest && t.closest("#tabbar")))) continue; nbSync(); return; }
   }).observe(document.body, {subtree:true, attributes:true, attributeFilter:["hidden", "class"], childList:true}); } catch(e){}
   window.addEventListener("resize", function(){ if(!q) q = requestAnimationFrame(function(){ q = 0; nbSync(); }); });
   var bar = $("tabbar");

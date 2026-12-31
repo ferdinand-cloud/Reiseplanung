@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { pubOf, mitHeute } from "../lib/pub-logik.js";
-import { vergleiche, kanon, tagAm } from "../lib/pub-vergleich.js";
+import { vergleiche, kanon, tagAm, stichprobe } from "../lib/pub-vergleich.js";
 
 test("pub-logik.js ist aus dem aktuellen App-Code erzeugt", () => {
   execFileSync("node", ["../tools/pub-logik/erzeugen.mjs", "--pruefen"], { stdio: "pipe" });
@@ -59,4 +59,10 @@ test("„Erlebtes und heute“: Tag der Reise in Ortszeit, Nachbartage zählen m
   assert.ok(pub.places.a && pub.places.b, "Stopps von heute bleiben");
   assert.equal(vergleiche({ json: JSON.stringify(pub), updatedAt: at }, { json: JSON.stringify(M), updatedAt: at }).art, "gleich");
   assert.equal(kanon({ b: 1, a: [2, 1] }), '{"a":[2,1],"b":1}');
+});
+
+test("Stichprobe: etwa jede 20. Speicherung, gleiche Kennung immer gleich", () => {
+  let n = 0; for(let i = 0; i < 20000; i++) if(stichprobe("a1b2-" + i * 7919)) n++;
+  assert.ok(n > 700 && n < 1300, "Anteil " + n);
+  assert.equal(stichprobe("x9"), stichprobe("x9"));
 });

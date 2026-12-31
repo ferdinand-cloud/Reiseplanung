@@ -46,7 +46,7 @@ function rvSub(r){ return [r.mit ? "Mitreisend" : "", r.trip, r.at ? new Date(r.
 function rvRow(r){ var l = rvLbl(r.rating), sub = rvSub(r);
   return "<div class=\"rv-row\">"+chAv(rvUid(r), "rv-av")+"<div class=\"rv-rt\"><div class=\"rv-r1\"><b>"+esc(atn(r.fname||"Freund"))+"</b><span>"+(r.hl ? RVSTAR : "")+esc(l)+(r.ov ? (l ? " · " : "")+"Overrated" : "")+"</span></div>"+
     (sub ? "<small>"+esc(sub)+"</small>" : "")+(r.note ? "<p>"+esc(r.note)+"</p>" : "")+recCmHTML(r, "rv-cm")+
-    (r.photos && r.photos.length ? "<div class=\"rvph\">"+r.photos.map(function(u, i){ return "<button type=\"button\" class=\"rvph-b\" data-act=\"dcfull\" data-k=\""+esc(r.key)+"\" data-i=\""+i+"\" aria-label=\"Foto "+(i+1)+" ansehen\"><img src=\""+u+"\" alt=\"\" loading=\"lazy\"></button>"; }).join("")+"</div>" : "")+"</div></div>"; }
+    (r.photos && r.photos.length ? "<div class=\"rvph\">"+r.photos.map(function(u, i){ return "<button type=\"button\" class=\"rvph-b\" data-act=\"dcfull\" data-k=\""+esc(r.key)+"\" data-i=\""+i+"\" aria-label=\"Foto "+(i+1)+" ansehen\"><img src=\""+imgQ(u)+"\" alt=\"\" loading=\"lazy\"></button>"; }).join("")+"</div>" : "")+"</div></div>"; }
 /* Ortskarte: ab 3 Bewertungen Mittelwert + Säulen (A1), darunter eine ruhige Zeile mit Namen */
 function frLine(p){
   var fr = rvSorted(p); if(!fr.length) return "";
@@ -365,7 +365,7 @@ function accMainHTML(){
   // Konto = eigene Seite von rechts (wie Chat-Info): Kopf mit Zurück-Pfeil und Titel
   var h = "<div class=\"ag-card ag-pg\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Mein Konto\">";
   h += "<div class=\"chi-top ag-pgtop\"><button type=\"button\" class=\"chi-x\" data-act=\"acctclose\" aria-label=\"Zurück\">"+ic("back")+"</button><b class=\"chi-tt\">Konto</b><span class=\"chi-sp\"></span></div>";
-  h += "<div class=\"ag-head\"><span class=\"ag-av\">"+(PROF && PROF.photo ? "<img src=\""+PROF.photo+"\" alt=\"\">" : esc(PROF ? PROF.name[0].toUpperCase() : ini))+"</span><div><b class=\"ag-name\">"+(PROF ? esc(atn(PROF.name)) : esc(mail || "Mein Konto"))+"</b>"+(PROF ? "<span class=\"ag-sub\">"+esc(mail)+"</span>" : "")+"<span class=\"ag-st "+st[0]+"\" id=\"acctNote\"><i></i>"+esc(st[1])+(u ? "<button type=\"button\" class=\"ag-sync\" data-act=\"acsync\" aria-label=\"Jetzt abgleichen\" title=\"Jetzt abgleichen\">"+ic("sync", "ii")+"</button>" : "")+"</span></div></div>";
+  h += "<div class=\"ag-head\"><span class=\"ag-av\">"+(PROF && PROF.photo ? "<img src=\""+imgQ(PROF.photo)+"\" alt=\"\">" : esc(PROF ? PROF.name[0].toUpperCase() : ini))+"</span><div><b class=\"ag-name\">"+(PROF ? esc(atn(PROF.name)) : esc(mail || "Mein Konto"))+"</b>"+(PROF ? "<span class=\"ag-sub\">"+esc(mail)+"</span>" : "")+"<span class=\"ag-st "+st[0]+"\" id=\"acctNote\"><i></i>"+esc(st[1])+(u ? "<button type=\"button\" class=\"ag-sync\" data-act=\"acsync\" aria-label=\"Jetzt abgleichen\" title=\"Jetzt abgleichen\">"+ic("sync", "ii")+"</button>" : "")+"</span></div></div>";
 
   if(u && !PROF) h += "<p class=\"note\">Tipp: Unter „Konto“ legst du einen Benutzernamen fest, damit dich andere finden.</p>";
 
@@ -666,6 +666,14 @@ function acctWipe(me){
     });
   });
 }
+// Wie die iPhone-App: Der Server räumt ab (Function kontoLoeschen, auch Lesestände, Stories, Highlights, Blockierliste) und löscht die Anmeldung –
+// läuft weiter, wenn die Seite zugeht. true = erledigt; Server nicht erreichbar oder abgelehnt → false, dann räumt die App wie bisher selbst ab
+function acctServerWeg(u, me){
+  if(typeof u.getIdToken!=="function") return Promise.resolve(false);
+  var bild = avStPath() ? spDel(avStPath()).catch(function(){}) : Promise.resolve();   // Profilbild-Datei: der Server hat kein Recht auf Storage
+  return Promise.all([bild, presWipe(me).catch(function(){})]).then(function(){ return u.getIdToken(true); }).then(function(tok){ authAbsicht(); return mailFn("kontoLoeschen", {bestaetigt:true}, tok, 125000); })
+    .then(function(r){ return !!(r && r.ok); }, function(){ return false; });
+}
 function acctDelete(pw){
   var u = window.firebase.auth().currentUser;
   if(!u || !acct.user){ acdelOpen("Nicht angemeldet."); return; }
@@ -674,8 +682,10 @@ function acctDelete(pw){
   acdelOpen("", true);
   var me = u.uid, step = "auth";
   u.reauthenticateWithCredential(window.firebase.auth.EmailAuthProvider.credential(u.email, pw)).then(function(){
-    step = "data"; return pushAllesWeg(me).then(function(){ return acctWipe(me); });
-  }).then(function(){ step = "user"; authAbsicht(); return u.delete(); }).then(function(){
+    step = "data"; return pushAllesWeg(me);
+  }).then(function(){ return acctServerWeg(u, me); }).then(function(weg){
+    if(weg) return; return acctWipe(me).then(function(){ step = "user"; authAbsicht(); return u.delete(); });
+  }).then(function(){
     acdelClose(); closeSettings(); acctLocalClear("Dein Konto wurde gelöscht.");
   }, function(e){
     PRS.weg = false; var c = e && e.code || "";
@@ -795,7 +805,21 @@ function fgClose(back){ clearInterval(fgTick); var m = PWF && PWF.mail; PWF = nu
   if(back && m){ var a = $("acMail"); if(a && !a.value.trim()) a.value = m; } }
 document.addEventListener("keydown", function(ev){ var el = $("fgPop"); if(ev.key==="Escape" && el && !el.hidden && !(PWF && PWF.busy)){ ev.stopPropagation(); fgClose(); } }, true);
 // lokale Kopie entfernen (Abmelden und Konto löschen)
-function acctLocalClear(msg){ chVsLeeren();   // gemerkter Text für die Chat-Suche
+/* Abmelden = Gerät freigeben (31.12.2026): Was vom Konto auf dem Gerät liegt, geht mit – Suchverlauf, Chat-Entwürfe, Reiseliste, Ordner, Highlights,
+   Chat-Hintergründe, Fotos und (beim nächsten Start) der Zwischenspeicher der Datenbank. Geräte-Einstellungen (Hell/Dunkel, Einheiten …) bleiben.
+   Noch nicht hochgeladene Fotos bleiben liegen, damit nichts verloren geht. */
+var ACWEG = /^rp-(sr-hist|sr-loc|chdr|meta|likes|zsel|last|vlink|vlinf|obsseen)$|^rp-(fg|hl|chbg)-/;
+function acctGeraetLeeren(){
+  try { Object.keys(localStorage).forEach(function(k){ if(ACWEG.test(k)) localStorage.removeItem(k); }); } catch(e){}
+  MYLK = null; SPOT = {};
+  if(!phQueue().up.length) idbDo("readwrite", function(st){ return st.clear(); }).catch(function(){});
+}
+// vor dem Abmelden: Ist alles übertragen (höchstens 2,5 s warten), wird der Datenbank-Speicher beim nächsten Start geleert (acctStart)
+function acctVorRaus(){
+  if(!fbDb || typeof fbDb.waitForPendingWrites!=="function") return Promise.resolve();
+  return Promise.race([fbDb.waitForPendingWrites().then(function(){ lsSet("rp-raus", "1"); }).catch(function(){}), new Promise(function(r){ setTimeout(r, 2500); })]);
+}
+function acctLocalClear(msg){ chVsLeeren(); acctGeraetLeeren();   // gemerkter Text für die Chat-Suche
  
   try { Object.keys(localStorage).forEach(function(k){ if(k===KEY || /^rp-(linked|pend)/.test(k)) localStorage.removeItem(k); }); } catch(e){}
   pend = {}; delPend = {}; S = fresh(); acctInitSigs(); pickDefaultDay(); renderAll(); acct.user = null; acct.msg = msg; renderGate();
@@ -835,7 +859,7 @@ function navActive(){ if(typeof kvWart!=="undefined" && kvWart && !kvZu()) kvLoo
   document.body.classList.toggle("profopen", pm || np || lp || dp || gp || PL.open);
   if(pm){ $("tbProf").setAttribute("aria-current", "page"); $("tbMap").removeAttribute("aria-current"); } else { $("tbMap").setAttribute("aria-current", "page"); $("tbProf").removeAttribute("aria-current"); }  tbPillSync(); swpSoon(); }
 function avHTML(cls){ var ph = PROF && PROF.photo, nm = (PROF && PROF.name) || myMail() || "?";
-  return ph ? "<img class=\""+cls+"\" src=\""+ph+"\" alt=\"\">" : "<span class=\""+cls+" init\">"+esc((nm[0]||"?").toUpperCase())+"</span>"; }
+  return ph ? "<img class=\""+cls+"\" src=\""+imgQ(ph)+"\" alt=\"\">" : "<span class=\""+cls+" init\">"+esc((nm[0]||"?").toUpperCase())+"</span>"; }
 function navAv(){ var e = $("tbAv"); if(!e) return; e.innerHTML = acct.user ? avHTML("tbimg") : "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/><path d=\"M6.2 18.4a7 7 0 0 1 11.6 0\"/></svg>"; }
 // Erneutes Antippen eines Leisten-Knopfs: in der Seite bleiben, Seite und innere Listen (z. B. Entdecken) nach oben scrollen
 function pageTop(id){ var v = $(id); if(!v) return; var l = [v].concat([].slice.call(v.querySelectorAll("*")));
@@ -848,7 +872,7 @@ function closeProfile(){ pfCardOff(); closePl(); rspClose(true); if(!profOpen) r
    auf den Pastellton an derselben Stelle abgebildet (cvPastel) – die gespeicherten Daten bleiben unverändert. */
 var CV_OLD = ["#0A84FF","#5E5CE6","#BF5AF2","#FF375F","#FF9F0A","#30B0C7","#34C759","#8E8E93"];
 var CV_COLS = ["#8DA4D0","#9D9BCB","#AC98D0","#D69189","#D8A06C","#7FB0B4","#86B496","#A3A3A8"];
-function cvPastel(c){ if(!c) return c; var i = CV_OLD.indexOf(String(c).toUpperCase()); return i > -1 ? CV_COLS[i] : c; }
+function cvPastel(c){ if(!c) return c; var i = CV_OLD.indexOf(String(c).toUpperCase()); return i > -1 ? CV_COLS[i] : /^(#[0-9a-f]{3,8}|var\(--[\w-]+\)|(rgb|hsl)a?\([\d\s.,%\/deg-]+\))$/i.test(c) ? c : ""; }
 // Beobachter: eigene Wahl auf dem Gerät hat Vorrang, sonst gilt das Titelbild der Reisenden
 function coverOwn(id){ if(!isViewerOf(id)) return null; try { return JSON.parse(lsGet("rp-cover-"+id)||"null"); } catch(e){ return null; } }
 function coverSet(id){ var t = S.trips[id]; if(!t) return null; return coverOwn(id) || t.cover || null; }
@@ -860,7 +884,7 @@ function coverSrc(id, c){ var all = tripPhotos(id); if(c && c.txt) return null; 
   if(c && typeof c.img==="string" && c.img.slice(0, 5)==="data:") return c.img; if(c && c.ph && all.indexOf(c.ph) > -1) return c.ph; if(all.length) return all[all.length-1]; var m = tmoAuto(id); return m ? "mo:"+m : null; }
 function tripCover(id){ return coverSrc(id, coverSet(id)); }
 function tripInitials(n){ var w = String(n||"?").trim().split(/[\s\-–]+/).filter(Boolean); return (w.length > 1 ? w[0][0]+w[1][0] : (w[0]||"?")[0]).toUpperCase(); }
-function tripColor(id){ var c = coverSet(id); if(c && c.col) return cvPastel(c.col); var h = 0; String(id).split("").forEach(function(ch){ h = (h*31 + ch.charCodeAt(0)) >>> 0; }); return CV_COLS[h % CV_COLS.length]; }
+function tripColor(id){ var c = coverSet(id); var fc = c && c.col ? cvPastel(c.col) : ""; if(fc) return fc; var h = 0; String(id).split("").forEach(function(ch){ h = (h*31 + ch.charCodeAt(0)) >>> 0; }); return CV_COLS[h % CV_COLS.length]; }
 function coverSave(id, v){
   if(isViewerOf(id)){ if(v) lsSet("rp-cover-"+id, JSON.stringify(v)); else try { localStorage.removeItem("rp-cover-"+id); } catch(e){} }
   else { var t = S.trips[id]; if(!t) return; if(v) t.cover = v; else delete t.cover; save(); }

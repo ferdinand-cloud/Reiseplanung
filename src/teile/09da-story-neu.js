@@ -78,7 +78,7 @@ function snMetaPlace(f){ if(typeof photoMeta!=="function") return; photoMeta(f).
 // Schritt 2: Vorschau + Einstellungen
 function snPrevHTML(U){
   var nm = (PROF && PROF.name) || "Du", src = U.out || U.img;
-  return "<div class=\"st-prev sn-prev\" data-act=\"stfs\" role=\"button\" tabindex=\"0\" aria-label=\"Vollbild öffnen\"><img src=\""+src+"\" alt=\"Vorschau\">"+
+  return "<div class=\"st-prev sn-prev\" data-act=\"stfs\" role=\"button\" tabindex=\"0\" aria-label=\"Vollbild öffnen\"><img src=\""+imgQ(src)+"\" alt=\"Vorschau\">"+
     "<div class=\"sn-pv-top\"><span class=\"sn-pv-av\">"+avHTML("st-av")+"</span><b>"+esc(nm)+"</b><small>jetzt</small></div>"+
     "<span class=\"sn-fsb\" aria-hidden=\"true\">"+ic("expand")+"</span>"+
     "<div class=\"sn-pc\">"+(U.pl ? "<span class=\"sn-pl\">"+ic("pin")+"<b>"+esc(U.pl.n)+"</b></span>" : "")+(U.tx ? "<span class=\"st-ptx\">"+esc(U.tx)+"</span>" : "")+"</div></div>"+
