@@ -24,7 +24,7 @@ passt diese Datei **im selben Commit** an (zusammen mit Regeln und Regeltests).
 
 | Feld | Art | Bedeutung |
 |---|---|---|
-| `json` | Text | **Die ganze Reise als JSON-Text** (Inhalt siehe unten), ohne private Teile (`pubOf`). Leer bei gelöschter Reise. |
+| `json` | Text | **Die ganze Reise als JSON-Text** (Inhalt siehe unten), ohne private Teile (`pubOf`). Leer bei gelöschter Reise. Größe (31.12.2026, D1): Firestore nimmt höchstens 1 MiB je Dokument; beide Apps schreiben ab 950.000 Byte nicht mehr und melden das, die Web-App weist ab 700.000 Byte hin. Gilt auch für `priv/data`. |
 | `name` | Text | Reisename (Kopie aus `json`, für Listen) |
 | `updatedAt` | Zahl | letzte Änderung (ms) |
 | `deleted` | bool | gelöscht (Inhalt geleert) |

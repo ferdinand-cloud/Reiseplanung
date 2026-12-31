@@ -914,7 +914,7 @@ function renderGs(full){
     if(!res) res = "<p class=\"note nt-empty\">"+(gsBusy ? "Suche …" : "Nichts gefunden.")+"</p>";
   }
   if(full || !$("gsRes")){
-    el.innerHTML = "<div class=\"pf gs-page\"><div class=\"ls-head\"><div class=\"gs-box\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"8.5\" cy=\"8.5\" r=\"5.5\"/><path d=\"M13 13l4.5 4.5\"/></svg><input type=\"search\" id=\"gsIn\" placeholder=\"Personen, Reisen, Orte, Empfehlungen\" autocomplete=\"off\" autocapitalize=\"off\" value=\""+esc(gsQ)+"\"></div></div><div id=\"gsRes\"></div></div>";
+    el.innerHTML = "<div class=\"pf gs-page\"><div class=\"ls-head\"><div class=\"gs-box\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"8.5\" cy=\"8.5\" r=\"5.5\"/><path d=\"M13 13l4.5 4.5\"/></svg><input type=\"search\" id=\"gsIn\" aria-label=\"Suche\" placeholder=\"Personen, Reisen, Orte, Empfehlungen\" autocomplete=\"off\" autocapitalize=\"off\" value=\""+esc(gsQ)+"\"></div></div><div id=\"gsRes\"></div></div>";
   }
   $("gsRes").innerHTML = res; fillPhotos($("gsRes"));
 }
