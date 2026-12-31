@@ -554,7 +554,7 @@ function acctApply(rows){
   if(!S.trips[S.cur]){ var lv = liveIds(true); S.cur = lv.filter(function(k){ return !S.trips[k].seed; })[0] || lv[0] || Object.keys(S.trips)[0]; }
   if(cleaned) acctTrack();
   lsSet(KEY, JSON.stringify(S));
-  if(m.changed){ dirty(); if(!dayByKey(cur)) pickDefaultDay(); renderAll(); }
+  if(m.changed){ dirty(); if(!dayByKey(cur)) pickDefaultDay(); renderAll(); jpFremd(); }
   else { var ms = JSON.stringify(META); if(ms!==metaSig){ metaSig = ms; renderAll(); rcSyncAll(); } } // Mitglieder/Rollen geändert: auch Reise-Menü, Modus und Leseschutz neu
   acct.at = Date.now(); setAcct("ok"); acctPush();
   // Ladeanzeige erst weg, wenn Reisen da sind; meldet der Server (noch) keine, kurz auf einen weiteren Stand warten (neues Konto: dann „Noch keine Reise“)

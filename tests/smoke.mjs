@@ -5623,6 +5623,27 @@ await test("Gleichzeitig bearbeitet: Änderungen zweier Personen am selben Ort, 
   ok(r.gleich, "Ergebnis hängt davon ab, wer zuerst abgleicht: "+JSON.stringify(r));
 });
 
+await test("Fotos anderer laden von selbst, offener Ort zeigt Änderungen anderer, @-Liste wartet auf Namen (31.12.)", async () => {
+  await seed();
+  const r = await rp(`(function(){ var id = uid("ph"), da = false, keep = {fb:fbDb, u:acct.user, c:phCol, w:PHSPW, k:KNOWN[S.cur], m:META[S.cur]};
+    var px = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+    acct.user = {uid:"u_me", email:"me@example.com"}; KNOWN[S.cur] = 1; META[S.cur] = {owner:"u_me", members:["u_me","u_neu"], viewers:[], invites:[], viewInvites:[], admins:[], memberEmails:{}};
+    var prof = null; var leer = new Proxy({}, {get:function(o, k){ return k==="then" ? undefined : k==="onSnapshot" ? function(){ return function(){}; } : /^(get|set|update|delete|commit)$/.test(k) ? function(){ return new Promise(function(){}); } : function(){ return leer; }; }});
+    fbDb = {batch:function(){ return leer; }, runTransaction:function(){ return new Promise(function(){}); }, collection:function(n){ return n!=="profiles" ? leer : {where:function(){ return leer; }, doc:function(u){ return u!=="u_neu" ? leer : {get:function(){ return new Promise(function(res){ prof = function(){ res({exists:true, data:function(){ return {name:"neuling"}; }}); }; }); }}; }}; }};
+    phCol = function(){ return {doc:function(){ return {get:function(){ return Promise.resolve({exists:da, data:function(){ return da ? {data:px} : null; }}); }}; }}; };
+    PHSPW = [0.3, 0.3, 0.3, 0.3];
+    openJPop("p1", cur); var out = {vor:document.querySelectorAll("#jPop img[data-ph]").length};
+    T().photos = T().photos || {}; T().photos.p1 = [id]; jpFremd();
+    var q = function(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }, im = function(){ return document.querySelector('#jPop img[data-ph="'+id+'"]'); };
+    var bis = function(f){ var n = 0; return new Promise(function(r){ (function w(){ if(f() || ++n > 80) return r(); setTimeout(w, 50); })(); }); };
+    return bis(function(){ return !$("jpPhErr").hidden; }).then(function(){ out.da = !!im(); out.hin = $("jpPhErr").hidden ? "" : $("jpPhErr").textContent; da = true; return bis(function(){ return im() && im().getAttribute("src"); }); }).then(function(){ out.src = im() && im().getAttribute("src")===px; out.weg = $("jpPhErr").hidden;
+      var inp = document.createElement("input"), fo = document.createElement("form"); inp.type = "text"; inp.id = "phcIn"; fo.appendChild(inp); document.body.appendChild(fo); inp.value = "@neu"; inp.focus(); mnUpdate(inp); out.l1 = fo.querySelector(".mnlist").textContent; prof && prof(); return q(100).then(function(){ out.l2 = fo.querySelector(".mnlist").textContent; fo.remove(); }); })
+      .then(function(){ closeJPop(); fbDb = keep.fb; acct.user = keep.u; phCol = keep.c; PHSPW = keep.w; if(!keep.k) delete KNOWN[S.cur]; if(keep.m) META[S.cur] = keep.m; else delete META[S.cur]; delete INVN.u_neu; delete T().photos.p1; delete PHC[id]; return out; }); })()`);
+  ok(r.vor===0 && r.da, "Neues Foto erscheint nicht im offenen Ort: "+JSON.stringify(r));
+  ok(/gerade hochgeladen/.test(r.hin) && r.src && r.weg, "Foto lädt nicht von selbst nach: "+JSON.stringify(r));
+  ok(/geladen/.test(r.l1) && /@neuling/.test(r.l2), "@-Liste: "+JSON.stringify(r));
+});
+
 await test("Beobachter-Hinweis liegt neben dem ×, Reisepass zählt alle Länder einer Rundreise, Anfangsbuchstabe ohne @ (31.12.)", async () => {
   await seed();
   await rp(`META.t_test = {owner:"u_o", members:["u_o","u_me"], memberEmails:{}, invites:[], viewers:["u_me"], viewInvites:[]}; tab = "day"; dirty(); renderAll(); setSheet("full")`); await page.waitForTimeout(700);
@@ -21302,6 +21323,38 @@ await test("Tempo 31.12.: Karte verschieben rechnet die Seite nicht je Bild neu 
     return Promise.resolve().then(function(){ nb = 0; map.jumpTo({center:[C.lng + .002, C.lat]}); drawOverlay(); return new Promise(function(res){ setTimeout(res, 0); }); }).then(function(){
       delete mapEl.clientWidth; delete ov.innerHTML; nbSync = ns; Intl.DateTimeFormat = IF; return {folge:folge, nb:nb, fz:fz}; }); })()`);
   ok(/^m+s$/.test(r.folge), "Kartenfläche wird nach dem Zeichnen gemessen: "+r.folge); ok(r.nb===0, "Leisten-Prüfung läuft beim Verschieben mit: "+r.nb); ok(r.fz <= 1, "Zeitzonen-Formatierer mehrfach gebaut: "+r.fz);
+});
+await test("Gestaltung 31.12.: Einladen-Umschalter gestaltet, Abrechnung nicht abgeschnitten, Demo ohne Leiste, Alle Tage unter dem Griff, nichts über 600, Felder mit Namen", async () => {
+  await seed();
+  // Einladen: Umschalter ist eine graue Kapsel, gewählt hell – keine ungestalteten Systemknöpfe
+  await rp(`META[S.cur] = {owner:"u_me", members:["u_me","u_anna"], admins:[], invites:[], viewInvites:[]}; invpOpen("member"); true`); await page.waitForTimeout(500);
+  const seg = await page.evaluate(() => { const g = document.querySelector("#invPop .pl-stseg"), b = [...g.querySelectorAll(".pl-stb")], c = e => getComputedStyle(e); return {r:parseFloat(c(g).borderRadius), bg:c(g).backgroundColor, an:c(b[0]).backgroundColor, aus:c(b[1]).backgroundColor, rand:c(b[1]).borderTopWidth, h:Math.round(g.getBoundingClientRect().height), gleich:Math.abs(b[0].getBoundingClientRect().width - b[1].getBoundingClientRect().width) < 2}; });
+  ok(seg.r >= 16 && seg.h===36 && seg.rand==="0px" && seg.gleich && seg.an!==seg.aus && /rgba?\(0, 0, 0, 0\)|transparent/.test(seg.aus) && !/rgba?\(0, 0, 0, 0\)/.test(seg.bg), "Einladen-Umschalter ungestaltet: "+JSON.stringify(seg));
+  await rp(`invpClose(); true`); await page.waitForTimeout(300);
+  // Abrechnung: keine Insel wird zusammengedrückt (zweite Zeilen sichtbar)
+  await rp(`kstOpen(S.cur); true`); await page.waitForTimeout(1200);
+  const kst = await page.evaluate(() => [...document.querySelectorAll("#kstPop .kst-card > .kst-isl")].filter(e => e.scrollHeight > e.clientHeight + 1).length);
+  ok(kst===0, "Abrechnung: "+kst+" Inseln abgeschnitten");
+  await rp(`closeCatPop && closeCatPop(); var k = $("kstPop"); if(k) k.hidden = true; true`);
+  // Alle Tage: Kopf liegt unter dem Griff, × verdeckt nichts
+  await rp(`allD = S.cur; tab = "day"; renderAll(); true`); await page.waitForTimeout(500);
+  const at = await page.evaluate(() => { const h = document.querySelector("#body > .dh.dhx"), g = document.getElementById("grab"), x = document.querySelector("#k2h .k2x"); if(!h || !g) return null; const a = h.getBoundingClientRect(), b = g.getBoundingClientRect(), c = x && x.getBoundingClientRect(), t = h.querySelector("h2").getBoundingClientRect(); return {unterGriff:a.top >= b.bottom - 1, frei:!c || !c.width || t.right <= c.left}; });
+  ok(at && at.unterGriff && at.frei, "Alle Tage: Kopf auf Griffhöhe oder unter dem ×: "+JSON.stringify(at));
+  await rp(`allD = null; renderAll(); true`);
+  // App-Demo: Leiste unten ist weg, solange die Demo offen ist; beim Zeigen in der App wieder da
+  await rp(`openDemo("trav"); true`); await page.waitForTimeout(400);
+  const dm = await page.evaluate(() => { const v = () => [...document.querySelectorAll(".tabbar,.bnav")].filter(e => e.getBoundingClientRect().width > 0 && getComputedStyle(e).visibility!=="hidden").length; const a = v(); document.getElementById("demo").hidden = true; const b = v(); return [a, b]; });
+  ok(dm[0]===0 && dm[1] > 0, "Demo: Leiste unten falsch: "+dm);
+  await rp(`closeDemo(); true`);
+  // Regel „nichts über 600“ (außer Story-Schriftstile und Karten-Overlay) und Felder mit Namen, Meldungen für Screenreader
+  const css = await page.evaluate(() => fetch("index.html").then(x => x.text()));
+  const stil = (css.match(/<style[^>]*>([\s\S]*?)<\/style>/g) || []).join("\n");
+  const fett = (stil.match(/[^{}]*\{[^{}]*(?:font-weight:\s*[789]00|font:\s*(?:italic\s+)?[789]00\s)[^{}]*\}/g) || []).map(x => x.split("{")[0].trim()).filter(x => !/\.sf-|sfs\d|@font-face/.test(x));
+  ok(!fett.length, "Schrift über 600: "+fett.slice(0, 5).join(" | "));
+  const a11y = await page.evaluate(() => { const to = document.getElementById("toast"); return {toast:to.getAttribute("aria-live"), datei:["impFileG", "ziFile"].map(i => document.getElementById(i).tabIndex)}; });
+  ok(a11y.toast==="polite" && a11y.datei.every(x => x===-1), "Toast ohne aria-live oder Dateifeld in der Tab-Reihenfolge: "+JSON.stringify(a11y));
+  for(const [id, n] of [["chIn", "Nachricht"], ["nText", "Notiz zum Ort"], ["grpNewIn", "Neue Gruppe"], ["gsIn", "Suche"]]) ok(css.includes('id=\\"'+id+'\\" aria-label=\\"'+n+'\\"'), "Feld #"+id+" ohne Namen");
+  ok(!/Weg konnte nicht berechnet werden"\+\(e/.test(css), "Navigation zeigt wieder die technische Fehlermeldung");
 });
 srv.close();
 if(SHARD){ console.log("@@"+JSON.stringify(results)); process.exit(0); }
