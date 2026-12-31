@@ -527,7 +527,7 @@ body.kb .pop:not(.kbpin),body.kb .acctpop:not(.kbpin):not(.sh-on){padding-bottom
 .tf-t b{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tf-t small{color:var(--muted);font-size:12.5px}
 .tf-t i{font-style:normal}
-.tf-t i.ok{color:#2e9b5a}
+.tf-t i.ok{color:var(--accent)}
 .tf-t i.miss{color:var(--del);font-weight:600}
 .tf-t i.opt{color:var(--muted);font-weight:500}
 .tf-item.open{background:color-mix(in srgb,var(--ink) 3%,transparent)}
@@ -8963,8 +8963,8 @@ body.gated #suPop.su-pop > .pop-card:has(> .pop-head){margin:0 !important;width:
 .su-card .su-after{margin:10px 0 0;text-align:center;font:400 13px/1.4 var(--f-body);color:var(--muted)}
 /* Zustimmung zu Nutzungsbedingungen bei der Registrierung (Store-Pflicht, 13.12.2026) */
 .su-card .su-tos{display:flex;gap:10px;align-items:flex-start;margin:12px 6px 0;font:400 13px/1.45 var(--f-body);color:var(--muted);cursor:pointer}
-.su-card .su-tos input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--acc,#3B82F6)}
-.su-card .su-tos a{color:var(--acc,#3B82F6);text-decoration:none}
+.su-card .su-tos input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--accent)}
+.su-card .su-tos a{color:var(--accent);text-decoration:none}
 /* Navigation: ein Knopf für die Ausrichtung (Kompass rechts über dem Bereich unten); der allgemeine Kompass ruht solange */
 body.navon #compass{display:none !important}
 

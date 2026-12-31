@@ -21418,6 +21418,8 @@ await test("Gestaltung 31.12.: Einladen-Umschalter gestaltet, Abrechnung nicht a
   ok(a11y.toast==="polite" && a11y.datei.every(x => x===-1), "Toast ohne aria-live oder Dateifeld in der Tab-Reihenfolge: "+JSON.stringify(a11y));
   for(const [id, n] of [["chIn", "Nachricht"], ["nText", "Notiz zum Ort"], ["grpNewIn", "Neue Gruppe"], ["gsIn", "Suche"]]) ok(css.includes('id=\\"'+id+'\\" aria-label=\\"'+n+'\\"'), "Feld #"+id+" ohne Namen");
   ok(!/Weg konnte nicht berechnet werden"\+\(e/.test(css), "Navigation zeigt wieder die technische Fehlermeldung");
+  // Farben außerhalb der Designsprache: fremdes Blau am Link der Registrierung, Grün bei „Lage gesetzt“; Leertext nennt „Freunde“ statt „Follower“
+  ok(!stil.includes("var(--acc,#3B82F6)") && stil.includes(".tf-t i.ok{color:var(--accent)}") && !css.includes("neue Follower, Einladungen"), "fremde Farbe oder alter Begriff wieder da");
   // lange Meldung unten wird nicht mehr nach zwei Zeilen abgeschnitten (Anleitung zum Standortzugriff)
   await rp(`toast("Standortzugriff abgelehnt. Erlaube ihn unter Einstellungen › Datenschutz › Ortungsdienste › Safari-Websites.", false); true`); await page.waitForTimeout(400);
   const tt = await page.evaluate(() => { const b = document.querySelector("#toast b") || document.querySelector("#toast .t-tx"); return b ? [b.scrollHeight, b.clientHeight] : null; });
