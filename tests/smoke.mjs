@@ -3285,7 +3285,7 @@ await test("Platzhalter-Karte (Entwurf F, 11.12.2026): eigene Karte statt Ortska
   // neue Alternative kommt in die laufende Abstimmung (auch im Chat)
   await rp(`slotToggleAlt(__sid, "p9"); slotRender(); true`);
   ok(await rp(`chPollNorm(SLOTPV.mx).o.map(function(o){ return o.key; }).join()==="p6,p8,p9" && !!document.querySelector("#plhPop [data-act=slotvote][data-pid=p9]")`), "Neue Alternative fehlt in der laufenden Abstimmung");
-  ok(await rp(`var h = chPollHTML(SLOTPV.mx); /Xi('|&#39;)an/.test(h) && h.includes('data-i="p9"')`), "Chat-Abstimmung zeigt die neue Alternative nicht");
+  ok(await rp(`var h = chPollHTML(SLOTPV.mx); /Xi(&#39;|')an/.test(h) && h.includes('data-i="p9"')`), "Chat-Abstimmung zeigt die neue Alternative nicht");
   await rp(`scheduleOverlay(); drawOverlay(); true`); await page.waitForTimeout(300);
   ok(await rp(`MKF.some(function(f){ return /^slp[|][hd][|]1[|]2[|]1[|]/.test(f.properties.i); })`), "Führende Alternative ohne blaues Schild mit Stimmenzahl: "+await rp(`MKF.map(function(f){ return f.properties.i; }).filter(function(x){ return /^slp/.test(x); }).join(" ; ")`));
   await shot("platzhalter-karte-f");
@@ -21404,6 +21404,12 @@ await test("Gestaltung 31.12.: Einladen-Umschalter gestaltet, Abrechnung nicht a
   ok(a11y.toast==="polite" && a11y.datei.every(x => x===-1), "Toast ohne aria-live oder Dateifeld in der Tab-Reihenfolge: "+JSON.stringify(a11y));
   for(const [id, n] of [["chIn", "Nachricht"], ["nText", "Notiz zum Ort"], ["grpNewIn", "Neue Gruppe"], ["gsIn", "Suche"]]) ok(css.includes('id=\\"'+id+'\\" aria-label=\\"'+n+'\\"'), "Feld #"+id+" ohne Namen");
   ok(!/Weg konnte nicht berechnet werden"\+\(e/.test(css), "Navigation zeigt wieder die technische Fehlermeldung");
+});
+await test("Fehler nicht verschlucken (31.12.): Einladung ablehnen meldet, wenn es nicht geklappt hat", async () => {
+  await seed();
+  await rp(`(function(){ var tr = tripRef, fb = window.firebase; window.firebase = {firestore:{FieldValue:{arrayRemove:function(x){ return x; }}}}; tripRef = function(){ return {update:function(){ return Promise.reject({code:"permission-denied"}); }}; };
+    INVITES = [{id:"t_x"}]; invDecline("t_x"); tripRef = tr; window.firebase = fb; return true; })()`);
+  await page.waitForFunction(() => /Ablehnen fehlgeschlagen/.test(document.body.innerText), null, {timeout:3000});
 });
 srv.close();
 if(SHARD){ console.log("@@"+JSON.stringify(results)); process.exit(0); }
