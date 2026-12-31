@@ -21310,6 +21310,37 @@ await test("Gerätespeicher voll (31.12.): Zwischengespeichertes (ÖPNV-Routen, 
     voll(); T().notes[id] = "WICHTIG2 ".repeat(60000); save(); var b = [da("WICHTIG2"), saveWarned];
     Object.keys(localStorage).forEach(function(k){ if(/^fuell/.test(k)) localStorage.removeItem(k); }); return {a:a, b:b}; })()`);
   ok(JSON.stringify(r)===JSON.stringify({a:[true, true, false], b:[false, true]}), "Speicher voll falsch: "+JSON.stringify(r));
+await test("Gestaltung 31.12.: Einladen-Umschalter gestaltet, Abrechnung nicht abgeschnitten, Demo ohne Leiste, Alle Tage unter dem Griff, nichts über 600, Felder mit Namen", async () => {
+  await seed();
+  // Einladen: Umschalter ist eine graue Kapsel, gewählt hell – keine ungestalteten Systemknöpfe
+  await rp(`META[S.cur] = {owner:"u_me", members:["u_me","u_anna"], admins:[], invites:[], viewInvites:[]}; invpOpen("member"); true`); await page.waitForTimeout(500);
+  const seg = await page.evaluate(() => { const g = document.querySelector("#invPop .pl-stseg"), b = [...g.querySelectorAll(".pl-stb")], c = e => getComputedStyle(e); return {r:parseFloat(c(g).borderRadius), bg:c(g).backgroundColor, an:c(b[0]).backgroundColor, aus:c(b[1]).backgroundColor, rand:c(b[1]).borderTopWidth, h:Math.round(g.getBoundingClientRect().height), gleich:Math.abs(b[0].getBoundingClientRect().width - b[1].getBoundingClientRect().width) < 2}; });
+  ok(seg.r >= 16 && seg.h===36 && seg.rand==="0px" && seg.gleich && seg.an!==seg.aus && /rgba?\(0, 0, 0, 0\)|transparent/.test(seg.aus) && !/rgba?\(0, 0, 0, 0\)/.test(seg.bg), "Einladen-Umschalter ungestaltet: "+JSON.stringify(seg));
+  await rp(`invpClose(); true`); await page.waitForTimeout(300);
+  // Abrechnung: keine Insel wird zusammengedrückt (zweite Zeilen sichtbar)
+  await rp(`kstOpen(S.cur); true`); await page.waitForTimeout(1200);
+  const kst = await page.evaluate(() => [...document.querySelectorAll("#kstPop .kst-card > .kst-isl")].filter(e => e.scrollHeight > e.clientHeight + 1).length);
+  ok(kst===0, "Abrechnung: "+kst+" Inseln abgeschnitten");
+  await rp(`closeCatPop && closeCatPop(); var k = $("kstPop"); if(k) k.hidden = true; true`);
+  // Alle Tage: Kopf liegt unter dem Griff, × verdeckt nichts
+  await rp(`allD = S.cur; tab = "day"; renderAll(); true`); await page.waitForTimeout(500);
+  const at = await page.evaluate(() => { const h = document.querySelector("#body > .dh.dhx"), g = document.getElementById("grab"), x = document.querySelector("#k2h .k2x"); if(!h || !g) return null; const a = h.getBoundingClientRect(), b = g.getBoundingClientRect(), c = x && x.getBoundingClientRect(), t = h.querySelector("h2").getBoundingClientRect(); return {unterGriff:a.top >= b.bottom - 1, frei:!c || !c.width || t.right <= c.left}; });
+  ok(at && at.unterGriff && at.frei, "Alle Tage: Kopf auf Griffhöhe oder unter dem ×: "+JSON.stringify(at));
+  await rp(`allD = null; renderAll(); true`);
+  // App-Demo: Leiste unten ist weg, solange die Demo offen ist; beim Zeigen in der App wieder da
+  await rp(`openDemo("trav"); true`); await page.waitForTimeout(400);
+  const dm = await page.evaluate(() => { const v = () => [...document.querySelectorAll(".tabbar,.bnav")].filter(e => e.getBoundingClientRect().width > 0 && getComputedStyle(e).visibility!=="hidden").length; const a = v(); document.getElementById("demo").hidden = true; const b = v(); return [a, b]; });
+  ok(dm[0]===0 && dm[1] > 0, "Demo: Leiste unten falsch: "+dm);
+  await rp(`closeDemo(); true`);
+  // Regel „nichts über 600“ (außer Story-Schriftstile und Karten-Overlay) und Felder mit Namen, Meldungen für Screenreader
+  const css = await page.evaluate(() => fetch("index.html").then(x => x.text()));
+  const stil = (css.match(/<style[^>]*>([\s\S]*?)<\/style>/g) || []).join("\n");
+  const fett = (stil.match(/[^{}]*\{[^{}]*(?:font-weight:\s*[789]00|font:\s*(?:italic\s+)?[789]00\s)[^{}]*\}/g) || []).map(x => x.split("{")[0].trim()).filter(x => !/\.sf-|sfs\d|@font-face/.test(x));
+  ok(!fett.length, "Schrift über 600: "+fett.slice(0, 5).join(" | "));
+  const a11y = await page.evaluate(() => { const to = document.getElementById("toast"); return {toast:to.getAttribute("aria-live"), datei:["impFileG", "ziFile"].map(i => document.getElementById(i).tabIndex)}; });
+  ok(a11y.toast==="polite" && a11y.datei.every(x => x===-1), "Toast ohne aria-live oder Dateifeld in der Tab-Reihenfolge: "+JSON.stringify(a11y));
+  for(const [id, n] of [["chIn", "Nachricht"], ["nText", "Notiz zum Ort"], ["grpNewIn", "Neue Gruppe"], ["gsIn", "Suche"]]) ok(css.includes('id=\\"'+id+'\\" aria-label=\\"'+n+'\\"'), "Feld #"+id+" ohne Namen");
+  ok(!/Weg konnte nicht berechnet werden"\+\(e/.test(css), "Navigation zeigt wieder die technische Fehlermeldung");
 });
 srv.close();
 if(SHARD){ console.log("@@"+JSON.stringify(results)); process.exit(0); }
