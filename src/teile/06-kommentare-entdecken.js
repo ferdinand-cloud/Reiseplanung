@@ -32,7 +32,9 @@ function cmResync(){
   Object.keys(CMTS).forEach(function(pid){ (CMTS[pid]||[]).forEach(function(c){
     var want = cmCol(c.pid); if(!c.col || c.col===want || c.moving) return; c.moving = true;
     var from = tripRef(S.cur).collection(c.col).doc(c.id), to = tripRef(S.cur).collection(want).doc(c.id);
-    to.set({pid:c.pid, text:c.text||"", by:c.by||"", email:c.email||"", at:c.at||Date.now(), mentions:c.mentions||[], replyTo:c.replyTo||"", replyToUid:c.replyToUid||"", share:c.share===undefined ? null : c.share}).then(function(){ return from.delete(); }).catch(function(){ c.moving = false; });
+    var ko = {pid:c.pid, text:c.text||"", by:c.by||"", email:c.email||"", at:c.at||Date.now(), mentions:c.mentions||[], replyTo:c.replyTo||"", replyToUid:c.replyToUid||"", share:c.share===undefined ? null : c.share};
+    if(c.cby) ko.cby = c.cby; if(c.on) ko.on = c.on; // Herz am Kommentar: an wen und woran, sonst fehlt der Mitteilung der Bezug
+    to.set(ko).then(function(){ return from.delete(); }).catch(function(){ c.moving = false; });
   }); });
 }
 /* ---------- Kommentare: @Erwähnungen von Mitreisenden, Antworten ---------- */

@@ -3285,7 +3285,7 @@ await test("Platzhalter-Karte (Entwurf F, 11.12.2026): eigene Karte statt Ortska
   // neue Alternative kommt in die laufende Abstimmung (auch im Chat)
   await rp(`slotToggleAlt(__sid, "p9"); slotRender(); true`);
   ok(await rp(`chPollNorm(SLOTPV.mx).o.map(function(o){ return o.key; }).join()==="p6,p8,p9" && !!document.querySelector("#plhPop [data-act=slotvote][data-pid=p9]")`), "Neue Alternative fehlt in der laufenden Abstimmung");
-  ok(await rp(`var h = chPollHTML(SLOTPV.mx); h.includes("Xi'an") && h.includes('data-i="p9"')`), "Chat-Abstimmung zeigt die neue Alternative nicht");
+  ok(await rp(`var h = chPollHTML(SLOTPV.mx); /Xi('|&#39;)an/.test(h) && h.includes('data-i="p9"')`), "Chat-Abstimmung zeigt die neue Alternative nicht");
   await rp(`scheduleOverlay(); drawOverlay(); true`); await page.waitForTimeout(300);
   ok(await rp(`MKF.some(function(f){ return /^slp[|][hd][|]1[|]2[|]1[|]/.test(f.properties.i); })`), "Führende Alternative ohne blaues Schild mit Stimmenzahl: "+await rp(`MKF.map(function(f){ return f.properties.i; }).filter(function(x){ return /^slp/.test(x); }).join(" ; ")`));
   await shot("platzhalter-karte-f");
@@ -15311,6 +15311,28 @@ await test("Einstellungen › App und Karte › Gerätezugriff: Standort, Kamera
   await click('#acctPop [data-act=acctclose]'); await page.waitForTimeout(900);
   ok(await rp(`accView==="s-app"`), "Zurück führt nicht zu App und Karte: "+await rp(`accView`));
   await rp(`closeSettings(); true`);
+});
+
+await test("Privatsphäre-Modus löscht den letzten Standort auch in beendeten Reisen; Herz behält beim Verschieben den Bezug; Text zu „Privat“ stimmt", async () => {
+  await seed();
+  const r = await rp(`(async function(){
+    var user = acct.user, db = fbDb, m0 = META, lc = locCol, weg = [];
+    acct.user = {uid:"u_me", email:"me@test.de"}; fbDb = fbDb || {};
+    META = {alt:{owner:"u_a", members:["u_a", "u_me"]}, beob:{owner:"u_b", members:["u_b"], viewers:["u_me"]}, solo:{owner:"u_me", members:["u_me"]}};
+    locCol = function(g){ return {doc:function(u){ return {delete:function(){ weg.push(g+"/"+u); return Promise.resolve(); }}; }}; };
+    try { locWipe(); await locWeg("alt", "u_me"); } finally { acct.user = user; fbDb = db; META = m0; locCol = lc; }
+    return weg; })()`);
+  ok(r.indexOf("alt/u_me") > -1 && r.indexOf("beob/u_me") > -1, "Punkt bleibt stehen: "+r);
+  ok(!r.some(x => /^solo/.test(x)), "Reise ohne andere angefasst: "+r);
+  const h = await rp(`(async function(){
+    var user = acct.user, db = fbDb, tr = tripRef, c0 = CMTS, ct = cmTrip, k = KNOWN[S.cur], cc = cmCol, vw = isViewer, neu = null;
+    acct.user = {uid:"u_me"}; fbDb = fbDb || {}; cmTrip = S.cur; KNOWN[S.cur] = 1; isViewer = function(){ return false; }; cmCol = function(){ return "pcomments"; };
+    CMTS = {"lc:x":[{id:"x_u", col:"comments", pid:"lc:x", text:"❤", by:"u_b", cby:"u_a", on:"p1"}]};
+    tripRef = function(){ return {collection:function(){ return {doc:function(){ return {set:function(v){ neu = v; return Promise.resolve(); }, delete:function(){ return Promise.resolve(); }}; }}; }}; };
+    try { cmResync(); await Promise.resolve(); } finally { acct.user = user; fbDb = db; tripRef = tr; CMTS = c0; cmTrip = ct; KNOWN[S.cur] = k; cmCol = cc; isViewer = vw; }
+    return neu; })()`);
+  ok(h && h.cby==="u_a" && h.on==="p1", "Herz ohne Bezug: "+JSON.stringify(h));
+  ok(await rp(`/deine Mitreisenden dieser Reise/.test(accDschHTML()) && !/sieht nur du/.test(accDschHTML())`), "Erklärung zu Privat falsch");
 });
 
 await test("Einstellungen › Privatsphäre: Standort teilen an/aus; Hilfe und Info › Datenschutz erklärt kurz", async () => {

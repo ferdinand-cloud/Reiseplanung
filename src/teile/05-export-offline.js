@@ -621,6 +621,7 @@ function memberRemove(id, u){
   askConfirm(atn(nm)+" entfernen?", "Die Person verliert den Zugang zur Reise. Ihre Fotos und Kommentare bleiben in der Reise.", "Entfernen", function(){
     var FV = window.firebase.firestore.FieldValue, up = {members:FV.arrayRemove(u), viewers:FV.arrayRemove(u)}; up["memberEmails."+u] = FV.delete();
     if((m.admins||[]).indexOf(u) > -1) up.admins = FV.arrayRemove(u);
+    if(m.owner===(acct.user && acct.user.uid)) locWeg(id, u); // letzter Standort der Person geht mit
     tripRef(id).update(up).then(function(){ var x = function(a){ return (a||[]).filter(function(v){ return v!==u; }); };
       m.members = x(m.members); m.viewers = x(m.viewers); m.admins = x(m.admins); toast(atn(nm)+" entfernt", false); shRefresh(); }, shErr("Entfernen"));
   });
