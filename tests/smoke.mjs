@@ -5613,14 +5613,31 @@ await test("Gleichzeitig bearbeitet: Änderungen zweier Personen am selben Ort, 
     L.hotels.push({id:"hA", n:"Hotel A", from:"2026-12-30", to:"2026-12-31"}); R.hotels.push({id:"hB", n:"Hotel B", from:"2026-12-31", to:"2027-01-01"}); R.hotels[0].n = "Hotel Neu";
     L.pubP = {p4:1}; R.pubP = {p5:1}; L.pubItem.n.p2 = 1; R.pubItem.ph.ph_a = 1; delete R.pubItem.n.p1;
     delete L.places.p7;
-    var m = merge3(B, L, R), z = merge3(B, R, L);
-    return {p1:[m.places.p1.addr, m.places.p1.c, m.places.p1.n], p2:m.places.p2.n, j:m.journal["2026-12-30"], h:m.hotels.map(function(x){ return x.n; }), pub:Object.keys(m.pubP).sort(), it:m.pubItem, weg:!m.places.p7,
+    B.photos = {p1:["f0","f1"], p2:["g0"], p3:["h0"]}; L.photos = {p1:["f0","f1","fL"], p3:["h0"]}; R.photos = {p1:["f1","fR"], p2:["g0","gR"]};  // p1: beide neu, f0 dort gelöscht; p2: hier das letzte gelöscht, dort eines neu; p3: dort alle gelöscht
+    var m = merge3(B, L, R), z = merge3(B, R, L), fs = function(o){ return JSON.stringify([o.photos.p1.slice().sort(), o.photos.p2, o.photos.p3||0]); };
+    return {fo:fs(m), fz:fs(z), p1:[m.places.p1.addr, m.places.p1.c, m.places.p1.n], p2:m.places.p2.n, j:m.journal["2026-12-30"], h:m.hotels.map(function(x){ return x.n; }), pub:Object.keys(m.pubP).sort(), it:m.pubItem, weg:!m.places.p7,
       gleich:JSON.stringify(z.places.p1)===JSON.stringify(m.places.p1) && z.hotels.length===3 && z.places.p2.n==="links"}; })()`);
   ok(r.p1.join()==="Neue Adresse,cafe,Katz's" && r.p2==="links" && r.weg, "Ort nicht Feld für Feld zusammengeführt: "+JSON.stringify(r));
   ok(r.j.text==="Text von B" && r.j.hl==="p1", "Tagebuch/Highlight: "+JSON.stringify(r.j));
   ok(r.h.sort().join()==="Hotel A,Hotel B,Hotel Neu", "Unterkunft verloren: "+JSON.stringify(r.h));
   ok(r.pub.join()==="p4,p5" && r.it.n.p2===1 && !r.it.n.p1 && r.it.ph.ph_a===1, "Veröffentlicht: "+JSON.stringify([r.pub, r.it]));
+  ok(r.fo==='[["f1","fL","fR"],["gR"],0]' && r.fz===r.fo, "Fotos zweier Personen am selben Ort: "+JSON.stringify([r.fo, r.fz]));
   ok(r.gleich, "Ergebnis hängt davon ab, wer zuerst abgleicht: "+JSON.stringify(r));
+});
+
+await test("Abgleich: privater Teil kommt später an – eigene Änderung an einem gerade privat gewordenen Ort bleibt; Foto bleibt in seiner Reise (31.12.)", async () => {
+  await seed();
+  const r = await rp(`(function(){ var id = S.cur, k = {b:BASE[id], p:PVD[id], n:pend[id], l:lastLocal[id]}, B = jclone(T()), L, R, out = {}; B.updatedAt = 10; L = jclone(B); L.notes = Object.assign({}, L.notes, {p1:"meine Notiz"}); L.updatedAt = 20;
+    R = jclone(B); delete R.places.p1; Object.keys(R.order).forEach(function(d){ R.order[d] = R.order[d].filter(function(x){ return x!=="p1"; }); });
+    var lauf = function(pvAt){ S.trips[id] = jclone(L); BASE[id] = jclone(B); pend[id] = 1; PVD[id] = {exists:true, ready:true, data:jclone(B), updatedAt:pvAt}; acctMerge([{id:id, data:jclone(R), deleted:false, updated_at:new Date(30).toISOString()}], false); return [!!S.trips[id].places.p1, (S.trips[id].notes||{}).p1, pend[id]]; };
+    out.luecke = lauf(10); out.da = lauf(30)[0];
+    S.trips[id] = B; k.b ? BASE[id] = k.b : delete BASE[id]; k.p ? PVD[id] = k.p : delete PVD[id]; k.n ? pend[id] = k.n : delete pend[id]; lastLocal[id] = k.l;
+    var s0 = shrink, los; shrink = function(){ return new Promise(function(res){ los = res; }); }; S.trips.t_zwei = Object.assign(jclone(B), {id:"t_zwei", photos:{}});
+    var vor = ((B.photos||{}).p2||[]).length, pr = addPhotos("p2", [{}]); setTimeout(function(){ S.cur = "t_zwei"; los("data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"); }, 50);
+    return pr.then(function(){ out.foto = [((S.trips[id].photos||{}).p2||[]).length - vor, (S.trips.t_zwei.photos.p2||[]).length]; shrink = s0; S.cur = id; delete S.trips.t_zwei; save(); return out; }); })()`);
+  ok(r.luecke[0] && r.luecke[1]==="meine Notiz" && r.luecke[2]===1, "Ort in der Lücke für gelöscht gehalten: "+JSON.stringify(r));
+  ok(r.da===false, "Wirklich gelöschter Ort bleibt stehen: "+JSON.stringify(r));
+  ok(r.foto.join()==="1,0", "Foto landet in der falschen Reise: "+JSON.stringify(r.foto));
 });
 
 await test("Fotos anderer laden von selbst, offener Ort zeigt Änderungen anderer, @-Liste wartet auf Namen (31.12.)", async () => {

@@ -94,7 +94,7 @@ Beleg: `Karte/KartenSuche.swift:40`, `Karte/TaviBlatt.swift:408`, `Chat/ChatGest
 **V11 · Endgültig gelöschte Reise.** Ausgaben, Belegfotos und das eigene Titelbild bleiben auf dem Server liegen, in Web und iPhone gleich. Niemand kann sie in der App noch öffnen.
 Beleg: `Reisen/GeloeschteReisen.swift:90`, Web `tripPurgeSubs`. Nutzen mittel (Datenschutz, Speicher), Aufwand klein. **Empfehlung: bauen**, am besten einmal auf dem Server für beide Apps.
 
-**V12 · Gleichzeitig hinzugefügte Fotos im Web.** Am iPhone behoben (32), in der Web-App gewinnt noch eine Seite. Aufwand klein. **Empfehlung: im Web nachziehen.**
+**V12 · Gleichzeitig hinzugefügte Fotos im Web.** Am iPhone behoben (32), im Web seit v1283 ebenfalls **behoben** (Teil 1, F35).
 
 **V13 · Einstellungen der Abrechnung, Gruppen und „Enger Freund“** werden als Ganzes überschrieben. Ändern zwei Personen gleichzeitig, gilt nur eine Änderung. Selten. Aufwand klein. **Empfehlung: bei Gelegenheit.**
 

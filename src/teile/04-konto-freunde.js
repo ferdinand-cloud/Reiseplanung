@@ -411,6 +411,7 @@ function merge3(B, L, R){
       Object.keys(sk).forEach(function(x){
         var bv = (b||{})[x], lv = (l||{})[x], rv = (r||{})[x], v;
         if(jeq(lv, bv)) v = rv; else if(jeq(rv, bv)) v = lv; else if(jeq(lv, rv)) v = lv;
+        else if(k==="photos" && (L.places||{})[x] && (R.places||{})[x]){ v = mergeOrder(bv, lv, rv, preferLocal); if(!v.length) v = undefined; } // zwei fügen am selben Ort Fotos hinzu: beide bleiben, Gelöschtes bleibt weg (31.12.2026)
         else v = k==="order" ? mergeOrder(bv, lv, rv, preferLocal) : lv && rv && FELDK.indexOf(k) > -1 ? mergeFeld(bv, lv, rv, preferLocal) : (preferLocal ? lv : rv);
         if(v!==undefined) m[x] = v;
       });
@@ -639,6 +640,9 @@ function acctMerge(rows, first){
     if(tripSig(L)===tripSig(R)){ setBase(r.id, R); delete pend[r.id]; return; }
     if(B && tripSig(L)===tripSig(B)){ take(R); setBase(r.id, R); delete pend[r.id]; return; } // nur dort geändert
     // beide Seiten geändert: zusammenführen und das Ergebnis hochladen
+    // priv/data hinkt kurz hinterher: Ein Ort, der gerade nicht mehr „erlebt“ oder jetzt privat ist, fehlt dann im Stand und sähe gelöscht aus, die eigene
+    // Änderung daran ginge verloren. Dann erst in acctPush zusammenführen, dort werden beide Teile gemeinsam gelesen (31.12.2026)
+    var pv0 = PVD[r.id]; if(B && pv0 && pv0.exists && pv0.data && (pv0.updatedAt||0) < ru){ pend[r.id] = 1; return; }
     var M = merge3(B || {}, L, R); take(M); setBase(r.id, R); pend[r.id] = 1;
   });
   // Neue Reise mit geplanten oder privaten Orten geht in zwei Schritten ins Konto (erst die Reise, dann priv/data, siehe acctPush). Der Stand nach Schritt 1
