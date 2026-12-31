@@ -2067,3 +2067,14 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Ursache (drei gleiche Absturzberichte vom iPhone, Build 1006, iOS 27.3): `PushAppDelegate` nutzte die `async`-Fassung von `userNotificationCenter(_:didReceive:)` als `nonisolated`. Swift meldet das Ende dann auf einem Hintergrund-Thread an iOS; UIKit erneuert dabei den Schnappschuss der App (`_updateSnapshotAndStateRestorationWithAction` → `_performBlockAfterCATransactionCommitSynchronizes`), prüft auf den Haupt-Thread und bricht ab (SIGABRT). Chat-Mitteilungen laufen durch dieselbe Methode; warum es nur bei den anderen auffiel, ist offen.
 - Zweiter Fehler, im Code gefunden: Ohne Chat zählt der Tipp nur `MitteilungenModell.oeffnen` hoch. War die App beendet oder das Profil noch nie offen, gab es die Profilseite noch nicht und die Mitteilungen gingen nicht auf.
 - Lösung: Fassung mit `completionHandler`, Meldung immer auf dem MainActor (`PushAppDelegate.verarbeiten`); das Öffnen bleibt vorgemerkt, bis das Profil es abholt (`seiteOeffnen`/`oeffnenAbholen`). Tests: `PushAntippenTests`, Oberflächentest `PushAblaufTests`.
+
+## 31.12.2026 – Analyse Gestaltung und Bedienbarkeit: neun eindeutige Fehler (v1262)
+- Gefunden beim Rundgang durch 131 Ansichten in sechs Formaten (Bericht `docs/analyse-2026-12-31/3-gestaltung.md`).
+- Einladen: Umschalter Mitreisende | Beobachter ohne Gestaltung. Ursache: Klassen `pl-stseg`/`pl-stb` ohne CSS. Lösung: graue Kapsel, gewählt hell.
+- Abrechnung: zweite Zeilen („dein Anteil“, „ausgeglichen“, Währung) abgeschnitten. Ursache: Inseln in der Flex-Spalte zusammengedrückt. Lösung: `flex-shrink:0`.
+- App-Demo: Leiste unten lag über der Demo und verdeckte die Pfeile. Lösung: Leiste ist weg, solange die Demo offen ist.
+- Alle Tage: Kopf auf Höhe des Griffs, × über dem Pfeil der ersten Zeile. Lösung: Abstand oben und rechts.
+- Regel „nichts über 600“: elf Stellen mit Schriftstärke 700 (Tageskreise der Kartenansicht, Zähler, Reisepass-Zahlen …) auf 600.
+- Navigation: Fehlermeldung zeigte technisches Englisch „(Failed to fetch)“. Lösung: deutscher Text, ohne Netz „Keine Internetverbindung“.
+- Screenreader: Meldungen unten (Toast) wurden nicht vorgelesen (`aria-live` fehlte); acht Felder ohne Namen; zwei unsichtbare Dateifelder in der Tab-Reihenfolge.
+- Test: „Gestaltung 31.12.“.

@@ -656,7 +656,7 @@ function navBuild(){
     N.pts = pts; N.cum = cum; N.steps = steps; N.segs = segInfo; N.secs = secs; N.total = cum[cum.length-1] || 1; N.pi = 0; N.off = 0; N.rt = Date.now(); N.busy = false;
     navNearFind(); navProgress(); navRender(); scheduleOverlay();
     if(N.first){ N.first = false; fitPoints(pts.concat([p]), 1); setTimeout(function(){ if(NAV===N && N.follow) navFollow(true); }, 1600); }
-  }, function(e){ if(NAV!==N) return; N.busy = false; N.err = "Weg konnte nicht berechnet werden"+(e && e.message ? " ("+e.message+")" : "")+". Neuer Versuch …"; navRender(); setTimeout(function(){ if(NAV===N) navBuild(); }, 8000); });
+  }, function(e){ if(NAV!==N) return; N.busy = false; N.err = (navigator.onLine===false ? "Keine Internetverbindung" : "Weg konnte nicht berechnet werden")+". Neuer Versuch …"; navRender(); setTimeout(function(){ if(NAV===N) navBuild(); }, 8000); });
 }
 /* Navigation zu beliebigen Zielen (U-Bahn-Station, Citi-Bike-Station, Ort aus der Karte, Hotel): Menü mit Verkehrsmitteln */
 var NAVPICK = null;

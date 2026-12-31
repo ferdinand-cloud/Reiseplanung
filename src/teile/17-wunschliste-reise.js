@@ -247,7 +247,7 @@ function openGrpPop(pid){
   h += gsMenuRows();
   if(!gs.length) h += "<p class=\"note\">Noch keine Gruppen. Lege unten die erste an, z. B. „Central Park“.</p>";
   else if(p) h += "<p class=\"note\">Mehrere Gruppen möglich.</p>";
-  h += "</div><form class=\"gnew\" id=\"grpNew\"><input type=\"text\" id=\"grpNewIn\" maxlength=\"40\" placeholder=\"Neue Gruppe\" autocomplete=\"off\"><button type=\"submit\" class=\"btn s\">"+(p ? "Anlegen &amp; zuordnen" : "Anlegen")+"</button>"+grpKindSeg("grpnk", GRPNEWK, "")+"</form></div>";
+  h += "</div><form class=\"gnew\" id=\"grpNew\"><input type=\"text\" id=\"grpNewIn\" aria-label=\"Neue Gruppe\" maxlength=\"40\" placeholder=\"Neue Gruppe\" autocomplete=\"off\"><button type=\"submit\" class=\"btn s\">"+(p ? "Anlegen &amp; zuordnen" : "Anlegen")+"</button>"+grpKindSeg("grpnk", GRPNEWK, "")+"</form></div>";
   // „Gruppe bearbeiten“ (Stift): eigener Bereich von unten ÜBER dem Gruppen-Menü (Ferdinand 08.12.2026), nicht mehr als Formular in der Liste
   var ge = grpEdit && (T().groups||{})[grpEdit];
   if(ge){ var rin = $("grpRenIn"), nv = rin && rin.closest("[data-g=\""+grpEdit+"\"]") ? rin.value : ge.n, gp = grpProg(grpEdit);
