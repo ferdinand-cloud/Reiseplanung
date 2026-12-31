@@ -6,6 +6,13 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 31.12.2026 · Web: Beobachter mit nur einer Reise konnten sie nicht verlassen
+
+**Meldung:** Beim Durchtesten gefunden: Meldung „Reise … verlassen“, die Reise blieb aber stehen, auf dem Server war die Person weiter dabei.
+**Ursache:** `leaveTrip` löschte die Reise und rief `save()`, während `S.cur` noch auf sie zeigte (keine andere Reise da). Der Schutz „Beobachter dürfen nichts ändern“ in `save()` hielt das Löschen für eine unerlaubte Änderung und stellte sie aus `BASE` wieder her. Betroffen waren gerade typische Beobachter: Sie haben oft keine eigene Reise.
+**Lösung:** Ist es die einzige Reise, wird zuerst der leere Ausgangsplan gesetzt, dann gespeichert.
+**Commit/Version:** v1282. **Test:** „Beobachter verlässt seine einzige Reise …“.
+
 ## 31.12.2026 · Web: Abgleich dauerhaft „fehlgeschlagen“ nach dem Entfernen aus einer Reise; offenes Profil zog nach dem Annehmen nicht nach; „Angefragt“ unten abgeschnitten
 
 **Meldung:** Beim Durchtesten gefunden (zwei Personen, eine tippt eine Notiz, während die andere sie entfernt).

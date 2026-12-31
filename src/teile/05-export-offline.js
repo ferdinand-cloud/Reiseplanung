@@ -647,8 +647,12 @@ function leaveTrip(id, wipe){
   if(LEAVING) return; var t = S.trips[id]; if(!t) return; var nm = t.name || "Reise";
   var go = function(n){
     LEAVING = null; closePl(); shClose();
-    delete S.trips[id]; if(S.cur===id) S.cur = Object.keys(S.trips)[0] || S.cur; save();
-    if(!Object.keys(S.trips).length){ S = fresh(); acctInitSigs(); }
+    delete S.trips[id];
+    // einzige Reise: erst der leere Ausgangsplan, dann speichern. Zeigte S.cur noch auf die verlassene Reise, holte der Schutz für Beobachter in save()
+    // sie sofort zurück, und das Verlassen kam nie auf dem Server an (31.12.2026)
+    if(!Object.keys(S.trips).length){ S = fresh(); Object.keys(S.trips).forEach(function(k){ lastLocal[k] = tripSig(S.trips[k]); }); }
+    else if(S.cur===id) S.cur = liveIds(true)[0] || Object.keys(S.trips)[0];
+    save();
     tdraft = null; if(tab==="trip") tab = "day"; pickDefaultDay(); renderAll(); if(profOpen) renderProfile();
     toast("Reise „"+nm+"“ verlassen"+(n ? " – "+n+(n===1 ? " Beitrag" : " Beiträge")+" gelöscht" : ""), false);
   };

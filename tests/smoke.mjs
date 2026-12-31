@@ -21142,6 +21142,14 @@ await test("Liste per Link teilen: private Orte kommen nie in den Link; Offline-
   ok(css.a===css.b && css.o==="1", "Zweite Zeile des Offline-Hinweises blass: "+JSON.stringify(css)); ok(css.w==="normal", "Knopftext bricht im Wort");
 });
 
+await test("Beobachter verlässt seine einzige Reise: sie kommt nicht zurück, das Verlassen geht an den Server (31.12.)", async () => {
+  await seed();
+  const r = await rp(`(function(){ var u0 = acct.user, ps = acctPush; acctPush = function(){}; acct.user = {uid:"u_o", email:"o@test.de"}; var id = S.cur, t = S.trips[id]; S.trips = {}; S.trips[id] = t; acctInitSigs();
+    META[id] = {owner:"u_x", members:["u_x","u_o"], viewers:["u_o"], admins:[], memberEmails:{}, invites:[], viewInvites:[]}; BASE[id] = JSON.parse(JSON.stringify(t)); KNOWN[id] = 1; pend = {}; delPend = {};
+    leaveTrip(id, false); var o = [!S.trips[id], !!delPend[id], !!S.trips[S.cur], Object.keys(pend).length===0]; clearTimeout(pushT); delPend = {}; delete KNOWN[id]; acct.user = u0; acctPush = ps; return o; })()`);
+  ok(r.every(Boolean), "Verlassen der einzigen Reise scheitert: "+JSON.stringify(r));
+});
+
 await test("Aus der Reise entfernt, während eine Änderung wartet: Reise geht weg, Abgleich hängt nicht im Fehler (31.12.)", async () => {
   await seed();
   await rp(`window.__u0 = acct.user; acct.user = {uid:"u_me", email:"me@test.de"}; KNOWN.t_test = 1; pend.t_test = 1; META.t_test = {owner:"u_x", members:["u_x"]}; true`);
