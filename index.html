@@ -11837,7 +11837,7 @@ function pvWatch(id){
     var first = true, done = function(){ if(first){ first = false; res(); } else if(pvLastQs) pvApply(pvLastQs); };
     setTimeout(function(){ if(first){ PVD[id] = PVD[id] || {exists:false, ready:true, err:true}; first = false; res(); } }, 8000);
     try {
-      pvUnsub[id] = privRef(id).onSnapshot(function(sn){ if(sn.metadata && sn.metadata.hasPendingWrites) return; PVD[id] = pvRow(sn); done(); },
+      pvUnsub[id] = fbHorch("priv:"+id, privRef(id), function(sn){ if(sn.metadata && sn.metadata.hasPendingWrites) return; PVD[id] = pvRow(sn); done(); },
         function(){ PVD[id] = {exists:false, ready:true, err:true}; if(first){ first = false; res(); } });
     } catch(e){ PVD[id] = {exists:false, ready:true, err:true}; first = false; res(); }
   });
@@ -11926,7 +11926,7 @@ function acctPush(){
         else if(R.exists && !R.deleted && !B && (R.updatedAt||0) > (L.updatedAt||0)) M = merge3({}, L, R.data);
         M.updatedAt = Math.max(Date.now(), (R.updatedAt||0)+1);
         // Ortszeit der Reisenden für Mitteilungen an Beobachter (Tageszusammenfassung abends, functions/lib/beobachter-logik.js)
-        var tk0 = todayKey(), tz0 = -new Date().getTimezoneOffset(); if(M.start && M.end && M.start <= tk0 && tk0 <= M.end && M.tzo!==tz0) M.tzo = tz0;
+        var tk0 = todayKey(), tz0 = -new Date().getTimezoneOffset(); if(M.start && M.end && M.start <= tk0 && tk0 <= M.end && M.tzo!==tz0){ if(M===Lsnap[id]) M = Object.assign({}, M); M.tzo = tz0; } // Kopie: sonst sah der Stand vor dem Hochladen „geändert“ aus und alles lief ein zweites Mal
         var doc = {json:JSON.stringify(pubOf(M)), deleted:false, updatedAt:M.updatedAt, name:M.name||""};
         if(isNew){ doc.owner = acct.user.uid; doc.members = [acct.user.uid]; doc.memberEmails = {}; doc.memberEmails[acct.user.uid] = myMail(); doc.invites = (NEWINV[id]||[]).slice(); }
         tx.set(ref, doc, {merge:true});
@@ -11963,17 +11963,21 @@ function acctPush(){
     if(!m || m.owner===acct.user.uid){ privRef(id).delete().catch(function(){}); job = job.then(function(){ tripPurgeSubs(id); }); }
     return job.then(function(){ delete delPend[id]; delete KNOWN[id]; saveKnown(); setBase(id, null); }, function(e){ syncErr(e, "Löschen "+id); throw e; });
   }));
-  Promise.all(jobs).then(function(){
+  // Jede Reise für sich (31.12.2026): scheitert eine, werden die anderen trotzdem übernommen, gespeichert und gezeigt; erst wenn alle fertig sind,
+  // beginnt der nächste Durchgang (sonst liefen zwei Abgleiche derselben Reise nebeneinander)
+  var err = null;
+  Promise.all(jobs.map(function(j){ return j.then(null, function(e){ err = err || e || new Error("unbekannt"); }); })).then(function(){
     pushing = false; lsSet("rp-pend", JSON.stringify({p:pend, d:delPend})); lsSet(KEY, JSON.stringify(S));
     if(changedLocal){ dirty(); if(!dayByKey(cur)) pickDefaultDay(); renderAll(); }
-    acct.at = Date.now(); setAcct("ok");
+    if(err){ setAcct("error", navigator.onLine ? (err.message || err.code) : "offline"); acctRetry(); return; }
+    acctRetryN = 0; clearTimeout(acctRetryT); acct.at = Date.now(); setAcct("ok");
     if(Object.keys(pend).length || Object.keys(delPend).length) acctPushSoon();
-  }, function(e){
-    pushing = false; lsSet("rp-pend", JSON.stringify({p:pend, d:delPend}));
-    setAcct("error", navigator.onLine ? (e && e.message) : "offline");
-    setTimeout(acctPush, 15000);
   });
 }
+// Wiederholung nach Fehler: genau EIN Zeitgeber, Abstand 15 s, 30 s, 1 min … höchstens 5 min. Vorher startete jeder Fehlschlag eine eigene
+// 15-Sekunden-Kette, jede weitere Eingabe eine zusätzliche (Akku, Lesekosten, 31.12.2026)
+var acctRetryT = null, acctRetryN = 0;
+function acctRetry(){ clearTimeout(acctRetryT); acctRetryT = setTimeout(acctPush, Math.min(300000, 15000 * Math.pow(2, acctRetryN++))); }
 /* Reise endgültig gelöscht (Besitzer): Unter-Sammlungen mitlöschen – Firestore löscht sie nicht von selbst (Ferdinand 08.12.2026, Analyse Punkt 5).
    Fotos, Kommentare, private Kommentare und Live-Standorte; je 50 Dokumente, bis leer. Fremde Standorte nur mit Regel (13). Läuft im Hintergrund. */
 function tripPurgeSubs(id){
@@ -12284,9 +12288,9 @@ function frWatch(){
   var uid0 = acct.user.uid;
   // eigenes Profil live: Änderungen von einem anderen Gerät (Bild, Name, Einstellungen) erscheinen ohne Neuladen
   var meFirst = true, meSig = null;
-  frUnsub.push(fbDb.collection("profiles").doc(uid0).onSnapshot(function(d){ var v = d.exists ? d.data() : null, sg = JSON.stringify(v);
+  frUnsub.push(fbHorch("profil", fbDb.collection("profiles").doc(uid0), function(d){ var v = d.exists ? d.data() : null, sg = JSON.stringify(v);
     if(!meFirst && sg===meSig) return; meSig = sg; pfPh(v); PROF = v; refreshSettings(); navAv(); if(profOpen) renderProfile(); if(!meFirst) stRowRender();
-    if(meFirst){ meFirst = false; setTimeout(invCheck, 1200); setTimeout(vlCheck, 1500); setTimeout(tosCheck, 2600); } }, function(){}));
+    if(meFirst){ meFirst = false; setTimeout(invCheck, 1200); setTimeout(vlCheck, 1500); setTimeout(tosCheck, 2600); } }));
   var FI = [], FO = [], NAMES = FRNAMES, gotI = false, gotO = false, folOk = null, mailDone = {};
   var nameOf = function(u, alt){ if(u) pfWatch(u); return NAMES[u] || alt || ""; };   // Name/Creator kommen live über pfGot, danach FRUPD
   var upd = function(){
@@ -12330,8 +12334,8 @@ function frWatch(){
   };
   var rows = function(qs){ return qs.docs.map(function(d){ var v = d.data(); v.id = d.id; return v; }); };
   var bad = function(){ if(folOk!==true){ folOk = false; upd(); } };
-  frUnsub.push(fbDb.collection("follows").where("to", "==", uid0).onSnapshot(function(qs){ folOk = true; FI = rows(qs); gotI = true; upd(); }, bad));
-  frUnsub.push(fbDb.collection("follows").where("from", "==", uid0).onSnapshot(function(qs){ folOk = true; FO = rows(qs); gotO = true; upd(); }, bad));
+  frUnsub.push(fbHorch("folg-an", fbDb.collection("follows").where("to", "==", uid0), function(qs){ folOk = true; FI = rows(qs); gotI = true; upd(); }, bad));
+  frUnsub.push(fbHorch("folg-von", fbDb.collection("follows").where("from", "==", uid0), function(qs){ folOk = true; FO = rows(qs); gotO = true; upd(); }, bad));
   chWatch(); fgWatch(); aboWatch(); hlWatch(); stWatch(); anWatch(); tgWatch(); tgLinkGo();
 }
 function frStop(){ frUnsub.forEach(function(f){ f(); }); frUnsub = []; FRUPD = null; pfStop(); lqStopAll(); FRREADY = false; blkStop(); FRIN = {}; FROUT = {}; aboStop(); fgStop(); hlStop(); stStop(); anStop(); tgStop(); chStopAll(); if(chPage) closeChPage(); PROF = null; FR = {inc:[], out:[], followers:[], following:[], friends:[]}; navAv(); }
@@ -13313,7 +13317,7 @@ function wipeMine(id){
     if(!ids.length) return docs;
     q.up = q.up.filter(function(x){ return ids.indexOf(x) < 0; }); phSaveQ(q);
     Object.keys(t.photos||{}).forEach(function(k){ t.photos[k] = t.photos[k].filter(function(x){ return ids.indexOf(x) < 0; }); if(!t.photos[k].length) delete t.photos[k]; });
-    ids.forEach(function(x){ if(t.capt) delete t.capt[x]; delete PHC[x]; idbDo("readwrite", function(st){ st.delete(x); }).catch(function(){}); });
+    ids.forEach(function(x){ if(t.capt) delete t.capt[x]; phWeg(x); idbDo("readwrite", function(st){ st.delete(x); }).catch(function(){}); });
     if(t.cover && t.cover.ph && ids.indexOf(t.cover.ph) > -1) delete t.cover;
     save(); acctTrack(); return acctFlushTrip(id).then(function(){ return docs; });
   }).then(function(docs){ // Dateien in Storage mitlöschen (st-Fotos)
@@ -13427,7 +13431,7 @@ function muellClean(){
     var t = S.trips[r.id]; if(isViewerOf(r.id)) return;
     var ph = (r.lost||[]).slice();
     if(t && r.keys) muellCleanTrip(t).forEach(function(x){ if(ph.indexOf(x) < 0) ph.push(x); });
-    ph.forEach(function(x){ delete PHC[x]; idbDo("readwrite", function(st){ st.delete(x); }).catch(function(){}); jobs.push(phCol(r.id).doc(x).delete().then(function(){ return fstDel(r.id, x); }).catch(function(){})); });
+    ph.forEach(function(x){ phWeg(x); idbDo("readwrite", function(st){ st.delete(x); }).catch(function(){}); jobs.push(phCol(r.id).doc(x).delete().then(function(){ return fstDel(r.id, x); }).catch(function(){})); });
   });
   save(); renderAll();
   Promise.all(jobs).then(function(){ setTimeout(function(){ MUELL = null; refreshSettings(); toast("Reste entfernt", false); }, 1500); });
@@ -13451,9 +13455,9 @@ function cmWatch(){
     else if(jp && !$("jPop").hidden && !(document.activeElement && document.activeElement.id==="cmIn")) renderJPop(); else if(jp && !$("jPop").hidden) { var cl = $("cmList"); if(cl) cl.innerHTML = cmListHTML(jp.pid); }
     if(tab==="day" || tab==="trip") renderSheet();
   }; };
-  uns.push(tripRef(cmTrip).collection("comments").orderBy("at").onSnapshot(onQs("comments"), function(){}));
+  uns.push(fbHorch("cm:"+cmTrip, tripRef(cmTrip).collection("comments").orderBy("at"), onQs("comments")));
   // private Kommentare (zu privaten Orten/Fotos) liegen getrennt und sind nur für Besitzer und Mitreisende lesbar
-  if(!isViewerOf(cmTrip)) uns.push(tripRef(cmTrip).collection("pcomments").orderBy("at").onSnapshot(onQs("pcomments"), function(){}));
+  if(!isViewerOf(cmTrip)) uns.push(fbHorch("pcm:"+cmTrip, tripRef(cmTrip).collection("pcomments").orderBy("at"), onQs("pcomments")));
   cmUnsub = function(){ uns.forEach(function(f){ try { f(); } catch(e){} }); };
 }
 /* in welchen Bereich ein Kommentar gehört: privat, wenn der Ort oder das Foto privat ist */
@@ -13588,7 +13592,8 @@ function ntPushOff(){ var v = lsGet("rp-ntpush"); if(v){ try { return JSON.parse
 function ntPushOn(k){ return !!NTPK[k] && !ntPushOff()[k]; }
 function ntPushSet(k, on){ var o = ntPushOff(); if(on) delete o[k]; else o[k] = 1; lsSet("rp-ntpush", JSON.stringify(o)); }
 function ntAdd(it, pop){
-  if(!ntUid || NT.items.some(function(x){ return x.id===it.id; })) return;
+  if(!ntUid || NT.items.some(function(x){ return x.id===it.id; }) || (NT.del || []).indexOf(it.id) > -1) return;   // gelöschte kommen nicht wieder
+  if(NT.items.length >= 100 && it.at && it.at < NT.items[NT.items.length-1].at) return;                             // älter als die 100 behaltenen
   it.at = it.at || Date.now(); it.read = false;
   NT.items.push(it); NT.items.sort(function(a, b){ return b.at - a.at; });
   ntSave(); ntBadge(); if(accView==="notifs" && !$("acctPop").hidden) openSettings(); if(ntPage) renderNt();
@@ -13610,7 +13615,10 @@ function ntSyncTrips(){
     if(ntCm[id]) return;
     var SK = "rp-ntcm-"+ntUid+"-"+id, since = +(localStorage.getItem(SK)||0);
     if(!since){ since = Date.now(); lsSet(SK, String(since)); }
+    // Merker mitziehen (31.12.2026): vorher blieb er für immer beim ersten Start stehen – jeder Start las alle Kommentare seither neu (Lesekosten).
+    // Ein Tag Reserve, weil „at“ die Uhr des Absenders ist und ohne Netz Geschriebenes später ankommt; Doppelte erkennt ntAdd an der Kennung.
     var ntH = function(qs){
+      if(!(qs.metadata && qs.metadata.fromCache)){ var mx = since; qs.docs.forEach(function(d){ var a = +(d.data()||{}).at || 0; if(a > mx && a <= Date.now()) mx = a; }); mx -= 864e5; if(mx > +(localStorage.getItem(SK)||0)) lsSet(SK, String(mx)); }
       qs.docChanges().forEach(function(ch){
         if(ch.type!=="added") return;
         var v = ch.doc.data(); if(!v || v.by===ntUid) return;
@@ -13641,7 +13649,7 @@ function ntSyncTrips(){
         });
       });
     };
-    var u1 = tripRef(id).collection("comments").where("at", ">", since).onSnapshot(ntH, function(){ if(ntCm[id]){ delete ntCm[id]; } });
+    var u1 = tripRef(id).collection("comments").where("at", ">", since).onSnapshot(ntH, function(){ if(ntCm[id]){ ntCm[id](); delete ntCm[id]; } });
     var u2 = isViewerOf(id) ? null : tripRef(id).collection("pcomments").where("at", ">", since).onSnapshot(ntH, function(){});
     ntCm[id] = function(){ u1(); if(u2) u2(); };
   });
@@ -13687,12 +13695,12 @@ function ntSetRead(id, v){ var it = NT.items.filter(function(x){ return x.id===i
 var ntUndo = null, ntUndoT = null;
 function ntDel(id){
   var i = -1; NT.items.forEach(function(x, k){ if(x.id===id) i = k; }); if(i < 0) return;
-  ntUndo = {it:NT.items[i], i:i}; NT.items.splice(i, 1); ntSave(); ntRefresh();
+  ntUndo = {it:NT.items[i], i:i}; NT.items.splice(i, 1); NT.del = (NT.del || []).concat([id]).slice(-300); ntSave(); ntRefresh();
   clearTimeout(ntUndoT); tShow({msg:"Mitteilung gelöscht", btn:"<button type=\"button\" data-act=\"ntundo\">Rückgängig</button>", ms:5000, end:function(){ ntUndo = null; }});
 }
 function ntUndoDel(){
   var u = ntUndo; ntUndo = null; $("toast").hidden = true; if(!u || NT.items.some(function(x){ return x.id===u.it.id; })) return;
-  NT.items.splice(Math.min(u.i, NT.items.length), 0, u.it); NT.items.sort(function(a, b){ return b.at - a.at; }); ntSave(); ntRefresh();
+  NT.del = (NT.del || []).filter(function(x){ return x!==u.it.id; }); NT.items.splice(Math.min(u.i, NT.items.length), 0, u.it); NT.items.sort(function(a, b){ return b.at - a.at; }); ntSave(); ntRefresh();
 }
 /* Wischen auf einer Mitteilung: Zeile folgt dem Finger, ab 40 % Breite (oder schnellem Wisch) löst die Aktion aus */
 (function(){
@@ -15588,6 +15596,13 @@ function chBadge(){ var n = CH.list.filter(function(c){ return chUnread(c) && !c
 var FBNEU = {};
 function fbNeu(k, fn){ var u = acct.user && acct.user.uid, n = FBNEU[k] = (FBNEU[k] || 0) + 1; if(!u || n > 5) return;
   setTimeout(function(){ if(acct.user && acct.user.uid===u) fn(); }, Math.min(300000, 15000 * Math.pow(3, n - 1))); }
+/* Horcher, der nach einem Fehler über fbNeu wiederkommt (31.12.2026): Kommentare, Freunde, eigenes Profil, private Reiseteile und der offene Chat blieben
+   nach einer einzigen Ablehnung (Anmeldung abgelaufen, Regeln gerade getauscht) bis zum Neuladen stehen. k = Kennung für den Zähler, der erste Stand
+   vom Server setzt ihn zurück. Gibt wie onSnapshot die Funktion zum Beenden zurück; danach kommt auch keine Wiederholung mehr. */
+function fbHorch(k, q, da, bad){ var un = null, aus = false;
+  (function an(){ if(aus) return;
+    un = q.onSnapshot(function(s){ if(!(s && s.metadata && s.metadata.fromCache)) FBNEU[k] = 0; da(s); }, function(e){ un = null; if(aus) return; fbNeu(k, an); if(bad) bad(e); }); })();
+  return function(){ aus = true; if(un) un(); un = null; }; }
 /* Offener Chat gilt nur als gelesen, solange die App zu sehen ist (wie iPhone-App; Nachtprüfung 25.12.2026). Sonst bekam die andere Person blaue
    Haken und die eigene Zahl verschwand, obwohl niemand hingesehen hat. Beim Zurückkommen wird es nachgeholt. */
 function chSeen(){ if(chPage && chOpen && document.visibilityState!=="hidden" && chUnread(CH.byId[chOpen] || {})) chMarkRead(chOpen); }
@@ -15691,7 +15706,7 @@ function chOpenConv(cid, force){
 }
 function chSubMsgs(cid){
   var me = acct.user && acct.user.uid; if(!me || !fbDb) return;
-  chMsgUnsub = chQ(cid).onSnapshot(function(qs){
+  chMsgUnsub = fbHorch("msgs:"+cid, chQ(cid), function(qs){
     var L0 = chMsgs[chMsgs.length-1], had = chMsgs.length;
     chMsgs = CHMC[cid] = chMerge(cid, chRows(qs), chAusCache(qs)); chMsgErr = false; var L1 = chMsgs[chMsgs.length-1];
     // nach unten nur bei eigener neuer Nachricht oder beim ersten Verlauf; sonst nur, wenn man schon unten war
@@ -20908,7 +20923,7 @@ setTimeout(tbPillSync, 400); window.addEventListener("load", function(){ setTime
   bar.addEventListener("pointercancel", function(e){ end(e, true); });
   bar.addEventListener("click", function(e){ if(Date.now() - eat < 350 && e.isTrusted){ e.stopPropagation(); e.preventDefault(); } }, true);
 })();
-function navActive(){ var pm = profOpen, np = ntPage, lp = lsPage, dp = dcPage, gp = gsPage || chPage; $("tbChat").classList.toggle("on", chPage); $("tbSearch").classList.toggle("on", gsPage); $("tbMap").classList.toggle("on", !pm && !np && !lp && !dp && !gp); $("tbProf").classList.toggle("on", pm); $("bellBtn").classList.toggle("on", np); $("tbList").classList.toggle("on", lp); $("tbDisc").classList.toggle("on", dp);
+function navActive(){ if(typeof kvWart!=="undefined" && kvWart && !kvZu()) kvLoop(); var pm = profOpen, np = ntPage, lp = lsPage, dp = dcPage, gp = gsPage || chPage; $("tbChat").classList.toggle("on", chPage); $("tbSearch").classList.toggle("on", gsPage); $("tbMap").classList.toggle("on", !pm && !np && !lp && !dp && !gp); $("tbProf").classList.toggle("on", pm); $("bellBtn").classList.toggle("on", np); $("tbList").classList.toggle("on", lp); $("tbDisc").classList.toggle("on", dp);
   document.body.classList.toggle("profopen", pm || np || lp || dp || gp || PL.open);
   if(pm){ $("tbProf").setAttribute("aria-current", "page"); $("tbMap").removeAttribute("aria-current"); } else { $("tbMap").setAttribute("aria-current", "page"); $("tbProf").removeAttribute("aria-current"); }  tbPillSync(); swpSoon(); }
 function avHTML(cls){ var ph = PROF && PROF.photo, nm = (PROF && PROF.name) || myMail() || "?";
@@ -21042,7 +21057,7 @@ function cvThumb(ph){
       var im = new Image(); im.onerror = function(){ res(null); };
       im.onload = function(){ var z = 200, w = im.naturalWidth, h = im.naturalHeight, k = z/Math.min(w, h), c = document.createElement("canvas"); c.width = z; c.height = z;
         c.getContext("2d").drawImage(im, (z - w*k)/2, (z - h*k)/2, w*k, h*k); CVTH[ph] = c.toDataURL("image/jpeg", .8); c.width = c.height = 0; im.src = "";
-        if(!had && ph!==(CVP && coverSet(CVP.id) || {}).ph) delete PHC[ph];
+        if(!had && ph!==(CVP && coverSet(CVP.id) || {}).ph) phWeg(ph);
         res(CVTH[ph]); };
       im.src = d;
     }, function(){ res(null); });
@@ -31685,7 +31700,7 @@ function captPrompt(ids, edit, after){ capEditFlag = edit;
     }
     if(ev.target.closest(".cap-cancel")){
       var gone = CAPQ.slice(), t0 = T(); el.hidden = true; el.innerHTML = ""; CAPQ = []; CAPPV = {}; CAPDONE = [];
-      gone.forEach(function(x){ var pid = phPlace(x); CAPPID[x] = pid; if(t0.privPh) delete t0.privPh[x]; delete PHMEM[x]; if(pid) delPhoto(pid, x); else { delete PHC[x]; idbDo("readwrite", function(st){ st.delete(x); }); var q = phQueue(); q.up = q.up.filter(function(y){ return y!==x; }); phSaveQ(q); } });
+      gone.forEach(function(x){ var pid = phPlace(x); CAPPID[x] = pid; if(t0.privPh) delete t0.privPh[x]; delete PHMEM[x]; if(pid) delPhoto(pid, x); else { phWeg(x); idbDo("readwrite", function(st){ st.delete(x); }); var q = phQueue(); q.up = q.up.filter(function(y){ return y!==x; }); phSaveQ(q); } });
       var pids = {}; gone.forEach(function(x){ var pp = CAPPID[x]; if(pp) pids[pp] = 1; });
       Object.keys(pids).forEach(function(pp){ var q0 = t0.places[pp]; if(q0 && q0.k==="photo" && !((t0.photos||{})[pp]||[]).length){ var k0 = dayOf(pp); if(k0) t0.order[k0] = ord(k0).filter(function(y){ return y!==pp; }); delete t0.places[pp]; delete t0.done[pp]; if(t0.times) delete t0.times[pp]; if(sel===pp) sel = null; if(jp && jp.pid===pp) closeJPop(); } });
       save(); if(jp && !$("jPop").hidden) renderJPop(); renderAll();
@@ -34967,18 +34982,39 @@ function fstUp(tid, id, d){ var r = fstRef(tid, id); if(!r) return Promise.rejec
 function fstLoad(tid, id){ var r = fstRef(tid, id); if(!r) return Promise.reject(new Error("Storage nicht verfügbar")); return window.rpStorage.getBlob(r, 4*1024*1024).then(blob2d); }
 function fstDel(tid, id){ var r = fstRef(tid, id); if(!r) return Promise.resolve(); return window.rpStorage.deleteObject(r).catch(function(e){ if(e && e.code==="storage/object-not-found") return; throw e; }); }
 var PHERR = {}, PHMEM = {};
+/* Arbeitsspeicher für Fotos begrenzen (31.12.2026): PHC hielt jedes je gezeigte Foto bis zum Neuladen (rund 0,3 MB je Foto) – iOS beendet die Seite
+   bei zu viel Speicher. Über ~48 MB weicht das am längsten nicht gebrauchte; es liegt weiter im Gerätespeicher (IndexedDB). Nur dort gesicherte
+   Fotos werden gezählt – frisch aufgenommene (PHMEM) und solche ohne Gerätespeicher bleiben. */
+var PHLRU = {l:[], n:0, max:48e6}, PHBUSY = {};
+function phMerk(id){
+  var d = PHC[id], i = PHLRU.l.indexOf(id); if(!d || PHMEM[id]) return;
+  if(i > -1) PHLRU.l.splice(i, 1); else PHLRU.n += d.length;
+  PHLRU.l.push(id);
+  while(PHLRU.n > PHLRU.max && PHLRU.l.length > 1){ var x = PHLRU.l.shift(); PHLRU.n -= (PHC[x] || "").length; delete PHC[x]; }
+}
+function phWeg(id){ var i = PHLRU.l.indexOf(id); if(i > -1){ PHLRU.l.splice(i, 1); PHLRU.n -= (PHC[id] || "").length; } delete PHC[id]; }
+// Reisen, in denen das Foto liegen kann: zuerst die, die es nennen – jede vergebliche Suche kostet einen Datenbankzugriff
+function phReisen(id){
+  var hat = function(k){ var t = S.trips[k]; return !!t && Object.keys(t.photos||{}).some(function(p){ return (t.photos[p]||[]).indexOf(id) > -1; }); };
+  var l = [S.cur].concat(Object.keys(S.trips).filter(function(k){ return k!==S.cur && KNOWN[k]; }));
+  return l.filter(hat).concat(l.filter(function(k){ return !hat(k); }));
+}
 function phGet(id){
-  if(PHC[id]) return Promise.resolve(PHC[id]);
+  if(PHC[id]){ if(PHLRU.l.indexOf(id) > -1) phMerk(id); return Promise.resolve(PHC[id]); }
+  if(PHBUSY[id]) return PHBUSY[id];   // dasselbe Foto lädt schon (mehrere Bilder auf der Seite)
+  var p = PHBUSY[id] = phGet0(id); p.then(function(){ delete PHBUSY[id]; }, function(){ delete PHBUSY[id]; }); return p;
+}
+function phGet0(id){
   // Titelbilder (20.12.2026): gezeichnetes Motiv, Mediathek-Foto in Storage oder nur auf dem Gerät (Beobachter) – keine Fotos der Reise
   if(typeof id==="string" && id.slice(0, 3)==="mo:") return Promise.resolve(PHC[id] = "bilder/titel/"+id.slice(3).replace(/[^a-z]/g, "")+".svg");
   if(typeof id==="string" && id.slice(0, 5)==="data:") return Promise.resolve(id);
   if(typeof id==="string" && id.slice(0, 3)==="st:") return spData(id).then(function(d){ if(d) PHC[id] = d; else PHERR[id] = "Titelbild konnte nicht geladen werden."; return d; });
   return idbDo("readonly", function(st){ return st.get(id); }).catch(function(){ return null; }).then(function(r){
-    if(r && r.data){ PHC[id] = r.data; delete PHERR[id]; return r.data; }
+    if(r && r.data){ PHC[id] = r.data; phMerk(id); delete PHERR[id]; return r.data; }
     if(!fbDb || !acct.user){ PHERR[id] = "Nicht angemeldet."; return null; }
     if(!navigator.onLine){ PHERR[id] = "Offline – das Foto wird geladen, sobald du wieder Internet hast."; return null; }
     // in der aktuellen Reise suchen, sonst in den anderen Reisen des Kontos
-    var tids = [S.cur].concat(Object.keys(S.trips).filter(function(k){ return k!==S.cur && KNOWN[k]; }));
+    var tids = phReisen(id);
     var denied = false;
     var tryAt = function(i){
       if(i >= tids.length){ PHERR[id] = denied ? "Kein Zugriff auf das Foto (Anmeldung/Regeln prüfen)." : "Das Foto ist nicht im Konto – es liegt nur auf dem Gerät, auf dem es aufgenommen wurde, und wurde noch nicht hochgeladen."; return null; }
@@ -34986,7 +35022,7 @@ function phGet(id){
       return phCol(tids[i]).doc(id).get().then(function(d){ var v = d.exists && d.data(); if(!v || (!v.data && !v.st)) return tryAt(i+1);
         // st = Datei liegt in Storage (Laden über die Regeln, kein öffentlicher Link)
         return (v.data ? Promise.resolve(v.data) : fstLoad(d.ref.parent.parent.id, id)).then(function(data){
-          PHC[id] = data; if(v.by) PHBY[id] = v.by; delete PHERR[id]; idbDo("readwrite", function(st){ st.put({id:id, data:data, place:v.place, trip:v.trip}); }).catch(function(){}); return data; }, miss); },
+          PHC[id] = data; if(v.by) PHBY[id] = v.by; delete PHERR[id]; idbDo("readwrite", function(st){ st.put({id:id, data:data, place:v.place, trip:v.trip}); }).then(function(){ phMerk(id); }, function(){}); return data; }, miss); },
         miss);
     };
     return tryAt(0);
@@ -35304,7 +35340,7 @@ function delPhoto(pid, id){
   var t = T(); t.photos = t.photos || {}; t.photos[pid] = (t.photos[pid]||[]).filter(function(x){ return x!==id; });
   if(!t.photos[pid].length) delete t.photos[pid];
   if(t.capt) delete t.capt[id];
-  delete PHC[id]; idbDo("readwrite", function(st){ st.delete(id); });
+  phWeg(id); idbDo("readwrite", function(st){ st.delete(id); });
   var q = phQueue(); q.up = q.up.filter(function(x){ return x!==id; }); q.del.push(id); phSaveQ(q);
   save(); phFlush();
 }
@@ -35909,7 +35945,7 @@ function placePurge(t, id){
 function phPurge(ids){
   if(!ids || !ids.length) return;
   var q = phQueue(); q.up = q.up.filter(function(x){ return ids.indexOf(x) < 0; });
-  ids.forEach(function(id){ delete PHC[id]; idbDo("readwrite", function(st){ st.delete(id); }).catch(function(){}); if(q.del.indexOf(id) < 0) q.del.push(id); });
+  ids.forEach(function(id){ phWeg(id); idbDo("readwrite", function(st){ st.delete(id); }).catch(function(){}); if(q.del.indexOf(id) < 0) q.del.push(id); });
   phSaveQ(q); phFlush();
 }
 function deletePlace(id){
@@ -38412,7 +38448,7 @@ document.addEventListener("click", function(e){
     case "ntgo": ntOpen(t.getAttribute("data-v")); break;
     case "ntundo": ntUndoDel(); break;
     case "ntread": NT.items.forEach(function(x){ x.read = true; }); ntSave(); ntBadge(); if(ntPage) renderNt(); else openSettings(); break;
-    case "ntclear": NT.items = []; ntSave(); ntBadge(); ntKind = "all"; if(ntPage) renderNt(); else openSettings(); break;
+    case "ntclear": NT.del = (NT.del || []).concat(NT.items.map(function(x){ return x.id; })).slice(-300); NT.items = []; ntSave(); ntBadge(); ntKind = "all"; if(ntPage) renderNt(); else openSettings(); break;
     case "muellscan": MUELL = null; muellScan(); break;
     case "muellclean": askConfirm("Reste entfernen?", "Gelöscht werden nur die gezählten Reste gelöschter Orte und Reisen. Das lässt sich nicht rückgängig machen.", "Entfernen", muellClean); break;
     case "accview": accGo(t.getAttribute("data-v")); unameMsg = ""; openSettings(); var fi = $(accView==="search" ? "frQ" : "unIn"); if(fi && accView!=="main") fi.focus(); break;
@@ -41317,7 +41353,8 @@ function kvSelPlace(){
   var no = y < lim; if(el.classList.contains("kv-no")!==no) el.classList.toggle("kv-no", no); y = Math.max(lim, y);
   if(el._y!==y){ el._y = y; el.style.top = y+"px"; }
 }
-var kvRaf = 0;
+var kvRaf = 0, kvWart = 0;
+function kvZu(){ return profOpen || lsPage || dcPage || ntPage || gsPage || chPage; }
 // Suche wie Gemerkt/Plan (Entwurf A, Ferdinand 08.12.2026): Kartenknöpfe folgen der Oberkante der Suche (auch beim Einfahren/Ziehen), ohne Platz weichen sie
 function kvSrMini(el){ var p = el.parentNode; if(!kv() || !p.classList.contains("kv-hi")) return 0; p.classList.remove("kv-hi"); var h = el.offsetHeight; p.classList.add("kv-hi"); return h; }
 function kvSrchTop(){ var sq = $("srchPop"), sc = kv() && !KVSR && sq && !sq.hidden && sq.querySelector(".ag-card"); if(!sc) return 0; var r = sc.getBoundingClientRect(); return r.height ? r.top : 0; }
@@ -41330,8 +41367,12 @@ function kvCtrlSync(){
   if((c.style.visibility==="hidden")!==hide) c.style.visibility = hide ? "hidden" : "";
 }
 function kvLoop(){ // folgt dem Bereich beim Ziehen/Einfahren (nur solange einer offen ist)
-  if(kvRaf) return; var n = 0;
-  var f = function(){ kvRaf = 0; kvSelRender(); kvCtrlSync(); if(kvWhich() || n++ < 30) kvRaf = requestAnimationFrame(f); };
+  if(kvRaf) return; clearTimeout(kvWart); kvWart = 0; var n = 0;
+  var f = function(){ kvRaf = 0; kvSelRender(); kvCtrlSync();
+    // Karte von einer anderen Seite verdeckt (Liste, Entdecken, Chats, Mitteilungen, Suche, Profil): dort bewegt sich nichts – 4× statt 60× je Sekunde
+    // nachsehen (Akku, 31.12.2026); beim Verlassen der Seite startet navActive() sofort wieder den vollen Takt
+    if(kvZu() && kvWhich()){ kvWart = setTimeout(f, 250); return; }
+    if(kvWhich() || n++ < 30) kvRaf = requestAnimationFrame(f); };
   kvRaf = requestAnimationFrame(f);
 }
 // Ferdinand 08.12. 21:53: Umschalten über die schwebende Auswahl wechselt nur den Inhalt – kein Zu- und Auffahren, alle drei auf gleicher Höhe (Suche ohne Tastatur = halbhoch wie das Blatt)
@@ -41692,30 +41733,38 @@ function symFoto(s){
   for(var e = s, i = 0; e && i < 3; e = e.parentElement, i++){ if(/drop-shadow/.test(getComputedStyle(e).filter)) return true; }
   return false;
 }
-function symOne(s){
-  if(!symIs(s)) return;
+// Erst alle Symbole messen, dann alle schreiben (31.12.2026): jedes --sw entwertet den Stil der ganzen Seite (:has() am body); abwechselnd
+// gemessen und geschrieben, rechnete der Browser je neuem Symbol alles neu (Liste öffnen: 70 statt 1 Neuberechnung).
+function symMess(s){
+  if(!symIs(s)) return null;
   var cs = getComputedStyle(s), w = parseFloat(cs.width), h = parseFloat(cs.height);
-  if(!(w > 0)) return;                                       // ausgeblendet: später, wenn sichtbar
-  var vb = symVb(s); if(!vb) return;
+  if(!(w > 0)) return null;                                  // ausgeblendet: später, wenn sichtbar
+  var vb = symVb(s); if(!vb) return null;
   var z = Math.max(w, h || 0), k = symFoto(s) ? "f" : s.closest(SYM_G) ? "g" : z <= 16 ? "t" : z <= 21 ? "l" : "g";
   var sw = (SYM_PX[k] * vb / w).toFixed(3);
-  if(s._symSw===sw) return;
-  s._symSw = sw; s.setAttribute("data-sw", k); s.style.setProperty("--sw", sw);
-  if(!s._symRo && symRo){ s._symRo = 1; symRo.observe(s); }
+  return s._symSw===sw ? null : {s:s, k:k, sw:sw};
+}
+function symAlle(l){
+  var w = [], i, r; for(i = 0; i < l.length; i++){ r = symMess(l[i]); if(r) w.push(r); }
+  for(i = 0; i < w.length; i++){ var s = w[i].s;
+    s._symSw = w[i].sw; s.setAttribute("data-sw", w[i].k); s.style.setProperty("--sw", w[i].sw);
+    if(!s._symRo && symRo){ s._symRo = 1; symRo.observe(s); } }
 }
 // Größe ändert sich ohne Änderung im DOM (Übergänge, kleine Kapsel): neu rechnen. Entfernte Symbole melden Größe 0 → nicht mehr beobachten.
-var symRo = window.ResizeObserver ? new ResizeObserver(function(es){
+var symRo = window.ResizeObserver ? new ResizeObserver(function(es){ var l = [];
   for(var i = 0; i < es.length; i++){ var s = es[i].target;
     if(!s.isConnected){ symRo.unobserve(s); s._symRo = 0; continue; }
-    symOne(s); }
+    l.push(s); }
+  symAlle(l);
 }) : null;
 // neu = nur noch nicht erfasste Symbole (Stil-Änderungen laufen bei Animationen je Bild – dort nicht alles neu messen)
-function symScan(root, neu){
+function symSuch(root, neu, out){
   if(!root || root.nodeType!==1) return;
-  if(root.tagName==="svg" || root.tagName==="SVG"){ if(!neu || !root._symSw) symOne(root); return; }
+  if(root.tagName==="svg" || root.tagName==="SVG"){ if(!neu || !root._symSw) out.add(root); return; }
   var l = root.getElementsByTagName("svg");
-  for(var i = 0; i < l.length; i++){ if(!neu || !l[i]._symSw) symOne(l[i]); }
+  for(var i = 0; i < l.length; i++){ if(!neu || !l[i]._symSw) out.add(l[i]); }
 }
+function symScan(root){ var o = new Set(); symSuch(root, false, o); symAlle(Array.from(o)); }
 var symMo = new MutationObserver(function(ms){
   var all = false, set = [], neu = [];
   for(var i = 0; i < ms.length && !all; i++){ var m = ms[i], t = m.target;
@@ -41724,8 +41773,10 @@ var symMo = new MutationObserver(function(ms){
     else for(var j = 0; j < m.addedNodes.length; j++){ var n = m.addedNodes[j]; if(n.nodeType===1) set.push(n.closest && n.closest("svg") || n); }
   }
   if(all){ symScan(document.body); return; }
-  for(var q = 0; q < set.length; q++) symScan(set[q]);
-  for(var r = 0; r < neu.length; r++) symScan(neu[r], true);
+  var o = new Set(); // jedes Symbol nur einmal, auch wenn mehrere Eltern gemeldet sind
+  for(var q = 0; q < set.length; q++) symSuch(set[q], false, o);
+  for(var r = 0; r < neu.length; r++) symSuch(neu[r], true, o);
+  if(o.size) symAlle(Array.from(o));
 });
 symMo.observe(document.documentElement, {childList:true, subtree:true, attributes:true, attributeFilter:["hidden","class","style","open"]});
 window.addEventListener("resize", function(){ symScan(document.body); });

@@ -1251,18 +1251,39 @@ function fstUp(tid, id, d){ var r = fstRef(tid, id); if(!r) return Promise.rejec
 function fstLoad(tid, id){ var r = fstRef(tid, id); if(!r) return Promise.reject(new Error("Storage nicht verfügbar")); return window.rpStorage.getBlob(r, 4*1024*1024).then(blob2d); }
 function fstDel(tid, id){ var r = fstRef(tid, id); if(!r) return Promise.resolve(); return window.rpStorage.deleteObject(r).catch(function(e){ if(e && e.code==="storage/object-not-found") return; throw e; }); }
 var PHERR = {}, PHMEM = {};
+/* Arbeitsspeicher für Fotos begrenzen (31.12.2026): PHC hielt jedes je gezeigte Foto bis zum Neuladen (rund 0,3 MB je Foto) – iOS beendet die Seite
+   bei zu viel Speicher. Über ~48 MB weicht das am längsten nicht gebrauchte; es liegt weiter im Gerätespeicher (IndexedDB). Nur dort gesicherte
+   Fotos werden gezählt – frisch aufgenommene (PHMEM) und solche ohne Gerätespeicher bleiben. */
+var PHLRU = {l:[], n:0, max:48e6}, PHBUSY = {};
+function phMerk(id){
+  var d = PHC[id], i = PHLRU.l.indexOf(id); if(!d || PHMEM[id]) return;
+  if(i > -1) PHLRU.l.splice(i, 1); else PHLRU.n += d.length;
+  PHLRU.l.push(id);
+  while(PHLRU.n > PHLRU.max && PHLRU.l.length > 1){ var x = PHLRU.l.shift(); PHLRU.n -= (PHC[x] || "").length; delete PHC[x]; }
+}
+function phWeg(id){ var i = PHLRU.l.indexOf(id); if(i > -1){ PHLRU.l.splice(i, 1); PHLRU.n -= (PHC[id] || "").length; } delete PHC[id]; }
+// Reisen, in denen das Foto liegen kann: zuerst die, die es nennen – jede vergebliche Suche kostet einen Datenbankzugriff
+function phReisen(id){
+  var hat = function(k){ var t = S.trips[k]; return !!t && Object.keys(t.photos||{}).some(function(p){ return (t.photos[p]||[]).indexOf(id) > -1; }); };
+  var l = [S.cur].concat(Object.keys(S.trips).filter(function(k){ return k!==S.cur && KNOWN[k]; }));
+  return l.filter(hat).concat(l.filter(function(k){ return !hat(k); }));
+}
 function phGet(id){
-  if(PHC[id]) return Promise.resolve(PHC[id]);
+  if(PHC[id]){ if(PHLRU.l.indexOf(id) > -1) phMerk(id); return Promise.resolve(PHC[id]); }
+  if(PHBUSY[id]) return PHBUSY[id];   // dasselbe Foto lädt schon (mehrere Bilder auf der Seite)
+  var p = PHBUSY[id] = phGet0(id); p.then(function(){ delete PHBUSY[id]; }, function(){ delete PHBUSY[id]; }); return p;
+}
+function phGet0(id){
   // Titelbilder (20.12.2026): gezeichnetes Motiv, Mediathek-Foto in Storage oder nur auf dem Gerät (Beobachter) – keine Fotos der Reise
   if(typeof id==="string" && id.slice(0, 3)==="mo:") return Promise.resolve(PHC[id] = "bilder/titel/"+id.slice(3).replace(/[^a-z]/g, "")+".svg");
   if(typeof id==="string" && id.slice(0, 5)==="data:") return Promise.resolve(id);
   if(typeof id==="string" && id.slice(0, 3)==="st:") return spData(id).then(function(d){ if(d) PHC[id] = d; else PHERR[id] = "Titelbild konnte nicht geladen werden."; return d; });
   return idbDo("readonly", function(st){ return st.get(id); }).catch(function(){ return null; }).then(function(r){
-    if(r && r.data){ PHC[id] = r.data; delete PHERR[id]; return r.data; }
+    if(r && r.data){ PHC[id] = r.data; phMerk(id); delete PHERR[id]; return r.data; }
     if(!fbDb || !acct.user){ PHERR[id] = "Nicht angemeldet."; return null; }
     if(!navigator.onLine){ PHERR[id] = "Offline – das Foto wird geladen, sobald du wieder Internet hast."; return null; }
     // in der aktuellen Reise suchen, sonst in den anderen Reisen des Kontos
-    var tids = [S.cur].concat(Object.keys(S.trips).filter(function(k){ return k!==S.cur && KNOWN[k]; }));
+    var tids = phReisen(id);
     var denied = false;
     var tryAt = function(i){
       if(i >= tids.length){ PHERR[id] = denied ? "Kein Zugriff auf das Foto (Anmeldung/Regeln prüfen)." : "Das Foto ist nicht im Konto – es liegt nur auf dem Gerät, auf dem es aufgenommen wurde, und wurde noch nicht hochgeladen."; return null; }
@@ -1270,7 +1291,7 @@ function phGet(id){
       return phCol(tids[i]).doc(id).get().then(function(d){ var v = d.exists && d.data(); if(!v || (!v.data && !v.st)) return tryAt(i+1);
         // st = Datei liegt in Storage (Laden über die Regeln, kein öffentlicher Link)
         return (v.data ? Promise.resolve(v.data) : fstLoad(d.ref.parent.parent.id, id)).then(function(data){
-          PHC[id] = data; if(v.by) PHBY[id] = v.by; delete PHERR[id]; idbDo("readwrite", function(st){ st.put({id:id, data:data, place:v.place, trip:v.trip}); }).catch(function(){}); return data; }, miss); },
+          PHC[id] = data; if(v.by) PHBY[id] = v.by; delete PHERR[id]; idbDo("readwrite", function(st){ st.put({id:id, data:data, place:v.place, trip:v.trip}); }).then(function(){ phMerk(id); }, function(){}); return data; }, miss); },
         miss);
     };
     return tryAt(0);
@@ -1588,7 +1609,7 @@ function delPhoto(pid, id){
   var t = T(); t.photos = t.photos || {}; t.photos[pid] = (t.photos[pid]||[]).filter(function(x){ return x!==id; });
   if(!t.photos[pid].length) delete t.photos[pid];
   if(t.capt) delete t.capt[id];
-  delete PHC[id]; idbDo("readwrite", function(st){ st.delete(id); });
+  phWeg(id); idbDo("readwrite", function(st){ st.delete(id); });
   var q = phQueue(); q.up = q.up.filter(function(x){ return x!==id; }); q.del.push(id); phSaveQ(q);
   save(); phFlush();
 }
