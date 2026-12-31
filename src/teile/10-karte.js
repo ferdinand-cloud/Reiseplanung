@@ -450,7 +450,7 @@ function darkenStyle(m){ m = m || map;
       else if(l.type==="fill"){
         if(/water/.test(id)) m.setPaintProperty(id, "fill-color", "#1D2426");
         else if(/park|wood|grass|landcover/.test(id)) m.setPaintProperty(id, "fill-color", "#2F3529");
-        else if(/building/.test(id)) m.setPaintProperty(id, "fill-color", "#353430");
+        else if(/building/.test(id)){ m.setPaintProperty(id, "fill-color", "#353430"); m.setPaintProperty(id, "fill-outline-color", "#45433E"); } /* Umriss blieb sonst fast weiß */
         else m.setPaintProperty(id, "fill-color", "#2C2B28");
       }
       else if(l.type==="line"){

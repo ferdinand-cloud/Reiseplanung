@@ -21534,6 +21534,10 @@ await test("Menü mit Suchfeld (31.12.): springt nicht, wenn es sich ändert, w�
     const zu = parseFloat(m.style.top); delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); await w(600); return {kb, t0:+t0, zu, ende:parseFloat(m.style.top)}; });
   ok(r.kb && Math.abs(r.zu - r.t0) < 2 && Math.abs(r.ende - r.t0) < 2, "Menü springt beim Schließen der Tastatur: "+JSON.stringify(r));
 });
+await test("Karte dunkel (31.12.): Hausumrisse werden mit abgedunkelt, kein weißes Netz", async () => {
+  const r = await rp(`(function(){ var p = {}; darkenStyle({getStyle:function(){ return {layers:[{id:"building", type:"fill"}, {id:"water", type:"fill"}]}; }, setPaintProperty:function(id, k, v){ p[id+"|"+k] = v; }}); return p; })()`);
+  ok(r["building|fill-outline-color"]==="#45433E" && !r["water|fill-outline-color"], "Umriss der Häuser bleibt hell: "+JSON.stringify(r));
+});
 srv.close();
 if(SHARD){ console.log("@@"+JSON.stringify(results)); process.exit(0); }
 report(results);
