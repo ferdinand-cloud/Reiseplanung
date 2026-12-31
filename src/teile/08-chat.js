@@ -615,7 +615,7 @@ function renderCh0(full){
       "<div class=\"ch-pick\" id=\"chPick\" hidden><div class=\"ch-pickh\"><div class=\"gs-box\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"8.5\" cy=\"8.5\" r=\"5.5\"/><path d=\"M13 13l4.5 4.5\"/></svg><input type=\"search\" id=\"chPickIn\" placeholder=\"Ort aus deinen Reisen teilen\" autocomplete=\"off\"></div><button type=\"button\" class=\"btn g s\" data-act=\"chpick\">Fertig</button></div><div class=\"ag-grp ls-list\" id=\"chPickRes\"></div></div>"+
       "<div class=\"ch-rebar\" id=\"chReBox\" hidden></div><div class=\"ch-sug\" id=\"chSugBox\" hidden></div><div class=\"ch-draft\" id=\"chDraftBox\"></div><div class=\"ch-erwb\" id=\"chErwBox\" hidden></div>"+
       "<div class=\"ch-comp\"><button type=\"button\" class=\"ch-att\" data-act=\"chplus\" aria-label=\"Anhängen: Ort, Fotos, Abstimmung\" title=\"Anhängen\" aria-haspopup=\"menu\">"+ic("plus")+"</button><input type=\"file\" id=\"chPhIn\" accept=\"image/*\" multiple hidden>"+
-      "<textarea id=\"chIn\" rows=\"1\" placeholder=\"Nachricht\" enterkeyhint=\"send\"></textarea><button type=\"button\" class=\"ch-send\" data-act=\"chsend\" aria-label=\"Senden\">"+CHSENDIC+"</button>"+
+      "<textarea id=\"chIn\" aria-label=\"Nachricht\" rows=\"1\" placeholder=\"Nachricht\" enterkeyhint=\"send\"></textarea><button type=\"button\" class=\"ch-send\" data-act=\"chsend\" aria-label=\"Senden\">"+CHSENDIC+"</button>"+
       "<button type=\"button\" class=\"ch-rec\" aria-label=\"Sprachnachricht: gedrückt halten\" title=\"Sprachnachricht: gedrückt halten\">"+ic("voice", "vi")+CHSENDIC+"</button><span class=\"ch-vlk\" aria-hidden=\"true\">"+ic("lock")+"<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 12l4-4 4 4\"/></svg></span><div class=\"ch-vrec\" id=\"chVRec\" hidden></div>"+CHSELBAR+"</div></div>";
     chVV();
   }
@@ -969,7 +969,7 @@ function rcPollStop(id){ var m = chMsgById(id); if(!m || !m.poll || !m.poll.ph) 
   if(m.from===(acct.user && acct.user.uid)) m.poll = Object.assign({}, m.poll, {end:true});
   renderAll(); renderChMsgs(false); }
 function chPollEnd(id){ var m = chMsgById(id); if(!m || !m.poll || !chOpen || !fbDb) return; m.poll = Object.assign({}, m.poll, {end:true}); renderChMsgs(false);
-  fbDb.collection("chats").doc(chOpen).collection("msgs").doc(id).update({"poll.end":true}).catch(function(){}); }
+  fbDb.collection("chats").doc(chOpen).collection("msgs").doc(id).update({"poll.end":true}).catch(function(){ toast("Beenden fehlgeschlagen", false); }); }
 /* ---------- Gruppenchats (selbst erstellt, nie automatisch) ----------
    chats/{g…} = {grp:true, name, members, admin (Ersteller), names, at, last, read}. Kennung „g“ + Zufall ohne „_“ (Zweier-Chats: „uidA_uidB“).
    Mitglieder: nur Freunde des Erstellers (beim Erstellen/Hinzufügen), höchstens 32. Hinzufügen/Entfernen: Ersteller; Verlassen: jeder; Name: jedes Mitglied.
@@ -999,7 +999,7 @@ function chGrpNewRender(first){ if(!CHGN) return; var us = Object.keys(CHGN.sel)
   if(!gs.length) CHGN.tab = "f";
   FRS.grpn = FRS.grpn || {q:""}; FRS.grpn.ck = 1;
   var h = "<div class=\"pop-card ask-card ch-grpc\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Neue Gruppe\"><div class=\"pop-head\"><h4>Neue Gruppe</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>"+
-    "<input type=\"text\" id=\"grpN\" class=\"poll-q\" maxlength=\"60\" placeholder=\"Name der Gruppe (optional)\" value=\""+esc(CHGN.n)+"\">"+
+    "<input type=\"text\" id=\"grpN\" aria-label=\"Name der Gruppe\" class=\"poll-q\" maxlength=\"60\" placeholder=\"Name der Gruppe (optional)\" value=\""+esc(CHGN.n)+"\">"+
     (n ? "<div class=\"chg-avr\"><div class=\"chg-avs\">"+us.map(function(u){ return "<button type=\"button\" class=\"chg-avi\" data-act=\"chgrppick\" data-uid=\""+esc(u)+"\" aria-label=\""+esc(chName(u))+" entfernen\">"+chAv(u, "chg-av")+"<i>"+CHGX+"</i><em>"+esc(chName(u))+"</em></button>"; }).join("")+"</div><span class=\"chg-n\">"+n+" gewählt</span></div>" : "")+
     (gs.length ? "<div class=\"chg-seg\" role=\"tablist\"><button type=\"button\" role=\"tab\" data-act=\"chgrptab\" data-t=\"f\" class=\""+(CHGN.tab!=="g" ? "on" : "")+"\" aria-selected=\""+(CHGN.tab!=="g")+"\">Freunde</button><button type=\"button\" role=\"tab\" data-act=\"chgrptab\" data-t=\"g\" class=\""+(CHGN.tab==="g" ? "on" : "")+"\" aria-selected=\""+(CHGN.tab==="g")+"\">Gruppen</button></div>" : "")+
     (CHGN.tab==="g" ? chGrpGroupsHTML(gs) : frSearchHTML("grpn", FR.friends.filter(function(f){ return f.uid; }).map(function(f){ return {uid:f.uid, name:chName(f.uid), email:f.email}; }), "chgrppick", "", CHGN.sel, true))+

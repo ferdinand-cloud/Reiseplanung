@@ -47,6 +47,9 @@ test("abo: nur gültige https-Abos", () => {
   assert.deepEqual(abo({ ep: "https://web.push.apple.com/x", k: { p256dh: "p", auth: "s" } }), { endpoint: "https://web.push.apple.com/x", keys: { p256dh: "p", auth: "s" } });
   assert.equal(abo({ ep: "http://x", k: { p256dh: "p", auth: "s" } }), null);
   assert.equal(abo({ ep: "https://x" }), null);
+  const k = { p256dh: "p", auth: "s" };
+  for (const ep of ["https://fcm.googleapis.com/fcm/send/x", "https://updates.push.services.mozilla.com/wpush/v2/x", "https://db5.notify.windows.com/w/x"]) assert.ok(abo({ ep, k }), ep);
+  for (const ep of ["https://boese.example/x", "http://web.push.apple.com/x", "https://push.apple.com.boese.example/", "https://boesegoogleapis.com/", "https://web.push.apple.com@boese.example/", "https://web.push.apple.com:8443/x", "https://169.254.169.254/", "x"]) assert.equal(abo({ ep, k }), null, ep);
 });
 test("inhalt ohne Vorschau: kein Text auf dem Sperrbildschirm", () => {
   const c = { members: ["a", "b"], names: { a: "Anna" } };

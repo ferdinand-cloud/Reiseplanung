@@ -6,6 +6,48 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 31.12.2026 · Web: Geplante Orte einer neuen Reise fehlen auf anderen Geräten und bei Mitreisenden
+
+**Meldung:** Beim Durchtesten gefunden: Reise mit 130 Orten angelegt, nach dem Neuanmelden waren nur die 50 abgehakten da.
+**Ursache (mitgeschrieben):** Eine neue Reise mit privaten oder noch nicht besuchten Orten geht seit v1094 in zwei Schritten ins Konto: erst die Reise (ohne diese Orte), dann `priv/data` mit allem. Dazwischen kommt der Server-Stand zurück. `pvCombine` ergänzt ihn aus dem eigenen Gerät, er sieht dadurch gleich aus, und `acctMerge` strich die Vormerkung für Schritt 2. Die Orte standen nur auf diesem Gerät, bis man die Reise wieder änderte. Betroffen: Reisen, die schon Orte haben, wenn sie zum ersten Mal hochgeladen werden (ohne Netz geplant, kopiert).
+**Lösung:** Fehlt `priv/data` auf dem Server (Antwort da, kein Fehler) und hat die Reise private Teile, wird sie erneut vorgemerkt. Das holt auch ältere Reisen nach, solange ein Gerät sie noch vollständig hat.
+**Commit/Version:** v1271. **Test:** „Abgleich: neue Reise mit privaten Teilen …“ (erweitert).
+
+## 31.12.2026 · Web: letzter Standort blieb in beendeten Reisen stehen; Text „Privat sieht nur du“ stimmte nicht
+
+**Meldung:** Gesamtanalyse 31.12. (Teil Sicherheit), keine Meldung von Nutzern.
+**Ursache:** 1. `locWipe()` ging nur über `locTargets()`, also die gerade laufenden Reisen. Wer „Standort teilen“ nach der Reise ausschaltete, sie verließ oder entfernt wurde, ließ den letzten genauen Punkt in `trips/{id}/loc` liegen. 2. „Privat“ heißt seit jeher „nur Mitreisende“ (so steht es an jedem Schalter), die Datenschutz-Seite sagte „nur du“. 3. `cmResync` schrieb beim Verschieben zwischen `comments` und `pcomments` ohne `cby`/`on`.
+**Lösung:** Ausschalten löscht in allen geteilten Reisen, Verlassen und Entfernen löscht den Eintrag vorher (`locWeg`); Texte in App und Datenschutzerklärung richtiggestellt; Felder werden mitgenommen.
+**Commit/Version:** v1272. **Test:** „Privatsphäre-Modus löscht den letzten Standort …“.
+
+## 31.12.2026 · Web: Abrechnung mit mehreren Ausgaben abgeschnitten, hängt ohne Netz, hakt falsche Zahlung ab
+
+**Meldung:** Beim Durchtesten gefunden (drei Personen, zwei Gäste, USD, Flugmodus).
+**Ursache:** 1. `.kst-card` ist ein Flex-Behälter; die Inseln haben `overflow:hidden`, also Mindesthöhe 0, und wurden ab etwa fünf Ausgaben zusammengedrückt statt zu scrollen (Gesamtkosten halb weg). Unter dem Knopf liefen Zeilen durch den Innenabstand der Karte. 2. Firestore bestätigt Schreiben erst, wenn der Server antwortet: Ohne Netz blieb „Speichert …“ für immer stehen. 3. „Begleichen“ merkte sich die Zeilennummer. Nach „Als bezahlt markieren“ rückte die nächste Zahlung auf diese Nummer und war vorgewählt; ein zweiter Tipp hakte sie ab. 4. `kosten/_cfg` wurde ganz geschrieben: Kurs, Gast oder PayPal-Name von zwei Personen gleichzeitig überschrieben sich. 5. Kurse blieben beim Wechsel der Reisewährung stehen und galten dann für die falsche Währung. 6. Bei „Gleich“ stand „×“ statt der Währung hinter dem Betrag.
+**Lösung:** Inseln `flex:none`, Fläche unter dem Knopf gedeckt; `kstWeiter` wartet ohne Netz nicht auf den Server; Auswahl nach „wer|an wen|Betrag“ und sofort geleert; nur geänderte Felder mit `merge`; Kurse werden umgerechnet oder neu erfragt.
+**Commit/Version:** v1270. **Test:** „Abrechnung mit vielen Ausgaben …“.
+
+## 31.12.2026 · Web: neue Fotos anderer als kaputtes Bild, offener Ort zeigt Änderungen anderer nicht, @-Liste „Niemand mit diesem Namen“
+
+**Meldung:** Beim Durchtesten mit zwei Personen und Beobachter gefunden.
+**Ursache:** 1. Die Reise nennt ein neues Foto sofort, die Datei folgt erst nach dem Hochladen und nach dem Bereich „Text zu den Fotos“. Wer in dieser Zeit hinsah, bekam ein gestreiftes Bild mit „liegt nur auf dem Gerät“ und musste „Erneut laden“ antippen; auch das Titelbild in der Kopfzeile blieb leer. 2. `acctApply` zeichnete nach einem neuen Stand alles neu, nur den offenen Bereich des Orts nicht. 3. `personName` lädt Namen beim ersten Bedarf nach; war die @-Liste schon offen, blieb sie auf dem leeren Stand.
+**Lösung:** 1. `phSpaeter`: Fotos von heute sieht die App nach 5 s bis 1 min selbst noch einmal nach (höchstens achtmal), der Hinweis heißt solange „wird gerade hochgeladen“. 2. `jpFremd` zeichnet den offenen Ort neu, wartet aber, solange jemand tippt oder ein Menü offen ist; angefangener Kommentar bleibt. 3. Liste zeigt „Namen werden geladen …“ und füllt sich, sobald der Name da ist.
+**Commit/Version:** v1267. **Test:** „Fotos anderer laden von selbst …“.
+
+## 31.12.2026 · Web: Nach dem Abmelden blieben Daten des Kontos auf dem Gerät
+
+**Meldung:** Gesamtanalyse 31.12. (Teil Sicherheit), keine Meldung von Nutzern.
+**Ursache:** `acctLocalClear()` löschte nur die Reisen. Suchverlauf, Chat-Entwürfe, Reiseliste mit E-Mail-Adressen, Ordner, Highlights, Fotos in der Gerätedatenbank und der Zwischenspeicher von Firestore kamen später dazu und blieben liegen. Suchverlauf und „Gefällt mir“ hingen nicht am Konto und erschienen beim nächsten angemeldeten Konto.
+**Lösung:** `acctGeraetLeeren()` räumt beim Abmelden und beim Löschen auf; der Firestore-Speicher wird beim nächsten Start geleert (Merker `rp-raus`, nur wenn alles übertragen war). Geräte-Einstellungen und noch nicht hochgeladene Fotos bleiben.
+**Commit/Version:** v1266. **Test:** „Abmelden gibt das Gerät frei …“.
+
+## 31.12.2026 · Konto löschen ließ persönliche Daten stehen; Abend-Mitteilungen übersprangen die neuesten Reisen
+
+**Meldung:** Gesamtanalyse 31.12. (Teil Sicherheit und Daten), keine Meldung von Nutzern.
+**Ursache:** 1. `abraeumen()` und `acctWipe()` kannten nur die Sammlungen vom Oktober. Lesestände, Chat-Einstellungen, „Fotos mit mir“, Blockierliste, Stories, Highlights und die private Sammlung `users/{ich}` kamen später dazu und blieben stehen. 2. `beobachterAbend` fragte mit `limit(500)` ohne Sortierung, Firestore liefert dann die ältesten zuerst. 3. Push bei Ankündigung und Tipp nahm den Namen aus dem Eintrag statt aus dem Profil.
+**Lösung:** 1. Der Server räumt alles ab, die Web-App ruft jetzt dieselbe Function wie die iPhone-App auf und räumt nur noch selbst ab, wenn der Server nicht erreichbar ist. Fremde Einladungen zieht der Server nur bei bestätigter Adresse zurück. 2. Seitenweise, neueste zuerst. 3. Name aus dem Profil; Push nur an echte Push-Dienste und höchstens 8 s Wartezeit. Dazu `pubVergleich` nur noch bei etwa jeder 20. Speicherung (Ferdinand 19.12., D2).
+**Commit/Version:** v1265, Server nach der nächsten Freigabe. **Test:** Servertests „Abräumen …“, „Stichprobe …“, Push-Dienste; Klicktest „Konto löschen: Web-App nutzt den Server“; Abräumen zusätzlich im Firestore-Emulator gelaufen.
+
 ## 31.12.2026 · Web: Bildadressen und Kennungen anderer Personen ungeprüft in der Darstellung
 
 **Meldung:** Gesamtanalyse 31.12. (Teil Sicherheit), keine Meldung von Nutzern.
@@ -67,6 +109,11 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 37. **VoiceOver: Beim Veröffentlichen hatten die Fotos in der Auswahl keinen Namen.** Lösung: „Foto 2 von 5“, gewählt wird angesagt.
 38. **Reisepass zählte bei Rundreisen nur das Land des ersten Ziels**, der Profilkopf alle (zwei Zahlen auf derselben Seite); die übrigen Länder blieben auf der Kugel grau. Gleicher Fehler wie im Web (v1262). Lösung: `PassSiegel.alleCc`. Test `rundreiseZaehltAlleLaender`.
 39. **Zeitraum im Chat und bei Ankündigungen:** „31.–31. Dez.“ für einen einzelnen Tag, „30.–2. Dez.“ für 30.12.2026 bis 2.12.2027, „Mai.“ mit Punkt. Lösung wie Web (v1259). Test `KommentareTests.zeitraum`.
+40. **Nach dem Abmelden blieben Suchverlauf der Karte, Tavi-Chats, Chat-Entwürfe, „Gefällt mir“ und die E-Mail aus „Passwort vergessen“ auf dem Gerät** und erschienen teils beim nächsten Konto (Web v1266). Lösung: `KontoAufraeumen.geraetLeeren`. Foto- und Firestore-Speicher bleiben (Bericht V9). Test `persoenlichesAufDemGeraetGehtBeimAbmelden`.
+41. **Abrechnung ohne Netz: „Speichert …“ ohne Ende** (Web v1270). Lösung: `AbrechnungModell.weiter` wartet höchstens 2,5 s, eine spätere Ablehnung kommt als Meldung; Belegfotos ohne Netz mit klarem Hinweis.
+42. **Abrechnung, Einstellungen:** gleichzeitige Änderungen überschrieben sich; nach Wechsel der Reisewährung galten die alten Kurse für die falsche Währung; getippter Gast ohne „Hinzufügen“ ging mit „Fertig“ verloren; eingefügte PayPal-Adresse ergab einen falschen Link. Lösung: `Konfig.aenderungen`, `waehrungWechseln`, `paypalName`. Tests Kern `einstellungenNurGeaendertes`, `waehrungWechselRechnetUm`, `paypalNameAusAdresse`.
+43. **Neues Foto anderer blieb als leere Fläche stehen**, wenn man vor dem Ende ihres Hochladens hinsah (Web v1267). Lösung: `FotoFlaeche` sieht bis zu sechsmal selbst nach.
+44. **VoiceOver las Meldungen unten nicht vor.** Lösung: Ansage in `UntenMeldung`.
 **Commit/Version:** Zweig `iphone/pruefung-1231`.
 
 ## 31.12.2026 · Web: Kommentare, Freunde und offener Chat bleiben nach einem Fehler stehen
@@ -2124,3 +2171,16 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Ursache (drei gleiche Absturzberichte vom iPhone, Build 1006, iOS 27.3): `PushAppDelegate` nutzte die `async`-Fassung von `userNotificationCenter(_:didReceive:)` als `nonisolated`. Swift meldet das Ende dann auf einem Hintergrund-Thread an iOS; UIKit erneuert dabei den Schnappschuss der App (`_updateSnapshotAndStateRestorationWithAction` → `_performBlockAfterCATransactionCommitSynchronizes`), prüft auf den Haupt-Thread und bricht ab (SIGABRT). Chat-Mitteilungen laufen durch dieselbe Methode; warum es nur bei den anderen auffiel, ist offen.
 - Zweiter Fehler, im Code gefunden: Ohne Chat zählt der Tipp nur `MitteilungenModell.oeffnen` hoch. War die App beendet oder das Profil noch nie offen, gab es die Profilseite noch nicht und die Mitteilungen gingen nicht auf.
 - Lösung: Fassung mit `completionHandler`, Meldung immer auf dem MainActor (`PushAppDelegate.verarbeiten`); das Öffnen bleibt vorgemerkt, bis das Profil es abholt (`seiteOeffnen`/`oeffnenAbholen`). Tests: `PushAntippenTests`, Oberflächentest `PushAblaufTests`.
+
+## 31.12.2026 – Analyse Gestaltung und Bedienbarkeit: neun eindeutige Fehler (v1268)
+- Gefunden beim Rundgang durch 131 Ansichten in sechs Formaten (Bericht `docs/analyse-2026-12-31/3-gestaltung.md`).
+- Einladen: Umschalter Mitreisende | Beobachter ohne Gestaltung. Ursache: Klassen `pl-stseg`/`pl-stb` ohne CSS. Lösung: graue Kapsel, gewählt hell.
+- Abrechnung: zweite Zeilen („dein Anteil“, „ausgeglichen“, Währung) abgeschnitten. Ursache: Inseln in der Flex-Spalte zusammengedrückt. Lösung: `flex-shrink:0`.
+- App-Demo: Leiste unten lag über der Demo und verdeckte die Pfeile. Lösung: Leiste ist weg, solange die Demo offen ist.
+- Alle Tage: Kopf auf Höhe des Griffs, × über dem Pfeil der ersten Zeile. Lösung: Abstand oben und rechts.
+- Regel „nichts über 600“: elf Stellen mit Schriftstärke 700 (Tageskreise der Kartenansicht, Zähler, Reisepass-Zahlen …) auf 600.
+- Navigation: Fehlermeldung zeigte technisches Englisch „(Failed to fetch)“. Lösung: deutscher Text, ohne Netz „Keine Internetverbindung“.
+- Screenreader: Meldungen unten (Toast) wurden nicht vorgelesen (`aria-live` fehlte); acht Felder ohne Namen; zwei unsichtbare Dateifelder in der Tab-Reihenfolge.
+- Nachtrag v1274: Meldung unten schnitt lange Anleitungen nach zwei Zeilen ab („Standortzugriff abgelehnt. Erlaube ihn unter Einstellungen › Datenschutz ›…“), jetzt bis vier Zeilen. Letzte eckige Systemkästchen (Erledigte ausblenden, Karten-Menü im Breitbild, Registrierung, Rückblick-Story) sind runde Kreise mit Akzent-Haken (Regel Designsprache).
+- Nachtrag v1276: Link „Nutzungsbedingungen“ in der Registrierung stand in fremdem Blau (#3B82F6, Variable `--acc` gab es nie), „Lage gesetzt“ in Grün; beides jetzt Akzent. Leertext der Mitteilungen sprach noch von „Follower“.
+- Test: „Gestaltung 31.12.“.

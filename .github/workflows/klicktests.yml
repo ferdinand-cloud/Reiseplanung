@@ -10,6 +10,8 @@ on:
 concurrency:
   group: klicktests
   cancel-in-progress: false   # laufenden Lauf fertig machen; dazwischen gepushte Stände werden zusammengefasst (nur der neueste wartet)
+permissions:
+  contents: read   # nur lesen: der Lauf ändert nichts am Repo
 jobs:
   smoke:
     name: Klicktests Teil ${{ matrix.teil }}

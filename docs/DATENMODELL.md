@@ -24,7 +24,7 @@ passt diese Datei **im selben Commit** an (zusammen mit Regeln und Regeltests).
 
 | Feld | Art | Bedeutung |
 |---|---|---|
-| `json` | Text | **Die ganze Reise als JSON-Text** (Inhalt siehe unten), ohne private Teile (`pubOf`). Leer bei gelöschter Reise. |
+| `json` | Text | **Die ganze Reise als JSON-Text** (Inhalt siehe unten), ohne private Teile (`pubOf`). Leer bei gelöschter Reise. Größe (31.12.2026, D1): Firestore nimmt höchstens 1 MiB je Dokument; beide Apps schreiben ab 950.000 Byte nicht mehr und melden das, die Web-App weist ab 700.000 Byte hin. Gilt auch für `priv/data`. |
 | `name` | Text | Reisename (Kopie aus `json`, für Listen) |
 | `updatedAt` | Zahl | letzte Änderung (ms) |
 | `deleted` | bool | gelöscht (Inhalt geleert) |
@@ -103,7 +103,7 @@ Größe (Prüfung 10.12.2026): größte Reise 47 KB öffentlich, 51 KB vollstän
 | `comments/{id}` | `pid` (Ort; `lk:{fotoId}` = Gefällt mir am Foto, `lc:{kommentarId}` = Herz am Kommentar mit `cby`, `on`), `text`, `by`, `email`, `at`, `mentions`, `replyTo`, `replyToUid`, `share` | Mitglieder | Mitglieder |
 | `pcomments/{id}` | wie `comments`, zu privaten Inhalten | Mitreisende | Mitreisende |
 | `share/{beobachterUid}` | `json` (für diesen Beobachter freigegebene private Teile), `updatedAt` | nur dieser Beobachter | Mitreisende (Web-App); Server `pubSchreiben`, wenn nur `priv/data` geschrieben wurde |
-| `loc/{uid}` | Live-Standort der Person in dieser Reise | Mitglieder | nur die Person; Besitzer darf löschen |
+| `loc/{uid}` | Live-Standort der Person in dieser Reise (nur der letzte Punkt; weg beim Ausschalten in allen Reisen, beim Verlassen und Entfernen, seit 31.12.2026) | Mitglieder | nur die Person; Besitzer darf löschen |
 | `kosten/{id}` (seit Regeln (26), 19.12.2026) | **Ausgabe** `art:'a'`: `t` Titel, `b` Betrag in Cent (int), `w` Währung (ISO, z. B. `USD`), `p` wer zahlte (uid oder Gast `g_…`), `s` Anteile `{person: Cent in w}` (Summe = `b`, Cent-Rest siehe unten), `m` Art `g` gleich / `b` Beträge / `p` Prozent / `a` Anteile, `v` Eingaben je Person (nur fixierte: Cent, Prozent ×100 oder Anteile), `d` Datum (ms), `tag` (Reisetag 1…, optional), `pid` (Ort, optional), `cat` (Kategorie, optional), `bel` (Belegfotos: Dateinamen in Storage, ≤ 5), `cr` wer angelegt hat, `at`, `ed`/`edBy` (zuletzt geändert). **Zahlung** `art:'z'`: `p` zahlt an `an`, `b` Cent in `w` (Reisewährung), `d`, `t` (optional), `cr`, `at` | Mitreisende (keine Beobachter) | anlegen Mitreisende (`cr` = eigene uid); ändern/löschen `cr`, Admins, Besitzer; gesperrt solange `_cfg.zu`; Besitzer darf immer löschen (Reise endgültig löschen) |
 | `kosten/_cfg` | `kw` Reisewährung (Standard `EUR`), `ku` feste Kurse je Reise `{Währung: Faktor}` (1 Einheit Fremdwährung = Faktor × Reisewährung), `g` Gäste ohne Konto `{g_…: {n Name, u verknüpfte uid}}`, `pp` PayPal.me-Namen `{uid: name}`, `zu` abgeschlossen (bool), `zuBy`, `zuAt` | Mitreisende | Mitreisende; `zu`/`zuBy`/`zuAt` nur Admins und Besitzer; `pp` jeder nur den eigenen Eintrag; solange `zu`: nur noch der eigene `pp` (Admins dürfen `zu` aufheben) |
 

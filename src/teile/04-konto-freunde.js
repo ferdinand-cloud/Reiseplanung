@@ -425,6 +425,16 @@ function merge3(B, L, R){
 }
 function rowTrip(snap){ var v = snap && snap.exists ? snap.data() : null; if(!v) return {exists:false}; var d = null; try { d = v.json ? JSON.parse(v.json) : null; } catch(e){} return {exists:true, deleted:!!v.deleted || !d, data:d, updatedAt:v.updatedAt||0}; }
 var pushing = false;
+/* Größe einer Reise (Ferdinand 19.12.2026, D1): Firestore nimmt höchstens 1 MiB je Dokument. Ab 700 KB einmal je Start ein Hinweis, ab 950 KB wird
+   nicht mehr hochgeladen, sondern klar gemeldet; die Reise bleibt vollständig auf dem Gerät. Fotos zählen nicht mit (eigene Dateien). */
+var TRG_WARN = 700000, TRG_MAX = 950000, TRGSAG = {};
+function byteLen(s){ try { return new TextEncoder().encode(s).length; } catch(e){ return unescape(encodeURIComponent(s)).length; } }
+function tripGross(id, name, texte){
+  var n = Math.max.apply(null, texte.map(byteLen)), stufe = n > TRG_MAX ? 2 : n > TRG_WARN ? 1 : 0, nm = "„"+(name || "Reise")+"“"; if(!stufe){ delete TRGSAG[id]; return; }
+  if((TRGSAG[id]||0) < stufe){ TRGSAG[id] = stufe; errNote("Reise groß: "+Math.round(n/1000)+" KB (Grenze "+TRG_MAX/1000+")", "", "sync");
+    if(stufe===1) toast(nm+" wird sehr groß.", false, "Bald lässt sie sich nicht mehr speichern. Lange Notizen kürzen oder die Reise aufteilen."); }
+  if(stufe===2){ var e = new Error(nm+" ist zu groß zum Speichern. Bitte lange Notizen kürzen oder die Reise aufteilen. Auf diesem Gerät bleibt alles erhalten."); e.code = "reise-zu-gross"; throw e; }
+}
 // Abgleich-Fehler auch ins Fehlerprotokoll (Einstellungen › Daten), mit Code und Reise – sonst war nur „fehlgeschlagen“ zu sehen
 function syncErr(e, wo){ if(!navigator.onLine) return; try { errNote("Abgleich: "+(e && (e.code || e.message) || e)+(wo ? " ("+wo+")" : ""), e && e.stack, "sync"); } catch(x){} }
 function acctPush(){
@@ -452,6 +462,7 @@ function acctPush(){
         // Ortszeit der Reisenden für Mitteilungen an Beobachter (Tageszusammenfassung abends, functions/lib/beobachter-logik.js)
         var tk0 = todayKey(), tz0 = -new Date().getTimezoneOffset(); if(M.start && M.end && M.start <= tk0 && tk0 <= M.end && M.tzo!==tz0){ if(M===Lsnap[id]) M = Object.assign({}, M); M.tzo = tz0; } // Kopie: sonst sah der Stand vor dem Hochladen „geändert“ aus und alles lief ein zweites Mal
         var doc = {json:JSON.stringify(pubOf(M)), deleted:false, updatedAt:M.updatedAt, name:M.name||""};
+        tripGross(id, M.name, usePv ? [doc.json, JSON.stringify(M)] : [doc.json]);
         if(isNew){ doc.owner = acct.user.uid; doc.members = [acct.user.uid]; doc.memberEmails = {}; doc.memberEmails[acct.user.uid] = myMail(); doc.invites = (NEWINV[id]||[]).slice(); }
         tx.set(ref, doc, {merge:true});
         if(usePv && isNew) pvLater[id] = 1;
@@ -478,12 +489,12 @@ function acctPush(){
         lastLocal[id] = tripSig(S.trips[id]); pend[id] = 1;
       }
       if(pvLater[id]) pend[id] = 1; // private Teile im nächsten Durchgang (Reise ist jetzt angelegt)
-    }, function(e){ syncErr(e, "Reise "+id); throw e; });
+    }, function(e){ if(e && e.code==="reise-zu-gross"){ if(TRGSAG[id]!==3){ TRGSAG[id] = 3; toast("Nicht gespeichert: Reise zu groß", false, e.message); } } else syncErr(e, "Reise "+id); throw e; });
   }).concat(dels.map(function(id){
     var m = META[id], FV = window.firebase.firestore.FieldValue;
     // Besitzer löscht die Reise für alle; Mitreisende verlassen sie nur
     var job = (!m || m.owner===acct.user.uid) ? tripRef(id).set({json:"", deleted:true, updatedAt:delPend[id]}, {merge:true})
-            : tripRef(id).update((function(){ var u = {members:FV.arrayRemove(acct.user.uid), viewers:FV.arrayRemove(acct.user.uid)}; u["memberEmails."+acct.user.uid] = FV.delete(); if(m && (m.admins||[]).indexOf(acct.user.uid) > -1) u.admins = FV.arrayRemove(acct.user.uid); return u; })());
+            : (locWeg(id, acct.user.uid), tripRef(id)).update((function(){ var u = {members:FV.arrayRemove(acct.user.uid), viewers:FV.arrayRemove(acct.user.uid)}; u["memberEmails."+acct.user.uid] = FV.delete(); if(m && (m.admins||[]).indexOf(acct.user.uid) > -1) u.admins = FV.arrayRemove(acct.user.uid); return u; })());
     if(!m || m.owner===acct.user.uid){ privRef(id).delete().catch(function(){}); job = job.then(function(){ tripPurgeSubs(id); }); }
     return job.then(function(){ delete delPend[id]; delete KNOWN[id]; saveKnown(); setBase(id, null); }, function(e){ syncErr(e, "Löschen "+id); throw e; });
   }));
@@ -543,7 +554,7 @@ function acctApply(rows){
   if(!S.trips[S.cur]){ var lv = liveIds(true); S.cur = lv.filter(function(k){ return !S.trips[k].seed; })[0] || lv[0] || Object.keys(S.trips)[0]; }
   if(cleaned) acctTrack();
   lsSet(KEY, JSON.stringify(S));
-  if(m.changed){ dirty(); if(!dayByKey(cur)) pickDefaultDay(); renderAll(); }
+  if(m.changed){ dirty(); if(!dayByKey(cur)) pickDefaultDay(); renderAll(); jpFremd(); }
   else { var ms = JSON.stringify(META); if(ms!==metaSig){ metaSig = ms; renderAll(); rcSyncAll(); } } // Mitglieder/Rollen geändert: auch Reise-Menü, Modus und Leseschutz neu
   acct.at = Date.now(); setAcct("ok"); acctPush();
   // Ladeanzeige erst weg, wenn Reisen da sind; meldet der Server (noch) keine, kurz auf einen weiteren Stand warten (neues Konto: dann „Noch keine Reise“)
@@ -620,6 +631,10 @@ function acctMerge(rows, first){
     // beide Seiten geändert: zusammenführen und das Ergebnis hochladen
     var M = merge3(B || {}, L, R); take(M); setBase(r.id, R); pend[r.id] = 1;
   });
+  // Neue Reise mit geplanten oder privaten Orten geht in zwei Schritten ins Konto (erst die Reise, dann priv/data, siehe acctPush). Der Stand nach Schritt 1
+  // sieht hier schon gleich aus und strich Schritt 2: Auf anderen Geräten und bei Mitreisenden fehlten alle noch nicht besuchten Orte (31.12.2026).
+  // Fehlt priv/data auf dem Server, obwohl es private Teile gibt: nachholen (heilt auch ältere Reisen, solange dieses Gerät sie noch vollständig hat).
+  Object.keys(seen).forEach(function(id){ var pv = PVD[id]; if(S.trips[id] && !isViewerOf(id) && pv && pv.ready && !pv.exists && !pv.err && privOf(S.trips[id])) pend[id] = 1; });
   return {changed:changed, seen:seen};
 }
 // Abgleich-Status steht nur in „Mein Konto“ – andere offene Ansichten (Freunde, Reisen …) nicht bei jedem Abgleich neu aufbauen
@@ -648,6 +663,13 @@ function acHdr(h){
   h = h || {}; if(!AC) return Promise.resolve(h);
   return window.rpAppCheck.getToken(AC, false).then(function(r){ if(r && r.token) h["X-Firebase-AppCheck"] = r.token; return h; }, function(){ return h; });
 }
+// Nach dem Abmelden (Merker rp-raus): Zwischenspeicher der Datenbank einmal leeren, geht nur vor dem ersten Zugriff. Höchstens 3 s, sonst normal weiter
+function fsNachRaus(){
+  var jetzt = {then:function(f){ f(); return jetzt; }};   // ohne Merker sofort und ohne Verzögerung weiter wie bisher
+  if(!lsGet("rp-raus")) return jetzt; try { localStorage.removeItem("rp-raus"); } catch(e){}
+  if(typeof fbDb.clearPersistence!=="function") return jetzt;
+  return Promise.race([fbDb.clearPersistence().catch(function(e){ blog("Speicher nicht geleert: "+(e && e.code)); }), new Promise(function(r){ setTimeout(r, 3000); })]);
+}
 function acctStart(){
   if(!FB_CFG){ acct.state = "unconf"; renderGate(); return; }
   renderGate();
@@ -665,8 +687,10 @@ function acctStart(){
     // Ein Fenster genügt (Home-Bildschirm-App hat nur eines): ohne Tab-Abgleich. Mit synchronizeTabs holt nur das „führende“ Fenster
     // Daten; bleibt ein altes, eingefrorenes Fenster führend (Neustart über eine Mitteilung, 12.12.2026), bekommt das neue nichts
     // (firebase-js-sdk 2555). Zweites Fenster am Rechner: Firestore läuft dort ohne Gerätespeicher weiter.
+    fsNachRaus().then(function(){
     try { FSK.pers = "?"; fbDb.enablePersistence({synchronizeTabs:false}).then(function(){ FSK.pers = "ok"; }, function(e){ FSK.pers = (e && e.code) || "fehler"; }); } catch(e){ FSK.pers = "wirft"; }
     window.firebase.auth().onAuthStateChanged(authApply);
+    });
   });
 }
 /* Gestaltete E-Mails von noreply@yovamo.com (Ferdinand 09.12.2026, Entwurf A, Versand über Brevo): die Server-Funktion
@@ -674,9 +698,9 @@ function acctStart(){
    und verschickt die Mail. Ist sie noch nicht eingerichtet oder nicht erreichbar, nimmt die App wie bisher die Firebase-Mail.
    Nur „zu viele“ (Ratenbremse) wird nicht umgangen. */
 var MAILFN = "https://europe-west1-reiseplan-849ef.cloudfunctions.net/";
-function mailFn(name, data, tok){
+function mailFn(name, data, tok, warte){
   var h = {"Content-Type":"application/json"}; if(tok) h.Authorization = "Bearer "+tok;
-  var ctl = window.AbortController ? new AbortController() : null, tm = ctl ? setTimeout(function(){ ctl.abort(); }, 15000) : 0;
+  var ctl = window.AbortController ? new AbortController() : null, tm = ctl ? setTimeout(function(){ ctl.abort(); }, warte || 15000) : 0;
   return acHdr(h).then(function(h2){ return fetch(MAILFN+name, {method:"POST", headers:h2, body:JSON.stringify({data:data||{}}), signal: ctl ? ctl.signal : undefined}); }).then(function(r){
     clearTimeout(tm);
     return r.json().catch(function(){ return {}; }).then(function(j){
@@ -960,7 +984,7 @@ function folDecline(uid1){
 // Zurückziehen (eigene Anfrage) oder Freundschaft beenden (beide Dokumente löschen, sonst bliebe eine Anfrage übrig)
 function folUnfollow(uid1){
   var nm = frName(uid1), st0 = frState(uid1), me = acct.user.uid; closeJpMore();
-  if(st0==="requested"){ askConfirm("Anfrage an @"+nm+" zurückziehen?", "", "Zurückziehen", function(){ folRef(me, uid1).delete().then(function(){ toast("Anfrage zurückgezogen", false); frAfter(); }, function(){}); }); return; }
+  if(st0==="requested"){ askConfirm("Anfrage an @"+nm+" zurückziehen?", "", "Zurückziehen", function(){ folRef(me, uid1).delete().then(function(){ toast("Anfrage zurückgezogen", false); frAfter(); }, function(){ toast("Zurückziehen fehlgeschlagen", false); }); }); return; }
   if(st0!=="friend") return;
   askConfirm("Freundschaft mit "+atn(nm)+" beenden?", "Kein Chat, keine Einladungen und keine „Freunde“-Inhalte mehr. Gemeinsame Reisen bleiben. "+atn(nm)+" wird nicht benachrichtigt.", "Beenden", function(){
     var b = fbDb.batch(); b.delete(folRef(me, uid1)); b.delete(folRef(uid1, me));

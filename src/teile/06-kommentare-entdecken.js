@@ -32,7 +32,9 @@ function cmResync(){
   Object.keys(CMTS).forEach(function(pid){ (CMTS[pid]||[]).forEach(function(c){
     var want = cmCol(c.pid); if(!c.col || c.col===want || c.moving) return; c.moving = true;
     var from = tripRef(S.cur).collection(c.col).doc(c.id), to = tripRef(S.cur).collection(want).doc(c.id);
-    to.set({pid:c.pid, text:c.text||"", by:c.by||"", email:c.email||"", at:c.at||Date.now(), mentions:c.mentions||[], replyTo:c.replyTo||"", replyToUid:c.replyToUid||"", share:c.share===undefined ? null : c.share}).then(function(){ return from.delete(); }).catch(function(){ c.moving = false; });
+    var ko = {pid:c.pid, text:c.text||"", by:c.by||"", email:c.email||"", at:c.at||Date.now(), mentions:c.mentions||[], replyTo:c.replyTo||"", replyToUid:c.replyToUid||"", share:c.share===undefined ? null : c.share};
+    if(c.cby) ko.cby = c.cby; if(c.on) ko.on = c.on; // Herz am Kommentar: an wen und woran, sonst fehlt der Mitteilung der Bezug
+    to.set(ko).then(function(){ return from.delete(); }).catch(function(){ c.moving = false; });
   }); });
 }
 /* ---------- Kommentare: @Erwähnungen von Mitreisenden, Antworten ---------- */
@@ -47,7 +49,7 @@ function personName(uid0){
   if(acct.user && uid0===acct.user.uid) return PROF && PROF.name || "";
   var f = FR.friends.filter(function(x){ return x.uid===uid0; })[0]; if(f && f.name) return f.name;
   if(INVN[uid0]) return INVN[uid0];
-  if(uid0 && !PNASK[uid0] && fbDb){ PNASK[uid0] = 1; fbDb.collection("profiles").doc(uid0).get().then(function(d){ var v = d.exists && d.data(); if(v && v.name){ INVN[uid0] = v.name; if(jp) { if(jp.view) phMetaRefresh(); else if(!$("jPop").hidden && !(document.activeElement && /^(cmIn|phcIn)$/.test(document.activeElement.id))) renderJPop(); } } }, function(){}); }
+  if(uid0 && !PNASK[uid0] && fbDb){ PNASK[uid0] = 1; fbDb.collection("profiles").doc(uid0).get().then(function(d){ var v = d.exists && d.data(); if(v && v.name){ INVN[uid0] = v.name; var af = document.activeElement; if(af && /^(cmIn|phcIn)$/.test(af.id)) mnUpdate(af); if(jp) { if(jp.view) phMetaRefresh(); else if(!$("jPop").hidden && !(document.activeElement && /^(cmIn|phcIn)$/.test(document.activeElement.id))) renderJPop(); } } }, function(){ delete PNASK[uid0]; }); }
   return "";
 }
 function mentionUids(text){
@@ -113,7 +115,7 @@ function mnUpdate(inp){
   var pos = inp.selectionStart || inp.value.length, m = /(^|\s)@([A-Za-z0-9._-]{0,20})$/.exec(inp.value.slice(0, pos));
   if(!m){ box.hidden = true; return; }
   var q = m[2].toLowerCase(), ppl = tripPeople().filter(function(x){ return x.name.toLowerCase().indexOf(q)===0; });
-  if(!ppl.length){ box.innerHTML = "<p class=\"note\">"+(tripPeople().length ? "Niemand mit diesem Namen in der Reise." : "Erwähnen kannst du Mitreisende und Beobachter dieser Reise.")+"</p>"; box.hidden = false; return; }
+  if(!ppl.length){ box.innerHTML = "<p class=\"note\">"+(((META[S.cur]||{}).members||[]).some(function(u){ return u!==(acct.user && acct.user.uid) && !personName(u); }) ? "Namen werden geladen …" : tripPeople().length ? "Niemand mit diesem Namen in der Reise." : "Erwähnen kannst du Mitreisende und Beobachter dieser Reise.")+"</p>"; box.hidden = false; return; }
   box.innerHTML = ppl.slice(0, 6).map(function(x){ return "<button type=\"button\" data-mn=\""+esc(x.name)+"\" role=\"option\">"+esc(atn(x.name))+"</button>"; }).join(""); box.hidden = false;
 }
 document.addEventListener("input", function(e){ if(e.target && /^(cmIn|phcIn)$/.test(e.target.id)) mnUpdate(e.target); });
@@ -304,7 +306,7 @@ function ntUndoDel(){
 })();
 function notifsHTML(){
   var h = "<div class=\"ag-card nt-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Mitteilungen\"><button type=\"button\" class=\"ag-x\" data-act=\"acctclose\" aria-label=\"Schließen\">×</button><h3 class=\"ag-title\">Mitteilungen</h3>";
-  if(!NT.items.length) return h+"<p class=\"note nt-empty\">"+emIc("bell")+"Noch keine Mitteilungen. Hier erscheinen Kommentare in gemeinsamen Reisen, neue Follower, Einladungen und neue Mitreisende.</p></div>";
+  if(!NT.items.length) return h+"<p class=\"note nt-empty\">"+emIc("bell")+"Noch keine Mitteilungen. Hier erscheinen Kommentare und Likes in gemeinsamen Reisen, neue Freunde, Einladungen und neue Mitreisende.</p></div>";
   h += "<div class=\"ag-grp nt-list\">";
   NT.items.forEach(function(x){ h += ntRow(x, ""); });
   h += "</div><div class=\"nt-foot\">"+(ntUnread() ? "<button type=\"button\" class=\"btn g s\" data-act=\"ntread\">Alle als gelesen markieren</button>" : "")+"<button type=\"button\" class=\"btn g s\" data-act=\"ntclear\">Alle entfernen</button></div></div>";
