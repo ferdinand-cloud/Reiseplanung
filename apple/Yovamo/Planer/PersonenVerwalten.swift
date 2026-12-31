@@ -44,7 +44,7 @@ enum PersonenVerwalten {
                                 "memberEmails.\(uid)": FieldValue.delete()]
         if warAdmin { u["admins"] = FieldValue.arrayRemove([uid]) }
         // letzten Standort vorher löschen (danach fehlt das Recht; darf nur die Person selbst und der Besitzer, sonst ohne Folgen abgelehnt)
-        ref(reise).collection("loc").document(uid).delete()
+        ref(reise).collection("loc").document(uid).delete { _ in }
         try await ref(reise).updateData(u)
     }
 
