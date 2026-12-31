@@ -7781,7 +7781,7 @@ symbol [stroke="currentColor"]{stroke-width:var(--sw,2)}
 #toast.tg.t-err .t-ic{color:var(--del)}
 #toast.tg .t-tx{flex:1;min-width:0;cursor:default}
 #toast.tg .t-tx[data-act]{cursor:pointer}
-#toast.tg .t-tx b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:500;font-size:15px;line-height:1.3}
+#toast.tg .t-tx b{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;font-weight:500;font-size:15px;line-height:1.3}
 #toast.tg .t-tx small{display:block;font-size:13.5px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #toast.tg button{flex:none;height:42px;border-radius:21px;padding:0 14px;border:0;background:none;color:var(--accent);font-weight:600;font-size:15px;text-decoration:none;white-space:nowrap}
 #toast.tg button:active{background:var(--fill)}
@@ -10673,6 +10673,15 @@ body.pp-open .tabbar,body.pp-open .bnav{visibility:hidden}
 body:has(> #demo:not([hidden])) .tabbar,body:has(> #demo:not([hidden])) .bnav{visibility:hidden}
 /* Alle Tage: Kopf lag auf Höhe des Griffs, × verdeckte den Pfeil der ersten Zeile */
 body.k2e #body > .dh.dhx:first-child{margin-top:26px;padding-right:54px}
+<<<<<<< Updated upstream
 /* Sehr lange Wörter (Donaudampfschifffahrts…, walisische Ortsnamen, eingefügte Links in Notizen) brechen um statt aus Karte und Tagesplan zu laufen (31.12.2026) */
 body{overflow-wrap:break-word}
 #sheet .plan .ht,#sheet .plan .st,#jPop .jp-ht,#jPop .jp-rt,#jPop .note,#card .cht,#profView .rsp,.rsp-l,.jp-isl,.ig-tx{overflow-wrap:anywhere}
+=======
+/* Regel Designsprache „Auswahl: runder Kreis, gewählt Akzent mit weißem Haken – keine eckigen Kästchen“: letzte Systemkästchen (Erledigte ausblenden, Karten-Menü im Breitbild, Registrierung, Rückblick-Story) */
+.hdrow input[type=checkbox],body:not(.k2e) .layers input[type=checkbox],body:not(.k2e) #laySub input[type=checkbox],.su-card .su-tos input[type=checkbox],.trs-pub label input[type=checkbox]{-webkit-appearance:none;appearance:none;width:20px;height:20px;flex:0 0 20px;margin:0;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--ink) 30%,transparent);background:none;cursor:pointer;vertical-align:middle;box-sizing:border-box}
+.hdrow input[type=checkbox]:checked,body:not(.k2e) .layers input[type=checkbox]:checked,body:not(.k2e) #laySub input[type=checkbox]:checked,.su-card .su-tos input[type=checkbox]:checked,.trs-pub label input[type=checkbox]:checked{border-color:transparent;background:var(--ckhk) center/100% no-repeat,var(--acglas),var(--accent)}
+:root{--ckhk:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 10.4l3 3 6-6.6'/%3E%3C/svg%3E")}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--ckhk:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2310151F' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 10.4l3 3 6-6.6'/%3E%3C/svg%3E")} }
+:root[data-theme="dark"]{--ckhk:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2310151F' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 10.4l3 3 6-6.6'/%3E%3C/svg%3E")}
+>>>>>>> Stashed changes
