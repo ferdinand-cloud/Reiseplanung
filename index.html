@@ -9954,6 +9954,7 @@ body.chfv-on .toast{z-index:100}
 
 /* ---------- Abrechnung je Reise (19.12.2026, Entwurf A „Ruhige Inseln“, 09p-abrechnung.js): #kstPop Übersicht, #kstEd Ausgabe, #kstBg Begleichen, #kstSet Einstellungen ---------- */
 .kst-card{display:flex;flex-direction:column;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 56px);overflow-y:auto;overflow-x:hidden;padding-bottom:0 !important}
+.kst-card > *{flex:none}   /* sonst quetscht der Flex-Behälter die Inseln (overflow:hidden = Mindesthöhe 0) statt zu scrollen: ab etwa fünf Ausgaben waren Summen und Zeilen abgeschnitten (31.12.2026) */
 #kstPop > .kst-card,#kstEd > .kst-card{height:calc(100dvh - env(safe-area-inset-top,0px) - 56px)}
 .kst-card .pop-head h4 small{display:block;margin-top:3px;font:400 13.5px/1.25 var(--f-body);color:var(--muted)}
 .kst-card .kst-fs{border:0;margin:0;padding:0;min-width:0}
@@ -9999,6 +10000,7 @@ button.kst-row,a.kst-row,label.kst-row{cursor:pointer}
 .kst-zu button{flex:none;height:32px;padding:0 12px;border:0;border-radius:16px;background:var(--fill,rgba(118,118,128,.12));color:var(--ink);font:500 14px/1 var(--f-body);cursor:pointer}
 .kst-warn{display:block;width:100%;margin:0 0 14px;padding:11px 14px;border:0;border-radius:16px;background:color-mix(in srgb,#C4584F 10%,transparent);color:#C4584F;font:500 14px/1.3 var(--f-body);text-align:left;cursor:pointer}
 .kst-foot{position:sticky;bottom:0;margin:auto -16px 0;padding:22px 16px calc(12px + env(safe-area-inset-bottom,0px));background:linear-gradient(to bottom,transparent,var(--sheet) 20px);z-index:2}
+.kst-foot::after{content:"";position:absolute;left:0;right:0;top:100%;height:calc(18px + var(--shsab,var(--sab)));background:var(--sheet)}   /* Innenabstand der Karte unter dem Knopf: sonst laufen dort Zeilen durch (31.12.2026) */
 .kst-go{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:50px;border:0;border-radius:14px;background:var(--acglas),var(--accent);color:var(--onac,#fff);font:600 16.5px/1 var(--f-body);cursor:pointer}
 .kst-go svg{width:18px;height:18px;stroke-width:1.5}
 .kst-go:disabled{background:var(--fill,rgba(118,118,128,.12));color:var(--muted);cursor:default}
@@ -11489,9 +11491,9 @@ function save(){
   aktScan(); // Letzte Aktivitäten (09h-aktivitaeten.js)
   var js = JSON.stringify(S);
   if(!lsSet(KEY, js)){
-    // Speicher voll: zwischengespeicherte Fußwege opfern, der Plan hat Vorrang
-    try { localStorage.removeItem("nyc-walk-cache"); } catch(e){}
-    if(!lsSet(KEY, js) && !saveWarned){ saveWarned = true; toast("Speichern fehlgeschlagen: Gerätespeicher voll. Sichere den Plan unter „Reise“ als Datei.", false); }
+    // Speicher voll: Zwischengespeichertes opfern, das sich wieder laden lässt (Fußwege, ÖPNV-Routen, Öffnungszeiten, Fährwege – die letzten drei seit 31.12.2026), der Plan hat Vorrang
+    var frei = ["nyc-walk-cache", "rp-ext", "rp-oh", "rp-ferry-paths"].some(function(k){ try { localStorage.removeItem(k); } catch(e){} return lsSet(KEY, js); });
+    if(!frei && !saveWarned){ saveWarned = true; toast("Speichern fehlgeschlagen: Gerätespeicher voll. Sichere den Plan unter „Reise“ als Datei.", false); }
   }
   pushSoon();
   acctTrack();
@@ -12480,7 +12482,7 @@ function folDecline(uid1){
 // Zurückziehen (eigene Anfrage) oder Freundschaft beenden (beide Dokumente löschen, sonst bliebe eine Anfrage übrig)
 function folUnfollow(uid1){
   var nm = frName(uid1), st0 = frState(uid1), me = acct.user.uid; closeJpMore();
-  if(st0==="requested"){ askConfirm("Anfrage an @"+nm+" zurückziehen?", "", "Zurückziehen", function(){ folRef(me, uid1).delete().then(function(){ toast("Anfrage zurückgezogen", false); frAfter(); }, function(){}); }); return; }
+  if(st0==="requested"){ askConfirm("Anfrage an @"+nm+" zurückziehen?", "", "Zurückziehen", function(){ folRef(me, uid1).delete().then(function(){ toast("Anfrage zurückgezogen", false); frAfter(); }, function(){ toast("Zurückziehen fehlgeschlagen", false); }); }); return; }
   if(st0!=="friend") return;
   askConfirm("Freundschaft mit "+atn(nm)+" beenden?", "Kein Chat, keine Einladungen und keine „Freunde“-Inhalte mehr. Gemeinsame Reisen bleiben. "+atn(nm)+" wird nicht benachrichtigt.", "Beenden", function(){
     var b = fbDb.batch(); b.delete(folRef(me, uid1)); b.delete(folRef(uid1, me));
@@ -13073,7 +13075,7 @@ function invAccept(id){
   if(!(iv && iv.viewer)) akJoinMark(id); // Beitritt als Aktivität festhalten, sobald die Reise da ist
   tripRef(id).update(u).then(function(){ toast("Einladung angenommen", false); if(iv && iv.viewer) setTimeout(function(){ obsAsk(id); }, 1500); if(!(iv && iv.ziel)){ S.cur = id; lsSet(KEY, JSON.stringify(S)); } acctPull(); closeSettings(); if(iv && iv.ziel) setTimeout(function(){ openZiele(S.trips[id] ? id : ""); }, 600); }, function(e){ toast("Annehmen fehlgeschlagen: "+(e && e.message), false); });
 }
-function invDecline(id){ var FV = window.firebase.firestore.FieldValue, iv = INVITES.filter(function(x){ return x.id===id; })[0], u = {invites:FV.arrayRemove(myMail())}; if(iv && iv.viewer) u.viewInvites = FV.arrayRemove(myMail()); tripRef(id).update(u).then(function(){ toast("Einladung abgelehnt", false); }, function(){}); }
+function invDecline(id){ var FV = window.firebase.firestore.FieldValue, iv = INVITES.filter(function(x){ return x.id===id; })[0], u = {invites:FV.arrayRemove(myMail())}; if(iv && iv.viewer) u.viewInvites = FV.arrayRemove(myMail()); tripRef(id).update(u).then(function(){ toast("Einladung abgelehnt", false); }, function(){ toast("Ablehnen fehlgeschlagen", false); }); }
 var invRole = "member";
 function invLocal(mail){ var m = META[S.cur]; if(!m) return; if(m.invites.indexOf(mail)<0) m.invites.push(mail); m.viewInvites = (m.viewInvites||[]).filter(function(x){ return x!==mail; }); if(invRole==="viewer") m.viewInvites.push(mail); }
 function invUpd(mail){ var FV = window.firebase.firestore.FieldValue, u = {invites:FV.arrayUnion(mail)}; u.viewInvites = invRole==="viewer" ? FV.arrayUnion(mail) : FV.arrayRemove(mail); return u; }
@@ -16536,7 +16538,7 @@ function rcPollStop(id){ var m = chMsgById(id); if(!m || !m.poll || !m.poll.ph) 
   if(m.from===(acct.user && acct.user.uid)) m.poll = Object.assign({}, m.poll, {end:true});
   renderAll(); renderChMsgs(false); }
 function chPollEnd(id){ var m = chMsgById(id); if(!m || !m.poll || !chOpen || !fbDb) return; m.poll = Object.assign({}, m.poll, {end:true}); renderChMsgs(false);
-  fbDb.collection("chats").doc(chOpen).collection("msgs").doc(id).update({"poll.end":true}).catch(function(){}); }
+  fbDb.collection("chats").doc(chOpen).collection("msgs").doc(id).update({"poll.end":true}).catch(function(){ toast("Beenden fehlgeschlagen", false); }); }
 /* ---------- Gruppenchats (selbst erstellt, nie automatisch) ----------
    chats/{g…} = {grp:true, name, members, admin (Ersteller), names, at, last, read}. Kennung „g“ + Zufall ohne „_“ (Zweier-Chats: „uidA_uidB“).
    Mitglieder: nur Freunde des Erstellers (beim Erstellen/Hinzufügen), höchstens 32. Hinzufügen/Entfernen: Ersteller; Verlassen: jeder; Name: jedes Mitglied.
@@ -25435,7 +25437,7 @@ function tosAccept(){ if(!fbDb || !acct.user) return; PROF = Object.assign({}, P
 var KST = null;           // {id, g, L:{docId: daten}, cfg:{}, un, ok}
 var KSTMEM = {};          // ohne Firestore (Tests, abgemeldet): Daten im Speicher je Reise
 var KSTED = null;         // Ausgabe im Bearbeiten
-var KSTBG = null;         // Begleichen: {sel:{i:true}}
+var KSTBG = null;         // Begleichen: {sel:{"wer|an wen|Cent":true}} – nicht nach Zeilennummer, die Liste ändert sich mit jeder Zahlung
 var KSTW = ["EUR","USD","GBP","CHF","DKK","SEK","NOK","PLN","CZK","HUF","JPY","THB","AUD","CAD","TRY","MXN","ISK"];
 var KSTSYM = {EUR:"€", USD:"$", GBP:"£", JPY:"¥", CHF:"CHF", THB:"฿", TRY:"₺"};
 var KSTMODE = [["g","Gleich"],["b","Beträge"],["p","Prozent"],["a","Anteile"]];
@@ -25512,10 +25514,21 @@ function kstWatch(){ var col = kstCol();
   KST.un = col.onSnapshot(function(q){ if(!KST) return; var L = {}; q.forEach(function(d){ L[d.id] = kstRein(d.data()); }); KST.L = L; KST.cfg = L._cfg || {kw:"EUR"}; KST.ok = true; kstRenderAll(); },
     function(e){ if(KST){ KST.err = (e && e.message) || "Fehler"; KST.ok = true; kstRenderAll(); } }); }
 function kstSet(id, d){ var col = kstCol(); if(!col){ KST.L[id] = d; if(id==="_cfg") KST.cfg = d; kstRenderAll(); return Promise.resolve(); }
-  return col.doc(id).set(d).catch(function(e){ toast("Nicht gespeichert: "+((e && e.message) || "Fehler"), false); throw e; }); }
+  return kstWeiter(col.doc(id).set(d).catch(function(e){ toast("Nicht gespeichert: "+((e && e.message) || "Fehler"), false); throw e; })); }
+// Ohne (gutes) Netz antwortet der Server erst später; der Eintrag steht aber schon in der Warteschlange und in der Anzeige → nicht darauf warten (31.12.2026)
+function kstWeiter(p){ return Promise.race([p, new Promise(function(res){ setTimeout(res, navigator.onLine ? 2500 : 0); })]); }
+function kstSpaeter(t){ return navigator.onLine ? t : t+", wird gesendet, sobald du wieder Internet hast"; }
 function kstDelDoc(id){ var col = kstCol(); if(!col){ delete KST.L[id]; kstRenderAll(); return Promise.resolve(); }
-  return col.doc(id).delete().catch(function(e){ toast("Nicht gelöscht: "+((e && e.message) || "Fehler"), false); }); }
-function kstCfgPatch(p){ var c = Object.assign({}, KST.cfg, p); if(!c.kw) c.kw = "EUR"; Object.keys(c).forEach(function(k){ if(c[k]===undefined) delete c[k]; }); KST.cfg = c; return kstSet("_cfg", c); }
+  return kstWeiter(col.doc(id).delete().catch(function(e){ toast("Nicht gelöscht: "+((e && e.message) || "Fehler"), false); })); }
+function kstCfgPatch(p){ var c = Object.assign({}, KST.cfg, p); if(!c.kw) c.kw = "EUR"; Object.keys(c).forEach(function(k){ if(c[k]===undefined) delete c[k]; });
+  // nur das Geänderte schreiben: Kurs, Gast und PayPal-Name, die zwei gleichzeitig eintragen, bleiben beide (31.12.2026)
+  var alt = KST.cfg, col = kstCol(), weg = col && window.firebase && window.firebase.firestore && window.firebase.firestore.FieldValue.delete, d = {kw:c.kw};
+  KST.cfg = c; if(!col || !weg) return kstSet("_cfg", c);
+  Object.keys(p).forEach(function(k){ var n = c[k], o = alt[k]; if(n===undefined){ if(o!==undefined) d[k] = weg(); return; }
+    if(!n || typeof n!=="object"){ d[k] = n; return; } o = o || {}; var m = {}, any = false;
+    Object.keys(n).forEach(function(x){ if(JSON.stringify(n[x])!==JSON.stringify(o[x])){ m[x] = n[x]; any = true; } }); Object.keys(o).forEach(function(x){ if(!(x in n)){ m[x] = weg(); any = true; } });
+    if(any) d[k] = m; });
+  return kstWeiter(col.doc("_cfg").set(d, {merge:true}).catch(function(e){ toast("Nicht gespeichert: "+((e && e.message) || "Fehler"), false); throw e; })); }
 function kstNewId(){ return "k"+Date.now().toString(36)+Math.random().toString(36).slice(2, 7); }
 
 /* ---------- Übersicht ---------- */
@@ -25525,7 +25538,9 @@ function kstOpen(id){ if(!kstOkTrip(id)) return; if(KST && KST.id!==id) kstClose
 function kstQuick(id){ if(!kstOkTrip(id)) return; kstOpen(id); var n = 0;
   (function go(){ if(!KST || KST.id!==id) return; if(KST.ok || KST.err || ++n > 50){ if(!KST.cfg.zu && !KST.err) kstEdOpen(""); return; } setTimeout(go, 100); })(); }
 function kstClose(){ if(KST && KST.un) KST.un(); KST = null; KSTED = null; KSTBG = null; ["kstPop","kstEd","kstBg","kstSet"].forEach(function(x){ var el = $(x); if(el) el.hidden = true; }); }
-function kstRenderAll(){ if(!KST) return; kstRender(); if(KSTBG && $("kstBg") && !$("kstBg").hidden) kstBgRender(); if($("kstSet") && !$("kstSet").hidden) kstSetRender(); }
+function kstRenderAll(){ if(!KST) return; kstRender(); if(KSTBG && $("kstBg") && !$("kstBg").hidden) kstBgRender(); if($("kstSet") && !$("kstSet").hidden){ var af = document.activeElement;
+    if(af && af.tagName==="INPUT" && $("kstSet").contains(af)){ if(!KST.w8){ KST.w8 = 1; af.addEventListener("blur", function(){ setTimeout(function(){ if(KST){ KST.w8 = 0; kstRenderAll(); } }, 60); }, {once:true}); } }   // nicht mitten in eine Eingabe hinein neu zeichnen
+    else kstSetRender(); } }
 function kstRender(){ if(!KST) return; var t = S.trips[KST.id]; if(!t){ kstClose(); return; }
   var el = buPop("kstPop", kstClose), kw = KST.cfg.kw || "EUR", es = kstEntries(), A = es.filter(function(e){ return e.art==="a"; }), me = kstMe();
   var bal = kstBal(), mb = bal.B[me] || 0, sc = el.querySelector(".pop-card"), st = sc && !el.hidden ? sc.scrollTop : 0;
@@ -25583,7 +25598,7 @@ function kstEdCalc(){ var E = KSTED, parts = kstEdParts(), v = {};
 // Eingabe je Person in der Einheit der Art: Beträge Cent, Prozent ×100, Anteile Zahl
 function kstVIn(m, raw){ if(m==="b"){ var c = kstParse(raw); return isFinite(c) ? c : NaN; } var n = kstNum(raw); if(!isFinite(n) || n < 0) return NaN; return m==="p" ? Math.round(n * 100) : n; }
 function kstVOut(m, v){ if(v == null || !isFinite(v)) return ""; if(m==="b") return (v / 100).toLocaleString("de-DE", {minimumFractionDigits:2, maximumFractionDigits:2}).replace(/\./g, ""); if(m==="p") return String(+(v / 100).toFixed(2)).replace(".", ","); return String(v).replace(".", ","); }
-function kstUnit(m, w){ return m==="b" ? (KSTSYM[w] || w) : m==="p" ? "%" : "×"; }
+function kstUnit(m, w){ return m==="b" || m==="g" ? (KSTSYM[w] || w) : m==="p" ? "%" : "×"; }
 function kstEdRender(){ if(!KST || !KSTED) return; var E = KSTED, el = buPop("kstEd", kstEdClose), kw = KST.cfg.kw || "EUR", ro = !kstCanEdit(E.k ? KST.L[E.k] : null);
   var ws = [kw].concat(Object.keys(KST.cfg.ku || {})).concat(KSTW).filter(function(w, i, a){ return a.indexOf(w)===i; });
   var r = kstRate(E.w), conv = E.w!==kw && isFinite(E.b) && E.b > 0 ? (r ? "≈ "+kstMoney(Math.round(E.b * r), kw)+" · Kurs "+String(r).replace(".", ",") : "Kurs für "+E.w+" fehlt – beim Speichern eintragen") : "";
@@ -25657,9 +25672,10 @@ function kstEdSave(){ var E = KSTED; if(!E || !KST) return; var R = kstEdCalc(),
   var tg = kstTagOf(E.d); if(tg) d.tag = tg; if(E.cat) d.cat = E.cat; if(E.k){ d.ed = Date.now(); d.edBy = me; }
   var old = E.k && KST.L[E.k] ? (KST.L[E.k].bel || []) : [], gone = old.filter(function(f){ return E.bel.indexOf(f) < 0; }), g = KST.g;
   var up = E.neu.map(function(src, i){ var name = kid+"_"+(Date.now().toString(36))+i; return (typeof spOn==="function" && spOn() ? spPut("trips/"+g+"/belege/"+name, d2blob(src), {contentType:"image/jpeg", customMetadata:{by:me}}) : Promise.resolve()).then(function(){ return name; }); });
+  if(E.neu.length && !navigator.onLine){ toast("Belegfotos brauchen Internet. Ohne Foto kannst du jetzt schon speichern.", false); return; }
   var sv = $("kstSave"); if(sv){ sv.disabled = true; sv.textContent = "Speichert …"; }
   Promise.all(up).then(function(names){ var bel = E.bel.concat(names); if(bel.length) d.bel = bel.slice(0, 5);
-    return kstSet(kid, d).then(function(){ gone.forEach(function(f){ if(typeof spDel==="function" && spOn()) spDel("trips/"+g+"/belege/"+f).catch(function(){}); }); kstEdClose(); kstRender(); toast(E.k ? "Ausgabe geändert" : "Ausgabe eingetragen"); }); })
+    return kstSet(kid, d).then(function(){ gone.forEach(function(f){ if(typeof spDel==="function" && spOn()) spDel("trips/"+g+"/belege/"+f).catch(function(){}); }); kstEdClose(); kstRender(); toast(kstSpaeter(E.k ? "Ausgabe geändert" : "Ausgabe eingetragen")); }); })
     .catch(function(){ if(sv){ sv.disabled = false; sv.textContent = "Speichern"; } toast("Beleg konnte nicht hochgeladen werden", false); }); }
 function kstEdDel(){ var E = KSTED; if(!E || !E.k) return; var k = E.k, bel = (KST.L[k] && KST.L[k].bel) || [], g = KST.g;
   askConfirm("Ausgabe löschen?", "„"+(E.t || "Ausgabe")+"“ verschwindet für alle Mitreisenden aus der Abrechnung.", "Löschen", function(){ kstDelDoc(k).then(function(){ bel.forEach(function(f){ if(typeof spOn==="function" && spOn()) spDel("trips/"+g+"/belege/"+f).catch(function(){}); }); }); kstEdClose(); kstRender(); toast("Ausgabe gelöscht"); }); }
@@ -25671,12 +25687,13 @@ function kstAskRate(w, then){ var kw = KST.cfg.kw || "EUR";
       d.close(); var ku = Object.assign({}, KST.cfg.ku || {}); ku[w] = r; kstCfgPatch({ku:ku}).then(function(){ if(then) then(); }); } }; }
 
 /* ---------- Begleichen ---------- */
-function kstBgOpen(){ if(!KST) return; KSTBG = {sel:{}}; var L = kstSettle(kstBal().B), me = kstMe(); L.forEach(function(x, i){ if(x.p===me || x.an===me){ if(!Object.keys(KSTBG.sel).length) KSTBG.sel[i] = true; } }); kstBgRender(); }
+function kstBgOpen(){ if(!KST) return; KSTBG = {sel:{}}; var L = kstSettle(kstBal().B), me = kstMe(); L.forEach(function(x, i){ if(x.p===me || x.an===me){ if(!Object.keys(KSTBG.sel).length) KSTBG.sel[kstZk(x)] = true; } }); kstBgRender(); }
+function kstZk(x){ return x.p+"|"+x.an+"|"+x.b; }
 function kstBgClose(){ KSTBG = null; var el = $("kstBg"); if(el) el.hidden = true; }
 function kstBgRender(){ if(!KST || !KSTBG) return; var el = buPop("kstBg", kstBgClose), kw = KST.cfg.kw || "EUR", L = kstSettle(kstBal().B), me = kstMe(), pp = KST.cfg.pp || {};
-  KSTBG.L = L; var sel = L.filter(function(x, i){ return KSTBG.sel[i]; }), zu = !!KST.cfg.zu;
+  KSTBG.L = L; var sel = L.filter(function(x){ return KSTBG.sel[kstZk(x)]; }), zu = !!KST.cfg.zu;
   var h = "<div class=\"pop-card kst-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Begleichen\"><div class=\"pop-head\"><h4>Begleichen<small>"+(L.length ? L.length+(L.length===1 ? " Zahlung gleicht alles aus" : " Zahlungen gleichen alles aus") : "Alles ausgeglichen")+"</small></h4><button type=\"button\" class=\"x\" data-act=\"kstbgx\" aria-label=\"Schließen\">×</button></div>";
-  if(L.length){ h += "<div class=\"kst-lbl\"><span>Wer zahlt wem</span><em>so wenige Zahlungen wie möglich</em></div><div class=\"kst-isl\">"+L.map(function(x, i){ var on = !!KSTBG.sel[i];
+  if(L.length){ h += "<div class=\"kst-lbl\"><span>Wer zahlt wem</span><em>so wenige Zahlungen wie möglich</em></div><div class=\"kst-isl\">"+L.map(function(x, i){ var on = !!KSTBG.sel[kstZk(x)];
       return "<button type=\"button\" class=\"kst-row kst-z\" data-act=\"kstbgsel\" data-i=\""+i+"\" role=\"checkbox\" aria-checked=\""+on+"\"><span class=\"kst-pair\">"+kstAv(x.p)+"<i>→</i>"+kstAv(x.an)+"</span><span class=\"kst-rt\"><b>"+esc(kstName(x.p))+" → "+esc(kstName(x.an))+"</b><small>"+(x.an===me ? "zahlt an dich" : x.p===me ? "du zahlst" : "betrifft dich nicht")+"</small></span><span class=\"kst-rv\"><b>"+kstMoney(x.b, kw)+"</b></span><span class=\"kst-ck"+(on ? " on" : "")+"\">"+(on ? ic("ok") : "")+"</span></button>"; }).join("")+"</div>";
     var payTo = sel.filter(function(x){ return x.p===me && pp[x.an]; });
     h += "<div class=\"kst-lbl\"><span>Außerhalb der App bezahlen</span></div><div class=\"kst-isl\">"+
@@ -25690,8 +25707,9 @@ function kstBgRender(){ if(!KST || !KSTBG) return; var el = buPop("kstBg", kstBg
     if(kstAdmin() && kstEntries().length) h += zu ? "<div class=\"kst-foot\"><button type=\"button\" class=\"kst-go\" data-act=\"kstreopen\">Abrechnung wieder öffnen</button></div>" : "<div class=\"kst-foot\"><p class=\"kst-st\">Danach kann niemand mehr etwas ändern, bis ein Admin wieder öffnet.</p><button type=\"button\" class=\"kst-go\" data-act=\"kstclose\">Abrechnung abschließen</button></div>";
   }
   buShow(el, h+"</div>"); }
-function kstPaid(){ if(!KSTBG || !KST || KST.cfg.zu) return; var kw = KST.cfg.kw || "EUR", me = kstMe(), now = Date.now(), L = (KSTBG.L || []).filter(function(x, i){ return KSTBG.sel[i]; });
-  if(!L.length) return; Promise.all(L.map(function(x, i){ return kstSet(kstNewId()+i, {art:"z", b:x.b, w:kw, p:x.p, an:x.an, d:kstToday(), cr:me, at:now}); })).then(function(){ KSTBG.sel = {}; toast(L.length===1 ? "Zahlung abgehakt" : L.length+" Zahlungen abgehakt"); kstRenderAll(); }); }
+function kstPaid(){ if(!KSTBG || !KST || KST.cfg.zu) return; var kw = KST.cfg.kw || "EUR", me = kstMe(), now = Date.now(), L = (KSTBG.L || []).filter(function(x){ return KSTBG.sel[kstZk(x)]; });
+  if(!L.length) return; KSTBG.sel = {};   // sofort leeren: ein zweiter Tipp darf nicht die nächste Zahlung abhaken
+  Promise.all(L.map(function(x, i){ return kstSet(kstNewId()+i, {art:"z", b:x.b, w:kw, p:x.p, an:x.an, d:kstToday(), cr:me, at:now}); })).then(function(){ toast(kstSpaeter(L.length===1 ? "Zahlung abgehakt" : L.length+" Zahlungen abgehakt")); kstRenderAll(); }); }
 
 /* ---------- Einstellungen: Reisewährung, feste Kurse, Gäste, eigener PayPal.me-Name ---------- */
 function kstSetOpen(){ if(!KST) return; kstSetRender(); }
@@ -25710,7 +25728,9 @@ function kstSetRender(){ if(!KST) return; var el = buPop("kstSet", kstSetClose),
   var was = el.hidden; buShow(el, h);
   if(!el.__kst){ el.__kst = 1;
     el.addEventListener("change", function(ev){ var f = ev.target, C = KST && KST.cfg; if(!C) return;
-      if(f.id==="kstKW"){ kstCfgPatch({kw:f.value}); kstSetRender(); return; }
+      if(f.id==="kstKW"){ var k0 = C.kw || "EUR", ku0 = C.ku || {}, ku1 = {}, um = ku0[f.value];   // Kurse gelten je Reisewährung: umrechnen oder neu erfragen
+        if(um > 0){ Object.keys(ku0).forEach(function(w1){ if(w1!==f.value) ku1[w1] = +(ku0[w1] / um).toPrecision(6); }); ku1[k0] = +(1 / um).toPrecision(6); }
+        kstCfgPatch({kw:f.value, ku:ku1}); kstSetRender(); return; }
       if(f.id==="kstKUadd" && f.value){ kstAskRate(f.value, function(){ kstSetRender(); kstRender(); }); return; }
       if(f.id==="kstPP"){ var pp = Object.assign({}, C.pp || {}), v = f.value.trim().replace(/^.*paypal\.me\//i, "").replace(/[^A-Za-z0-9._-]/g, "").slice(0, 60); if(v) pp[kstMe()] = v; else delete pp[kstMe()]; kstCfgPatch({pp:pp}); return; }
       var w = f.getAttribute("data-ku"); if(w){ var r = kstNum(f.value), ku = Object.assign({}, C.ku || {}); if(r > 0) ku[w] = r; else delete ku[w]; kstCfgPatch({ku:ku}).then(function(){ kstRender(); }); } });
@@ -25739,7 +25759,7 @@ function kstAct(a, t){
   else if(a==="kstbelx" && KSTED){ var n = t.getAttribute("data-n"), i = t.getAttribute("data-i"); if(n != null) KSTED.neu.splice(+n, 1); else if(i != null) KSTED.bel.splice(+i, 1); kstEdRender(); }
   else if(a==="kstbg") kstBgOpen();
   else if(a==="kstbgx") kstBgClose();
-  else if(a==="kstbgsel" && KSTBG){ var j = t.getAttribute("data-i"); KSTBG.sel[j] = !KSTBG.sel[j]; kstBgRender(); }
+  else if(a==="kstbgsel" && KSTBG){ var j = (KSTBG.L || [])[+t.getAttribute("data-i")]; if(j){ j = kstZk(j); KSTBG.sel[j] = !KSTBG.sel[j]; } kstBgRender(); }
   else if(a==="kstpaid") kstPaid();
   else if(a==="kstzdel"){ var k = t.getAttribute("data-k"), z = KST.L[k]; if(z && kstCanEdit(z)) askConfirm("Zahlung entfernen?", "Der Saldo zählt sie dann wieder als offen.", "Entfernen", function(){ kstDelDoc(k); }); }
   else if(a==="kstsetopen") kstSetOpen();

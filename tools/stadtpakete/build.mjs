@@ -56,8 +56,9 @@ const CITIES = {
       { u: ["https://opendata.tram.cat/GTFS/zip/TBX.zip", MDB("es-barcelona-tram-gtfs-1003")], opt: true }, { u: ["https://opendata.tram.cat/GTFS/zip/TBS.zip", MDB("es-barcelona-trambesos-gtfs-1004")], opt: true },
       { u: [MDB("es-unknown-renfe-cercanias-gtfs-2653")], opt: true }],
     bb: [2.05, 41.32, 2.25, 41.47], ext: [1.80, 41.20, 2.45, 41.65], bus: [2.07, 41.33, 2.23, 41.46], pbf: ["G/spain/cataluna-latest.osm.pbf"] },
-  lissabon: { n: "Lissabon", src: "TML · Carris · CP · Transtejo", lic: "CC BY 4.0", type: "gtfs", tz: "Europe/Lisbon", need: ["metro"],
-    feeds: [{ u: ["https://go.tmlmobilidade.pt/hub/api/v1/plans/gtfs"], opt: true }, { u: ["https://gateway.carris.pt/gateway/gtfs/api/v2.11/GTFS", MDB("pt-lisbon-carris-gtfs-2929")], opt: true },
+  lissabon: { n: "Lissabon", src: "Metro de Lisboa · Carris · Fertagus · MTS · CP · Transtejo", lic: "CC BY 4.0", type: "gtfs", tz: "Europe/Lisbon", need: ["metro"],
+    // Sammel-Fahrplan der TML (go.tmlmobilidade.pt/hub/api/v1/plans/gtfs) seit November 2026 weg (404) → Betreiber einzeln, Adressen laut go.tmlmobilidade.pt/hub/docs/coverage (31.12.2026)
+    feeds: [{ u: ["https://www.metrolisboa.pt/google_transit/googleTransit.zip"] }, { u: ["https://www.fertagus.pt/GTFSTMLzip/Fertagus_GTFS.zip"], opt: true }, { u: ["https://mts.pt/imt/MTS-20240129.zip", MDB("pt-lisboa-metro-transportes-do-sul-gtfs-2408")], opt: true }, { u: ["https://gateway.carris.pt/gateway/gtfs/api/v2.11/GTFS", MDB("pt-lisbon-carris-gtfs-2929")], opt: true },
       { u: ["https://publico.cp.pt/gtfs/gtfs.zip", MDB("pt-unknown-cp---comboios-de-portugal-gtfs-2057")], opt: true }, { u: ["https://api.transtejo.pt/files/GTFS.zip", MDB("pt-lisbon-lisbon-transtejo-soflu-gtfs-2921")], opt: true }],
     bb: [-9.25, 38.68, -9.08, 38.80], ext: [-9.50, 38.50, -8.85, 38.95], bus: [-9.23, 38.69, -9.09, 38.79], pbf: ["G/portugal-latest.osm.pbf"] },
   prag: { n: "Prag", src: "PID", lic: "CC BY 4.0", type: "gtfs", tz: "Europe/Prague", need: ["metro", "tram"],

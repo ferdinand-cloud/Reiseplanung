@@ -9933,6 +9933,7 @@ body.chfv-on .toast{z-index:100}
 
 /* ---------- Abrechnung je Reise (19.12.2026, Entwurf A „Ruhige Inseln“, 09p-abrechnung.js): #kstPop Übersicht, #kstEd Ausgabe, #kstBg Begleichen, #kstSet Einstellungen ---------- */
 .kst-card{display:flex;flex-direction:column;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 56px);overflow-y:auto;overflow-x:hidden;padding-bottom:0 !important}
+.kst-card > *{flex:none}   /* sonst quetscht der Flex-Behälter die Inseln (overflow:hidden = Mindesthöhe 0) statt zu scrollen: ab etwa fünf Ausgaben waren Summen und Zeilen abgeschnitten (31.12.2026) */
 #kstPop > .kst-card,#kstEd > .kst-card{height:calc(100dvh - env(safe-area-inset-top,0px) - 56px)}
 .kst-card .pop-head h4 small{display:block;margin-top:3px;font:400 13.5px/1.25 var(--f-body);color:var(--muted)}
 .kst-card .kst-fs{border:0;margin:0;padding:0;min-width:0}
@@ -9978,6 +9979,7 @@ button.kst-row,a.kst-row,label.kst-row{cursor:pointer}
 .kst-zu button{flex:none;height:32px;padding:0 12px;border:0;border-radius:16px;background:var(--fill,rgba(118,118,128,.12));color:var(--ink);font:500 14px/1 var(--f-body);cursor:pointer}
 .kst-warn{display:block;width:100%;margin:0 0 14px;padding:11px 14px;border:0;border-radius:16px;background:color-mix(in srgb,#C4584F 10%,transparent);color:#C4584F;font:500 14px/1.3 var(--f-body);text-align:left;cursor:pointer}
 .kst-foot{position:sticky;bottom:0;margin:auto -16px 0;padding:22px 16px calc(12px + env(safe-area-inset-bottom,0px));background:linear-gradient(to bottom,transparent,var(--sheet) 20px);z-index:2}
+.kst-foot::after{content:"";position:absolute;left:0;right:0;top:100%;height:calc(18px + var(--shsab,var(--sab)));background:var(--sheet)}   /* Innenabstand der Karte unter dem Knopf: sonst laufen dort Zeilen durch (31.12.2026) */
 .kst-go{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:50px;border:0;border-radius:14px;background:var(--acglas),var(--accent);color:var(--onac,#fff);font:600 16.5px/1 var(--f-body);cursor:pointer}
 .kst-go svg{width:18px;height:18px;stroke-width:1.5}
 .kst-go:disabled{background:var(--fill,rgba(118,118,128,.12));color:var(--muted);cursor:default}
