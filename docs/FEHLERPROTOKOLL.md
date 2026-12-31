@@ -6,6 +6,13 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 31.12.2026 · Web: Fotos gingen verloren, wenn zwei Personen gleichzeitig welche am selben Ort hinzufügten
+
+**Meldung:** Aus der Gesamtanalyse (Teil 2, V12). Mit zwei Personen am Prüfstand nachgestellt: gleichzeitig und mit einer Person ohne Netz blieb nur ein Foto von zweien.
+**Ursache:** 1. `merge3` führte `photos` je Ort zusammen, die Liste eines Orts aber nur als Ganzes: Die jüngere gewann. 2. Dabei gefunden: Verschwindet ein Ort aus dem öffentlichen Teil (Haken weg, letztes Foto weg, privat gestellt), kommt der private Teil erst einen Moment später an. In dieser Lücke hielt `acctMerge` den Ort für gelöscht und verwarf die eigene, noch wartende Änderung daran (Notiz, Foto). 3. `addPhotos` legte das Foto in die gerade offene Reise; wer während des Verkleinerns die Reise wechselte, hatte es in der falschen.
+**Lösung:** 1. Fotolisten wie `order` zusammenführen: Neues beider bleibt, Gelöschtes bleibt weg. 2. Hinkt `priv/data` hinterher und wartet eine eigene Änderung, führt erst `acctPush` zusammen, dort werden beide Teile gemeinsam gelesen. 3. `addPhotos` nimmt die Reise, in der es begonnen hat.
+**Commit/Version:** v1283. **Test:** „Gleichzeitig bearbeitet …“ (erweitert), „Abgleich: privater Teil kommt später an …“.
+
 ## 31.12.2026 · Web: Beobachter mit nur einer Reise konnten sie nicht verlassen
 
 **Meldung:** Beim Durchtesten gefunden: Meldung „Reise … verlassen“, die Reise blieb aber stehen, auf dem Server war die Person weiter dabei.
