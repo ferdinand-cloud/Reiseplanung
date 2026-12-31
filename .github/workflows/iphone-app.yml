@@ -156,6 +156,9 @@ jobs:
               ph=[x for x in d[k] if x["name"].startswith("iPhone") and "Pro" in x["name"] and "Max" not in x["name"]] or [x for x in d[k] if x["name"].startswith("iPhone")]
               if ph: print(ph[0]["udid"]); break
           ')
+          # Prüfzweig: kleinstes iPhone (375 x 667)
+          RT=$(xcrun simctl list runtimes available -j | python3 -c 'import json,sys; r=[x for x in json.load(sys.stdin)["runtimes"] if x["name"].startswith("iOS 26")]; print(r[-1]["identifier"])')
+          KLEIN=$(xcrun simctl create "Klein SE" com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation "$RT") && UDID="$KLEIN"
           echo "udid=$UDID" >> "$GITHUB_OUTPUT"
           xcrun simctl list devices available | grep "$UDID"
 
@@ -247,7 +250,7 @@ jobs:
         if: steps.art.outputs.oberflaeche == '1'
         timeout-minutes: 120   # eigene Grenze unter der des Jobs: Zeitüberschreitung = rot und wird gemeldet (Job-Abbruch meldet nichts)
         env:
-          NUR: ${{ inputs.nur_tests }}
+          NUR: ${{ inputs.nur_tests || 'YovamoUITests/AuditProbeTests' }}
         run: |
           set -o pipefail
           # Auswahl von Hand (workflow_dispatch nur_tests): schnelle Runde für einzelne Tests, der ganze Satz sprengt 90 min
